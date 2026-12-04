@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Liquid — Velocity-driven section deformation</title>
+
+<link href="fonts/inter-tight.css" rel="stylesheet" />
+
+<style>
+  /* ------------------------------------------------------------------ */
+  /*  Base                                                               */
+  /* ------------------------------------------------------------------ */
+  :root {
+    --bg: #1E1E1E;
+    --paper: #FFFFFF;
+    --ink: #111111;
+    --muted: #6b6b6b;
+    --line: rgba(17, 17, 17, .12);
+    --pad: clamp(22px, 4.2vw, 76px);
+    --gap: clamp(56px, 10vh, 140px);
+    --side: clamp(12px, 3vw, 48px);
+    --h-xl: clamp(56px, 9.6vw, 140px);
+    --h-lg: clamp(48px, 7.6vw, 120px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { background: var(--bg); }
+  body {
+    font-family: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;            /* no horizontal overflow, ever */
+  }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; background: #d9d9d9; }
+  a { color: inherit; text-decoration: none; }
+
+  /* Lenis recommended CSS */
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+  .lenis.lenis-stopped { overflow: hidden; }
+
+  /* ------------------------------------------------------------------ */
+  /*  Fixed chrome (blends over white/dark)                              */
+  /* ------------------------------------------------------------------ */
+  .nav {
+    position: fixed; inset: 0 0 auto 0; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px calc(var(--side) + 8px);
+    color: #fff; mix-blend-mode: difference;
+    font-size: 13px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase;
+    pointer-events: none;
+  }
+  .nav a { pointer-events: auto; }
+  .nav .logo { font-weight: 800; font-size: 16px; letter-spacing: -.02em; text-transform: none; }
+  .nav ul { display: flex; gap: 28px; list-style: none; }
+
+  .meter {
+    position: fixed; right: calc(var(--side) + 8px); bottom: 18px; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    color: #fff; mix-blend-mode: difference;
+    font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+    pointer-events: none;
+  }
+  .meter__track { width: 90px; height: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .meter__fill { width: 100%; height: 100%; background: #fff; transform-origin: 0 50%; transform: scaleX(0); }
+
+  /* ------------------------------------------------------------------ */
+  /*  Sections                                                           */
+  /* ------------------------------------------------------------------ */
+  .page {
+    display: flex; flex-direction: column; gap: var(--gap);
+    padding: clamp(70px, 12vh, 120px) var(--side) clamp(70px, 12vh, 120px);
+  }
+
+  .section {
+    position: relative;
+    background: var(--paper);
+    padding: var(--pad);
+    overflow: hidden;
+    /* clip-path is assigned per-section from JS: url(#liquid-clip-N) */
+    will-change: clip-path;
+  }
+
+  .eyebrow {
+    display: flex; justify-content: space-between; gap: 20px;
+    font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted);
+    padding-bottom: 18px; border-bottom: 1px solid var(--line);
+  }
+
+  .h-xl, .h-lg {
+    font-weight: 800; letter-spacing: -.055em; line-height: .88;
+  }
+  .h-xl { font-size: var(--h-xl); }
+  .liquid-line { display: block; position: relative; }
+
+  /* bending helpers (created by JS) */
+  figure { position: relative; }
+  .liquid-src { opacity: 0; }                   /* keeps layout + a11y, strips draw it */
+  .lw { display: inline-block; }                /* words can be transformed */
+  .lstrip { position: absolute; left: 0; right: 0; overflow: hidden; pointer-events: none; }
+  .lstrip__img, .lstrip__txt { position: absolute; left: 0; right: 0; }
+  .lstrip__img { background-size: cover; background-position: center; }
+  .lstrip__txt { display: block; }
+  .h-lg { font-size: var(--h-lg); }
+  .h-xl em, .h-lg em { font-style: normal; color: var(--muted); font-weight: 500; }
+
+  .lead { font-size: clamp(17px, 1.45vw, 23px); line-height: 1.45; font-weight: 500; letter-spacing: -.01em; max-width: 36ch; }
+  .body { font-size: clamp(15px, 1.05vw, 17px); line-height: 1.6; color: #3d3d3d; max-width: 46ch; }
+  .tag  { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 999px; }
+
+  /* 1 — Hero */
+  .hero { min-height: 92vh; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+  .hero .h-xl { font-size: clamp(64px, 12.6vw, 200px); margin-top: auto; }
+  .hero__foot { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 32px; align-items: end; }
+  .hero__scroll { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+
+  /* 2 — Full-width image */
+  .full .head { display: flex; justify-content: space-between; align-items: end; gap: 32px; margin: 40px 0 40px; flex-wrap: wrap; }
+  .full__media { aspect-ratio: 16 / 8; overflow: hidden; }
+  .full__caption { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; font-size: 13px; color: var(--muted); }
+
+  /* 3/5 — Split */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 4vw, 72px); align-items: stretch; }
+  .split--rev .split__media { order: 2; }
+  .split__media { min-height: 70vh; overflow: hidden; }
+  .split__text { display: flex; flex-direction: column; gap: 32px; justify-content: space-between; padding: 8px 0; }
+  .list { list-style: none; border-top: 1px solid var(--line); }
+  .list li { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--line); font-weight: 500; font-size: clamp(15px, 1.2vw, 19px); }
+  .list li span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* 4 — Typography */
+  .type { min-height: 90vh; display: flex; flex-direction: column; justify-content: space-between; gap: 56px; }
+  .type .h-xl { font-size: clamp(60px, 11vw, 180px); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 1px solid var(--line); padding-top: 28px; }
+  .stat b { display: block; font-size: clamp(44px, 5.6vw, 92px); font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+  .stat span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+
+  /* 6 — Gallery */
+  .gallery__grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: 34vh 34vh; gap: clamp(10px, 1.2vw, 20px); margin-top: 40px; }
+  .gallery__grid figure { overflow: hidden; }
+  .gallery__grid figure:first-child { grid-row: 1 / 3; }
+  .gallery__grid figure:nth-child(4) { grid-column: 2 / 4; }
+  .gallery .head { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: end; margin-top: 40px; }
+
+  /* 7 — Editorial */
+  .quote { min-height: 80vh; display: grid; grid-template-columns: 1fr 2.4fr; gap: clamp(24px, 4vw, 80px); align-items: center; }
+  .quote__portrait { aspect-ratio: 3 / 4; overflow: hidden; }
+  .quote blockquote { font-size: clamp(30px, 4.4vw, 72px); font-weight: 600; letter-spacing: -.04em; line-height: 1.02; }
+  .quote cite { display: block; margin-top: 32px; font-style: normal; font-size: 14px; color: var(--muted); letter-spacing: .02em; }
+
+  /* 8 — CTA */
+  .cta { min-height: 95vh; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+  .cta .h-xl { font-size: clamp(60px, 11.5vw, 190px); }
+  .cta__mail { display: inline-flex; align-items: center; gap: 18px; font-size: clamp(22px, 3vw, 46px); font-weight: 600; letter-spacing: -.03em; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+  .cta__foot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; border-top: 1px solid var(--line); padding-top: 22px; font-size: 13px; color: var(--muted); }
+  .cta__foot b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 6px; }
+
+  /* ------------------------------------------------------------------ */
+  /*  Responsive                                                         */
+  /* ------------------------------------------------------------------ */
+  @media (max-width: 1024px) {
+    .hero__foot { grid-template-columns: 1fr 1fr; }
+    .hero__scroll { display: none; }
+    .gallery__grid { grid-template-rows: 26vh 26vh; }
+  }
+  @media (max-width: 768px) {
+    .nav ul { display: none; }
+    .hero__foot, .split, .quote, .gallery .head { grid-template-columns: 1fr; }
+    .split--rev .split__media { order: 0; }
+    .split__media { min-height: 50vh; }
+    .full__media { aspect-ratio: 4 / 3; }
+    .stats { grid-template-columns: 1fr; }
+    .gallery__grid { grid-template-columns: 1fr 1fr; grid-template-rows: 30vh 20vh 20vh; }
+    .gallery__grid figure:first-child { grid-row: auto; grid-column: 1 / 3; }
+    .gallery__grid figure:nth-child(4) { grid-column: 1 / 3; }
+    .quote__portrait { max-width: 260px; }
+    .cta__foot { grid-template-columns: 1fr 1fr; }
+    .full__caption { flex-direction: column; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- One hidden SVG holds a unique <clipPath> per section (created by JS). -->
+<svg id="liquid-defs" width="0" height="0" aria-hidden="true" focusable="false"
+     style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs></defs>
+</svg>
+
+<nav class="nav">
+  <a href="#" class="logo">Liquid®</a>
+  <ul>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#studio">Studio</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<div class="meter" aria-hidden="true">
+  <span>Velocity</span>
+  <div class="meter__track"><div class="meter__fill"></div></div>
+</div>
+
+<main class="page">
+
+  <!-- 1 — Hero / typography -->
+  <section class="section hero" data-liquid>
+    <div class="eyebrow"><span>Studio Liquid — Index 01</span><span>Est. 2026</span></div>
+    <h1 class="h-xl">Beyond the<br><em>Ordinary</em></h1>
+    <div class="hero__foot">
+      <p class="lead">An independent design studio crafting digital surfaces that bend, flow and respond to the way you move through them.</p>
+      <p class="body">Scroll at any speed. The page behaves like a flexible material — the faster you move, the deeper it bends, and it settles back the moment you stop.</p>
+      <span class="hero__scroll">Scroll ↓</span>
+    </div>
+  </section>
+
+  <!-- 2 — Full-width image -->
+  <section class="section full" id="work" data-liquid>
+    <div class="eyebrow"><span>02 — Motion</span><span>Selected work</span></div>
+    <div class="head">
+      <h2 class="h-lg">Designed<br>to Move</h2>
+      <p class="body">Every interface is a choreography of states. We design the transitions between them with the same care as the states themselves.</p>
+    </div>
+    <figure class="full__media">
+      <img src="images/liquid-move.jpg" alt="Wide architectural photograph" loading="lazy" />
+    </figure>
+    <div class="full__caption"><span>Project Aurora — Brand platform & motion system</span><span>2026 · Berlin</span></div>
+  </section>
+
+  <!-- 3 — Split -->
+  <section class="section" id="studio" data-liquid>
+    <div class="split">
+      <figure class="split__media">
+        <img src="images/liquid-digital.jpg" alt="Portrait-format editorial image" loading="lazy" />
+      </figure>
+      <div class="split__text">
+        <div class="eyebrow"><span>03 — Capabilities</span><span>What we do</span></div>
+        <h2 class="h-lg">Digital<br>Experiences</h2>
+        <p class="lead">We build websites and products where interaction is the brand — tactile, fast and unmistakably considered.</p>
+        <ul class="list">
+          <li>Creative direction <span>01</span></li>
+          <li>Interaction design <span>02</span></li>
+          <li>WebGL & creative code <span>03</span></li>
+          <li>Design systems <span>04</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 — Typography-focused -->
+  <section class="section type" data-liquid>
+    <div class="eyebrow"><span>04 — Method</span><span>Principles</span></div>
+    <h2 class="h-xl">The Art of<br><em>Innovation</em></h2>
+    <div class="stats">
+      <div class="stat"><b>120+</b><span>Products shipped across four continents</span></div>
+      <div class="stat"><b>14</b><span>International design awards since 2019</span></div>
+      <div class="stat"><b>98%</b><span>Of clients return for a second engagement</span></div>
+    </div>
+  </section>
+
+  <!-- 5 — Split reversed -->
+  <section class="section" data-liquid>
+    <div class="split split--rev">
+      <figure class="split__media">
+        <img src="images/liquid-tomorrow.jpg" alt="Minimal landscape image" loading="lazy" />
+      </figure>
+      <div class="split__text">
+        <div class="eyebrow"><span>05 — Engineering</span><span>Built to last</span></div>
+        <h2 class="h-lg">Built for<br>Tomorrow</h2>
+        <p class="body">Performance is a design decision. Our builds hit 60 frames per second on mid-range phones, load in under a second and stay maintainable for years after launch.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <span class="tag">Headless</span><span class="tag">WebGL</span><span class="tag">Accessibility</span><span class="tag">Edge</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 — Gallery -->
+  <section class="section gallery" data-liquid>
+    <div class="eyebrow"><span>06 — Archive</span><span>Visual research</span></div>
+    <div class="head">
+      <h2 class="h-lg">A New<br>Perspective</h2>
+      <p class="body">Studies in light, form and material — the visual research that feeds every project we take on.</p>
+    </div>
+    <div class="gallery__grid">
+      <figure><img src="images/liquid-g1.jpg" alt="Gallery image one" loading="lazy" /></figure>
+      <figure><img src="images/liquid-g2.jpg" alt="Gallery image two" loading="lazy" /></figure>
+      <figure><img src="images/liquid-g3.jpg" alt="Gallery image three" loading="lazy" /></figure>
+      <figure><img src="images/liquid-g4.jpg" alt="Gallery image four" loading="lazy" /></figure>
+    </div>
+  </section>
+
+  <!-- 7 — Editorial quote -->
+  <section class="section" data-liquid>
+    <div class="quote">
+      <figure class="quote__portrait">
+        <img src="images/liquid-portrait.jpg" alt="Portrait" loading="lazy" />
+      </figure>
+      <div>
+        <div class="eyebrow" style="margin-bottom:40px"><span>07 — Journal</span><span>Interview</span></div>
+        <blockquote>“Interfaces should feel less like machines and more like materials — something you can push, and that pushes back.”</blockquote>
+        <cite>Mara Ellison — Founder & Creative Director</cite>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 — CTA -->
+  <section class="section cta" id="contact" data-liquid>
+    <div class="eyebrow"><span>08 — Contact</span><span>Now booking Q2</span></div>
+    <div>
+      <h2 class="h-xl">Let's Create<br><em>Something</em></h2>
+      <div style="margin-top:44px"><a class="cta__mail" href="mailto:hello@example.com">hello@example.com <span>→</span></a></div>
+    </div>
+    <div class="cta__foot">
+      <div><b>Studio</b>Torstraße 12<br>10119 Berlin</div>
+      <div><b>Social</b>Instagram<br>LinkedIn</div>
+      <div><b>New business</b>new@example.com</div>
+      <div><b>© 2026</b>All rights reserved</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Libraries -->
+<script src="libs/gsap.min.js"></script>
+<script src="libs/ScrollTrigger.min.js"></script>
+<script src="libs/lenis.min.js"></script>
+
+<script>
+/* ======================================================================
+   LIQUID CONFIGURATION
+   ----------------------------------------------------------------------
+   MORE liquid  → raise maxDeformation / velocitySensitivity / curveStrength,
+                  lower springStiffness (softer, laggier material).
+   LESS liquid  → do the opposite.
+   ====================================================================== */
+const CONFIG = {
+  // Max horizontal inset PER SIDE at the hourglass waist, as a fraction of
+  // viewport width. 0.18 → at full speed the waist is ~64% of the viewport.
+  // Increase for a deeper hourglass (0.25 is dramatic), decrease for subtle.
+  maxDeformation: 0.025,
+
+  // Scroll speed (px/s) → intensity (0..1) via a soft tanh curve.
+  // intensity = tanh(speed * velocitySensitivity)
+  //   0.0004 → ~500px/s ≈ subtle, ~1500px/s ≈ medium, 4000px/s+ ≈ full.
+  // Increase to make slow scrolling bend more; decrease to need faster scrolls.
+  // (The brief's starting value 0.0015 saturates too early with Lenis.)
+  velocitySensitivity: 0.0004,
+
+  // How much the page CONTENT (text, images, lists…) follows the curved edges.
+  // 1 = content squeezes exactly with the silhouette at its height,
+  // 0 = content stays still and only the section edges bend.
+  contentFollow: 1.0,
+
+  // Images and big heading lines are sliced into horizontal strips so their
+  // pixels bend with the curve. Smaller stripHeight = smoother bend but more
+  // DOM nodes; 6–12px is a good range.
+  stripHeight: 10,
+  maxStripsPerElement: 80,
+
+  // Spring pulling the deformation toward the target (per 60fps frame).
+  // Higher = snappier / follows speed tightly. Lower = softer, heavier liquid.
+  springStiffness: 0.07,
+
+  // Fraction of spring velocity kept each frame (0..1).
+  // Higher = more overshoot / wobble. Lower = more damped. Keep 0.65–0.8
+  // to avoid jelly-like shaking.
+  springDamping: 0.72,
+
+  // Seconds the target takes to decay once scrolling stops
+  // (the spring adds a little on top). 0.6–1.0 feels luxurious.
+  recoveryDuration: 0.8,
+
+  // Lenis smooth-scroll duration (seconds). Higher = longer glide.
+  scrollSmoothing: 1.2,
+
+  // Global multiplier on the field. 1.0 = default, 1.4 = exaggerated.
+  curveStrength: 1.0,
+
+  enableMobileEffect: true,
+  mobileDeformationMultiplier: 0.5,   // ≤ 768px
+  tabletDeformationMultiplier: 0.75,  // ≤ 1024px
+
+  // --- Field shape (advanced) ---
+  // Distance from the waist (in viewport heights) where the inset fades to 0.
+  // Smaller = tighter, more pinched waist; larger = broader curve.
+  // 0.52 → inset is ~0 at the viewport's top & bottom edges (as in the reference).
+  fieldRadius: 0.52,
+  // How far the waist drifts along the scroll direction (viewport heights at
+  // full intensity) — gives the liquid a sense of drag.
+  waistShift: 0.06,
+  // How quickly the target follows rising speed (0..1 per frame).
+  attack: 0.25,
+  // Never let one side's inset exceed this fraction of a section's width.
+  maxSectionInset: 0.42,
+};
+
+(() => {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sectionsEl = Array.from(document.querySelectorAll('[data-liquid]'));
+  const defs = document.querySelector('#liquid-defs defs');
+  const meterFill = document.querySelector('.meter__fill');
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const RECT = 'M0,0 L1,0 L1,1 L0,1 Z';
+
+  /* ---------- 1. One unique clipPath per section ---------- */
+  const sections = sectionsEl.map((el, i) => {
+    const id = `liquid-clip-${i}`;
+    const clip = document.createElementNS(SVGNS, 'clipPath');
+    clip.setAttribute('id', id);
+    clip.setAttribute('clipPathUnits', 'objectBoundingBox');
+    const path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', RECT);
+    clip.appendChild(path);
+    defs.appendChild(clip);
+    el.style.clipPath = `url(#${id})`;
+    el.style.webkitClipPath = `url(#${id})`;
+    return { el, path, d: RECT, top: 0, h: 0, w: 0, samples: 8, items: [], flat: true };
+  });
+
+  /* ---------- 1b. Content that BENDS with the field ----------
+     Every element is cut into thin horizontal pieces; each piece is squeezed
+     toward the section centre by the field value at its own height, so the
+     content curves exactly like the section edges:
+       • running text  → individual words (each line follows the curve)
+       • big headings  → one block per line, each line sliced into strips
+       • images        → sliced into strips (background-image clones)        */
+
+  // headings → one block per line
+  document.querySelectorAll('[data-liquid] .h-xl, [data-liquid] .h-lg').forEach(h => {
+    const parts = h.innerHTML.split(/<br\s*\/?>/i);
+    h.innerHTML = parts.map(p => `<span class="liquid-line">${p.trim()}</span>`).join('');
+  });
+
+  // running text → words
+  function splitWords(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(n => {
+      if (!n.textContent.trim()) return;
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(tok => {
+        if (!tok) return;
+        if (/^\s+$/.test(tok)) frag.appendChild(document.createTextNode(tok));
+        else {
+          const w = document.createElement('span');
+          w.className = 'lw';
+          w.textContent = tok;
+          frag.appendChild(w);
+        }
+      });
+      n.replaceWith(frag);
+    });
+  }
+  document.querySelectorAll('[data-liquid] p, [data-liquid] blockquote').forEach(splitWords);
+
+  // strip targets (built / rebuilt on measure, because strip count depends on size)
+  const stripTargets = [];
+  document.querySelectorAll('[data-liquid] figure').forEach(fig => {
+    const img = fig.querySelector('img');
+    img.classList.add('liquid-src');
+    stripTargets.push({
+      el: fig, pad: 0, n: 0, H: 0, strips: [],
+      make() {
+        const d = document.createElement('div');
+        d.className = 'lstrip__img';
+        d.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+        return d;
+      },
+    });
+  });
+  document.querySelectorAll('.liquid-line').forEach(line => {
+    const html = line.innerHTML;
+    line.innerHTML = `<span class="liquid-src">${html}</span>`;
+    stripTargets.push({
+      el: line, pad: 0.25, n: 0, H: 0, strips: [],   // pad: room for ascenders/descenders
+      make() {
+        const d = document.createElement('div');
+        d.className = 'lstrip__txt';
+        d.innerHTML = html;
+        return d;
+      },
+    });
+  });
+
+  function buildStrips(t) {
+    const H = t.el.offsetHeight;
+    const P = Math.round(H * t.pad);
+    const total = H + 2 * P;
+    const n = Math.max(3, Math.min(CONFIG.maxStripsPerElement, Math.round(total / CONFIG.stripHeight)));
+    if (t.n === n && t.H === H) return;
+    t.strips.forEach(s => s.remove());
+    t.strips = []; t.n = n; t.H = H;
+    for (let i = 0; i < n; i++) {
+      const top = -P + Math.round((i * total) / n);
+      const bot = i === n - 1 ? H + P : -P + Math.round(((i + 1) * total) / n) + 1; // 1px overlap → no seams
+      const strip = document.createElement('div');
+      strip.className = 'lstrip';
+      strip.setAttribute('aria-hidden', 'true');
+      strip.style.top = top + 'px';
+      strip.style.height = (bot - top) + 'px';
+      const inner = t.make();
+      inner.style.top = -top + 'px';
+      inner.style.height = H + 'px';
+      strip.appendChild(inner);
+      t.el.appendChild(strip);
+      t.strips.push(strip);
+    }
+  }
+
+  const ITEM_SELECTOR = [
+    '.lstrip', '.lw', '.eyebrow', 'li', '.stat', 'cite',
+    '.tag', '.cta__mail', '.cta__foot > div', '.hero__scroll',
+  ].join(',');
+  function collectItems(s) {
+    s.items = Array.from(s.el.querySelectorAll(ITEM_SELECTOR))
+      // skip items nested inside another item (avoid double-scaling)
+      .filter(el => !el.parentElement.closest(ITEM_SELECTOR))
+      .map(el => ({ el, cy: 0, t: '' }));
+  }
+
+  /* ---------- 2. Cached measurements ---------- */
+  let vw = window.innerWidth, vh = window.innerHeight, deviceMult = 1;
+
+  function measure() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    const sy = window.scrollY;
+    // reset transforms, (re)build strips for the current sizes, recollect items
+    for (const s of sections) for (const it of s.items) { it.el.style.transform = ''; it.t = ''; }
+    stripTargets.forEach(buildStrips);
+    sections.forEach(collectItems);
+
+    for (const s of sections) {
+      const r = s.el.getBoundingClientRect();
+      s.top = r.top + sy;
+      s.h = r.height;
+      s.w = r.width;
+      // content items: cache vertical centre (relative to section) and set
+      // transform-origin to the section's horizontal centre so they squeeze inward
+      for (const it of s.items) {
+        const ir = it.el.getBoundingClientRect();
+        it.cy = ir.top - r.top + ir.height / 2;
+        it.el.style.transformOrigin = `${(r.left + r.width / 2) - ir.left}px 50%`;
+      }
+      s.flat = true;
+      // more samples for taller sections so the curve stays smooth
+      s.samples = Math.max(6, Math.min(28, Math.round((s.h / vh) * 12)));
+    }
+    if (vw <= 768) deviceMult = CONFIG.enableMobileEffect ? CONFIG.mobileDeformationMultiplier : 0;
+    else if (vw <= 1024) deviceMult = CONFIG.tabletDeformationMultiplier;
+    else deviceMult = 1;
+    wake();
+  }
+
+  /* ---------- 3. Shared deformation field ----------
+     profile(y): 1 at the waist, falling to 0 at ±fieldRadius (≈ viewport edges).
+     y is a viewport-normalised coordinate (0 = top, 1 = bottom). */
+  function profile(y, center) {
+    // Parabolic (arc-like) falloff — matches the reference: the silhouette is
+    // steepest near the viewport's top/bottom and flattest at the waist.
+    const d = (y - center) / CONFIG.fieldRadius;
+    const p = 1 - d * d;
+    return p > 0 ? p : 0;
+  }
+
+  const f4 = n => Math.round(n * 10000) / 10000;
+
+  /* Build a section's clip path from the field.
+     Edges are sampled from the SAME global field (so every section belongs
+     to one continuous hourglass) and joined with Catmull-Rom → cubic Bézier
+     segments. Samples beyond 0/1 give correct tangents at the corners, so the
+     curve flows across the gaps between sections. */
+  const ys = [], ins = [];
+  function buildPath(s, amp, center, scrollY) {
+    const n = s.samples;
+    const topV = s.top - scrollY;
+    const scale = (amp * vw) / s.w;             // viewport-width inset → section fraction
+    const maxI = CONFIG.maxSectionInset;
+    for (let i = -1; i <= n + 1; i++) {
+      const t = i / n;
+      const yv = (topV + t * s.h) / vh;
+      let inset = scale * profile(yv, center);
+      if (inset > maxI) inset = maxI;
+      ys[i + 1] = t;
+      ins[i + 1] = inset;
+    }
+    // helpers: index k in [-1, n+1] → arrays offset by 1
+    const Y = k => ys[k + 1], I = k => ins[k + 1];
+
+    let d = `M${f4(I(0))},0 L${f4(1 - I(0))},0`;
+    // right edge, top → bottom
+    for (let i = 0; i < n; i++) {
+      const x0 = 1 - I(i - 1), x1 = 1 - I(i), x2 = 1 - I(i + 1), x3 = 1 - I(i + 2);
+      const y0 = Y(i - 1),     y1 = Y(i),     y2 = Y(i + 1),     y3 = Y(i + 2);
+      d += ` C${f4(x1 + (x2 - x0) / 6)},${f4(y1 + (y2 - y0) / 6)} ${f4(x2 - (x3 - x1) / 6)},${f4(y2 - (y3 - y1) / 6)} ${f4(x2)},${f4(y2)}`;
+    }
+    d += ` L${f4(I(n))},1`;
+    // left edge, bottom → top
+    for (let i = n; i > 0; i--) {
+      const x0 = I(i + 1), x1 = I(i), x2 = I(i - 1), x3 = I(i - 2);
+      const y0 = Y(i + 1), y1 = Y(i), y2 = Y(i - 1), y3 = Y(i - 2);
+      d += ` C${f4(x1 + (x2 - x0) / 6)},${f4(y1 + (y2 - y0) / 6)} ${f4(x2 - (x3 - x1) / 6)},${f4(y2 - (y3 - y1) / 6)} ${f4(x2)},${f4(y2)}`;
+    }
+    return d + ' Z';
+  }
+
+  function setPath(s, d) {
+    if (s.d === d) return;                 // skip redundant DOM writes
+    s.d = d;
+    s.path.setAttribute('d', d);
+  }
+
+  /* Content follows the same field: each item is scaled horizontally toward
+     the section centre by the inset at its own vertical position, so text,
+     images and lists narrow and widen together with the curved edges. */
+  function deformItems(s, amp, center, topV) {
+    const scale = (amp * vw) / s.w;
+    const k = 2 * CONFIG.contentFollow;
+    for (const it of s.items) {
+      let inset = scale * profile((topV + it.cy) / vh, center);
+      if (inset > CONFIG.maxSectionInset) inset = CONFIG.maxSectionInset;
+      const sx = 1 - k * inset;
+      const t = sx > 0.9995 ? '' : `scaleX(${Math.round(sx * 1000) / 1000})`;
+      if (t !== it.t) { it.t = t; it.el.style.transform = t; }
+    }
+    s.flat = false;
+  }
+
+  function flattenItems(s) {
+    if (s.flat) return;
+    for (const it of s.items) if (it.t) { it.t = ''; it.el.style.transform = ''; }
+    s.flat = true;
+  }
+
+  /* ---------- 4. Physics state ---------- */
+  let target = 0;      // smoothed speed intensity (attack / release envelope)
+  let value = 0;       // spring position (actual deformation intensity)
+  let springVel = 0;
+  let dir = 0;         // smoothed scroll direction (-1 up … +1 down)
+  let lastScrollTime = 0;
+  let sleeping = true; // when true, nothing is written to the DOM
+  let lastMeter = -1;
+
+  function wake() { sleeping = false; }
+
+  function render() {
+    const amp = CONFIG.maxDeformation * CONFIG.curveStrength * deviceMult * Math.max(0, value);
+    const center = 0.5 + dir * CONFIG.waistShift * Math.min(1, Math.max(0, value));
+    const sy = window.scrollY;
+    const margin = vh * CONFIG.fieldRadius;
+
+    for (const s of sections) {
+      const top = s.top - sy;
+      const visible = top < vh + margin && top + s.h > -margin;   // only nearby sections
+      if (!visible || amp < 0.0005) { setPath(s, RECT); flattenItems(s); continue; }
+      setPath(s, buildPath(s, amp, center, sy));
+      deformItems(s, amp, center, top);
+    }
+
+    const m = Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
+    if (m !== lastMeter) { lastMeter = m; meterFill.style.transform = `scaleX(${m})`; }
+  }
+
+  /* ---------- 5. Setup: reduced motion → static rectangles, no Lenis ---------- */
+  if (reduceMotion.matches || typeof gsap === 'undefined') {
+    sections.forEach(s => setPath(s, RECT));
+    // no strips in static mode → show the original images / heading text
+    document.querySelectorAll('.liquid-src').forEach(e => e.classList.remove('liquid-src'));
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Lenis drives the scroll; GSAP's ticker (one requestAnimationFrame loop)
+  // drives Lenis, ScrollTrigger and the liquid update in that order.
+  let lenis = null;
+  if (typeof Lenis !== 'undefined') {
+    lenis = new Lenis({
+      duration: CONFIG.scrollSmoothing,
+      easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.4,
+    });
+    lenis.on('scroll', () => { ScrollTrigger.update(); lastScrollTime = performance.now(); wake(); });
+    gsap.ticker.add(time => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  window.addEventListener('scroll', () => { lastScrollTime = performance.now(); wake(); }, { passive: true });
+
+  // Velocity source: a page-wide ScrollTrigger (px / second, signed).
+  const tracker = ScrollTrigger.create({ trigger: document.documentElement, start: 0, end: 'max' });
+
+  /* ---------- 6. Main update (fixed 60Hz sub-steps for frame-rate independence) ---------- */
+  let acc = 0;
+  const STEP = 1 / 60;
+
+  function step(releaseK) {
+    // raw velocity → 0..1 intensity, zeroed if no scroll event recently
+    const stale = performance.now() - lastScrollTime > 90;
+    const v = stale ? 0 : tracker.getVelocity();
+    const speed = Math.abs(v);
+    const raw = Math.tanh(speed * CONFIG.velocitySensitivity);   // soft clamp → controlled max
+
+    // envelope: fast attack, slow luxurious release
+    target += (raw - target) * (raw > target ? CONFIG.attack : releaseK);
+
+    // direction eases through 0 on reversal — no snapping
+    if (speed > 20) dir += (Math.sign(v) - dir) * 0.08;
+
+    // damped spring → inertia + subtle overshoot
+    springVel += (target - value) * CONFIG.springStiffness;
+    springVel *= CONFIG.springDamping;
+    value += springVel;
+  }
+
+  gsap.ticker.add((time, deltaMs) => {
+    if (sleeping) return;
+    acc += Math.min(deltaMs / 1000, 0.1);
+    const releaseK = 1 - Math.exp(-STEP * 4.5 / CONFIG.recoveryDuration);
+    while (acc >= STEP) { step(releaseK); acc -= STEP; }
+
+    render();
+
+    // settle: snap to perfect rectangles and stop touching the DOM
+    const idle = performance.now() - lastScrollTime > 90;
+    if (idle && target < 0.0008 && Math.abs(value) < 0.0008 && Math.abs(springVel) < 0.0008) {
+      target = value = springVel = 0;
+      render();             // writes exact RECT paths
+      sleeping = true;
+      acc = 0;
+    }
+  });
+
+  /* ---------- 7. Measurements / resize ---------- */
+  measure();
+  let resizeRaf = 0;
+  const remeasure = () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(() => { measure(); ScrollTrigger.refresh(); }); };
+  window.addEventListener('resize', remeasure);
+  if ('ResizeObserver' in window) new ResizeObserver(remeasure).observe(document.querySelector('.page'));
+  window.addEventListener('load', remeasure);
+
+  // Anchor links through Lenis
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const id = a.getAttribute('href');
+      if (id.length < 2) return;
+      const el = document.querySelector(id);
+      if (!el) return;
+      e.preventDefault();
+      lenis ? lenis.scrollTo(el, { offset: -40 }) : el.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  // If the user toggles reduced motion mid-session, reload into the right mode.
+  reduceMotion.addEventListener?.('change', () => location.reload());
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

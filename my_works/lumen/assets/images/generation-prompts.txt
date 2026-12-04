@@ -1,0 +1,49 @@
+﻿Lumen images generated with the built-in image generation tool.
+
+hero
+Wide website hero for Lumen. Cinematic editorial photograph of layered alpine mountains above a cloud-filled valley at blue hour, one pale jade-lit peak slightly right of center, atmospheric indigo and slate, deep shadows. Keep lower half and upper corners dark enough for white web typography. Robust central composition for phone crops. Full bleed landscape 16:9. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+discover
+Square editorial travel photograph. An old circular observatory window opens onto pale blue sky and distant copper desert dunes, dark textured warm stone around the opening. Strong depth and softened daylight. Dark lower edge for an HTML caption. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+design
+Square editorial architecture photograph. A quiet narrow pedestrian street between sculptural concrete buildings in warm blush and terracotta, one diagonal band of sunlight, clean geometric perspective, no signage. Dark lower edge for an HTML caption. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+build
+Square cinematic editorial photograph of a rugged black basalt ridge with crisp layered stone, windblown wisps of fog and a muted steel-blue sky, dramatic upward diagonal. Dark foreground for an HTML caption. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+launch
+Square cinematic editorial photograph of tall grasses on rolling hills at dusk, luminous amber horizon, violet-blue shade, a clear opening through the grasses in the middle distance. Dark lower edge for an HTML caption. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+grow
+Square editorial photograph of a calm modern workspace with one sculptural indoor tree and warm light streaming across a dark oak floor, softly shaded concrete and olive green tones, dark lower edge for an HTML caption. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+showcase
+Wide cinematic editorial photo for the Lumen customer-service website. A person seen in profile through rain-speckled glass on the right side, facing inward, understated and contemplative, with cool blue-green window light and rainy dusk reflections. Dark calm left and lower area for HTML heading. Landscape 16:9, central-right composition remains visible on mobile. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+inbox
+Square editorial still-life photo for a shared team inbox feature. A few translucent frosted-glass trays with overlapping cream paper slips with blank faces, arranged into one orderly stack on a dark charcoal desk. Cool teal side light and quiet architectural shadows, tactile materials. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+live
+Square editorial close-up photo for live customer support. Portrait of an attentive support specialist wearing a discreet headset in a softly lit contemporary studio, looking just off camera, navy tones and a small mint-green highlight. Realistic restrained editorial photography, centered subject. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+reporting
+Square high-end editorial tabletop photograph for a software reporting feature. A physical sculptural data visualization, rows of increasingly tall frosted emerald and gray glass bars on a graphite plinth, beautifully lit from the side, spare clean shadows, no labels or markings. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+newsletter
+Wide panoramic editorial photograph of a still lake and evergreen silhouettes at the very last blue hour, faint moonlight across the water, subdued deep cyan and charcoal, dark even center for white HTML headline and form. Full bleed landscape 16:9. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+intro
+Horizontal editorial photograph for a customer experience design studio. Overhead view of two collaborators' hands arranging a few blank cream and subtle green paper samples on a warm desk, soft morning window light, candid, tactile. Landscape 3:2. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+faq
+Horizontal editorial photograph, calm studio tabletop with an open blank notebook, a pencil and a translucent glass of water on pale cream limestone, shadows from a window and subtle pale jade accents. Restrained and photographic. Landscape 3:2. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+footer
+Very wide understated editorial landscape for a dark website footer. Distant blue-black mountain silhouettes under a starless midnight sky and a very small muted teal glow near the right horizon, deeply shadowed foreground and left half for white website copy. Landscape 16:9. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+portraits
+Generate one square edge-to-edge contact sheet made of exactly six square photorealistic portrait tiles in a precise 3 columns by 2 rows equal grid (source can be landscape 3:2 to keep the tiles square). No padding, separators, frames, or margins. Each tile has one unique adult head centered precisely within its tile, looking at camera, framing from shoulder to above hair and comfortable space around head. Professional but relaxed. Top left South Asian man with short hair, top center Black woman with short natural hair, top right East Asian woman with a bob, bottom left white man with curly dark hair, bottom center Latina woman with dark hair, bottom right Middle Eastern man with a beard. Individually lit, muted warm stone, olive, slate and sand backgrounds. This is a single image sprite for six tiny round website avatars. Use case: photorealistic-natural. Premium editorial photographic treatment. No text, logos, borders, or watermark.
+
+logos
+Use case: photorealistic-natural. Wide, low-contrast backdrop for a slim Lumen website strip with gray text wordmarks overlaid in HTML. Macro editorial photograph of very pale warm-white paper with faint vertical window light and restrained sage undertones. Even high-key exposure, quiet texture, no focal object or hard edges. Landscape 16:9, no text, logos, borders or watermark.

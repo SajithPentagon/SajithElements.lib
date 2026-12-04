@@ -1,0 +1,120 @@
+// =====================================================================
+// RIO INTERNATIONAL - Design tokens
+// Brand blue #2A367D and green #00A567 come from the official
+// "Rio International Brand Style Guide" (colour palette page) and the
+// supplied logo.png (dominant pixel colour #2A367D).
+// =====================================================================
+
+// ---- Brand colours ---------------------------------------------------
+$rio-blue:        #2A367D;   // official primary
+$rio-blue-700:    #1F2862;
+$rio-blue-900:    #0D1233;   // deep navy for CTA band
+$rio-blue-500:    #3B4AA3;
+$rio-blue-300:    #8C96D0;
+$rio-blue-100:    #E8EAF4;
+$rio-blue-50:     #F3F4FA;
+$rio-green:       #00A567;   // official secondary - used sparingly (status / confirmation)
+
+// ---- Neutrals --------------------------------------------------------
+$white:           #FFFFFF;
+$bg-secondary:    #F6F7F9;
+$bg-soft:         #F0F2F4;
+$ink:             #101010;
+$ink-2:           #2B2E33;
+$muted:           #62666D;
+$muted-2:         #8A8F98;
+$border:          rgba(0, 0, 0, .08);
+$border-strong:   rgba(0, 0, 0, .14);
+
+// ---- Glass -----------------------------------------------------------
+$glass-white:        rgba(255, 255, 255, .18);
+$glass-white-strong: rgba(255, 255, 255, .72);
+$glass-dark:         rgba(15, 20, 30, .25);
+$glass-blue:         rgba(42, 54, 125, .22);
+$glass-blur:         18px;
+$glass-blur-strong:  28px;
+$glass-saturate:     160%;
+$glass-edge:         rgba(255, 255, 255, .55);
+$glass-edge-dim:     rgba(255, 255, 255, .22);
+
+// ---- Typography ------------------------------------------------------
+// Inter is the closest open web font to the brand's Helvetica (style guide p.7);
+// Instrument Serif italic supplies the editorial accent.
+$font-sans:   "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+$font-serif:  "Instrument Serif", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+
+$fs-xs:    .75rem;
+$fs-sm:    .875rem;
+$fs-base:  1rem;
+$fs-md:    clamp(1.05rem, .98rem + .3vw, 1.2rem);
+$fs-lg:    clamp(1.25rem, 1.1rem + .6vw, 1.6rem);
+$fs-h4:    clamp(1.4rem, 1.2rem + .9vw, 2rem);
+$fs-h3:    clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem);
+$fs-h2:    clamp(2.25rem, 1.6rem + 2.8vw, 4.25rem);
+$fs-h1:    clamp(2.75rem, 1.7rem + 4.6vw, 6.5rem);
+$fs-mega:  clamp(4.5rem, 1rem + 17vw, 22rem);
+
+$lh-tight: 1.02;
+$lh-head:  1.08;
+$lh-body:  1.6;
+
+// ---- Spacing ---------------------------------------------------------
+$space-1: .25rem;
+$space-2: .5rem;
+$space-3: .75rem;
+$space-4: 1rem;
+$space-5: 1.5rem;
+$space-6: 2rem;
+$space-7: 3rem;
+$space-8: 4rem;
+$space-9: 6rem;
+$section-y: var(--section-y, 110px); // 110px desktop, 50px on mobile (set in _utilities)  // one vertical rhythm for every section (was clamp(4.5rem, 3rem + 6vw, 10rem))
+$gutter-x:  clamp(1rem, .4rem + 2.6vw, 3rem);
+
+// ---- Containers & breakpoints ---------------------------------------
+$container-max: 1680px;
+$container-narrow: 1120px;
+$bp-sm: 576px;
+$bp-md: 768px;
+$bp-lg: 1024px;
+$bp-xl: 1280px;
+$bp-xxl: 1600px;
+
+// ---- Radii -----------------------------------------------------------
+$r-xs: 8px;
+$r-sm: 14px;
+$r-md: 22px;
+$r-lg: 32px;
+$r-xl: 44px;
+$r-pill: 999px;
+
+// ---- Shadows (soft, directional - no heavy drop shadows) -------------
+$shadow-xs: 0 1px 2px rgba(16, 20, 40, .05);
+$shadow-sm: 0 4px 14px -6px rgba(16, 20, 40, .12);
+$shadow-md: 0 18px 40px -22px rgba(16, 20, 40, .28);
+$shadow-lg: 0 40px 80px -40px rgba(16, 20, 60, .38);
+$shadow-blue: 0 18px 50px -20px rgba(42, 54, 125, .45);
+
+// ---- Motion ----------------------------------------------------------
+$dur-fast: .2s;
+$dur: .45s;
+$dur-slow: .9s;
+$ease-out: cubic-bezier(.22, 1, .36, 1);
+$ease-in-out: cubic-bezier(.65, 0, .35, 1);
+$ease-glass: cubic-bezier(.32, .72, 0, 1);
+
+// ---- Z-index ---------------------------------------------------------
+$z-base: 1;
+$z-raised: 10;
+$z-sticky: 100;
+$z-backdrop: 900;
+$z-header: 1000;
+$z-mega: 1010;
+$z-drawer: 1100;
+$z-modal: 1200;
+$z-toast: 1300;
+
+// ---- Bootstrap overrides (grid only is imported) ---------------------
+$grid-gutter-width: 1.5rem;
+$grid-breakpoints: (xs: 0, sm: 576px, md: 768px, lg: 1024px, xl: 1280px, xxl: 1600px);
+$container-max-widths: (sm: 100%, md: 100%, lg: 100%, xl: 100%, xxl: $container-max);

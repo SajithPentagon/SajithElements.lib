@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluid Image Reveal — Three.js</title>
+<meta name="description" content="A fluid, cursor-driven image reveal built with Three.js and GLSL.">
+
+<style>
+  /* ------------------------------------------------------------------ */
+  /*  Base                                                               */
+  /* ------------------------------------------------------------------ */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --ink: #141414;
+    --muted: #6d6a66;
+    --line: rgba(20, 20, 20, .1);
+    --radius: 22px;
+    --pad: clamp(18px, 3.2vw, 44px);
+    --font: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  html, body { margin: 0; background: #fff; color: var(--ink); }
+  body {
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  a { color: inherit; }
+
+  /* ------------------------------------------------------------------ */
+  /*  Header (proves the canvas never blocks links / buttons)            */
+  /* ------------------------------------------------------------------ */
+  .site-header {
+    position: fixed; inset: 0 0 auto 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px var(--pad);
+    mix-blend-mode: difference; color: #fff;
+  }
+  .site-header .logo { font-weight: 700; letter-spacing: -.02em; text-decoration: none; font-size: 15px; }
+  .site-header nav { display: flex; gap: 26px; font-size: 13px; }
+  .site-header nav a { text-decoration: none; opacity: .85; transition: opacity .25s; }
+  .site-header nav a:hover { opacity: 1; }
+
+  /* ------------------------------------------------------------------ */
+  /*  Fluid reveal component                                             */
+  /* ------------------------------------------------------------------ */
+  .fluid-reveal-section { position: relative; width: 100%; }
+
+  /* Full-screen layout (default) */
+  .fluid-reveal-section .fluid-reveal-container { height: 100vh; height: 100svh; }
+
+  /* Custom-height layout */
+  .fluid-reveal-section.is-custom { padding: 0 var(--pad); }
+  .fluid-reveal-section.is-custom .fluid-reveal-container {
+    height: clamp(380px, 72vh, 820px);
+    border-radius: var(--radius);
+  }
+
+  .fluid-reveal-container {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: #ecebe8;
+    touch-action: pan-y;               /* keep vertical page scrolling on touch */
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fluid-reveal-container.hide-cursor { cursor: none; }
+
+  .fluid-reveal-fallback,
+  .fluid-reveal-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+  }
+  .fluid-reveal-fallback { object-fit: cover; user-select: none; -webkit-user-drag: none; }
+
+  .fluid-reveal-canvas {
+    pointer-events: none;              /* never intercepts clicks or scrolls */
+    opacity: 0;
+    transition: opacity .6s ease;
+  }
+  .fluid-reveal-container.is-ready .fluid-reveal-canvas { opacity: 1; }
+
+  /* Overlay content that sits above the effect */
+  .reveal-overlay {
+    position: absolute; inset: auto 0 0 0; z-index: 2;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
+    padding: var(--pad);
+    pointer-events: none;
+    color: var(--ink);
+    font-size: 13px; letter-spacing: .02em;
+  }
+  .reveal-overlay .hint,
+  .reveal-overlay a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(255, 255, 255, .72);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .reveal-overlay .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .reveal-overlay a {
+    pointer-events: auto; text-decoration: none;
+    transition: background .25s;
+  }
+  .reveal-overlay a:hover { background: #fff; }
+  @keyframes pulse { 50% { transform: scale(.55); opacity: .5; } }
+
+  /* ------------------------------------------------------------------ */
+  /*  Demo content                                                       */
+  /* ------------------------------------------------------------------ */
+  .intro {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+    padding: clamp(80px, 12vw, 160px) var(--pad) clamp(50px, 7vw, 90px);
+    border-bottom: 1px solid var(--line); margin-bottom: clamp(40px, 6vw, 80px);
+  }
+  .intro h2 {
+    margin: 0; font-size: clamp(32px, 5vw, 72px); line-height: .98;
+    letter-spacing: -.045em; font-weight: 600;
+  }
+  .intro--pixel { margin-top: clamp(40px, 6vw, 80px); border-top: 1px solid var(--line); margin-bottom: 0; border-bottom: 0; }
+  .intro p { margin: 0; max-width: 46ch; color: var(--muted); font-size: 16px; line-height: 1.6; align-self: end; }
+
+  .site-footer {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 60px var(--pad) 40px; font-size: 13px; color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    .intro { grid-template-columns: 1fr; }
+    .site-header nav a:not(:last-child) { display: none; }
+  }
+</style>
+
+<!-- Three.js (latest stable at time of writing) + lil-gui, via import map -->
+<!-- Embedded copies of the images, used only when the page is opened straight from disk
+     (browsers block WebGL from reading local image files there). Rebuild: python assets/images/embed-images.py -->
+<script src="assets/images/embedded-images.js"></script>
+
+<script src="assets/three-importmap.js"></script>
+</head>
+
+<body>
+
+<header class="site-header">
+  <a class="logo" href="#">Fluid/Reveal</a>
+  <nav>
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============ Instance 1 — full-screen ============ -->
+  <section class="fluid-reveal-section">
+    <div class="fluid-reveal-container"
+         data-front="assets/images/image-front.webp"
+         data-back="assets/images/image-back.webp"
+         data-placeholder="stone,dusk">
+
+      <img class="fluid-reveal-fallback"
+           src="assets/images/image-front.webp"
+           alt="Racing driver in the cockpit — move the cursor to reveal the helmet">
+
+      <canvas class="fluid-reveal-canvas"></canvas>
+
+      <div class="reveal-overlay">
+        <span class="hint"><span class="dot"></span>Move across the driver to suit up</span>
+        <a href="#work">Scroll to explore</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="intro" id="work">
+    <h2>Helmet on.<br>Revealed beneath<br>your cursor.</h2>
+    <p>Two stationary, perfectly aligned images. A shader-computed liquid mask — springs, trailing control points,
+       smooth-minimum SDF blending and simplex noise — dissolves the foreground only where the cursor passes.</p>
+  </section>
+
+  <!-- ============ Instance 2 — custom height, own config ============ -->
+  <section class="fluid-reveal-section is-custom" id="about">
+    <div class="fluid-reveal-container"
+         data-front="assets/images/image-front.webp"
+         data-back="assets/images/image-back.webp"
+         data-placeholder="mint,ocean"
+         data-options='{"revealRadius":220,"maxRevealRadius":300,"trailLength":10,"noiseStrength":0.12,"edgeSoftness":34,"distortionStrength":0.02}'>
+
+      <img class="fluid-reveal-fallback"
+           src="assets/images/image-front.webp"
+           alt="Second interactive image reveal">
+
+      <canvas class="fluid-reveal-canvas"></canvas>
+    </div>
+  </section>
+
+  <section class="intro intro--pixel" id="pixel">
+    <h2>Pixel dissolve.<br>Same mask, broken<br>into dots.</h2>
+    <p>A solid reveal follows the cursor, and its edge crumbles into tiny round pixels: dense right at the edge,
+       thinning out into scattered specks, with a few small holes just inside.</p>
+  </section>
+
+  <!-- ============ Instance 3 — pixel dissolve style ============ -->
+  <section class="fluid-reveal-section">
+    <div class="fluid-reveal-container"
+         data-front="assets/images/image-front.webp"
+         data-back="assets/images/image-back.webp"
+         data-placeholder="stone,ocean"
+         data-options='{"style":"pixel","pixelSize":4,"pixelScatter":0.32,"revealRadius":150,"maxRevealRadius":210,"trailLength":7,"noiseStrength":0.16,"distortionStrength":0}'>
+
+      <img class="fluid-reveal-fallback"
+           src="assets/images/image-front.webp"
+           alt="Racing driver — move the cursor to reveal the helmet in round pixels">
+
+      <canvas class="fluid-reveal-canvas"></canvas>
+
+      <div class="reveal-overlay">
+        <span class="hint"><span class="dot"></span>Move across the driver: pixel dissolve</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <span>Three.js · GLSL · Vanilla JS</span>
+  <span>Add <code>?debug</code> to the URL for the control panel</span>
+</footer>
+
+
+<!-- ===================================================================== -->
+<!--  SHADERS                                                               -->
+<!-- ===================================================================== -->
+<script type="x-shader/x-vertex" id="fluid-vertex">
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+</script>
+
+<script type="x-shader/x-fragment" id="fluid-fragment">
+  precision highp float;
+
+  #define MAX_TRAIL 16
+
+  uniform sampler2D uImageFront;
+  uniform sampler2D uImageBack;
+  uniform vec2  uImageFrontSize;
+  uniform vec2  uImageBackSize;
+  uniform vec2  uResolution;      // section size in CSS px
+  uniform vec2  uMouse;           // spring-smoothed head (px, origin bottom-left)
+  uniform vec2  uPreviousMouse;   // head position last frame
+  uniform vec2  uMouseVelocity;   // smoothed px / frame
+  uniform vec2  uTrail[MAX_TRAIL];
+  uniform int   uTrailCount;
+  uniform float uTime;
+  uniform float uNoiseTime;       // advances with noiseSpeed (and velocity when idle is off)
+  uniform float uRadius;
+  uniform float uEdgeSoftness;
+  uniform float uNoiseStrength;
+  uniform float uDistortionStrength;
+  uniform float uTrailStrength;
+  uniform float uVelocityInfluence;
+  uniform float uRevealProgress;
+  uniform float uPixel;           // 1 = pixel-dissolve style, 0 = liquid
+  uniform float uPixelSize;       // block size in CSS px
+  uniform float uPixelScatter;    // width of the crumbling edge (fraction of radius)
+
+  varying vec2 vUv;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  // ---------------------------------------------------------------
+  //  Simplex noise 3D (Ashima Arts / Stefan Gustavson, MIT)
+  // ---------------------------------------------------------------
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+  vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+  vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+  float snoise(vec3 v) {
+    const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g  = step(x0.yzx, x0.xyz);
+    vec3 l  = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+    i = mod289(i);
+    vec4 p = permute(permute(permute(
+              i.z + vec4(0.0, i1.z, i2.z, 1.0))
+            + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+            + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    float n_ = 0.142857142857;
+    vec3 ns = n_ * D.wyz - D.xzx;
+    vec4 j  = p - 49.0 * floor(p * ns.z * ns.z);
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_);
+    vec4 x  = x_ * ns.x + ns.yyyy;
+    vec4 y  = y_ * ns.x + ns.yyyy;
+    vec4 h  = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0) * 2.0 + 1.0;
+    vec4 s1 = floor(b1) * 2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+    vec3 p0 = vec3(a0.xy, h.x);
+    vec3 p1 = vec3(a0.zw, h.y);
+    vec3 p2 = vec3(a1.xy, h.z);
+    vec3 p3 = vec3(a1.zw, h.w);
+    vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+  }
+
+  // Polynomial smooth minimum — merges trail points into one continuous body
+  float smin(float a, float b, float k) {
+    if (k <= 0.0001) return min(a, b);
+    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
+  }
+
+  // object-fit: cover — maps screen UV to image UV keeping the aspect ratio
+  vec2 coverUv(vec2 uv, vec2 res, vec2 img) {
+    float rs = res.x / res.y;
+    float ri = img.x / img.y;
+    vec2 scale = rs > ri ? vec2(1.0, ri / rs) : vec2(rs / ri, 1.0);
+    return clamp((uv - 0.5) * scale + 0.5, 0.0, 1.0);
+  }
+
+  // ---------------------------------------------------------------
+  //  Signed distance of the liquid reveal (px). < 0 = revealed.
+  // ---------------------------------------------------------------
+  float field(vec2 p) {
+    float r = uRadius * uRevealProgress;
+    float speed = length(uMouseVelocity);
+    float sf = clamp(speed / 40.0, 0.0, 1.0);
+
+    // Head: soft ellipse stretched along the direction of travel
+    vec2 dir = speed > 0.01 ? uMouseVelocity / speed : vec2(1.0, 0.0);
+    vec2 rel = p - uMouse;
+    float along  = dot(rel, dir);
+    float across = dot(rel, vec2(-dir.y, dir.x));
+    float stretch = 1.0 + sf * 0.35 * uVelocityInfluence;
+    float d = length(vec2(along / stretch, across * (1.0 + sf * 0.1 * uVelocityInfluence))) - r;
+
+    // Trailing control points, blended with a distance-aware smooth min.
+    // When points overlap (cursor at rest) k -> 0 so the shape does not inflate.
+    float ts = sqrt(clamp(uTrailStrength, 0.0, 1.5));
+    float kBase = r * (0.35 + 0.45 * clamp(uTrailStrength, 0.0, 1.5));
+    float n = float(uTrailCount);
+    vec2 prev = uMouse;
+    for (int i = 0; i < MAX_TRAIL; i++) {
+      if (i >= uTrailCount) break;
+      vec2 tp = uTrail[i];
+      float t  = (float(i) + 1.0) / (n + 1.0);
+      float ri = r * (1.0 - 0.78 * t) * ts;
+      float di = length(p - tp) - ri;
+      float k  = kBase * smoothstep(0.0, r * 0.6 + 1.0, length(tp - prev));
+      d = smin(d, di, k);
+      prev = tp;
+    }
+
+    // Organic boundary waves.
+    // 1) Shape noise sampled on the direction from the cursor: the wobble travels WITH the
+    //    cursor and rolls slowly around the rim (no "boiling" while the cursor moves).
+    vec2 relN = rel / (length(rel) + 1e-3);
+    float t = uNoiseTime;
+    float ang = t * 0.35;                                    // slow rotation of the ripples
+    mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+    vec2 rn = rot * relN;
+    float nShape = snoise(vec3(rn * 0.85, t * 0.55)) * 0.72
+                 + snoise(vec3(rn * 1.7 + 4.2, t * 0.8 + 3.1)) * 0.28;
+    // 2) Gentle, very low-frequency world noise so the trailing liquid stays irregular.
+    float nWorld = snoise(vec3(p * 0.0035, t * 0.45 + 11.0));
+    float nz = mix(nShape, nWorld, 0.3);
+    d += nz * uNoiseStrength * r * (1.0 + sf * 0.9 * uVelocityInfluence);
+    return d;
+  }
+
+  void main() {
+    vec2 frontUv = coverUv(vUv, uResolution, uImageFrontSize);
+
+    // Nothing revealed: plain foreground (cheap path)
+    if (uRevealProgress <= 0.0005) {
+      gl_FragColor = vec4(texture2D(uImageFront, frontUv).rgb, 1.0);
+      return;
+    }
+
+    vec2 p = vUv * uResolution;
+    float r = uRadius * uRevealProgress;
+
+    // ---------- Pixel dissolve: edge crumbles into round dots, no refraction ----------
+    if (uPixel > 0.5) {
+      float S = max(uPixelSize, 2.0);
+      vec2 cell = floor(p / S);
+      float dc = field((cell + 0.5) * S);            // one field sample per block
+      float B = max(r * uPixelScatter, S);           // edge band where blocks scatter
+      vec3 front = texture2D(uImageFront, frontUv).rgb;
+      vec3 back  = texture2D(uImageBack, coverUv(vUv, uResolution, uImageBackSize)).rgb;
+      if (dc > B * 1.6) { gl_FragColor = vec4(front, 1.0); return; }
+
+      float aa = 0.75;                               // ~1px anti-aliased edges
+      vec2 cc = (cell + 0.5) * S;                    // this cell's dot centre
+      float dist = length(p - cc);
+
+      // 1) solid core: smooth edge, sitting a little inside the true boundary
+      float d = field(p);
+      float core = 1.0 - smoothstep(-aa, aa, d + B * 0.1);
+
+      // 2) round specks scattered outside the core: each cell holds one dot with a
+      //    stable random threshold (no flicker), skewed so near the edge is dense
+      //    and the tail further out is sparse
+      float t = hash12(cell + 17.0);
+      float thr = pow(t, 2.4) * 1.2 * B - B * 0.1;
+      float m = 1.0 - smoothstep(-B * 0.16, B * 0.16, dc - thr);   // eases in/out
+      m *= 1.0 - 0.5 * smoothstep(0.0, B * 1.1, dc);                // smaller further out
+      float rad = sqrt(m) * S * 0.47;                // stays inside its cell: never square
+      float dots = (1.0 - smoothstep(rad - aa, rad + aa, dist)) * step(0.001, m);
+
+      // 3) a few round holes just inside the core edge
+      float h2 = hash12(cell + 91.0);
+      float inBand = smoothstep(-B * 0.45, -B * 0.2, dc) * (1.0 - smoothstep(-B * 0.12, -B * 0.05, dc));
+      float holeR = S * 0.42 * inBand * step(0.8, h2);
+      float hole = 1.0 - smoothstep(holeR - aa, holeR + aa, dist);
+      hole *= step(0.001, holeR);
+
+      float mask = max(core, dots) * (1.0 - hole);
+
+      vec3 col = mix(front, back, mask);
+      gl_FragColor = vec4(col, 1.0);
+      return;
+    }
+
+    float d = field(p);
+
+    // Refraction only inside a narrow band around the boundary
+    float w = clamp(r * 0.24, 6.0, 55.0);
+    vec2 offs = vec2(0.0);
+    vec2 g = vec2(0.0);
+    float band = 0.0;
+
+    if (abs(d) < w * 3.0) {
+      vec2 e = vec2(1.5, 0.0);
+      g = vec2(field(p + e.xy) - field(p - e.xy),
+               field(p + e.yx) - field(p - e.yx));
+      g /= (length(g) + 1e-5);                     // outward normal
+
+      band = exp(-(d * d) / (w * w));
+      float sf = clamp(length(uMouseVelocity) / 40.0, 0.0, 1.0);
+      float amt = uDistortionStrength * min(uResolution.x, uResolution.y) * 0.5
+                * (1.0 + sf * uVelocityInfluence);
+
+      // push along the normal + drag along with the motion (in px)
+      offs = g * band * amt - uMouseVelocity * band * 0.3 * uVelocityInfluence;
+    }
+
+    vec2 offUv = offs / uResolution;
+    vec3 front = texture2D(uImageFront, coverUv(vUv + offUv,       uResolution, uImageFrontSize)).rgb;
+    vec3 back  = texture2D(uImageBack,  coverUv(vUv - offUv * 0.6, uResolution, uImageBackSize)).rgb;
+
+    float soft = max(uEdgeSoftness, 0.5);
+    float mask = 1.0 - smoothstep(-soft, soft, d);
+    vec3 col = mix(front, back, mask);
+
+    // Very subtle meniscus shading (light/dark, never a coloured glow)
+    col *= 1.0 + band * 0.055 * dot(g, normalize(vec2(-0.55, 0.85)));
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+</script>
+
+
+<!-- ===================================================================== -->
+<!--  COMPONENT                                                             -->
+<!-- ===================================================================== -->
+<script type="module">
+import * as THREE from 'three';
+
+/* --------------------------------------------------------------------- */
+/*  Central configuration — tweak freely                                 */
+/* --------------------------------------------------------------------- */
+const config = {
+  revealRadius: 140,         // px, resting radius
+  maxRevealRadius: 220,      // px, radius at full speed
+  edgeSoftness: 2.5,         // px, edge feather (8 = very soft, 1 = crisp)
+  noiseStrength: 0.12,       // boundary irregularity (fraction of radius)
+  noiseSpeed: 0.8,           // "fluid speed" of the boundary waves
+  distortionStrength: 0.035, // refraction near the boundary
+  velocityInfluence: 0.65,   // how much speed stretches / distorts
+  trailLength: 8,            // trailing control points (0–16)
+  trailStrength: 0.7,        // size of the liquid tail
+  smoothing: 0.25,           // pre-smoothing of the raw cursor (lower = silkier, more lag)
+  springStrength: 0.10,      // head follow stiffness
+  damping: 0.62,             // head velocity damping (per 60fps frame) — near-critical, no wobble
+  trailFollow: 0.3,          // how fast each trail point catches up
+  idleAnimation: true,       // subtle motion while the cursor rests
+  enterDuration: 0.45,       // s
+  exitDuration: 0.65,        // s
+  showNativeCursor: true,
+  maxPixelRatio: 2,
+  enableMobile: true,
+  style: 'liquid',           // 'liquid' or 'pixel' (blocky crumbling edge)
+  pixelSize: 4,              // px, dot size for the pixel style
+  pixelScatter: 0.32,        // pixel style: width of the crumbling edge (fraction of radius)
+  debug: false               // or add ?debug to the URL
+};
+
+const MAX_TRAIL = 16;
+const VERTEX = document.getElementById('fluid-vertex').textContent;
+const FRAGMENT = document.getElementById('fluid-fragment').textContent;
+
+/* --------------------------------------------------------------------- */
+/*  Placeholder artwork (used when the image files are missing)          */
+/* --------------------------------------------------------------------- */
+const PALETTES = {
+  stone: { sky: ['#f1eee8', '#d8d2c8'], sun: '#ffffff', hills: ['#cbc3b6', '#b0a797', '#8f8576'], text: '#26231f', word: 'SURFACE' },
+  dusk:  { sky: ['#1b1440', '#e45b78'], sun: '#ffd27a', hills: ['#8a2c6c', '#4f1d5e', '#1f0f38'], text: '#ffeacc', word: 'BENEATH' },
+  mint:  { sky: ['#edf2ef', '#ccdad3'], sun: '#ffffff', hills: ['#abc0b6', '#86a195', '#5d7a6e'], text: '#1c2622', word: 'CALM' },
+  ocean: { sky: ['#031f33', '#109aa3'], sun: '#d9fff7', hills: ['#0c6079', '#083e58', '#041f38'], text: '#e8fffb', word: 'DEPTH' }
+};
+const placeholderCache = new Map();
+
+function paintPlaceholder(name, w = 1920, h = 1200) {
+  if (placeholderCache.has(name)) return placeholderCache.get(name);
+  const P = PALETTES[name] || PALETTES.stone;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, P.sky[0]); sky.addColorStop(1, P.sky[1]);
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+
+  const sx = w * 0.7, sy = h * 0.36, sr = h * 0.3;
+  const sun = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  sun.addColorStop(0, P.sun); sun.addColorStop(0.45, P.sun + 'cc'); sun.addColorStop(1, P.sun + '00');
+  g.fillStyle = sun; g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+
+  P.hills.forEach((col, L) => {
+    g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 8) {
+      const y = h * (0.56 + L * 0.12)
+        + Math.sin(x * 0.0035 + L * 1.7) * h * 0.05
+        + Math.sin(x * 0.0105 + L * 0.9) * h * 0.018;
+      g.lineTo(x, y);
+    }
+    g.lineTo(w, h); g.closePath(); g.fillStyle = col; g.fill();
+  });
+
+  g.fillStyle = P.text;
+  g.font = `700 ${Math.round(h * 0.2)}px "Helvetica Neue", Arial, sans-serif`;
+  g.textBaseline = 'alphabetic';
+  g.fillText(P.word, w * 0.055, h * 0.9);
+  g.font = `500 ${Math.round(h * 0.018)}px "Helvetica Neue", Arial, sans-serif`;
+  g.fillText('PLACEHOLDER — DROP YOUR IMAGE IN assets/images/', w * 0.058, h * 0.62);
+
+  // film grain
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 14;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+
+  placeholderCache.set(name, c);
+  return c;
+}
+
+/* --------------------------------------------------------------------- */
+/*  FluidImageReveal                                                     */
+/* --------------------------------------------------------------------- */
+class FluidImageReveal {
+  constructor(element, options = {}) {
+    let attrOptions = {};
+    try { attrOptions = JSON.parse(element.dataset.options || '{}'); } catch (_) {}
+
+    this.el = element;
+    this.opts = { ...config, ...attrOptions, ...options };
+    this.canvas = element.querySelector('.fluid-reveal-canvas');
+    this.fallback = element.querySelector('.fluid-reveal-fallback');
+    this.frontSrc = element.dataset.front;
+    this.backSrc = element.dataset.back;
+    [this.placeholderFront, this.placeholderBack] = (element.dataset.placeholder || 'stone,dusk').split(',');
+
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.reducedMotion) {
+      this.opts.idleAnimation = false;
+      this.opts.noiseSpeed *= 0.35;
+      this.opts.trailLength = Math.min(this.opts.trailLength, 3);
+      this.opts.velocityInfluence *= 0.4;
+    }
+
+    // state (positions in px, origin bottom-left to match the shader)
+    this.size = { w: 1, h: 1 };
+    this.client = { x: -1e5, y: -1e5 };
+    this.target = new THREE.Vector2();
+    this.smoothTarget = new THREE.Vector2();
+    this.speedF = 0;
+    this.pos = new THREE.Vector2();
+    this.prevPos = new THREE.Vector2();
+    this.vel = new THREE.Vector2();
+    this.smoothVel = new THREE.Vector2();
+    this.trail = Array.from({ length: MAX_TRAIL }, () => new THREE.Vector2());
+    this.radius = this.opts.revealRadius;
+    this.hover = false;
+    this.touchActive = false;
+    this.progressLinear = 0;
+    this.progress = 0;
+    this.time = 0;
+    this.noiseTime = Math.random() * 100;
+    this.visible = true;
+    this.raf = 0;
+    this.lastT = 0;
+    this.needsRender = true;
+    this.destroyed = false;
+
+    this._onPointerMove = this._onPointerMove.bind(this);
+    this._onScroll = this._onScroll.bind(this);
+    this._onLeaveWindow = this._onLeaveWindow.bind(this);
+    this._onTouchStart = this._onTouchStart.bind(this);
+    this._onTouchMove = this._onTouchMove.bind(this);
+    this._onTouchEnd = this._onTouchEnd.bind(this);
+    this._tick = this._tick.bind(this);
+
+    this._ensureFallbackImage();
+  }
+
+  /* -------------------------------- lifecycle ------------------------ */
+  async init() {
+    const isTouch = window.matchMedia('(hover: none)').matches;
+    if (isTouch && !this.opts.enableMobile) return this;
+    if (!this.opts.showNativeCursor) this.el.classList.add('hide-cursor');
+
+    if (!FluidImageReveal.supportsWebGL()) {
+      this.el.classList.add('is-fallback');
+      return this;
+    }
+    try {
+      this.createScene();
+      const [front, back] = await this.loadTextures();
+      if (this.destroyed) { front.dispose(); back.dispose(); return this; }
+      this.createMaterial(front, back);
+      this.bindEvents();
+      this.resize();
+      this.render();
+      this.el.classList.add('is-ready');
+      this._start();
+    } catch (err) {
+      console.warn('[FluidImageReveal] falling back to static image:', err);
+      this.destroy();
+      this.el.classList.add('is-fallback');
+    }
+    return this;
+  }
+
+  static supportsWebGL() {
+    try {
+      const c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    } catch (_) { return false; }
+  }
+
+  _ensureFallbackImage() {
+    if (!this.fallback) return;
+    const usePlaceholder = () => {
+      this.fallback.onerror = null;
+      this.fallback.src = paintPlaceholder(this.placeholderFront).toDataURL('image/jpeg', 0.9);
+    };
+    if (this.fallback.complete && this.fallback.naturalWidth === 0) usePlaceholder();
+    else this.fallback.onerror = usePlaceholder;
+  }
+
+  /* -------------------------------- textures ------------------------- */
+  async loadTextures() {
+    const loader = new THREE.TextureLoader();
+    const load = async (src, placeholder) => {
+      let tex;
+      try {
+        if (!src) throw new Error('no src');
+        // opened from disk, image files are blocked for WebGL: use the embedded copy straight away
+        const embedded = window.FLUID_REVEAL_IMAGES && window.FLUID_REVEAL_IMAGES[src];
+        if (location.protocol === 'file:' && embedded) {
+          tex = await loader.loadAsync(embedded);
+        } else {
+          try {
+            tex = await loader.loadAsync(src);
+          } catch (err) {
+            if (!embedded) throw err;
+            tex = await loader.loadAsync(embedded);
+          }
+        }
+      } catch (_) {
+        tex = new THREE.CanvasTexture(paintPlaceholder(placeholder));
+      }
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+      tex.needsUpdate = true;
+      const img = tex.image;
+      tex.userData.size = new THREE.Vector2(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1);
+      return tex;
+    };
+    return Promise.all([
+      load(this.frontSrc, this.placeholderFront),
+      load(this.backSrc, this.placeholderBack)
+    ]);
+  }
+
+  /* -------------------------------- scene ---------------------------- */
+  createScene() {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas, antialias: false, alpha: false,
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.opts.maxPixelRatio));
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+    this.camera.position.z = 1;
+    this.geometry = new THREE.PlaneGeometry(2, 2);
+  }
+
+  createMaterial(front, back) {
+    this.textures = [front, back];
+    this.uniforms = {
+      uImageFront:        { value: front },
+      uImageBack:         { value: back },
+      uImageFrontSize:    { value: front.userData.size },
+      uImageBackSize:     { value: back.userData.size },
+      uResolution:        { value: new THREE.Vector2(1, 1) },
+      uMouse:             { value: new THREE.Vector2() },
+      uPreviousMouse:     { value: new THREE.Vector2() },
+      uMouseVelocity:     { value: new THREE.Vector2() },
+      uTrail:             { value: this.trail.map(v => v.clone()) },
+      uTrailCount:        { value: 0 },
+      uTime:              { value: 0 },
+      uNoiseTime:         { value: 0 },
+      uRadius:            { value: this.opts.revealRadius },
+      uEdgeSoftness:      { value: this.opts.edgeSoftness },
+      uNoiseStrength:     { value: this.opts.noiseStrength },
+      uDistortionStrength:{ value: this.opts.distortionStrength },
+      uTrailStrength:     { value: this.opts.trailStrength },
+      uVelocityInfluence: { value: this.opts.velocityInfluence },
+      uRevealProgress:    { value: 0 },
+      uPixel:             { value: this.opts.style === 'pixel' ? 1 : 0 },
+      uPixelSize:         { value: this.opts.pixelSize },
+      uPixelScatter:      { value: this.opts.pixelScatter }
+    };
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: VERTEX,
+      fragmentShader: FRAGMENT,
+      uniforms: this.uniforms,
+      depthTest: false,
+      depthWrite: false
+    });
+    this.mesh = new THREE.Mesh(this.geometry, this.material);
+    this.scene.add(this.mesh);
+  }
+
+  /* -------------------------------- events --------------------------- */
+  bindEvents() {
+    // Listening on window means overlays (links, buttons) never block tracking,
+    // and the canvas itself never needs pointer events.
+    window.addEventListener('pointermove', this._onPointerMove, { passive: true });
+    window.addEventListener('scroll', this._onScroll, { passive: true });
+    document.documentElement.addEventListener('mouseleave', this._onLeaveWindow);
+    window.addEventListener('blur', this._onLeaveWindow);
+
+    if (this.opts.enableMobile) {
+      this.el.addEventListener('touchstart', this._onTouchStart, { passive: true });
+      this.el.addEventListener('touchmove', this._onTouchMove, { passive: true });
+      this.el.addEventListener('touchend', this._onTouchEnd, { passive: true });
+      this.el.addEventListener('touchcancel', this._onTouchEnd, { passive: true });
+    }
+
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(this.el);
+
+    this.intersectionObserver = new IntersectionObserver(([entry]) => {
+      this.visible = entry.isIntersecting;
+      if (this.visible) this._start(); else this._stop();
+    }, { rootMargin: '100px' });
+    this.intersectionObserver.observe(this.el);
+  }
+
+  _onPointerMove(e) {
+    if (e.pointerType === 'touch' || this.touchActive) return;
+    this.client.x = e.clientX; this.client.y = e.clientY;
+    this.updateMouse();
+  }
+  _onScroll() { if (!this.touchActive) this.updateMouse(); }
+  _onLeaveWindow() { this.client.x = this.client.y = -1e5; this.hover = false; }
+
+  _onTouchStart(e) {
+    const t = e.touches[0]; if (!t) return;
+    this.touchActive = true;
+    this.client.x = t.clientX; this.client.y = t.clientY;
+    this.updateMouse();
+  }
+  _onTouchMove(e) {
+    const t = e.touches[0]; if (!t) return;
+    this.client.x = t.clientX; this.client.y = t.clientY;
+    this.updateMouse();
+  }
+  _onTouchEnd(e) {
+    if (e.touches.length) return;
+    this.touchActive = false;
+    this.hover = false;
+  }
+
+  /** Maps the client cursor to section-local px (bottom-left origin). Works with scroll, offsets and any aspect. */
+  updateMouse() {
+    const rect = this.el.getBoundingClientRect();
+    const lx = this.client.x - rect.left;
+    const ly = this.client.y - rect.top;
+    const inside = lx >= 0 && ly >= 0 && lx <= rect.width && ly <= rect.height;
+
+    this.target.set(lx, rect.height - ly);
+
+    if (inside && !this.hover && this.progressLinear < 0.02) {
+      // entering fresh: start the liquid exactly under the cursor
+      this.pos.copy(this.target);
+      this.smoothTarget.copy(this.target);
+      this.prevPos.copy(this.target);
+      this.vel.set(0, 0);
+      this.smoothVel.set(0, 0);
+      this.trail.forEach(v => v.copy(this.target));
+    }
+    this.hover = inside;
+    if (inside) this._start();
+  }
+
+  /* -------------------------------- physics -------------------------- */
+  updatePhysics(dt) {
+    const o = this.opts;
+    const f = Math.min(dt * 60, 4);                // frame-rate independent factor
+
+    // enter / exit progress
+    const goal = this.hover ? 1 : 0;
+    const dur = Math.max(goal ? o.enterDuration : o.exitDuration, 0.001);
+    if (this.progressLinear < goal) this.progressLinear = Math.min(1, this.progressLinear + dt / dur);
+    else if (this.progressLinear > goal) this.progressLinear = Math.max(0, this.progressLinear - dt / dur);
+    const p = this.progressLinear;
+    this.progress = goal ? 1 - Math.pow(1 - p, 3) : p * p * (3 - 2 * p);
+
+    // spring head
+    this.prevPos.copy(this.pos);
+    // stage 1: exponential smoothing of the raw (jittery, event-rate) cursor
+    this.smoothTarget.lerp(this.target, 1 - Math.pow(1 - o.smoothing, f));
+    // stage 2: near-critically-damped spring toward the smoothed target
+    const k = o.springStrength * f;
+    const damp = Math.pow(o.damping, f);
+    this.vel.x = (this.vel.x + (this.smoothTarget.x - this.pos.x) * k) * damp;
+    this.vel.y = (this.vel.y + (this.smoothTarget.y - this.pos.y) * k) * damp;
+    this.pos.addScaledVector(this.vel, f);
+
+    // smoothed velocity (px / 60fps-frame)
+    const fx = (this.pos.x - this.prevPos.x) / f;
+    const fy = (this.pos.y - this.prevPos.y) / f;
+    const vs = 1 - Math.pow(0.86, f);
+    this.smoothVel.x += (fx - this.smoothVel.x) * vs;
+    this.smoothVel.y += (fy - this.smoothVel.y) * vs;
+    if (!Number.isFinite(this.smoothVel.x + this.smoothVel.y + this.pos.x + this.pos.y)) {
+      this.pos.copy(this.target); this.vel.set(0, 0); this.smoothVel.set(0, 0);   // NaN safety net
+    }
+    if (this.smoothVel.length() > 80) this.smoothVel.setLength(80);
+
+    // trailing chain — each point eases toward the one ahead (inertia / surface tension)
+    const count = Math.max(0, Math.min(MAX_TRAIL, Math.round(o.trailLength)));
+    const follow = 1 - Math.pow(1 - o.trailFollow, f);
+    for (let i = 0; i < count; i++) {
+      this.trail[i].lerp(i === 0 ? this.pos : this.trail[i - 1], follow);
+    }
+    this.trailCount = count;
+
+    // radius grows with speed
+    const rawSpeedF = Math.min(this.smoothVel.length() / 40, 1);
+    this.speedF += (rawSpeedF - this.speedF) * (1 - Math.pow(0.92, f));
+    const speedF = this.speedF;
+    const targetR = o.revealRadius + (o.maxRevealRadius - o.revealRadius) * speedF * o.velocityInfluence;
+    this.radius += (targetR - this.radius) * (1 - Math.pow(0.94, f));
+    // slow "breathing" so the liquid never looks frozen at rest
+    this.breath = o.idleAnimation ? Math.sin(this.time * 1.1) * 0.025 + Math.sin(this.time * 0.47 + 1.3) * 0.015 : 0;
+
+    // boundary waves
+    this.time += dt;
+    // the wave clock eases between idle and moving rates instead of jumping
+    const clockRate = o.noiseSpeed * (o.idleAnimation ? 0.55 + speedF * 0.45 : speedF * 0.6);
+    this.clockRate = (this.clockRate ?? clockRate) + (clockRate - (this.clockRate ?? clockRate)) * (1 - Math.pow(0.95, f));
+    this.noiseTime += dt * this.clockRate;
+  }
+
+  /* -------------------------------- resize / render ------------------ */
+  resize() {
+    if (!this.renderer) return;
+    const w = Math.max(1, this.el.clientWidth);
+    const h = Math.max(1, this.el.clientHeight);
+    this.size.w = w; this.size.h = h;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.opts.maxPixelRatio));
+    this.renderer.setSize(w, h, false);
+    if (this.uniforms) this.uniforms.uResolution.value.set(w, h);
+    this.updateMouse();
+    this.needsRender = true;
+    if (this.uniforms) this.render();
+  }
+
+  render() {
+    const u = this.uniforms, o = this.opts;
+    u.uMouse.value.copy(this.pos);
+    u.uPreviousMouse.value.copy(this.prevPos);
+    u.uMouseVelocity.value.copy(this.smoothVel);
+    for (let i = 0; i < MAX_TRAIL; i++) u.uTrail.value[i].copy(this.trail[i]);
+    u.uTrailCount.value = this.trailCount || 0;
+    u.uTime.value = this.time;
+    u.uNoiseTime.value = this.noiseTime;
+    u.uRadius.value = this.radius * (1 + (this.breath || 0));
+    u.uRevealProgress.value = this.progress;
+    u.uEdgeSoftness.value = o.edgeSoftness;
+    u.uNoiseStrength.value = o.noiseStrength;
+    u.uDistortionStrength.value = o.distortionStrength;
+    u.uTrailStrength.value = o.trailStrength;
+    u.uVelocityInfluence.value = o.velocityInfluence;
+    u.uPixelSize.value = o.pixelSize;
+    u.uPixelScatter.value = o.pixelScatter;
+    this.renderer.render(this.scene, this.camera);
+    this.needsRender = false;
+  }
+
+  _start() {
+    if (this.raf || !this.visible || !this.renderer || this.destroyed) return;
+    this.lastT = performance.now();
+    this.raf = requestAnimationFrame(this._tick);
+  }
+  _stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
+
+  _tick(now) {
+    this.raf = 0;
+    // rAF timestamps can precede the performance.now() taken in _start(): never allow dt <= 0
+    let dt = (now - this.lastT) / 1000;
+    if (!(dt > 0.0005)) dt = 1 / 60;
+    dt = Math.min(dt, 0.05);
+    this.lastT = Math.max(now, this.lastT);
+    this.updatePhysics(dt);
+
+    const active = this.hover || this.progressLinear > 0;
+    if (active || this.needsRender) {
+      this.render();
+      if (!active) this.needsRender = false;
+    }
+    // Sleep when nothing is revealed; pointer events wake the loop again.
+    if (active && this.visible) this.raf = requestAnimationFrame(this._tick);
+    else if (!active) this.needsRender = false;
+  }
+
+  /* -------------------------------- debug ---------------------------- */
+  async addDebugPanel(title = 'Fluid Reveal') {
+    const { default: GUI } = await import('lil-gui');
+    const o = this.opts;
+    this.gui = new GUI({ title });
+    this.gui.add(o, 'revealRadius', 30, 400, 1).name('Reveal radius');
+    this.gui.add(o, 'maxRevealRadius', 30, 500, 1).name('Max radius');
+    this.gui.add(o, 'noiseSpeed', 0, 3, 0.01).name('Fluid speed');
+    this.gui.add(o, 'edgeSoftness', 0, 40, 0.5).name('Edge softness');
+    this.gui.add(o, 'trailLength', 0, MAX_TRAIL, 1).name('Trail length');
+    this.gui.add(o, 'trailStrength', 0, 1.5, 0.01).name('Trail strength');
+    this.gui.add(o, 'trailFollow', 0.05, 0.9, 0.01).name('Trail catch-up');
+    this.gui.add(o, 'noiseStrength', 0, 0.4, 0.005).name('Noise intensity');
+    this.gui.add(o, 'distortionStrength', 0, 0.12, 0.001).name('Refraction');
+    this.gui.add(o, 'velocityInfluence', 0, 2, 0.01).name('Velocity influence');
+    this.gui.add(o, 'smoothing', 0.03, 1, 0.01).name('Cursor smoothing');
+    this.gui.add(o, 'springStrength', 0.01, 0.5, 0.005).name('Spring strength');
+    this.gui.add(o, 'damping', 0.5, 0.98, 0.005).name('Damping');
+    this.gui.add(o, 'idleAnimation').name('Idle animation');
+    if (o.style === 'pixel') {
+      this.gui.add(o, 'pixelSize', 3, 40, 1).name('Pixel size');
+      this.gui.add(o, 'pixelScatter', 0, 1, 0.01).name('Pixel scatter');
+    }
+  }
+
+  /* -------------------------------- teardown ------------------------- */
+  destroy() {
+    this.destroyed = true;
+    this._stop();
+    window.removeEventListener('pointermove', this._onPointerMove);
+    window.removeEventListener('scroll', this._onScroll);
+    document.documentElement.removeEventListener('mouseleave', this._onLeaveWindow);
+    window.removeEventListener('blur', this._onLeaveWindow);
+    this.el.removeEventListener('touchstart', this._onTouchStart);
+    this.el.removeEventListener('touchmove', this._onTouchMove);
+    this.el.removeEventListener('touchend', this._onTouchEnd);
+    this.el.removeEventListener('touchcancel', this._onTouchEnd);
+    this.resizeObserver?.disconnect();
+    this.intersectionObserver?.disconnect();
+    this.gui?.destroy();
+    this.textures?.forEach(t => t.dispose());
+    this.geometry?.dispose();
+    this.material?.dispose();
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+    }
+    this.el.classList.remove('is-ready');
+    this.renderer = null;
+  }
+}
+
+/* --------------------------------------------------------------------- */
+/*  Boot — every .fluid-reveal-container gets its own instance           */
+/* --------------------------------------------------------------------- */
+const debug = config.debug || new URLSearchParams(location.search).has('debug');
+const instances = [];
+
+document.querySelectorAll('.fluid-reveal-container').forEach((el, i) => {
+  const reveal = new FluidImageReveal(el);
+  instances.push(reveal);
+  reveal.init().then(() => {
+    if (debug && reveal.renderer) {
+      reveal.addDebugPanel(`Fluid Reveal #${i + 1}`).then(() => {
+        Object.assign(reveal.gui.domElement.style, { position: 'fixed', top: '64px', right: `${15 + i * 260}px`, zIndex: 30 });
+      });
+    }
+  });
+});
+
+window.FluidImageReveal = FluidImageReveal;   // for integration / console access
+window.fluidReveals = instances;
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

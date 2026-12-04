@@ -1,0 +1,53 @@
+// =====================================================================
+// Rio "Working with Rio" (home-benefits) - standalone stylesheet
+// Compile (from the project root):
+//   npx sass benefits-standalone/scss/style.scss benefits-standalone/css/style.css --style=expanded --no-source-map
+// The partials are copies of the site's own SCSS, so the section looks identical.
+// =====================================================================
+
+@import "variables";
+@import "mixins";
+
+// ---------------------------------------------------------------- base (subset of _base.scss / _utilities.scss)
+:root { --rio-blue: #{$rio-blue}; --ink: #{$ink}; color-scheme: light; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: $font-sans;
+  font-size: $fs-base;
+  line-height: $lh-body;
+  color: $ink;
+  background: $white;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+  overflow-x: clip;
+}
+img, video, svg { max-width: 100%; display: block; }
+img { height: auto; }
+a { color: inherit; text-decoration: none; transition: color $dur-fast $ease-out; }
+h1, h2, h3, p, figure { margin: 0; }
+:focus-visible { @include focus-ring; border-radius: 6px; }
+::selection { background: $rio-blue; color: $white; }
+.icon { width: 1em; height: 1em; }
+.section { position: relative; }
+
+// ---------------------------------------------------------------- site partials
+@import "typography";
+@import "benefits";
+@import "animations";
+
+// ---------------------------------------------------------------- demo only: scroll room before/after the pinned section
+.demo-spacer {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  padding: 4rem 1.5rem;
+  color: $muted;
+  font-size: $fs-sm;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}

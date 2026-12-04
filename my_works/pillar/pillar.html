@@ -1,0 +1,1850 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pentagon — Design &amp; Development Studio</title>
+  <meta name="description"
+    content="Pentagon is a design and development studio crafting websites, apps and digital experiences. Explore our selected work.">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <script src="assets/embedded-videos.js"></script>
+<script src="assets/three-importmap.js"></script>
+  <style>
+    :root {
+      --ink: #f4f2ee;
+      --dark: #18181a;
+      --paper: #f3efe8;
+      --text: #1d1d20;
+      --muted: #6b6a6f;
+      --line: rgba(255, 255, 255, .16);
+      --cyan: #00f0ff;
+      --mag: #ff2bd6;
+      --sky: linear-gradient(180deg, #2c5a8f 0%, #3f6593 14%, #5b7599 30%, #878e9b 48%, #a8a39f 60%, #c4b4a0 72%, #e0d2bf 86%, #f3efe8 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html {
+      background: var(--paper)
+    }
+
+    body {
+      font-family: 'Inter Tight', system-ui, sans-serif;
+      color: var(--text);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none
+    }
+
+    /* ---------- hero (scroll track + sticky stage) ---------- */
+    #track {
+      position: relative;
+      height: 800vh   /* pinned through rise → cyber → marble → break; scrolls on only after the break */
+    }
+
+    .stage {
+      --c: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink)
+    }
+
+
+    .rails:before,
+    .rails:after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 12%;
+      width: 1px;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(var(--line), var(--line) 70%, transparent)
+    }
+
+    .rails:before {
+      left: 64px
+    }
+
+    .rails:after {
+      right: 64px
+    }
+
+    .stage.cy:before,
+    .stage.cy:after {
+      background: linear-gradient(rgba(0, 240, 255, .5), rgba(255, 43, 214, .35) 70%, transparent);
+      box-shadow: 0 0 12px rgba(0, 240, 255, .6)
+    }
+
+    #gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 97%);
+      mask-image: linear-gradient(to bottom, #000 58%, transparent 97%)
+    }
+
+    .nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 5;
+      height: 88px;
+      padding: 0 116px 0 118px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center
+    }
+
+    .logo {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      font-size: 38px;
+      letter-spacing: -.005em;
+      line-height: 1;
+      transition: text-shadow .4s
+    }
+
+    .links {
+      display: flex;
+      gap: 48px;
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: .005em
+    }
+
+    .links a {
+      opacity: .95;
+      transition: opacity .2s, text-shadow .4s
+    }
+
+    .links a:hover {
+      opacity: .65
+    }
+
+    .right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      font-size: 17px
+    }
+
+    .right .careers {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .right .careers svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--dark);
+      color: #fff;
+      border: 1px solid transparent;
+      font-size: 17px;
+      font-weight: 400;
+      padding: 0 22px;
+      height: 46px;
+      transition: background .3s, transform .2s, border-color .3s, box-shadow .3s
+    }
+
+    .btn:hover {
+      background: #000;
+      transform: translateY(-1px)
+    }
+
+    .stage.cy .nav .btn {
+      background: rgba(0, 240, 255, .08);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, .45), inset 0 0 12px rgba(0, 240, 255, .2)
+    }
+
+    .stage.cy .logo {
+      text-shadow: 0 0 18px rgba(255, 43, 214, .8)
+    }
+
+    .stage.cy .links a {
+      text-shadow: 0 0 12px rgba(0, 240, 255, .7)
+    }
+
+    .copy {
+      position: absolute;
+      left: 50%;
+      top: 22vh;
+      transform: translateX(-50%);
+      z-index: 4;
+      width: min(1100px, 92vw);
+      text-align: center;
+      will-change: transform, opacity
+    }
+
+    .copy h1 {
+      font-weight: 400;
+      font-size: clamp(40px, 6.3vw, 96px);
+      line-height: 1.04;
+      letter-spacing: -.032em;
+      color: #f6f4f0
+    }
+
+    .copy p {
+      margin: 30px auto 0;
+      max-width: 36em;
+      font-size: clamp(15px, 1.45vw, 21px);
+      line-height: 1.62;
+      font-weight: 300;
+      letter-spacing: .012em;
+      color: rgba(246, 244, 240, .92)
+    }
+
+    .copy .btn {
+      margin-top: 46px;
+      height: 52px;
+      padding: 0 30px;
+      font-size: 18px
+    }
+
+    /* cyber HUD */
+    .hud {
+      position: absolute;
+      left: 50%;
+      top: 12vh;
+      transform: translateX(-50%);
+      z-index: 4;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      font: 500 12px 'JetBrains Mono', monospace;
+      letter-spacing: .24em;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, .8)
+    }
+
+    .hud h2 {
+      margin-top: 16px;
+      font: 400 clamp(34px, 4.6vw, 70px)/1.02 'Inter Tight', sans-serif;
+      letter-spacing: -.03em;
+      color: #f4f8ff;
+      text-shadow: 0 0 22px rgba(255, 43, 214, .55), 0 0 2px #fff
+    }
+
+    .hud h2 em {
+      font-style: normal;
+      color: var(--mag);
+      text-shadow: 0 0 24px rgba(255, 43, 214, .9)
+    }
+
+    .hud .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mag);
+      box-shadow: 0 0 10px var(--mag);
+      margin-right: 10px;
+      animation: blink 1.1s steps(2) infinite
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: .2
+      }
+    }
+
+    .cap {
+      position: absolute;
+      z-index: 4;
+      top: 46vh;
+      width: 250px;
+      color: #e9fbff;
+      opacity: 0;
+      will-change: transform, opacity
+    }
+
+    .cap.l {
+      left: 8vw
+    }
+
+    .cap.r {
+      right: 8vw;
+      text-align: right
+    }
+
+    .cap small {
+      display: block;
+      font: 500 11px 'JetBrains Mono', monospace;
+      letter-spacing: .2em;
+      color: var(--cyan);
+      margin-bottom: 12px
+    }
+
+    .cap b {
+      display: block;
+      font-weight: 300;
+      font-size: 58px;
+      letter-spacing: -.04em;
+      line-height: 1;
+      text-shadow: 0 0 22px rgba(0, 240, 255, .75)
+    }
+
+    .cap.r b {
+      text-shadow: 0 0 22px rgba(255, 43, 214, .8)
+    }
+
+    .cap span {
+      display: block;
+      margin-top: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #fff;
+      text-shadow: 0 1px 10px rgba(20, 16, 40, .45)
+    }
+
+    .cap i {
+      display: block;
+      width: 44px;
+      height: 1px;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      margin: 0 0 16px
+    }
+
+    .cap.r i {
+      margin-left: auto;
+      background: var(--mag);
+      box-shadow: 0 0 8px var(--mag)
+    }
+
+    .scrollhint {
+      position: absolute;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 4;
+      font-size: 12px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #4a4a4f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px
+    }
+
+    .scrollhint:after {
+      content: "";
+      width: 1px;
+      height: 34px;
+      background: linear-gradient(#4a4a4f, transparent);
+      animation: drip 1.8s ease-in-out infinite
+    }
+
+    @keyframes drip {
+      0% {
+        transform: scaleY(0);
+        transform-origin: top
+      }
+
+      50% {
+        transform: scaleY(1);
+        transform-origin: top
+      }
+
+      51% {
+        transform-origin: bottom
+      }
+
+      100% {
+        transform: scaleY(0);
+        transform-origin: bottom
+      }
+    }
+
+    /* ---------- content below ---------- */
+    section {
+      position: relative;
+      padding: 130px 118px
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--muted)
+    }
+
+    .h2 {
+      font-weight: 400;
+      font-size: clamp(32px, 4vw, 58px);
+      line-height: 1.08;
+      letter-spacing: -.04em;
+      margin-top: 18px;
+      max-width: 15em
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: rgba(0, 0, 0, .09);
+      border: 1px solid rgba(0, 0, 0, .09);
+      margin-top: 70px
+    }
+
+    .card {
+      background: var(--paper);
+      padding: 40px 36px 46px;
+      min-height: 300px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .card .n {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      color: var(--muted)
+    }
+
+    .card h3 {
+      font-weight: 400;
+      font-size: 26px;
+      letter-spacing: -.025em;
+      margin-top: auto
+    }
+
+    .card p {
+      margin-top: 14px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #4d4c51;
+      font-weight: 300
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 40px;
+      margin-top: 20px;
+      padding-top: 56px;
+      border-top: 1px solid rgba(0, 0, 0, .1)
+    }
+
+    .stats b {
+      display: block;
+      font-weight: 300;
+      font-size: clamp(40px, 4.4vw, 64px);
+      letter-spacing: -.045em
+    }
+
+    .stats span {
+      font-size: 15px;
+      color: var(--muted)
+    }
+
+    .cta {
+      background: var(--sky);
+      color: var(--ink);
+      text-align: center;
+      padding: 150px 24px
+    }
+
+    .cta .h2 {
+      margin: 0 auto;
+      color: #f6f4f0
+    }
+
+    .cta .btn {
+      margin-top: 40px;
+      height: 52px;
+      padding: 0 30px;
+      font-size: 18px
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 34px 118px;
+      font-size: 14px;
+      color: var(--muted);
+      background: var(--paper)
+    }
+
+    footer .logo {
+      font-size: 26px;
+      color: var(--text)
+    }
+
+    @media (max-width:1100px) {
+      .nav {
+        padding: 0 40px
+      }
+
+      .links {
+        gap: 28px;
+        font-size: 15px
+      }
+
+      .right {
+        gap: 18px;
+        font-size: 15px
+      }
+
+      .rails:before {
+        left: 24px
+      }
+
+      .rails:after {
+        right: 24px
+      }
+
+      section,
+      footer {
+        padding-left: 40px;
+        padding-right: 40px
+      }
+
+      .cap {
+        width: 200px
+      }
+
+      .cap b {
+        font-size: 44px
+      }
+    }
+
+    @media (max-width:820px) {
+
+      .links,
+      .right .careers {
+        display: none
+      }
+
+      .nav {
+        grid-template-columns: 1fr auto;
+        padding: 0 20px;
+        height: 72px
+      }
+
+      .logo {
+        font-size: 30px
+      }
+
+      .btn {
+        height: 42px;
+        font-size: 15px;
+        padding: 0 16px
+      }
+
+      .copy {
+        top: 15vh
+      }
+
+      .copy .btn {
+        height: 48px;
+        font-size: 16px
+      }
+
+      .rails:before,
+      .rails:after {
+        display: none
+      }
+
+      .cap {
+        top: auto;
+        bottom: 9vh;
+        width: 42vw
+      }
+
+      .cap.l {
+        left: 20px
+      }
+
+      .cap.r {
+        right: 20px
+      }
+
+      .cap b {
+        font-size: 34px
+      }
+
+      .cap span {
+        display: none
+      }
+
+      section {
+        padding: 90px 20px
+      }
+
+      footer {
+        padding: 28px 20px;
+        flex-direction: column;
+        align-items: flex-start
+      }
+
+      .grid3 {
+        grid-template-columns: 1fr
+      }
+
+      .card {
+        min-height: 220px
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 30px
+      }
+    }
+
+    /* ---------- motion reel (ported from vante.html) ---------- */
+    #vtrack{position:relative;height:1500vh;background:#f3efe7}
+    .vstage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#f3efe7;color:#1d1d20}
+    .vstage .vhl{position:absolute;left:0;right:0;font-weight:400;font-size:clamp(40px,6.7vw,130px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-align:center;will-change:transform;color:#1d1d20}
+    #vl1{top:calc(50% - .98em)}
+    #vl2{top:calc(50% + .03em)}
+    #vl1 span,#vl2 span{display:inline-block}
+    #vl1 span{margin-right:15vw}
+    #vl2 span{margin-left:15vw}
+    #vcap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15em;text-align:center;font-size:clamp(9px,.74vw,13px);font-weight:500;line-height:1.3;letter-spacing:.03em;text-transform:uppercase}
+    #vgl{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+    /* ---------- footer: service icons that drop and collide ---------- */
+    footer.sitefoot{position:relative;display:block;min-height:460px;padding:118px 118px 0;overflow:hidden;user-select:none;-webkit-user-select:none}
+    .sitefoot .frow{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:20px}
+    .sitefoot .floor{position:absolute;left:0;right:0;bottom:56px;height:1px;background:rgba(29,29,32,.12)}
+    .ficons{position:absolute;inset:0;z-index:2;pointer-events:none}
+    .ficon{position:absolute;left:0;top:0;width:var(--s,52px);height:var(--s,52px);border-radius:50%;display:grid;place-items:center;background:transparent;color:#1d1d20;border:1px solid rgba(29,29,32,.16);pointer-events:auto;cursor:grab;touch-action:none;will-change:transform}
+    .ficon:hover{border-color:rgba(29,29,32,.4)}
+    .ficon.drag{cursor:grabbing;border-color:rgba(29,29,32,.4)}
+    .ficon svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+    @media (max-width:1100px){footer.sitefoot{padding:118px 40px 0}}
+    @media (max-width:640px){footer.sitefoot{padding:104px 20px 0;min-height:420px}.sitefoot .frow{flex-direction:column;align-items:flex-start}.sitefoot .floor{bottom:40px}}
+  </style>
+</head>
+
+<body>
+
+  <div id="track">
+    <div class="stage rails" id="stage">
+      <canvas id="gl" aria-hidden="true"></canvas>
+
+      <header class="nav">
+        <a href="#" class="logo">PENTAGON</a>
+        <nav class="links" aria-label="Main">
+          <a href="#vtrack">Work</a><a href="#overview">Services</a><a href="#impact">Results</a><a href="#">About</a><a
+            href="#sitefoot">Contact</a>
+        </nav>
+        <div class="right">
+          <a href="#" class="careers">Careers <svg viewBox="0 0 13 13" fill="none" stroke="currentColor"
+              stroke-width="1.6">
+              <path d="M2 11L11 2M4 2h7v7" />
+            </svg></a>
+          <a href="#" class="btn">Start a project</a>
+        </div>
+      </header>
+
+      <div class="copy" id="copy">
+        <h1>Design that Moves,<br>Code that Stands</h1>
+      </div>
+
+      <div class="hud" id="hud">
+        <div><span class="dot"></span>STUDIO // PENTAGON · ONLINE</div>
+        <h2>Five sides.<br><em>One vision.</em></h2>
+      </div>
+
+      <div class="cap l" id="capL"><small>[ PROJECTS ]</small><i></i><b>150+</b><span>websites and apps designed and developed
+          in-house, end to end.</span></div>
+      <div class="cap r" id="capR"><small>[ CLIENTS ]</small><i></i><b>98%</b><span>of clients come back to us for their
+          next project.</span></div>
+      <div class="scrollhint" id="hint">Scroll</div>
+    </div>
+  </div>
+
+  <!-- motion reel: headline slides apart, video cards fly through, then a sphere of videos forms -->
+  <div id="vtrack">
+    <div class="vstage" id="vstage">
+      <h2 aria-label="Selected work">
+        <div class="vhl" id="vl1" aria-hidden="true"><span>SELECTED</span></div>
+        <div class="vhl" id="vl2" aria-hidden="true"><span>WORK</span></div>
+      </h2>
+      <div id="vcap">Websites, apps and digital experiences we have brought to life.</div>
+      <canvas id="vgl" aria-hidden="true"></canvas>
+    </div>
+  </div>
+
+  <section id="overview">
+    <p class="eyebrow">What we do</p>
+    <h2 class="h2">Built like a pillar: design and development working as one, so every product we ship stands taller.</h2>
+    <div class="grid3">
+      <div class="card"><span class="n">I.</span>
+        <h3>UI / UX design</h3>
+        <p>Research, wireframes and polished interfaces that make complex products feel simple and look unmistakably yours.
+        </p>
+      </div>
+      <div class="card"><span class="n">II.</span>
+        <h3>Web development</h3>
+        <p>Fast, secure websites and web apps, engineered with modern frameworks and built to grow with your business.
+        </p>
+      </div>
+      <div class="card"><span class="n">III.</span>
+        <h3>App &amp; 3D development</h3>
+        <p>Mobile apps, interactive 3D and motion experiences that bring your brand to life on every screen.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="impact" style="padding-top:20px">
+    <div class="stats">
+      <div><b>150+</b><span>projects designed and developed for web and mobile</span></div>
+      <div><b>10+</b><span>years designing and building digital products</span></div>
+      <div><b>12</b><span>industries served, from healthcare to retail</span></div>
+      <div><b>24/7</b><span>support and monitoring after launch</span></div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <h2 class="h2">Have a project in mind? Let’s build something that stands.</h2>
+    <a href="#" class="btn">Start a project</a>
+  </section>
+
+  <footer class="sitefoot" id="sitefoot">
+    <div class="frow">
+      <span class="logo">PENTAGON</span>
+      <span>© 2026 Pentagon. All rights reserved.</span>
+    </div>
+    <div class="floor" aria-hidden="true"></div>
+    <!-- service icons: rest in a row along the top, drop with physics at the end of the page -->
+    <div class="ficons" id="ficons">
+      <div class="ficon" aria-label="Web design"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></div>
+      <div class="ficon" aria-label="Development"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></div>
+      <div class="ficon" aria-label="Hosting"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+      <div class="ficon" aria-label="Cloud"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z"/></svg></div>
+      <div class="ficon" aria-label="Security"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div class="ficon" aria-label="SEO"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/></svg></div>
+      <div class="ficon" aria-label="Analytics"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg></div>
+      <div class="ficon" aria-label="E-commerce"><svg viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10.6L20 8H6.6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg></div>
+      <div class="ficon" aria-label="Mobile apps"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg></div>
+      <div class="ficon" aria-label="APIs"><svg viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></svg></div>
+      <div class="ficon" aria-label="Email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg></div>
+      <div class="ficon" aria-label="Support"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></div>
+      <div class="ficon" aria-label="UI design"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><circle cx="11" cy="11" r="2"/></svg></div>
+      <div class="ficon" aria-label="Prototyping"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg></div>
+      <div class="ficon" aria-label="Wireframes"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9M15 15h3M15 18h3"/></svg></div>
+      <div class="ficon" aria-label="Frontend"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3M9 9l-2 2 2 2M15 9l2 2-2 2"/></svg></div>
+      <div class="ficon" aria-label="Backend"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div>
+      <div class="ficon" aria-label="3D"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div>
+      <div class="ficon" aria-label="Motion"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></div>
+      <div class="ficon" aria-label="Branding"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></div>
+      <div class="ficon" aria-label="Typography"><svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></div>
+      <div class="ficon" aria-label="Color"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 9.8C22 6 17.5 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></div>
+      <div class="ficon" aria-label="Responsive"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1.5"/><rect x="16" y="8" width="6" height="12" rx="1.5"/><path d="M6 18h6"/></svg></div>
+      <div class="ficon" aria-label="Testing"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg></div>
+      <div class="ficon" aria-label="Performance"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <div class="ficon" aria-label="Domains"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div>
+      <div class="ficon" aria-label="CMS"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div>
+      <div class="ficon" aria-label="Version control"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11.3 7.4"/></svg></div>
+      <div class="ficon" aria-label="DevOps"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></div>
+      <div class="ficon" aria-label="Deployment"><svg viewBox="0 0 24 24"><path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9-.8-.8-2.1-.8-2.9-.1z"/><path d="M12 15l-3-3c1.5-4 4.5-8 10-9 0 5-4 8.5-7 12zM9 12H5l2-4h4M12 15v4l4-2v-4"/></svg></div>
+      <div class="ficon" aria-label="Accessibility"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5l-3 6M12 15l3 6"/></svg></div>
+      <div class="ficon" aria-label="Payments"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
+      <div class="ficon" aria-label="Maintenance"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
+      <div class="ficon" aria-label="Integrations"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
+      <div class="ficon" aria-label="Chatbots"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/><circle cx="12" cy="3.5" r="1"/></svg></div>
+      <div class="ficon" aria-label="Consulting"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg></div>
+    </div>
+  </footer>
+
+  <script src="assets/pillar-textures.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+    const hash = k => { const s = Math.sin(k * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---------- Perlin noise ---------- */
+    const perm = new Uint8Array(512);
+    {
+      const p = [...Array(256).keys()]; let s = 1337;
+      for (let i = 255; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1);[p[i], p[j]] = [p[j], p[i]]; }
+      for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+    }
+    const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+    function grad(h, x, y, z) { h &= 15; const u = h < 8 ? x : y, v = h < 4 ? y : (h === 12 || h === 14 ? x : z); return ((h & 1) ? -u : u) + ((h & 2) ? -v : v); }
+    function noise(x, y, z) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z, B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
+      return lerp(lerp(lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
+        lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
+          lerp(grad(perm[AB + 1], x, y - 1, z - 1), grad(perm[BB + 1], x - 1, y - 1, z - 1), u), v), w);
+    }
+    function fbm(x, y, z, oct = 5) { let a = .5, f = 1, s = 0; for (let i = 0; i < oct; i++) { s += a * noise(x * f, y * f, z * f); f *= 2.03; a *= .5; } return s; }
+
+    /* ---------- textures from the supplied images ----------
+       normal: white marble with gold veins  (assets/marble-gold.png)
+       cyber:  neon violet/cyan veins         (assets/marble-neon.png)
+       Mirrored wrapping keeps the seam invisible around the column.          */
+    function loadTex(src, onImg) {
+      const t = new THREE.Texture();
+      const img = new Image();
+      img.onload = () => { t.image = onImg ? onImg(img) || img : img; t.needsUpdate = true; };
+      img.onerror = () => console.warn('Pillar texture failed to load');
+      img.src = src;
+      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8;
+      return t;
+    }
+    // Prepare the marble image: deepen the grey veins, thicken + enrich the gold veins,
+    // and build a gold mask that drives metalness so the veins shine like gold leaf.
+    const goldTex = new THREE.Texture(); goldTex.wrapS = goldTex.wrapT = THREE.MirroredRepeatWrapping;
+    function prepMarble(img) {
+      const w = img.width, h = img.height;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, w, h), a = d.data;
+      const raw = new Float32Array(w * h);
+      for (let i = 0, p = 0; i < a.length; i += 4, p++) {
+        const r = a[i], gg = a[i + 1], b = a[i + 2];
+        raw[p] = smooth(18, 60, r - b) * smooth(-10, 16, gg - b);       // yellow = red & green above blue
+      }
+      // dilate once so hairline gold reads at a distance
+      const mask = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let m = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = Math.min(w - 1, Math.max(0, x + dx)), yy = Math.min(h - 1, Math.max(0, y + dy));
+          m = Math.max(m, raw[yy * w + xx] * (dx || dy ? .8 : 1));
+        }
+        mask[y * w + x] = m;
+      }
+      const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+      const mg = mc.getContext('2d'), md = mg.createImageData(w, h);
+      for (let i = 0, p = 0; i < a.length; i += 4, p++) {
+        const lum = (a[i] + a[i + 1] + a[i + 2]) / 3, m = mask[p];
+        // grey veins: stronger contrast, cool tint
+        const v = 255 - (255 - lum) * 1.9;
+        let r = v * .985, gg = v * .99, b = Math.min(255, v * 1.01);
+        // gold: rich warm gold with a little variation from the source shading
+        const sh = .75 + .35 * (lum / 255);
+        r = lerp(r, 214 * sh, m); gg = lerp(gg, 160 * sh, m); b = lerp(b, 52 * sh, m);
+        a[i] = r; a[i + 1] = gg; a[i + 2] = b;
+        md.data[i] = md.data[i + 1] = md.data[i + 2] = m * 255; md.data[i + 3] = 255;
+      }
+      g.putImageData(d, 0, 0); mg.putImageData(md, 0, 0);
+      goldTex.image = mc; goldTex.needsUpdate = true;
+      return c;
+    }
+    /* White Calacatta marble with gold veins.
+       - If assets/marble-white.* has been embedded (run assets/embed-textures.py), that image is used.
+       - Otherwise it is generated here: white stone, soft grey clouds, feathery grey veins and
+         molten gold rivers, mapped seamlessly around the column. A gold mask drives metalness. */
+    function calacatta(size = 640) {
+      const c = document.createElement('canvas'), gc = document.createElement('canvas');
+      c.width = c.height = gc.width = gc.height = size;
+      const g = c.getContext('2d'), gg = gc.getContext('2d');
+      const im = g.createImageData(size, size), gm = gg.createImageData(size, size), d = im.data, m = gm.data;
+      for (let j = 0; j < size; j++) {
+        const py = j / size * 5.2;
+        for (let i = 0; i < size; i++) {
+          const th = i / size * Math.PI * 2, px = Math.cos(th) * 1.4, pz = Math.sin(th) * 1.4;
+          const X = px + fbm(px * .6, py * .6, pz * .6, 3) * 1.3, Y = py + fbm(px * .6 + 4, py * .6 + 2, pz * .6, 3) * 1.3, Z = pz;
+          const cloud = smooth(.04, .42, fbm(X * .7 + 9, Y * .7, Z * .7, 3));
+          let col = mix3([249, 248, 246], [212, 214, 220], cloud * .75);
+          const gv = Math.abs(fbm(X * 1.5 + 3, Y * 1.5, Z * 1.5, 4));
+          col = mix3(col, [146, 149, 158], (1 - smooth(0, .03, gv)) * .55);
+          const fv = Math.abs(fbm(X * 3.2 + 1, Y * 3.2, Z * 3.2, 3));
+          col = mix3(col, [118, 120, 130], (1 - smooth(0, .011, fv)) * .55 * (.3 + cloud));
+          // gold: wide rivers of varying width + a fine secondary network
+          const r1 = Math.abs(fbm(X * .9 + 20, Y * .9, Z * .9, 4));
+          const wid = .004 + .03 * smooth(-.12, .38, fbm(X * .5 + 30, Y * .5, Z * .5, 2));
+          let gl = 1 - smooth(wid * .7, wid, r1);
+          const r2 = Math.abs(fbm(X * 2 + 40, Y * 2, Z * 2, 3));
+          gl = Math.max(gl, (1 - smooth(.0025, .0055, r2)) * .9);
+          if (gl > 0) {
+            const t = clamp(r1 / Math.max(wid, .001));
+            const shine = .5 + .5 * noise(X * 14, Y * 14, Z * 14);
+            let gold = mix3([150, 102, 32], [236, 188, 88], 1 - t * .75);
+            gold = mix3(gold, [255, 238, 176], shine * shine * .55);
+            col = mix3(col, gold, gl);
+          }
+          const k = (j * size + i) * 4;
+          d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
+          m[k] = m[k + 1] = m[k + 2] = gl * 255; m[k + 3] = 255;
+        }
+      }
+      g.putImageData(im, 0, 0); gg.putImageData(gm, 0, 0);
+      return { map: c, gold: gc };
+    }
+    // gentle prep for a supplied photo: keep its colours, only extract the gold for metalness
+    function prepWhite(img) {
+      const w = img.width, h = img.height, mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+      const mg = mc.getContext('2d'); mg.drawImage(img, 0, 0);
+      const d = mg.getImageData(0, 0, w, h), a = d.data;
+      for (let i = 0; i < a.length; i += 4) {
+        const v = smooth(20, 70, a[i] - a[i + 2]) * smooth(-10, 18, a[i + 1] - a[i + 2]) * 255;
+        a[i] = a[i + 1] = a[i + 2] = v;
+      }
+      mg.putImageData(d, 0, 0); goldTex.image = mc; goldTex.needsUpdate = true;
+      return img;
+    }
+    let tex;
+    if (window.PILLAR_TEX.white) {
+      tex = loadTex(window.PILLAR_TEX.white, prepWhite);
+      tex.repeat.set(1, 1.8); goldTex.repeat.set(1, 1.8);
+    } else {
+      const cal = calacatta();
+      tex = new THREE.CanvasTexture(cal.map); tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.MirroredRepeatWrapping; tex.anisotropy = 8;
+      goldTex.image = cal.gold; goldTex.needsUpdate = true; goldTex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(1, 1.4); goldTex.repeat.set(1, 1.4);
+    }
+    const neonTex = loadTex(window.PILLAR_TEX.neon);
+    neonTex.repeat.set(4, 3.2);
+
+    /* ---------- renderer / scene ---------- */
+    const canvas = document.getElementById('gl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .8;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+    scene.environmentIntensity = .5;
+    const camera = new THREE.PerspectiveCamera(30, 1, .1, 120);
+
+    const hemi = new THREE.HemisphereLight(0x9db5da, 0xe9d9c2, 1.1); scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xfff1de, 2.2); key.position.set(4, 6, 5); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xbcd0ff, 1.2); rim.position.set(-6, 2, -3); scene.add(rim);
+    const neonA = new THREE.PointLight(0x00e5ff, 0, 0, 2); scene.add(neonA);
+    const neonB = new THREE.PointLight(0xc04dff, 0, 0, 2); scene.add(neonB);
+    const neonC = new THREE.PointLight(0x7a4dff, 0, 0, 2); scene.add(neonC);
+
+    const mat = new THREE.MeshPhysicalMaterial({
+      map: tex, bumpMap: tex, bumpScale: .5, roughness: .28, clearcoat: .6, clearcoatRoughness: .18,
+      metalness: 1, metalnessMap: goldTex,
+      emissive: 0xffffff, emissiveMap: neonTex, emissiveIntensity: 0
+    });
+
+    /* ---------- the column ---------- */
+    const column = new THREE.Group(); scene.add(column);
+
+    // fluted shaft: runs up INTO the capital so there is no gap at the joint
+    {
+      const H = 7.4, TOP = .3, geo = new THREE.CylinderGeometry(.84, .9, H, 200, 50, true);
+      geo.translate(0, -H / 2 + TOP, 0);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), z = p.getZ(i), y = p.getY(i), th = Math.atan2(z, x), r = Math.hypot(x, z);
+        // flutes fade out just below the neck so the top meets the rings flush
+        const fl = 1 - smooth(-.25, 0, y);
+        const nr = r - .05 * fl * Math.pow(Math.abs(Math.sin(10 * th)), .65);
+        p.setX(i, Math.cos(th) * nr); p.setZ(i, Math.sin(th) * nr);
+      }
+      geo.computeVertexNormals();
+      column.add(new THREE.Mesh(geo, mat));
+    }
+    // texture scale shared by every part (matches the shaft: 1 uv = 5.47 units around, 7.4 units up)
+    const UV_U = 1 / 5.47, UV_V = 1 / 7.4;
+    const torus = (R, r, y, m = mat) => {
+      const g = new THREE.TorusGeometry(R, r, 24, 160), uvT = g.attributes.uv;
+      for (let i = 0; i < uvT.count; i++) uvT.setXY(i, uvT.getX(i) * (Math.round(2 * Math.PI * R * UV_U) || 1), uvT.getY(i) * 2 * Math.PI * r * UV_V);
+      const t = new THREE.Mesh(g, m); t.rotation.x = Math.PI / 2; t.position.y = y; column.add(t); return t;
+    };
+    torus(.875, .05, -.04);
+    torus(.9, .055, .1);
+    // echinus: a solid lathe that starts inside the shaft and closes at the top
+    {
+      const pts = [new THREE.Vector2(0, -.05), new THREE.Vector2(.84, -.05), new THREE.Vector2(.86, .05)];
+      for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push(new THREE.Vector2(.88 + .46 * (1 - (1 - t) * (1 - t)), .12 + t * .52)); }
+      pts.push(new THREE.Vector2(0, .64));
+      const lg = new THREE.LatheGeometry(pts, 200), luv = lg.attributes.uv;
+      let len = 0; for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
+      for (let i = 0; i < luv.count; i++) luv.setXY(i, luv.getX(i), luv.getY(i) * len * UV_V);
+      column.add(new THREE.Mesh(lg, mat));
+    }
+    torus(1.12, .06, .42);
+    // abacus: rounded-square slab with a broken, weathered top; sits slightly into the echinus
+    {
+      const S = 1.42, geo = new THREE.BoxGeometry(2 * S, .62, 2 * S, 56, 12, 56);
+      const p = geo.attributes.position, uv = geo.attributes.uv, nrm = geo.attributes.normal, n4 = 4;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const phi = Math.atan2(z, x), c = Math.abs(Math.cos(phi)), s = Math.abs(Math.sin(phi));
+        const k = (S / Math.pow(Math.pow(c, n4) + Math.pow(s, n4), 1 / n4)) / (S / Math.max(c, s));
+        x *= k; z *= k;
+        const d = Math.hypot(x, z) || 1, top = smooth(.05, .31, y);
+        const chip = fbm(x * 1.6, y * 2, z * 1.6, 4) * .08 + top * (fbm(x * 2.4 + 3, 0, z * 2.4, 3) * .12 - .04);
+        x += x / d * chip; z += z / d * chip;
+        if (y > .3) y += fbm(x * 1.2, 7, z * 1.2, 5) * .26 + fbm(x * 5, 2, z * 5, 3) * .05 + .02;
+        p.setXYZ(i, x, y, z);
+        if (Math.abs(nrm.getY(i)) > .5) uv.setXY(i, x * UV_U + .5, z * UV_V + .5);           // top & bottom: flat
+        else uv.setXY(i, (Math.atan2(z, x) / (Math.PI * 2) + .5) * 2, y * UV_V + .3);       // sides: wrapped, true scale
+      }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.position.y = .62 + .31 - .06; column.add(m);
+    }
+
+    /* ---------- cyber extras: neon rings around the shaft ---------- */
+    const glowMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+    const rings = [[-1.1, 0xb04dff], [-2.5, 0x00e5ff], [-3.9, 0xb04dff], [.42, 0x00e5ff]].map(([y, c], i) => {
+      const R = i === 3 ? 1.14 : .95;
+      const core = torus(R, .02, y, glowMat(c)), halo = torus(R, .085, y, glowMat(c));
+      return { core, halo, y, i };
+    });
+
+    /* ---------- shatter: cut the marble meshes into chunks (angle sector × height band,
+       with noisy seams) so the column can break apart from the top down ---------- */
+    const marbleParts = column.children.filter(o => o.isMesh && o.material === mat);
+    const fragMat = mat.clone(); fragMat.side = THREE.DoubleSide;
+    // freshly broken marble: matte, sugary, a touch greyer than the polished skin
+    const fracMat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 2.2, roughness: .92, metalness: 0, color: 0xdcd6cc, side: THREE.DoubleSide, flatShading: true });
+    const frags = [], fragGroup = new THREE.Group(); fragGroup.visible = false; column.add(fragGroup);
+    {
+      let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const cells = new Map();
+      for (const o of marbleParts) {
+        o.updateMatrix();
+        const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix);
+        const P = g.attributes.position.array, Nn = g.attributes.normal.array, U = g.attributes.uv.array;
+        for (let t = 0; t < P.length / 9; t++) {
+          const b = t * 9, x = (P[b] + P[b + 3] + P[b + 6]) / 3, y = (P[b + 1] + P[b + 4] + P[b + 7]) / 3, z = (P[b + 2] + P[b + 5] + P[b + 8]) / 3;
+          const th = Math.atan2(z, x), cap = y > -.08;
+          const bandH = cap ? .34 : .58, S = cap ? 9 : 6;
+          const yj = y + fbm(Math.cos(th) * 1.6, Math.sin(th) * 1.6, y * .4 + 5, 2) * (cap ? .14 : .3);
+          const band = Math.floor(yj / bandH);
+          const sec = ((Math.floor(((th + Math.PI + band * .9 + fbm(y * 1.3, th, 2, 2) * .5) / (2 * Math.PI)) * S) % S) + S) % S;
+          const ring = cap && Math.hypot(x, z) < .7 ? 'i' : 'o';      // split the broad capital top into core + rim
+          const key = (cap ? 'c' : 's') + band + '_' + sec + ring;
+          let cell = cells.get(key); if (!cell) cells.set(key, cell = { p: [], n: [], u: [] });
+          for (let v = 0; v < 3; v++) {
+            cell.p.push(P[b + v * 3], P[b + v * 3 + 1], P[b + v * 3 + 2]);
+            cell.n.push(Nn[b + v * 3], Nn[b + v * 3 + 1], Nn[b + v * 3 + 2]);
+            cell.u.push(U[t * 6 + v * 2], U[t * 6 + v * 2 + 1]);
+          }
+        }
+        g.dispose();
+      }
+      // Each chunk is made SOLID: the polished outer skin, plus a jagged inner fracture face pushed
+      // inward and side walls along every broken edge, in a matte raw-stone material.
+      for (const { p, n, u } of cells.values()) {
+        const tc = p.length / 9; if (tc < 4) continue;
+        let cx = 0, cy = 0, cz = 0, ax = 0, ay = 0, az = 0; const vc = p.length / 3;
+        for (let i = 0; i < p.length; i += 3) { cx += p[i]; cy += p[i + 1]; cz += p[i + 2]; ax += n[i]; ay += n[i + 1]; az += n[i + 2]; }
+        cx /= vc; cy /= vc; cz /= vc;
+        const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+        const thick = cy > -.08 ? .32 : .46;
+        const icx = cx - ax * thick, icy = cy - ay * thick, icz = cz - az * thick;
+        const inset = i => {
+          const x = p[i], y = p[i + 1], z = p[i + 2];
+          const j = fbm(x * 4.3 + 1, y * 4.3, z * 4.3, 3), t = thick * (.55 + j * 1.3);
+          const k = .72 + fbm(x * 7, y * 7 + 3, z * 7, 2) * .3;        // taper + rough jitter toward the core
+          return [icx + (x - ax * t - icx) * k, icy + (y - ay * t - icy) * k, icz + (z - az * t - icz) * k];
+        };
+        const fp = [], fn = [], fu = [];
+        const face = (A, B, C) => {
+          const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
+          nx /= l; ny /= l; nz /= l;
+          for (const V of [A, B, C]) { fp.push(V[0], V[1], V[2]); fn.push(nx, ny, nz); fu.push((V[0] + V[2]) * .45 + .3, V[1] * .45); }
+        };
+        const P3 = i => [p[i], p[i + 1], p[i + 2]];
+        const vk = i => Math.round(p[i] * 4e3) + ',' + Math.round(p[i + 1] * 4e3) + ',' + Math.round(p[i + 2] * 4e3);
+        const edges = new Map();
+        for (let t = 0; t < tc; t++) {
+          const b = t * 9;
+          face(inset(b), inset(b + 6), inset(b + 3));                      // inner fracture face (reversed)
+          for (let e = 0; e < 3; e++) {
+            const ia = b + e * 3, ib = b + ((e + 1) % 3) * 3, ka = vk(ia), kb = vk(ib);
+            const key = ka < kb ? ka + '|' + kb : kb + '|' + ka, r = edges.get(key);
+            if (r) r.c++; else edges.set(key, { c: 1, a: ia, b: ib });
+          }
+        }
+        for (const { c, a, b } of edges.values()) {                         // walls on the broken edges only
+          if (c !== 1) continue;
+          const A = P3(a), B = P3(b), Ai = inset(a), Bi = inset(b);
+          face(B, A, Ai); face(B, Ai, Bi);
+        }
+        const all = p.concat(fp);
+        for (let i = 0; i < all.length; i += 3) { all[i] -= cx; all[i + 1] -= cy; all[i + 2] -= cz; }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(all, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(n.concat(fn), 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(u.concat(fu), 2));
+        g.addGroup(0, vc, 0); g.addGroup(vc, fp.length / 3, 1);
+        const m = new THREE.Mesh(g, [fragMat, fracMat]); m.position.set(cx, cy, cz); fragGroup.add(m);
+        g.computeBoundingSphere();
+        frags.push({ m, x: cx, y: cy, z: cz, r: g.boundingSphere.radius * .62 });
+      }
+    }
+    /* Rigid-body fall, simulated once at load and replayed by scroll (so it scrubs both ways):
+       gravity, outward/sideways kicks, sphere collisions between pieces (and against the part of
+       the column that is still standing), tumbling spin from off-centre hits, a bouncy floor. */
+    const SIM_T = 4.6, SIM_DT = 1 / 120, SIM_EVERY = 2;
+    const SIM_F = Math.floor(SIM_T / SIM_DT / SIM_EVERY) + 1;
+    {
+      let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const n = frags.length;
+      let yMax = -1e9, yMin = 1e9; for (const f of frags) { yMax = Math.max(yMax, f.y); yMin = Math.min(yMin, f.y); }
+      const floorY = yMin - .35, G = 4.2;   // gentle gravity: a slow, heavy collapse
+      const px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n);
+      const vx = new Float32Array(n), vy = new Float32Array(n), vz = new Float32Array(n);
+      const wx = new Float32Array(n), wy = new Float32Array(n), wz = new Float32Array(n);
+      const rel = new Float32Array(n), live = new Uint8Array(n);
+      const q = frags.map(() => new THREE.Quaternion()), dq = new THREE.Quaternion(), wv = new THREE.Vector3();
+      frags.forEach((f, i) => {
+        px[i] = f.x; py[i] = f.y; pz[i] = f.z;
+        rel[i] = (yMax - f.y) / (yMax - yMin) * 2.1 + rnd() * .15;   // break runs top → bottom
+        f.mass = f.r * f.r * f.r;
+        f.pos = new Float32Array(SIM_F * 3); f.rot = new Float32Array(SIM_F * 4); f.rel = rel[i];
+      });
+      // pairs that start out touching (neighbours in the intact column) are ignored until they separate
+      const touching = new Uint8Array(n * n);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const d = Math.hypot(px[i] - px[j], py[i] - py[j], pz[i] - pz[j]);
+        if (d < frags[i].r + frags[j].r) touching[i * n + j] = 1;
+      }
+      const steps = Math.round(SIM_T / SIM_DT);
+      for (let s = 0, k = 0; s <= steps; s++) {
+        const t = s * SIM_DT;
+        if (s % SIM_EVERY === 0 && k < SIM_F) {
+          for (let i = 0; i < n; i++) {
+            frags[i].pos.set([px[i], py[i], pz[i]], k * 3);
+            frags[i].rot.set([q[i].x, q[i].y, q[i].z, q[i].w], k * 4);
+          }
+          k++;
+        }
+        for (let i = 0; i < n; i++) if (!live[i] && t >= rel[i]) {          // let go: outward + sideways kick
+          live[i] = 1;
+          const d = Math.hypot(px[i], pz[i]) || 1, ox = px[i] / d, oz = pz[i] / d;
+          const out = .55 + rnd() * 1.1, side = (rnd() - .5) * 1.4;
+          vx[i] = ox * out - oz * side; vz[i] = oz * out + ox * side; vy[i] = -(.15 + rnd() * .45);   // never upward
+          wx[i] = (rnd() - .5) * 2.6; wy[i] = (rnd() - .5) * 1.6; wz[i] = (rnd() - .5) * 2.6;
+        }
+        for (let i = 0; i < n; i++) if (live[i]) {
+          vy[i] -= G * SIM_DT;
+          px[i] += vx[i] * SIM_DT; py[i] += vy[i] * SIM_DT; pz[i] += vz[i] * SIM_DT;
+          const r = frags[i].r;
+          if (py[i] - r < floorY) {                                       // floor: bounce, scrape, tumble
+            py[i] = floorY + r;
+            if (vy[i] < 0) {
+              vy[i] = Math.min(-vy[i] * .32, .12);
+              wx[i] = wx[i] * .6 + vz[i] / r * .5; wz[i] = wz[i] * .6 - vx[i] / r * .5;
+              vx[i] *= .72; vz[i] *= .72;
+            }
+          }
+          wv.set(wx[i], wy[i], wz[i]); const wl = wv.length();
+          if (wl > 1e-5) { dq.setFromAxisAngle(wv.divideScalar(wl), wl * SIM_DT); q[i].premultiply(dq); }
+        }
+        // collisions (two passes for stability); pieces still in the column act as fixed
+        for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          if (!live[i] && !live[j]) continue;
+          const dx = px[j] - px[i], dy = py[j] - py[i], dz = pz[j] - pz[i];
+          const R = frags[i].r + frags[j].r, d2 = dx * dx + dy * dy + dz * dz;
+          if (touching[i * n + j]) { if (d2 > R * R * 1.05) touching[i * n + j] = 0; continue; }
+          if (d2 >= R * R || d2 < 1e-9) continue;
+          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, pen = R - d;
+          const ia = live[i] ? 1 / frags[i].mass : 0, ib = live[j] ? 1 / frags[j].mass : 0, it = ia + ib;
+          px[i] -= nx * pen * ia / it; py[i] -= ny * pen * ia / it; pz[i] -= nz * pen * ia / it;
+          px[j] += nx * pen * ib / it; py[j] += ny * pen * ib / it; pz[j] += nz * pen * ib / it;
+          const rvx = vx[j] - vx[i], rvy = vy[j] - vy[i], rvz = vz[j] - vz[i];
+          const vn = rvx * nx + rvy * ny + rvz * nz;
+          if (vn >= 0) continue;
+          const J = -(1 + .25) * vn / it;                                 // restitution .25
+          vx[i] -= nx * J * ia; vy[i] -= ny * J * ia; vz[i] -= nz * J * ia;
+          vx[j] += nx * J * ib; vy[j] += ny * J * ib; vz[j] += nz * J * ib;
+          // glancing hits set pieces spinning: tangential slip → angular velocity
+          const tx = rvx - vn * nx, ty = rvy - vn * ny, tz = rvz - vn * nz;
+          const sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx;
+          if (live[i]) { const c = 1.4 / frags[i].r; wx[i] += sx * c; wy[i] += sy * c; wz[i] += sz * c; }
+          if (live[j]) { const c = 1.4 / frags[j].r; wx[j] -= sx * c; wy[j] -= sy * c; wz[j] -= sz * c; }
+        }
+        for (let i = 0; i < n; i++) if (live[i] && vy[i] > .12) {          // hits deflect sideways, never launch up
+          const ex = vy[i] - .12, h = Math.hypot(vx[i], vz[i]) || 1;
+          vy[i] = .12; vx[i] += vx[i] / h * ex * .6; vz[i] += vz[i] / h * ex * .6;
+        }
+      }
+    }
+    window.__dbg = () => JSON.stringify({ n: frags.length, f0: frags[0] && [frags[0].x, frags[0].y, frags[0].r, frags[0].rel, Array.from(frags[0].pos.slice(0, 6))], vis: fragGroup.visible, cy: column.position.y, cs: column.scale.x });
+    // b: 0 → intact, 1 → everything has come down. Replays the recorded simulation.
+    const qA = new THREE.Quaternion(), qB = new THREE.Quaternion();
+    function shatter(b) {
+      const broken = b > .001;
+      fragGroup.visible = broken; marbleParts.forEach(o => o.visible = !broken);
+      if (!broken) return;
+      const ft = b * (SIM_F - 1), k0 = Math.min(Math.floor(ft), SIM_F - 2), a = ft - k0, t = b * SIM_T;
+      for (const f of frags) {
+        const P = f.pos, R = f.rot, i0 = k0 * 3, i1 = i0 + 3;
+        f.m.position.set(P[i0] + (P[i1] - P[i0]) * a, P[i0 + 1] + (P[i1 + 1] - P[i0 + 1]) * a, P[i0 + 2] + (P[i1 + 2] - P[i0 + 2]) * a);
+        qA.fromArray(R, k0 * 4); qB.fromArray(R, k0 * 4 + 4);
+        f.m.quaternion.slerpQuaternions(qA, qB, a);
+        if (t < f.rel) {                                                  // hairline crack before letting go
+          const c = clamp((t - f.rel + .15) / .15) * .025, d = Math.hypot(f.x, f.z) || 1;
+          f.m.position.set(f.x + f.x / d * c, f.y, f.z + f.z / d * c);
+        }
+      }
+    }
+
+    /* ---------- clouds ----------
+   Each cloud is pre-rendered once into a texture: a cauliflower heightfield built from
+   ~150 spheres (body → bumps → small bumps), smooth-max blended, then lit per pixel —
+   white sunlit tops, lavender shadows, warm peach undersides, creases darkened. */
+    function cloudTexture(seed, CW = 640, CH = 360) {
+      let s = seed * 9973 + 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const u = CW / 2, ymax = CH / CW;               // world units: x ∈ [-1,1], y ∈ [-ymax, ymax]
+      const sph = [], add = (x, y, z, r) => { sph.push([x, y, z, r]); return sph[sph.length - 1]; };
+      const floor = -.3;
+      const body = [], n1 = 6 + (rnd() * 3 | 0), spread = .5 + rnd() * .1;
+      for (let i = 0; i < n1; i++) {
+        const t = i / (n1 - 1) * 2 - 1, r = (.2 + rnd() * .1) * (1 - .42 * t * t);
+        body.push(add(t * spread + (rnd() - .5) * .08, floor + r * .7 + rnd() * .04, rnd() * .1, r));
+      }
+      const bump = (parents, count, k0, k1, a0, a1) => {
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const p = parents[rnd() * parents.length | 0], a = a0 + rnd() * (a1 - a0), d = p[3] * (.7 + rnd() * .2);
+          const y = p[1] + Math.sin(a) * d; if (y < floor + .02) continue;
+          out.push(add(p[0] + Math.cos(a) * d, y, p[2] + rnd() * .12, p[3] * (k0 + rnd() * (k1 - k0))));
+        }
+        return out;
+      };
+      const mid = bump(body, 34, .38, .6, -.25, Math.PI + .25);
+      bump(mid, 110, .32, .55, -.6, Math.PI + .6);
+
+      const N = CW * CH, acc = new Float32Array(N), cov = new Float32Array(N), K = 9;
+      for (const [cx, cy, cz, r] of sph) {
+        const x0 = Math.max(0, ((cx - r) * u + u) | 0), x1 = Math.min(CW - 1, ((cx + r) * u + u) | 0);
+        const y0 = Math.max(0, ((ymax - cy - r) * u) | 0), y1 = Math.min(CH - 1, ((ymax - cy + r) * u) | 0);
+        for (let py = y0; py <= y1; py++) {
+          const wy = ymax - py / u, dy = wy - cy;
+          for (let px = x0; px <= x1; px++) {
+            const dx = px / u - 1 - cx, q = 1 - (dx * dx + dy * dy) / (r * r);
+            if (q <= 0) continue;
+            const i = py * CW + px;
+            acc[i] += Math.exp(K * (cz + r * .7 * Math.sqrt(q)));
+            if (q > cov[i]) cov[i] = q;
+          }
+        }
+      }
+      const Hh = new Float32Array(N);
+      for (let i = 0; i < N; i++) Hh[i] = acc[i] > 0 ? Math.log(acc[i]) / K : 0;
+      // cavity map = blurred height − height (separable box blur)
+      const blur = (src, R) => {
+        const a = new Float32Array(N), b = new Float32Array(N);
+        for (let y = 0; y < CH; y++) {
+          let sum = 0; const o = y * CW;
+          for (let x = -R; x < CW + R; x++) { sum += src[o + Math.min(CW - 1, Math.max(0, x + R))] - src[o + Math.min(CW - 1, Math.max(0, x - R - 1))]; if (x >= 0 && x < CW) a[o + x] = sum / (2 * R + 1); }
+        }
+        for (let x = 0; x < CW; x++) {
+          let sum = 0;
+          for (let y = -R; y < CH + R; y++) { sum += a[Math.min(CH - 1, Math.max(0, y + R)) * CW + x] - a[Math.min(CH - 1, Math.max(0, y - R - 1)) * CW + x]; if (y >= 0 && y < CH) b[y * CW + x] = sum / (2 * R + 1); }
+        }
+        return b;
+      };
+      const Hs = blur(blur(Hh, 2), 2), Hb = blur(Hh, 16);
+      // tiny value noise for fluffy micro-detail
+      const G = 64, grid = new Float32Array(G * G).map(() => rnd());
+      const vn = (x, y) => {
+        const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+        const g = (a, b) => grid[((b & 63) * G) + (a & 63)];
+        return (g(xi, yi) * (1 - sx) + g(xi + 1, yi) * sx) * (1 - sy) + (g(xi, yi + 1) * (1 - sx) + g(xi + 1, yi + 1) * sx) * sy;
+      };
+      const Lx = -.42, Ly = .72, Lz = .55, Ll = Math.hypot(Lx, Ly, Lz);
+      const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+      const ctx = cv.getContext('2d'), img = ctx.createImageData(CW, CH), d = img.data;
+      for (let py = 1; py < CH - 1; py++) for (let px = 1; px < CW - 1; px++) {
+        const i = py * CW + px; if (cov[i] <= 0) continue;
+        const wy = ymax - py / u;
+        const n1 = vn(px / 9, py / 9) - .5, n2 = vn(px / 3.5 + 40, py / 3.5) - .5;
+        let nx = -(Hs[i + 1] - Hs[i - 1]) * u / 2 * .55 + n1 * .3 + n2 * .14;
+        let ny = (Hs[i - CW] - Hs[i + CW]) * u / 2 * .55 + (vn(px / 9 + 17, py / 9) - .5) * .3 + n2 * .12;
+        const nl = Math.hypot(nx, ny, 1); nx /= nl; ny /= nl; const nz = 1 / nl;
+        const dif = Math.max(0, (nx * Lx + ny * Ly + nz * Lz) / Ll);
+        const lit = Math.pow(dif * .55 + .45, 1.25);
+        const cav = Math.min(1, Math.max(0, (Hb[i] - Hh[i]) * 4));
+        const low = 1 - Math.min(1, Math.max(0, (wy - floor) / .26));     // near the flat base
+        const warm = Math.min(1, Math.max(0, -ny) * .35 + low * .7) * (1 - lit * .6);
+        let r = 186 + (255 - 186) * lit, g = 188 + (254 - 188) * lit, b = 204 + (252 - 204) * lit;
+        r += (255 - r) * warm * .75; g += (204 - g) * warm * .75; b += (176 - b) * warm * .75;
+        const sh = 1 - cav * .22 - low * .06; r *= sh; g *= sh; b *= sh;
+        const edge = cov[i] + (n1 + n2) * .22;
+        const base = Math.min(1, Math.max(0, (wy - floor + .015 + n1 * .03) / .05));
+        const a = Math.min(1, Math.max(0, edge / .2)) * base;
+        const o = i * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = a * 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      // soft, hazy look: redraw through a blur onto a padded canvas so edges feather out
+      const P = 40, out = document.createElement('canvas'); out.width = CW + P * 2; out.height = CH + P * 2;
+      const o2 = out.getContext('2d'); o2.filter = 'blur(7px)'; o2.drawImage(cv, P, P);
+      o2.filter = 'blur(16px)'; o2.globalAlpha = .45; o2.drawImage(cv, P, P);
+      const t = new THREE.CanvasTexture(out); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      return { tex: t, aspect: (CH + P * 2) / (CW + P * 2) };
+    }
+    const cloudTex = [1, 2, 3, 4].map(n => cloudTexture(n));
+    // [x, y, z, width, texture, drift phase]: far layer behind the column, mid, and two in front of its base
+    const CLOUDS = [
+      [.9, -1.2, -12, 6.4, 2, 2.1], [-8.6, -1.9, -11, 6.5, 0, 0], [9, -1.6, -11, 6.2, 1, 1.3],
+      [-4.4, -.65, -4, 3.8, 3, 3.4], [4.9, -.15, -4.5, 4.2, 0, .7],
+      [-1.9, -1.25, 3, 2.8, 1, 2.6], [2.2, -1.5, 2.6, 3, 2, 4.2]
+    ];
+    const clouds = CLOUDS.map(([x, y, z, w, ti, ph]) => {
+      const { tex, aspect } = cloudTex[ti];
+      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
+      const sp_ = new THREE.Sprite(m); sp_.scale.set(w, w * aspect, 1); scene.add(sp_);
+      return { s: sp_, x, y, z, ph, front: z > 0 };
+    });
+    const cloudNight = new THREE.Color(0xb8b2ff), cloudDay = new THREE.Color(0xffffff);
+
+    /* ---------- layout ---------- */
+    let W = 1, H = 1, asp = 1, baseY = -1.6, fit = 1;
+    function resize() {
+      W = innerWidth; H = innerHeight; asp = W / H;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
+      camera.aspect = asp; camera.updateProjectionMatrix();
+      fit = clamp(asp / 1.75, .5, .9);
+      column.scale.setScalar(fit);
+      const visH = 2 * 11 * Math.tan(15 * Math.PI / 180);
+      baseY = visH * (.5 - (asp < .9 ? .7 : .665)) - 1.3 * fit;
+    }
+    addEventListener('resize', resize); resize();
+
+    /* ---------- scroll ---------- */
+    const $ = id => document.getElementById(id);
+    const stage = $('stage'), track = $('track'), copy = $('copy'), hud = $('hud'), capL = $('capL'), capR = $('capR'), hint = $('hint');
+    let target = 0, sp = 0;
+    // preview a scroll position without scrolling, e.g. pillar.html#p=0.8
+    const forced = /p=([\d.]+)/.exec(location.hash);
+    // the whole timeline, break included, plays while the stage is pinned; the last half
+    // viewport is a short hold so the pieces settle before the page scrolls on
+    const read = () => {
+      if (forced) { target = clamp(+forced[1]); return; }
+      const top = -track.getBoundingClientRect().top, pin = track.offsetHeight - innerHeight;
+      target = clamp(top / (pin - innerHeight * .5));
+    };
+    addEventListener('scroll', read, { passive: true }); read();
+    if (forced) sp = target;
+
+    const white = new THREE.Color(0xf2f0ee), darkStone = new THREE.Color(0x14111f);
+
+    /* ---------- loop ---------- */
+    const clock = new THREE.Clock();
+    let idle = 0, isCy = false;
+    function frame() {
+      const dt = Math.min(clock.getDelta(), .05), T = clock.elapsedTime;
+      sp += (target - sp) * (reduced ? 1 : .08);
+      if (!reduced) idle += dt * .06;
+      // timeline: rise in white marble → cyber → back to marble → shatters top to bottom
+      const e = ease(clamp(sp / .38));
+      const c = smooth(.26, .36, sp) * (1 - smooth(.5, .6, sp));
+      const brk = clamp((sp - .66) / .3);
+      shatter(brk);
+      if (location.hash.includes('dbg')) document.body.dataset.dbg = window.__dbg();
+      const sr = clamp(sp / .66);
+
+      column.position.y = baseY + e * 1.7 * fit;
+      column.rotation.y = idle + sr * Math.PI * 1.8;
+      column.rotation.x = Math.sin(clamp(sp / .38) * Math.PI) * .08 * (1 - smooth(.6, .66, sp));
+      camera.position.set(Math.sin(sr * Math.PI) * .6, lerp(.35, .8, e), lerp(11, 9.4, e));
+      camera.lookAt(0, lerp(0, .3, e), 0);
+      key.position.set(4 * Math.cos(sr * 2), 6, 5);
+
+      // material + lighting morph (the stone changes, the page background does not)
+      const flick = reduced ? 1 : .94 + .06 * Math.sin(T * 37) * Math.sin(T * 5.3);
+      mat.color.lerpColors(white, darkStone, c);
+      mat.roughness = lerp(.28, .14, c); mat.clearcoat = lerp(.6, 1, c); mat.bumpScale = lerp(.5, .2, c);
+      mat.emissiveIntensity = c * 2.2 * flick;
+      if (!reduced) neonTex.offset.y = -T * .03;
+      hemi.intensity = lerp(1.1, .6, c);
+      key.intensity = lerp(2.2, 1.0, c); rim.intensity = lerp(1.2, .6, c);
+      scene.environmentIntensity = lerp(.5, .4, c);
+      const top = column.position.y + 1 * fit;
+      neonA.intensity = c * 38; neonA.position.set(Math.cos(T * .9) * 3.4, top - .4 + Math.sin(T * 1.3) * .8, Math.sin(T * .9) * 3.4);
+      neonB.intensity = c * 38; neonB.position.set(Math.cos(T * .9 + Math.PI) * 3.4, top - 1.6, Math.sin(T * .9 + Math.PI) * 3.4);
+      neonC.intensity = c * 24; neonC.position.set(0, top + 2.2, 1.5);
+
+      rings.forEach(r => {
+        const o = clamp(c * 1.6 - r.i * .15);
+        r.core.material.opacity = o; r.halo.material.opacity = o * .22 * flick;
+        const y = r.i === 3 ? r.y : r.y + (reduced ? 0 : Math.sin(T * 1.4 + r.i * 1.7) * .35);
+        r.core.position.y = r.halo.position.y = y;
+        r.core.visible = r.halo.visible = o > .01;
+      });
+
+      // clouds: slow drift, parallax on scroll (near ones fall away faster), dimmed night tint in cyber mode
+      const sx = clamp(asp / 1.78, .5, 1.2);
+      clouds.forEach(k => {
+        const depth = k.front ? 3.2 : k.z > -6 ? 1.6 : .7;
+        const drift = reduced ? 0 : Math.sin(T * .06 + k.ph) * (k.front ? .25 : .5);
+        k.s.position.set(k.x * sx + drift + Math.sign(k.x) * (k.front ? e * 1.4 : 0), k.y - e * depth, k.z);
+        k.s.material.color.lerpColors(cloudDay, cloudNight, c * .8);
+        k.s.material.opacity = (k.front ? 1 - e * .5 : 1) * (1 - c * .35);
+      });
+
+      // DOM
+      stage.style.setProperty('--c', c.toFixed(3));
+      if ((c > .5) !== isCy) { isCy = c > .5; stage.classList.toggle('cy', isCy); }
+      const out = smooth(0, .22, sp);
+      copy.style.opacity = 1 - out;
+      copy.style.transform = `translate(-50%, ${-out * 18}vh)`;
+      hint.style.opacity = 1 - smooth(0, .08, sp);
+      const hIn = smooth(.33, .4, sp) * (1 - smooth(.48, .54, sp));
+      hud.style.opacity = hIn; hud.style.transform = `translate(-50%, ${(1 - hIn) * 20}px)`;
+      const cin = smooth(.36, .43, sp) * (1 - smooth(.47, .53, sp));
+      capL.style.opacity = cin; capR.style.opacity = cin;
+      capL.style.transform = `translateX(${(1 - cin) * -40}px)`;
+      capR.style.transform = `translateX(${(1 - cin) * 40}px)`;
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(frame);
+    }
+    frame();
+  </script>
+  <script type="module">
+    // Motion reel ported from vante.html, scoped to #vtrack
+    import * as THREE from 'three';
+
+    // Videos live in assets/videos/ — swap files or add lines here (they repeat around the sphere)
+    const R2 = 'assets/videos/';
+    const WORK = [
+      ['Roadster 3D', 'roadster-3d-car-landing.mp4'],
+      ['Living Portrait', 'living-portrait-hero.mp4'],
+      ['Particle Self', 'oraciteslArea.mp4'],
+      ['Robot Jellyfish', 'medusa-jellyfish-hero.mp4'],
+      ['Ink Reveal', 'ink-reveal-hover.mp4'],
+      ['Space Voyage', 'space-voyage-video.mp4'],
+      ['Helion Dispatch', 'helion-dispatch-landing.mp4'],
+      ['Honey Bee', 'honey-bee-melli-landing.mp4'],
+    ];
+    const $ = id => document.getElementById(id);
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const mix = (a, b, t) => a + (b - a) * t;
+    const ease = t => t * t * (3 - 2 * t);
+    const out = t => 1 - (1 - t) ** 3;
+    const span = (p, a, b) => clamp((p - a) / (b - a));
+
+    const canvas = $('vgl'), track = $('vtrack'), stage = $('vstage');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0, 0);
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    const scene = new THREE.Scene();
+    const FOV = 35, camera = new THREE.PerspectiveCamera(FOV, 1, .1, 100);
+    let baseFov = FOV, lastFov = 0;
+
+    /* ribbon path */
+    let path, PATH_L = 1;
+    const SAMPLES = 1200, pathP = [], pathT = [];
+    const PH0 = -1.5, PH1 = Math.PI * 2 + 1.35;
+    function buildPath() {
+      const pts = [];
+      for (let i = 0; i <= 160; i++) {
+        const t = i / 160, ph = mix(PH0, PH1, t), cs = Math.cos(ph), u = 2 * t - 1;
+        const depth = cs > 0 ? 7.6 + 16.4 * cs ** .9 : 7.6 + 2.2 * cs;
+        const edge = .84 + .5 * span(.14 - t, 0, .14) + .8 * span(t, .84, 1);
+        pts.push(new THREE.Vector3(edge * Math.sin(ph) * depth * .561, .5 * Math.sign(u) * Math.abs(u) ** 1.4 * depth * .63, -depth));
+      }
+      path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      path.arcLengthDivisions = 1500;
+      PATH_L = path.getLength(); pathP.length = pathT.length = 0;
+      for (let i = 0; i <= SAMPLES; i++) { const u = i / SAMPLES; pathP.push(path.getPointAt(u)); pathT.push(path.getTangentAt(u)); }
+    }
+    const at = (s, op, ot) => {
+      const f = clamp(s / PATH_L) * SAMPLES, i = Math.min(SAMPLES - 1, Math.floor(f)), k = f - i;
+      op.lerpVectors(pathP[i], pathP[i + 1], k); ot.lerpVectors(pathT[i], pathT[i + 1], k).normalize();
+    };
+
+    /* cards */
+    const CARD_W = 2.1, CARD_H = 1.32, GAP = .03, STEP = CARD_W + GAP, NX = 28, NY = 3;
+    const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+    const fs = `uniform sampler2D map;uniform vec2 cover;uniform float alpha,aspect,ready,radius;varying vec2 vUv;
+void main(){
+  vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
+  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
+  float px=fwidth(d),a=1.-smoothstep(-px,px,d);
+  if(a<.01)discard;
+  vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
+  vec3 c=mix(vec3(.9),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
+  float edge=smoothstep(-.012-px,-.012,d);
+  gl_FragColor=vec4(mix(c,vec3(0.),edge*.08),a*alpha);
+}`;
+    const cards = WORK.map(([title, src], i) => {
+      const v = document.createElement('video');
+      Object.assign(v, { crossOrigin: 'anonymous', muted: true, loop: true, playsInline: true, preload: 'metadata', src: (window.__VIDEO_DATA && window.__VIDEO_DATA[src]) || R2 + src });
+      v.setAttribute('playsinline', '');
+      const tex = new THREE.VideoTexture(v);
+      tex.colorSpace = THREE.NoColorSpace; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: vs, fragmentShader: fs, transparent: true, side: THREE.DoubleSide,
+        uniforms: { map: { value: tex }, cover: { value: new THREE.Vector2(1, 1) }, aspect: { value: CARD_W / CARD_H }, ready: { value: 0 }, radius: { value: .018 }, alpha: { value: 1 } }
+      });
+      const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
+      v.addEventListener('loadeddata', () => {
+        const va = v.videoWidth / v.videoHeight, ca = CARD_W / CARD_H;
+        mat.uniforms.cover.value.set(va > ca ? ca / va : 1, va > ca ? 1 : va / ca);
+        mat.uniforms.ready.value = 1;
+      });
+      return { i, title, v, geo, mesh, rect: null };
+    });
+
+    /* layout */
+    const GZ = 8;
+    let W = 1, H = 1, asp = 1, tanH = .3153;
+    function resize() {
+      W = innerWidth; H = innerHeight; asp = W / H;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
+      camera.aspect = asp; camera.fov = baseFov = asp < 16 / 9 ? Math.atan(.561 / asp) * 360 / Math.PI : FOV; lastFov = 0; camera.updateProjectionMatrix();
+      tanH = Math.tan(camera.fov * Math.PI / 360);
+    }
+    addEventListener('resize', resize); resize(); buildPath();
+    /* scroll: progress through #vtrack only */
+    let target = 0, p = 0, inView = false;
+    const readScroll = () => {
+      const r = track.getBoundingClientRect();
+      target = clamp(-r.top / (track.offsetHeight - innerHeight));
+      inView = r.bottom > 0 && r.top < innerHeight;
+    };
+    addEventListener('scroll', readScroll, { passive: true }); addEventListener('resize', readScroll); readScroll();
+
+    /* pose */
+    const op = new THREE.Vector3(), ot = new THREE.Vector3(), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), vp = new THREE.Vector3();
+    function poseRibbon(c, head) {
+      const pos = c.geo.attributes.position, centre = head - c.i * STEP;
+      for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) {
+        const k = iy * (NX + 1) + ix, lu = ix / NX - .5, lv = .5 - iy / NY;
+        at(centre + lu * CARD_W, op, ot);
+        up.copy(Y).addScaledVector(ot, -Y.dot(ot)).normalize();
+        vp.copy(op).addScaledVector(up, lv * CARD_H);
+        pos.setXYZ(k, vp.x, vp.y, vp.z);
+      }
+      pos.needsUpdate = true;
+    }
+
+    /* ---------- sphere of repeated video tiles (8 rows) ---------- */
+    const TAU = Math.PI * 2, SROWS = 8, SR = 3, SZ = 11.5;
+    const TH = .82, TW = TH * CARD_W / CARD_H;
+    const tfs = fs;
+    const tileGeo = new THREE.PlaneGeometry(1, 1);
+    const tiles = [], dummy = new THREE.Object3D();
+    for (let r = 0; r < SROWS; r++) {
+      const lat = mix(-1.25, 1.25, (r + .5) / SROWS);
+      const n = Math.max(5, Math.round(TAU * SR * Math.cos(lat) / (TW * 1.12)));
+      for (let j = 0; j < n; j++) {
+        const lon = (j + (r % 2) * .5) / n * TAU, k = (j + r * 3) % cards.length;
+        const cu = cards[k].mesh.material.uniforms;
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: vs, fragmentShader: tfs, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+          uniforms: { map: cu.map, cover: cu.cover, ready: cu.ready, aspect: { value: CARD_W / CARD_H }, radius: { value: .03 }, alpha: { value: 1 } }
+        });
+        const mesh = new THREE.Mesh(tileGeo, mat); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
+        const lp = new THREE.Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
+        dummy.position.copy(lp); dummy.lookAt(lp.clone().multiplyScalar(2));   // +z faces outward
+        const i = tiles.length, seed = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+        tiles.push({ mesh, mat, lp, q: dummy.quaternion.clone(), row: r, k, seed: Math.abs(seed) });
+      }
+    }
+
+    /* timeline: headline + ribbon first, then the sphere forms as the last cards fly off */
+    const SPLIT = .48, RIB_A = .14, RIB_B = .63, SPH0 = SPLIT * .66;
+    const l1 = $('vl1'), l2 = $('vl2'), cap = $('vcap');
+    const qG = new THREE.Quaternion(), eul = new THREE.Euler();
+    // mouse steers the sphere: x turns it, y tilts it (smoothed each frame)
+    let mx = 0, my = 0, smx = 0, smy = 0;
+    // slow automatic spin on top of scroll + mouse (radians per second)
+    const AUTO_SPEED = .12;
+    let auto = 0, lastT = performance.now();
+    stage.addEventListener('pointermove', e => {
+      const b = stage.getBoundingClientRect();
+      mx = (e.clientX - b.left) / b.width * 2 - 1; my = (e.clientY - b.top) / b.height * 2 - 1;
+    });
+    stage.addEventListener('pointerleave', () => { mx = my = 0; });
+    const sp = new THREE.Vector3(), nrm = new THREE.Vector3(), ctr = new THREE.Vector3();
+    function render() {
+      const pp = span(p, 0, SPLIT), p2 = span(p, SPH0, 1);
+      // headline runs across the screen in opposite directions
+      const rise = 1 - out(span(pp, 0, .12));
+      const run = mix(-50, 76, span(pp, 0, .58));
+      l1.style.transform = `translate3d(${run}vw,${rise * 34}vh,0)`;
+      l2.style.transform = `translate3d(${-run}vw,${rise * 34}vh,0)`;
+      cap.style.opacity = 1 - span(pp, .52, .57);
+      cap.style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
+      // ribbon: cards fly along the path and leave off the far end
+      const pr = span(pp, RIB_A, RIB_B), head = mix(0, PATH_L + cards.length * STEP, pr);
+      for (const c of cards) {
+        const s = head - c.i * STEP, end = PATH_L - CARD_W;
+        c.mesh.visible = s > CARD_W && s < end;
+        if (c.mesh.visible) poseRibbon(c, head);
+        c.active = c.mesh.visible;
+      }
+
+      // sphere: tiles appear on a ball, it turns once, then the camera flies inside
+      const zoom = ease(span(p2, .64, .96));
+      const rot = TAU * ease(span(p2, .22, .64)) + .8 * span(p2, .64, 1);
+      const tilt = .3 * (1 - zoom), R = SR;
+      ctr.set(0, 0, mix(-SZ, 0, zoom));
+      smx += (mx - smx) * .06; smy += (my - smy) * .06;
+      const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+      if (p2 > 0) auto += dt * AUTO_SPEED;
+      const yaw = rot + auto + smx * 1.1, pitch = tilt + smy * .45;
+      for (const t of tiles) {
+        // each tile fades and scales in on its own spot of the sphere, staggered
+        const mt = span(p2, t.seed * .12, .12 + t.seed * .12);
+        if (mt <= 0) { t.mesh.visible = false; continue; }
+        eul.set(pitch, yaw, 0); qG.setFromEuler(eul);
+        nrm.copy(t.lp).applyQuaternion(qG);
+        t.mesh.position.copy(nrm).multiplyScalar(R).add(ctr);
+        t.mesh.quaternion.copy(qG.multiply(t.q));
+        const sc = mix(.4, 1, out(mt));
+        t.mesh.scale.set(TW * sc, TH * sc, 1);
+        // outside: back of the ball shows faintly; inside: only the far wall remains
+        const facing = -nrm.dot(sp.copy(t.mesh.position).normalize());
+        const near = 1 - span(zoom, 0, .45), far = mix(.22, 1, span(zoom, .2, .8));
+        const s = clamp((facing + .12) / .24);
+        const a = mix(far, near, s) * mt * (t.mesh.position.z < -.25 ? 1 : 0);
+        t.mat.uniforms.alpha.value = a;
+        t.mesh.visible = a > .005;
+        if (t.mesh.visible) cards[t.k].active = true;
+      }
+      // widen the lens as we go inside, for an immersive wall of video
+      const fov = mix(baseFov, Math.max(baseFov, 78), zoom);
+      if (fov !== lastFov) { camera.fov = lastFov = fov; camera.updateProjectionMatrix(); }
+      renderer.render(scene, camera);
+    }
+
+    /* loop: only animates and plays videos while the section is on screen */
+    function loop() {
+      if (inView) {
+        const vel = target - p;
+        p += vel * .09;
+        if (Math.abs(target - p) < .00005) p = target;
+        render();
+        for (const c of cards) {
+          if (c.active && c.v.paused) c.v.play().catch(() => {});
+          else if (!c.active && !c.v.paused) c.v.pause();
+        }
+      } else {
+        for (const c of cards) if (!c.v.paused) c.v.pause();
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+  <script src="assets/matter.min.js"></script>
+  <script>
+    /* Footer service icons: they sit in a row along the top of the footer. When you reach the
+       end of the page they drop, collide and pile up on the floor. Mouse movement nudges them,
+       and any icon can be dragged and thrown around inside the footer. */
+    (function () {
+      if (!window.Matter) return;
+      const { Engine, Bodies, Body, Composite, Constraint } = Matter;
+      const foot = document.getElementById('sitefoot'), layer = document.getElementById('ficons');
+      const els = [...layer.querySelectorAll('.ficon')];
+      const engine = Engine.create(); engine.gravity.y = 1.1;
+      let FW = 0, FH = 0, R = 26, FLOOR_GAP = 56, PAD = 118, walls = [], items = [], dropped = false, visible = false;
+
+      function size() {
+        const b = foot.getBoundingClientRect(); FW = b.width; FH = b.height;
+        const small = FW < 640; R = small ? 18 : 24; FLOOR_GAP = small ? 40 : 56;   // icon radius + gap below the floor
+        PAD = small ? 20 : FW < 1100 ? 40 : 118;   // side gap for the starting rows only; once dropped they use the full width
+        els.forEach(e => e.style.setProperty('--s', R * 2 + 'px'));
+        // the starting rows need room above the logo line, and the pile needs room on the floor
+        const { rows } = rowInfo(), rowsBottom = 44 + (rows - 1) * (R * 2 + 8) + R;
+        foot.style.paddingTop = rowsBottom + 34 + 'px';
+        foot.style.minHeight = rowsBottom + (small ? 300 : 280) + 'px';
+        FH = foot.getBoundingClientRect().height;
+      }
+      function rowInfo() {
+        const gap = R * 2 + (FW < 640 ? 6 : 12), perRow = Math.max(1, Math.floor((FW - PAD * 2) / gap));
+        return { gap, perRow, rows: Math.ceil(els.length / perRow) };
+      }
+      function slot(i) {   // neat rows along the top of the footer
+        const { gap, perRow } = rowInfo();
+        const r = Math.floor(i / perRow), c = i % perRow, n = Math.min(perRow, els.length - r * perRow);   // centre each row
+        return { x: FW / 2 - (n * gap) / 2 + gap / 2 + c * gap, y: 44 + r * (R * 2 + 8) };
+      }
+      function buildWalls() {
+        Composite.remove(engine.world, walls);
+        const t = 400, o = { isStatic: true, friction: .4, restitution: .2 };
+        walls = [
+          Bodies.rectangle(FW / 2, FH - FLOOR_GAP + t / 2, FW * 3, t, o),   // floor, leaving a gap below
+          Bodies.rectangle(-t / 2, FH / 2, t, FH * 3, o),                     // left edge of the footer
+          Bodies.rectangle(FW + t / 2, FH / 2, t, FH * 3, o),                 // right edge of the footer
+          Bodies.rectangle(FW / 2, -t / 2, FW * 3, t, o),                     // ceiling
+        ];
+        Composite.add(engine.world, walls);
+      }
+      function build() {
+        Composite.remove(engine.world, items.map(it => it.body));
+        items = els.map((el, i) => {
+          const body = Bodies.circle(slot(i).x, slot(i).y, R, { restitution: .45, friction: .08, frictionAir: .012, density: .0016, isStatic: true });
+          Composite.add(engine.world, body);
+          return { el, body, i };
+        });
+        dropped = false;
+      }
+      function drop() {
+        if (dropped) return; dropped = true;
+        // shuffle so the icons let go in a random order, not row by row
+        const order = items.map((_, k) => k).sort(() => Math.random() - .5);
+        order.forEach((idx, k) => { const it = items[idx]; setTimeout(() => {
+          if (!dropped || !it.body.isStatic) return;
+          Body.setStatic(it.body, false);
+          Body.setVelocity(it.body, { x: (Math.random() - .5) * 3, y: 0 });
+          Body.setAngularVelocity(it.body, (Math.random() - .5) * .15);
+        }, k * 45 + Math.random() * 120); });
+      }
+      function reset() {   // back on the top row once the footer has left the screen, so it can drop again
+        items.forEach(it => {
+          Body.setStatic(it.body, true); Body.setPosition(it.body, slot(it.i)); Body.setAngle(it.body, 0);
+        });
+        dropped = false; draw();
+      }
+      function setup() { size(); buildWalls(); build(); draw(); }
+
+      /* drop once the bottom of the footer is reached */
+      function check() {
+        const b = foot.getBoundingClientRect();
+        visible = b.top < innerHeight && b.bottom > 0;
+        if (b.bottom <= innerHeight + 4) drop();
+        else if (b.top >= innerHeight && dropped && !drag) reset();
+      }
+      addEventListener('scroll', check, { passive: true });
+
+      /* drag and drop */
+      let drag = null, last = null;
+      const local = e => { const b = foot.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+      els.forEach((el, i) => el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const it = items[i], p = local(e);
+        if (it.body.isStatic) Body.setStatic(it.body, false);
+        const pointB = { x: p.x - it.body.position.x, y: p.y - it.body.position.y };
+        const c = Constraint.create({ pointA: p, bodyB: it.body, pointB, stiffness: .18, damping: .08, length: 0 });
+        Composite.add(engine.world, c);
+        drag = { c, el };
+        el.classList.add('drag'); el.setPointerCapture(e.pointerId);
+      }));
+      const endDrag = () => { if (!drag) return; Composite.remove(engine.world, drag.c); drag.el.classList.remove('drag'); drag = null; };
+      addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+      addEventListener('pointermove', e => { if (drag) drag.c.pointA = local(e); });
+
+      /* a quick swipe through an icon nudges it */
+      foot.addEventListener('pointermove', e => {
+        const p = local(e);
+        if (last && !drag) {
+          // no push-away field: the cursor can rest on an icon; only a real swipe through it nudges it
+          const dx = p.x - last.x, dy = p.y - last.y, speed = Math.hypot(dx, dy);
+          if (speed > 6) for (const it of items) {
+            if (it.body.isStatic) continue;
+            const d = Math.hypot(it.body.position.x - p.x, it.body.position.y - p.y);
+            if (d > R) continue;
+            Body.setVelocity(it.body, { x: it.body.velocity.x + dx * .18, y: it.body.velocity.y + dy * .18 });
+          }
+        }
+        last = p;
+      });
+      foot.addEventListener('pointerleave', () => { last = null; });
+
+      /* render: the DOM icons follow their bodies */
+      function draw() {
+        for (const it of items) {
+          const { x, y } = it.body.position;
+          it.el.style.transform = `translate(${x - R}px,${y - R}px) rotate(${it.body.angle}rad)`;
+        }
+      }
+      let prev = performance.now();
+      function tick(now) {
+        const dt = Math.min(32, now - prev); prev = now;
+        if (visible || drag) { Engine.update(engine, dt); draw(); }
+        requestAnimationFrame(tick);
+      }
+
+      let rt;
+      addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { setup(); check(); }, 150); });
+      setup(); check(); requestAnimationFrame(tick);
+    })();
+  </script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+
+</html>

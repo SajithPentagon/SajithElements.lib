@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spaceship Platform Viewer</title>
+<style>
+  :root { --bg:#0b0d14; --panel:rgba(18,22,34,.78); --text:#e7ebf5; --muted:#8a93a8; --accent:#6ea8ff; --line:rgba(255,255,255,.08); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:radial-gradient(ellipse at 50% 30%, #1a2135 0%, var(--bg) 70%); color:var(--text); font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+  canvas { display:block; }
+  header { position:fixed; top:20px; left:24px; pointer-events:none; }
+  header h1 { margin:0; font-size:20px; font-weight:600; letter-spacing:.02em; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  .panel { position:fixed; right:20px; top:20px; width:220px; padding:14px 16px; background:var(--panel); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:12px; }
+  .panel h2 { margin:0 0 10px; font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); font-weight:600; }
+  .panel label { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 0; cursor:pointer; }
+  .panel input[type=range] { width:100%; accent-color:var(--accent); }
+  .panel input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+  .panel hr { border:0; border-top:1px solid var(--line); margin:10px 0; }
+  .panel button { width:100%; padding:7px; margin-top:6px; background:transparent; color:var(--text); border:1px solid var(--line); border-radius:8px; cursor:pointer; font:inherit; }
+  .panel button:hover { border-color:var(--accent); }
+  #loader { position:fixed; inset:0; display:grid; place-items:center; color:var(--muted); pointer-events:none; }
+  #loader .bar { width:200px; height:3px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:10px; }
+  #loader .fill { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  #error { position:fixed; inset:0; display:none; place-items:center; padding:24px; text-align:center; }
+  #error div { max-width:460px; background:var(--panel); border:1px solid #ff6b6b55; border-radius:12px; padding:20px; }
+  #error code { background:#0006; padding:2px 6px; border-radius:4px; }
+  .hint { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); color:var(--muted); font-size:12px; }
+  @media (max-width:600px) { .panel { right:16px; left:16px; top:auto; bottom:16px; width:auto; } .hint { display:none; } header { left:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Spaceship Platform</h1>
+  <p>3D element preview</p>
+</header>
+
+<div class="panel">
+  <h2>View</h2>
+  <label>Auto-rotate <input type="checkbox" id="rotate" checked></label>
+  <label>Wireframe <input type="checkbox" id="wire"></label>
+  <label>Ground grid <input type="checkbox" id="grid"></label>
+  <hr>
+  <h2>Textures</h2>
+  <label>Color <input type="checkbox" data-map="map" checked></label>
+  <label>Normal <input type="checkbox" data-map="normalMap" checked></label>
+  <label>Roughness <input type="checkbox" data-map="roughnessMap" checked></label>
+  <label>Metalness <input type="checkbox" data-map="metalnessMap" checked></label>
+  <label>Ambient occlusion <input type="checkbox" data-map="aoMap" checked></label>
+  <label>Emissive <input type="checkbox" data-map="emissiveMap" checked></label>
+  <hr>
+  <h2>Lighting</h2>
+  <label style="display:block">Exposure <input type="range" id="exposure" min="0.2" max="2.5" step="0.05" value="1"></label>
+  <label style="display:block">Glow <input type="range" id="glow" min="0" max="5" step="0.1" value="1.5"></label>
+  <button id="launch">Launch again</button>
+  <button id="reset">Reset camera</button>
+</div>
+
+<div id="loader"><div>Loading model…<div class="bar"><div class="fill" id="fill"></div></div></div></div>
+<div id="error"><div>
+  <strong>Couldn't load the model.</strong>
+  <p>Browsers block loading local files from a page opened by double-clicking it. Run a local server in this folder instead:</p>
+  <p><code>python -m http.server 8000</code></p>
+  <p>Then open <code>http://localhost:8000</code></p>
+</div></div>
+<div class="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+
+<script src="assets/embedded-assets.js"></script>
+<script src="assets/app.js"></script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

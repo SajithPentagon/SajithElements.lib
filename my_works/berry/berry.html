@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en" class="pre">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blendy — Real fruit smoothies</title>
+<style>
+@font-face{font-family:'Poppins';font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/poppins-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/poppins-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Poppins';font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/poppins-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:800;font-display:swap;src:url(assets/fonts/baloo2-800.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{--u:1px;--fy:0px;--ease:cubic-bezier(0.22,0.8,0.3,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:#C2B0DC;font-family:Poppins,system-ui,sans-serif;color:#fff;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;touch-action:pan-y}
+
+/* ---------- stage ---------- */
+#stage{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+.slide{position:absolute;inset:0;overflow:hidden;visibility:hidden;z-index:0}
+.slide.is-current{visibility:visible;z-index:2}
+.frame{position:absolute;width:calc(1440*var(--u));height:calc(900*var(--u));
+  left:calc(50% - 720*var(--u));top:calc(50% - 450*var(--u) + var(--fy))}
+.pre .frame{visibility:hidden}
+.layer{position:absolute;inset:0;will-change:transform}
+.word-txt{position:absolute;left:0;width:100%;text-align:center;font-weight:700;line-height:1;
+  white-space:nowrap;color:#fff}
+.shadow{position:absolute;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(60,40,80,0.22),transparent);
+  filter:blur(calc(4*var(--u)))}
+.crop{background-repeat:no-repeat}
+.bottle{position:absolute}
+.piece{position:absolute}
+.piece.mirror{transform:scaleX(-1)}
+.layer-corner .piece{filter:blur(calc(9*var(--u)))}
+.piece-in{width:100%;height:100%;transform:rotate(var(--r));
+  animation:bob var(--d) ease-in-out var(--dl) infinite alternate}
+@keyframes bob{
+  from{transform:translateY(calc(-7*var(--u))) rotate(calc(var(--r) - 3deg))}
+  to{transform:translateY(calc(7*var(--u))) rotate(calc(var(--r) + 3deg))}
+}
+
+/* ---------- UI ---------- */
+#ui{position:fixed;inset:0;z-index:10;pointer-events:none;
+  --n:clamp(0.5px, min(calc(100vw / 1440), calc(100vh / 900)), 1.3px);
+  line-height:1.5;text-shadow:0 1px 6px rgba(90,70,40,0.18)}
+:where(#ui) :where(a,button){pointer-events:auto;background:none;border:0;color:#fff;font:inherit;
+  text-decoration:none;cursor:pointer;text-shadow:inherit;-webkit-tap-highlight-color:transparent}
+.header{position:absolute;left:calc(50*var(--n));right:calc(50*var(--n));top:calc(26*var(--n));
+  height:calc(50*var(--n));display:flex;align-items:center}
+.logo{font-family:'Baloo 2',Poppins,system-ui,sans-serif;font-weight:800;font-size:calc(51*var(--n));
+  letter-spacing:-0.02em;line-height:1}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:calc(88*var(--n));
+  font-weight:500;font-size:calc(21*var(--n))}
+.tabs button{padding:calc(6*var(--n)) 0;white-space:nowrap}
+.underline{position:absolute;left:0;top:calc(100% + 2*var(--n));height:2px;width:0;border-radius:2px;
+  background:#fff;transition:transform .6s cubic-bezier(0.65,0,0.35,1),width .6s cubic-bezier(0.65,0,0.35,1)}
+.account{margin-left:auto;display:flex;align-items:center;gap:calc(22*var(--n));
+  font-weight:500;font-size:calc(21*var(--n))}
+.account .sep{opacity:.9}
+.shop{position:absolute;left:50%;bottom:calc(36*var(--n));transform:translateX(-50%);
+  font-weight:600;font-size:calc(21*var(--n));letter-spacing:0.2em;
+  padding:calc(10*var(--n)) calc(16*var(--n));white-space:nowrap}
+.arrow{position:absolute;bottom:calc(30*var(--n));width:calc(52*var(--n));height:calc(52*var(--n));
+  display:grid;place-items:center}
+.arrow.prev{left:calc(36*var(--n))}
+.arrow.next{right:calc(36*var(--n))}
+.arrow svg{width:calc(28*var(--n));height:calc(28*var(--n));display:block;
+  filter:drop-shadow(0 1px 6px rgba(90,70,40,0.18))}
+.pre .rise{opacity:0}
+
+/* ---------- tablet / mobile ---------- */
+html.m #ui{--n:1px}
+html.m .header{left:20px;right:20px;top:16px;height:40px}
+html.m .logo{font-size:34px}
+html.m .account{font-size:15px;gap:10px}
+html.m .tabs{top:36px;gap:22px;font-size:15px}
+html.m .shop{font-size:15px;bottom:22px}
+html.m .arrow{width:48px;height:48px;bottom:12px}
+html.m .arrow.prev{left:8px}
+html.m .arrow.next{right:8px}
+html.m .arrow svg{width:24px;height:24px}
+
+@media (prefers-reduced-motion: reduce){
+  .piece-in{animation:none;transform:rotate(var(--r))}
+  .underline{transition:none}
+}
+</style>
+</head>
+<body>
+
+<main id="stage" aria-label="Blendy smoothie flavours"></main>
+
+<div id="ui">
+  <header class="header">
+    <a href="#" class="logo rise" data-delay="250">Blendy</a>
+    <nav class="tabs rise" data-delay="330" aria-label="Flavours">
+      <button type="button">Berry</button>
+      <button type="button">Kiwi</button>
+      <button type="button">Banana</button>
+      <button type="button">Strawberry</button>
+      <span class="underline" aria-hidden="true"></span>
+    </nav>
+    <div class="account rise" data-delay="410">
+      <a href="#">Cart</a><span class="sep" aria-hidden="true">|</span><a href="#">Register</a>
+    </div>
+  </header>
+  <button type="button" class="arrow prev rise" data-delay="490" aria-label="Previous flavour">
+    <svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14H4 M12 6l-8 8 8 8"/></svg>
+  </button>
+  <a href="#" class="shop rise" data-delay="570">SHOP NOW</a>
+  <button type="button" class="arrow next rise" data-delay="650" aria-label="Next flavour">
+    <svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h20 M16 6l8 8-8 8"/></svg>
+  </button>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= DATA ================= */
+var SRC = 'assets/images/';   // flavour sheet images, saved locally
+var PROXY = '';
+
+// pieces: [item, x, y, w, rotation, mirror, corner]
+var FLAVOURS = [
+  { word:'Berry', color:'#C2B0DC', file:'hf_20261117_053958_8803e421-29b1-4c24-8efd-54cae3f479b4.webp',
+    items:[[233,60,598,917],[1209,272,569,573],[265,1230,579,572],[1192,1192,626,641]],
+    bottle:[518,138,372],
+    pieces:[[2,383,178,104,0,0,0],[3,960,232,118,0,0,0],[1,295,478,129,-8,0,0],[1,1247,455,123,15,0,0],
+            [2,968,590,110,30,0,0],[1,-15,590,255,0,0,1],[3,1282,40,200,0,0,1]] },
+  { word:'Kiwi', color:'#B4D58A', file:'hf_20261117_053958_b5695e60-72da-4b5b-bfb7-a091d528af75.webp',
+    items:[[217,90,610,874],[1204,257,619,601],[250,1197,619,522],[1200,1186,633,650]],
+    bottle:[504,135,403],
+    pieces:[[2,376,170,144,-150,1,0],[3,960,228,152,0,0,0],[1,303,460,168,0,0,0],[2,1187,462,148,-25,0,0],
+            [2,946,606,150,10,1,0],[1,-10,575,260,0,0,1],[3,1285,30,200,0,0,1]] },
+  { word:'Banana', color:'#F3DA8A', file:'hf_20261117_053958_6cf14029-4bce-4c9a-b9fc-1c5b185082e3.webp',
+    items:[[194,76,579,873],[1205,228,596,597],[230,1181,624,648],[1193,1182,646,659]],
+    bottle:[512,135,383],
+    pieces:[[1,387,147,123,0,0,0],[2,970,223,136,-10,1,0],[3,298,483,132,15,0,0],[2,1245,462,150,20,0,0],
+            [3,950,582,130,-12,0,0],[3,0,585,235,0,0,1],[1,1280,30,190,0,0,1]] },
+  { word:'Strawberry', color:'#F2AFC0', file:'hf_20261117_055135_cbfb5a8d-c52b-4358-a6ee-d941c6c42285.webp',
+    items:[[226,88,594,887],[1190,216,561,653],[257,1168,604,662],[1240,1169,632,686]],
+    bottle:[512,135,386],
+    pieces:[[1,372,142,128,0,0,0],[2,955,225,117,20,0,0],[3,290,455,140,-10,0,0],[3,1250,432,135,15,0,0],
+            [2,962,558,146,-15,0,0],[1,-10,555,245,0,0,1],[1,1285,35,200,20,0,1]] }
+];
+
+var SHADOWS = [[345,650,170,24],[720,708,320,30],[1318,638,160,22],[1045,760,150,22]];
+var LAYERS = ['word','shadow','bottle','fruit','corner'];
+var FACTORS = { word:0.40, shadow:0.30, bottle:0.15, fruit:0.55, corner:0.75 };
+var COVER_T = [0,0.031,0.134,0.206,0.278,0.34,0.412,0.485,0.546,0.583,0.62,0.69,0.79,0.85,0.93,1];
+var COVER_C = [0,0.006,0.012,0.023,0.047,0.07,0.105,0.158,0.246,0.55,0.825,0.9,0.94,0.956,0.975,1];
+var DURATION = 970;
+var EASE = 'cubic-bezier(0.22, 0.8, 0.3, 1)';
+
+var root = document.documentElement;
+var stage = document.getElementById('stage');
+var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ================= HELPERS ================= */
+function U(v){ return 'calc(' + v + ' * var(--u))'; }
+function el(tag, cls, parent){
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+// Apply a CSS-background crop of sheet item [bx,by,bw,bh] at design width W
+function crop(sizeEl, bgEl, url, box, W){
+  var s = W / box[2];
+  sizeEl.style.width = U(W);
+  sizeEl.style.height = U(box[3] * s);
+  bgEl.classList.add('crop');
+  bgEl.style.backgroundImage = 'url("' + url + '")';
+  bgEl.style.backgroundSize = U(2048 * s) + ' ' + U(2048 * s);
+  bgEl.style.backgroundPosition = U(-box[0] * s) + ' ' + U(-box[1] * s);
+}
+function rand(a, b){ return a + Math.random() * (b - a); }
+function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+/* ================= BUILD ================= */
+var slides = FLAVOURS.map(function(f, i){
+  var url = SRC + f.file;
+  var sec = el('section', 'slide', stage);
+  sec.style.background = f.color;
+  sec.setAttribute('aria-label', f.word + ' smoothie');
+  if (i === 0) sec.classList.add('is-current');
+  var frame = el('div', 'frame', sec);
+  var layers = {};
+  LAYERS.forEach(function(name){ layers[name] = el('div', 'layer layer-' + name, frame); });
+
+  // word
+  var word = el('div', 'word-txt', layers.word);
+  word.textContent = f.word;
+
+  // shadows
+  SHADOWS.forEach(function(s){
+    var d = el('div', 'shadow', layers.shadow);
+    d.style.left = U(s[0] - s[2] / 2); d.style.top = U(s[1] - s[3] / 2);
+    d.style.width = U(s[2]); d.style.height = U(s[3]);
+  });
+
+  // bottle
+  var b = el('div', 'bottle', layers.bottle);
+  b.setAttribute('role', 'img');
+  b.setAttribute('aria-label', f.word + ' smoothie bottle');
+  b.style.left = U(f.bottle[0]); b.style.top = U(f.bottle[1]);
+  crop(b, b, url, f.items[0], f.bottle[2]);
+
+  // fruit pieces
+  f.pieces.forEach(function(p){
+    var outer = el('div', 'piece' + (p[5] ? ' mirror' : ''), p[6] ? layers.corner : layers.fruit);
+    outer.style.left = U(p[1]); outer.style.top = U(p[2]);
+    var inner = el('div', 'piece-in', outer);
+    inner.style.setProperty('--r', p[4] + 'deg');
+    inner.style.setProperty('--d', rand(3.2, 5.0).toFixed(2) + 's');
+    inner.style.setProperty('--dl', (-rand(0, 4)).toFixed(2) + 's');
+    crop(outer, inner, url, f.items[p[0]], p[3]);
+  });
+
+  return { el: sec, word: word, text: f.word, color: f.color, layers: LAYERS.map(function(n){ return layers[n]; }) };
+});
+
+/* ================= SCALE / LAYOUT ================= */
+var u = 1, mobile = false;
+var ctx = document.createElement('canvas').getContext('2d');
+
+function layoutWords(){
+  var vw = window.innerWidth;
+  var target = mobile ? Math.min(1440, vw / u) * 0.92 : 1400;
+  var thresh = mobile ? target * 1330 / 1400 : 1330;
+  ctx.font = '700 100px Poppins';
+  slides.forEach(function(s){
+    var m = ctx.measureText(s.text);
+    var ink = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100; // per px of font size
+    var gaps = s.text.length - 1;
+    var ls = 0.005, F = 445;
+    if ((ink + gaps * ls) * 445 > thresh){
+      ls = -0.035;
+      F = Math.min(445, target / (ink + gaps * ls));
+    }
+    var baseline = 403.5 + 0.698 * F / 2;
+    var top = baseline - 0.85 * F;
+    s.word.style.fontSize = U(F);
+    s.word.style.letterSpacing = ls + 'em';
+    s.word.style.textIndent = ls + 'em'; // balance the trailing letter-space so ink stays centred
+    s.word.style.top = U(top);
+  });
+}
+
+function layout(){
+  var vw = window.innerWidth, vh = window.innerHeight;
+  mobile = vw <= 820 || vh > vw;
+  root.classList.toggle('m', mobile);
+  if (mobile){
+    u = Math.min(vw / 640, (vh - 200) / 620);
+    root.style.setProperty('--fy', '8px');
+  } else {
+    u = Math.min(vw / 1440, vh / 900);
+    root.style.setProperty('--fy', '0px');
+  }
+  u = Math.max(u, 0.05);
+  root.style.setProperty('--u', u + 'px');
+  layoutWords();
+  moveUnderline();
+}
+
+/* ================= NAV ================= */
+var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+var underline = document.querySelector('.underline');
+var cur = 0, busy = false;
+
+function moveUnderline(){
+  var t = tabs[cur];
+  underline.style.width = t.offsetWidth + 'px';
+  underline.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+}
+function setActive(i){
+  tabs.forEach(function(t, k){
+    if (k === i) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+  });
+}
+
+/* ================= TRANSITION ================= */
+function cover(t){
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  for (var i = 1; i < COVER_T.length; i++){
+    if (t <= COVER_T[i]){
+      var k = (t - COVER_T[i - 1]) / (COVER_T[i] - COVER_T[i - 1]);
+      var s = 3 * k * k - 2 * k * k * k;
+      return COVER_C[i - 1] + (COVER_C[i] - COVER_C[i - 1]) * s;
+    }
+  }
+  return 1;
+}
+function easeOutQuad(k){ return 1 - (1 - k) * (1 - k); }
+
+function clearSlide(s){
+  s.el.style.clipPath = '';
+  s.el.style.webkitClipPath = '';
+  s.layers.forEach(function(l){ l.style.transform = ''; });
+}
+function finish(to){
+  slides.forEach(function(s, i){
+    clearSlide(s);
+    s.el.style.visibility = '';
+    s.el.style.zIndex = '';
+    s.el.classList.toggle('is-current', i === to);
+  });
+  document.body.style.background = slides[to].color;
+  cur = to;
+  busy = false;
+}
+
+function go(to, dir){
+  if (busy || to === cur) return;
+  var from = cur;
+  cur = to;               // underline starts moving right away
+  setActive(to);
+  moveUnderline();
+
+  if (reduced.matches){ finish(to); return; }
+
+  busy = true;
+  var A = slides[from], B = slides[to];
+  B.el.style.visibility = 'visible'; B.el.style.zIndex = '1';
+  A.el.style.visibility = 'visible'; A.el.style.zIndex = '2';
+  var start = performance.now();
+
+  function frame(now){
+    var t = (now - start) / DURATION;
+    var FW = 1440 * u;
+
+    // A: covered + drifts away
+    if (t < 1){
+      var c = cover(t), pct = (c * 100).toFixed(3) + '%';
+      var clip = dir > 0 ? 'inset(0 ' + pct + ' 0 0)' : 'inset(0 0 0 ' + pct + ')';
+      A.el.style.clipPath = clip; A.el.style.webkitClipPath = clip;
+      var dx = -dir * c * 0.14 * FW;
+      A.layers.forEach(function(l){ l.style.transform = 'translate3d(' + dx + 'px,0,0)'; });
+    } else {
+      A.el.style.visibility = 'hidden';
+    }
+
+    // B: parallax arrival
+    var k = easeOutQuad(clamp01((t - 0.5) / 0.42));
+    B.layers.forEach(function(l, i){
+      var off = dir * (1 - k) * FACTORS[LAYERS[i]] * FW;
+      l.style.transform = 'translate3d(' + off + 'px,0,0)';
+    });
+
+    if (t >= 1 && k >= 1) finish(to);
+    else requestAnimationFrame(frame);
+  }
+  frame(start);
+  requestAnimationFrame(frame);
+}
+
+function next(){ go((cur + 1) % slides.length, 1); }
+function prev(){ go((cur + slides.length - 1) % slides.length, -1); }
+
+/* ================= CONTROLS ================= */
+var lastInteract = -Infinity;
+function touch(){ lastInteract = performance.now(); }
+
+tabs.forEach(function(t, i){
+  t.addEventListener('click', function(){
+    touch();
+    if (i !== cur) go(i, i > cur ? 1 : -1);
+  });
+});
+document.querySelector('.arrow.prev').addEventListener('click', function(){ touch(); prev(); });
+document.querySelector('.arrow.next').addEventListener('click', function(){ touch(); next(); });
+document.querySelectorAll('#ui a').forEach(function(a){
+  a.addEventListener('click', function(e){ e.preventDefault(); touch(); });
+});
+window.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowRight'){ touch(); next(); }
+  else if (e.key === 'ArrowLeft'){ touch(); prev(); }
+});
+
+var px = null, py = null;
+stage.addEventListener('pointerdown', function(e){ px = e.clientX; py = e.clientY; });
+window.addEventListener('pointerup', function(e){
+  if (px === null) return;
+  var dx = e.clientX - px, dy = e.clientY - py;
+  px = py = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)){
+    touch();
+    if (dx < 0) next(); else prev();
+  }
+});
+window.addEventListener('pointercancel', function(){ px = py = null; });
+
+setInterval(function(){
+  if (document.visibilityState === 'visible' && performance.now() - lastInteract > 6000) next();
+}, 2600);
+
+window.addEventListener('resize', layout);
+
+/* ================= OPENING SEQUENCE ================= */
+var started = false, anims = [];
+function reveal(){
+  if (started) return;
+  started = true;
+  layout();
+  root.classList.remove('pre');
+  if (reduced.matches || !Element.prototype.animate) return;
+
+  var FW = 1440 * u;
+  slides[0].layers.forEach(function(l, i){
+    anims.push(l.animate(
+      [{ transform: 'translateX(' + (FACTORS[LAYERS[i]] * FW) + 'px)' }, { transform: 'translateX(0px)' }],
+      { duration: 900, easing: EASE, fill: 'backwards' }
+    ));
+  });
+  document.querySelectorAll('.rise').forEach(function(r){
+    anims.push(r.animate(
+      [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }],
+      { delay: +r.dataset.delay, duration: 1000, easing: EASE, fill: 'backwards' }
+    ));
+  });
+}
+
+setActive(0);
+layout();
+if (document.fonts && document.fonts.ready){
+  document.fonts.load('700 100px Poppins').catch(function(){}).then(function(){
+    return document.fonts.ready;
+  }).then(reveal, reveal);
+} else {
+  reveal();
+}
+// Failsafe: finish any pending reveal and drop the hidden state
+setTimeout(function(){
+  reveal();
+  anims.forEach(function(a){ try { a.finish(); } catch (e) {} });
+  root.classList.remove('pre');
+}, 3000);
+
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

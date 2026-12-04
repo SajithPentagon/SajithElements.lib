@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Particle Sculpture — Interactive 3D Disintegration</title>
+<!--
+  ============================================================================
+  PARTICLE SCULPTURE — interactive GPU particle disintegration / reformation
+  ============================================================================
+  RUN
+    Serve this folder over HTTP (ES modules + CDN import map need it):
+      npx serve .            or   python -m http.server 8080
+    then open http://localhost:8080/  (or :3000 for `serve`).
+
+  URL OPTIONS
+    ?debug            lil-gui panel + FPS / state readout
+    ?model=path.glb   replace the procedural sculpture with any GLB / GLTF
+    ?count=40000      override the particle count
+    ?demo             a virtual cursor sweeps across the sculpture (hero mode)
+    ?intro            play the swirl-in assembly on load (default: starts fully formed)
+    You can also drag & drop a .glb file onto the page.
+
+  TEST TOOLING (headless verification only)
+    ?cpu              force the CPU simulation fallback
+    ?capture=4        after N s, log pixel/home-position diagnostics and freeze a frame copy
+    ?warp=60          run N fixed 1/60 s simulation steps per rendered frame
+    ?demostop=2       stop the ?demo cursor after N s of simulation time
+
+  INTEGRATION
+    Copy the <section class="particle-sculpture-section"> markup, the CSS and
+    the module script into your page. The section can be any height; the
+    canvas fills it. Text overlays can be placed inside .particle-scene with
+    pointer-events:none so the sculpture still receives the cursor.
+    A small API is exposed on window.ParticleSculpture:
+      .config              live configuration object
+      .explode()           trigger a full disintegration
+      .loadModel(url)      sample a GLB/GLTF and rebuild the particles
+      .rebuild()           regenerate particles (e.g. after changing particleCount)
+      .dispose()           free every GPU resource and stop rendering
+  ============================================================================
+-->
+<style>
+  :root {
+    --ps-bg: #A5ABB3;
+    --ps-light: #DCE1E6;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ps-bg);
+    overflow-x: hidden;
+  }
+  .particle-sculpture-section {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    min-height: 420px;
+    overflow: hidden;
+    background: radial-gradient(120% 80% at 50% 10%, var(--ps-light) 0%, var(--ps-bg) 55%, #8f959e 100%);
+    isolation: isolate;
+  }
+  .particle-scene {
+    position: absolute;
+    inset: 0;
+  }
+  #particleCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;               /* keep vertical page scrolling on touch */
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  .ps-message {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    font: 500 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #343B44;
+    text-align: center;
+    pointer-events: none;
+  }
+  .ps-debug {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    padding: 8px 10px;
+    font: 11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: #E8F5FF;
+    background: rgba(52, 59, 68, .72);
+    border-radius: 6px;
+    pointer-events: none;
+    white-space: pre;
+    z-index: 2;
+  }
+  .ps-drop {
+    position: absolute;
+    inset: 12px;
+    border: 2px dashed rgba(232, 245, 255, .9);
+    border-radius: 14px;
+    display: none;
+    place-items: center;
+    font: 600 16px system-ui, sans-serif;
+    color: #fff;
+    background: rgba(52, 59, 68, .25);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .ps-drop.is-active { display: grid; }
+</style>
+<script src="assets/three-importmap.js"></script>
+</head>
+<body>
+
+<section class="particle-sculpture-section">
+  <div class="particle-scene">
+    <canvas id="particleCanvas"></canvas>
+  </div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js';
+import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ==========================================================================
+   1. CONFIGURATION
+   ========================================================================== */
+const config = {
+  particleCount: 60000,
+
+  particleSize: { min: 0.008, max: 0.025, scale: 1.3 },
+
+  smoothParticles: true,       // round, polished grains only (false = mix of spheres, chips and grains)
+  fillOverlap: 1.8,          // smooth mode: grain diameter ÷ grain spacing (>1 closes every gap)
+  uniformTone: 0.6,            // smooth mode: single surface tone (0 = graphite … 1 = white)
+  fillInterior: 0.06,         // smooth mode: share of particles placed just under the skin as backing
+
+  sculpture: {
+    scale: 1,
+    autoRotate: true,
+    rotationSpeed: 0.3,        // rad/s idle spin
+    mouseRotate: false,        // cursor on the left/right half steers the spin that way
+    mouseRotateSpeed: 1.2,     // extra rad/s at the far left/right edge of the section
+    floatAmplitude: 0.03,
+    height: 2.6                // world height the sculpture (or GLB) is normalised to
+  },
+
+  interaction: {
+    radius: 0.5,            // size of the touched patch that breaks away
+    repulsionStrength: 3.4,
+    velocityInfluence: 2.2,   // grain speed = cursor speed × this (in the cursor's direction)
+    maxVelocity: 12,           // cap; grain speed otherwise follows cursor speed
+    maxDisplacement: 4,
+    smoothing: 0.12            // cursor-velocity low-pass time constant (s)
+  },
+
+  fluid: {
+    turbulenceStrength: 1.2,
+    noiseScale: 1.8,
+    noiseSpeed: 0.5,
+    curlStrength: 1.4,
+    vortexStrength: 0.2
+  },
+
+  reformation: {
+    springStrength: 7,
+    damping: 3.5,              // drag while settling (critical damping is enforced as a floor)
+    returnDelay: 0.2,
+    targetDuration: 1.8,
+    settleThreshold: 0.001
+  },
+
+  rendering: {
+    maxPixelRatio: 1.75,
+    shadows: true,             // dynamic particle shadow on the platform
+    bloom: false,              // intentionally off: no glow on metallic particles
+    fog: true,
+    volumetric: true,          // soft overhead light cone
+    exposure: 1.0
+  },
+
+  fragments: {                 // instanced 3D shards rendered on top of the point layer
+    enabled: false,            // angular shards break the smooth surface; enable for a rougher look
+    count: 2400,
+    mobileCount: 500,
+    size: { min: 0.006, max: 0.014 }
+  },
+
+  features: {
+    clickExplosion: true,
+    explosionStrength: 0.6,
+    idleReformation: true,
+    idleDelay: 0.7,            // seconds without cursor movement before the field releases
+    introAssembly: false,      // true = particles swirl in and assemble on first load
+    autoDemo: false
+  },
+
+  model: { url: null },        // set to a .glb / .gltf URL to replace the procedural bear
+
+  interiorFraction: 0.14,
+
+  mobile: {
+    particleCount: 18000,
+    maxPixelRatio: 1.25,
+    enableTouch: true
+  },
+
+  debug: false
+};
+
+/* URL overrides */
+const params = new URLSearchParams(location.search);
+if (params.has('debug')) config.debug = true;
+if (params.has('demo')) config.features.autoDemo = true;
+if (params.has('nointro')) config.features.introAssembly = false;
+if (params.has('intro')) config.features.introAssembly = true;
+if (params.get('model')) config.model.url = params.get('model');
+if (params.get('count')) config.particleCount = Math.max(1000, parseInt(params.get('count'), 10) || config.particleCount);
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+
+/* ==========================================================================
+   2. PROCEDURAL SCULPTURE — signed distance field (metaball-style smooth union)
+   ========================================================================== */
+function smin(a, b, k) {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
+function sdEllipsoid(x, y, z, rx, ry, rz) {
+  const k0 = Math.sqrt((x / rx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2);
+  const k1 = Math.sqrt((x / (rx * rx)) ** 2 + (y / (ry * ry)) ** 2 + (z / (rz * rz)) ** 2);
+  return k1 < 1e-9 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1;
+}
+function sdCapsule(x, y, z, ax, ay, az, bx, by, bz, r) {
+  const pax = x - ax, pay = y - ay, paz = z - az;
+  const bax = bx - ax, bay = by - ay, baz = bz - az;
+  const h = Math.min(Math.max((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), 0), 1);
+  const dx = pax - bax * h, dy = pay - bay * h, dz = paz - baz * h;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
+}
+
+/* Designer-collectible bear: big rounded head, round ears, sculptural body,
+   short rounded arms and legs, all blended into one continuous surface. */
+function bearSDF(x, y, z) {
+  const ax = Math.abs(x);
+  // torso + belly mass
+  let d = sdEllipsoid(x, y + 0.14, z, 0.60, 0.66, 0.52);
+  d = smin(d, sdEllipsoid(x, y + 0.36, z - 0.08, 0.53, 0.50, 0.47), 0.20);
+  // chest plate — a subtle futuristic plane on the front
+  d = smin(d, sdEllipsoid(x, y + 0.05, z - 0.18, 0.40, 0.36, 0.38), 0.12);
+  // head
+  d = smin(d, sdEllipsoid(x, y - 0.80, z - 0.02, 0.57, 0.50, 0.50), 0.17);
+  // muzzle
+  d = smin(d, sdEllipsoid(x, y - 0.68, z - 0.44, 0.22, 0.15, 0.15), 0.10);
+  // ears
+  d = smin(d, sdEllipsoid(ax - 0.39, y - 1.21, z + 0.03, 0.18, 0.17, 0.12), 0.08);
+  // arms (short, slightly forward)
+  d = smin(d, sdCapsule(ax, y, z, 0.44, 0.20, 0.04, 0.76, -0.16, 0.20, 0.16), 0.11);
+  d = smin(d, sdEllipsoid(ax - 0.78, y + 0.20, z - 0.22, 0.17, 0.16, 0.17), 0.06);
+  // legs + feet
+  d = smin(d, sdCapsule(ax, y, z, 0.27, -0.66, 0.02, 0.30, -1.06, 0.08, 0.22), 0.13);
+  d = smin(d, sdEllipsoid(ax - 0.30, y + 1.17, z - 0.14, 0.23, 0.13, 0.29), 0.09);
+  return d;
+}
+const BEAR_BOUNDS = { min: new THREE.Vector3(-1.12, -1.45, -0.78), max: new THREE.Vector3(1.12, 1.52, 0.78) };
+
+/* Naive surface nets: polygonises an SDF into a closed, watertight mesh. */
+function surfaceNets(sdf, min, max, cell) {
+  const nx = Math.ceil((max.x - min.x) / cell), ny = Math.ceil((max.y - min.y) / cell), nz = Math.ceil((max.z - min.z) / cell);
+  const gx = nx + 1, gy = ny + 1, gz = nz + 1;
+  const F = new Float32Array(gx * gy * gz);
+  for (let k = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) {
+    F[i + gx * (j + gy * k)] = sdf(min.x + i * cell, min.y + j * cell, min.z + k * cell);
+  }
+  const OFF = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const EDGES = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  const cellVert = new Int32Array(nx * ny * nz).fill(-1);
+  const positions = [];
+  const cv = new Float32Array(8);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    let mask = 0;
+    for (let c = 0; c < 8; c++) {
+      const o = OFF[c];
+      const v = F[(i + o[0]) + gx * ((j + o[1]) + gy * (k + o[2]))];
+      cv[c] = v;
+      if (v < 0) mask |= 1 << c;
+    }
+    if (mask === 0 || mask === 255) continue;
+    let sx = 0, sy = 0, sz = 0, cnt = 0;
+    for (const [a, b] of EDGES) {
+      if (((mask >> a) & 1) === ((mask >> b) & 1)) continue;
+      const t = cv[a] / (cv[a] - cv[b]);
+      const oa = OFF[a], ob = OFF[b];
+      sx += oa[0] + t * (ob[0] - oa[0]);
+      sy += oa[1] + t * (ob[1] - oa[1]);
+      sz += oa[2] + t * (ob[2] - oa[2]);
+      cnt++;
+    }
+    cellVert[i + nx * (j + ny * k)] = positions.length / 3;
+    positions.push(min.x + (i + sx / cnt) * cell, min.y + (j + sy / cnt) * cell, min.z + (k + sz / cnt) * cell);
+  }
+  const cid = (i, j, k) => cellVert[i + nx * (j + ny * k)];
+  const idx = [];
+  const quad = (inside, a, b, c, d) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    if (inside) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+  };
+  for (let k = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) {
+    const s0 = F[i + gx * (j + gy * k)] < 0;
+    if (i < nx && j >= 1 && j < ny && k >= 1 && k < nz) {
+      if (s0 !== (F[(i + 1) + gx * (j + gy * k)] < 0)) quad(s0, cid(i, j - 1, k - 1), cid(i, j, k - 1), cid(i, j, k), cid(i, j - 1, k));
+    }
+    if (j < ny && i >= 1 && i < nx && k >= 1 && k < nz) {
+      if (s0 !== (F[i + gx * ((j + 1) + gy * k)] < 0)) quad(s0, cid(i - 1, j, k - 1), cid(i - 1, j, k), cid(i, j, k), cid(i, j, k - 1));
+    }
+    if (k < nz && i >= 1 && i < nx && j >= 1 && j < ny) {
+      if (s0 !== (F[i + gx * (j + gy * (k + 1))] < 0)) quad(s0, cid(i - 1, j - 1, k), cid(i, j - 1, k), cid(i, j, k), cid(i - 1, j, k));
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function sdfNormal(sdf, p, out) {
+  const e = 0.0025;
+  out.set(
+    sdf(p.x + e, p.y, p.z) - sdf(p.x - e, p.y, p.z),
+    sdf(p.x, p.y + e, p.z) - sdf(p.x, p.y - e, p.z),
+    sdf(p.x, p.y, p.z + e) - sdf(p.x, p.y, p.z - e)
+  );
+  const l = out.length();
+  if (l > 1e-9) out.multiplyScalar(1 / l); else out.set(0, 1, 0);
+  return out;
+}
+/* SDF ambient occlusion — darkens creases (neck, armpits, between legs). */
+function sdfAO(sdf, p, n) {
+  let occ = 0, sca = 1;
+  for (let i = 0; i < 5; i++) {
+    const h = 0.02 + 0.22 * i / 4;
+    const d = sdf(p.x + n.x * h, p.y + n.y * h, p.z + n.z * h);
+    occ += (h - d) * sca;
+    sca *= 0.9;
+  }
+  return Math.min(Math.max(1 - 2.2 * occ, 0.0), 1.0);
+}
+
+function createProceduralSource(targetHeight) {
+  const fine = surfaceNets(bearSDF, BEAR_BOUNDS.min, BEAR_BOUNDS.max, 0.024);
+  fine.computeBoundingBox();
+  const bb = fine.boundingBox;
+  const c = bb.getCenter(new THREE.Vector3());
+  const s = targetHeight / (bb.max.y - bb.min.y);
+  const sdf = (x, y, z) => bearSDF(x / s + c.x, y / s + c.y, z / s + c.z) * s;
+  const coarse = surfaceNets(bearSDF, BEAR_BOUNDS.min, BEAR_BOUNDS.max, 0.05);
+  for (const g of [fine, coarse]) {
+    g.translate(-c.x, -c.y, -c.z);
+    g.scale(s, s, s);
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+  }
+  return { geometry: fine, raycastGeometry: coarse, sdf, height: targetHeight, procedural: true };
+}
+
+/* GLB / GLTF replacement: merges every mesh, normalises the size, keeps it
+   as both the sampling surface and the invisible raycast target. */
+async function createGLTFSource(url, targetHeight) {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const gltf = await new GLTFLoader().loadAsync(url);
+  gltf.scene.updateMatrixWorld(true);
+  const parts = [];
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    let g = o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld);
+    if (g.index) g = g.toNonIndexed();
+    const clean = new THREE.BufferGeometry();
+    clean.setAttribute('position', g.attributes.position);
+    if (g.attributes.normal) clean.setAttribute('normal', g.attributes.normal);
+    else clean.computeVertexNormals();
+    parts.push(clean);
+  });
+  if (!parts.length) throw new Error('No meshes found in ' + url);
+  const merged = parts.length === 1 ? parts[0] : mergeGeometries(parts, false);
+  merged.computeBoundingBox();
+  const bb = merged.boundingBox;
+  const c = bb.getCenter(new THREE.Vector3());
+  const size = bb.getSize(new THREE.Vector3());
+  const s = targetHeight / Math.max(size.y, size.x * 0.8, size.z * 0.8, 1e-6);
+  merged.translate(-c.x, -c.y, -c.z);
+  merged.scale(s, s, s);
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  const h = merged.boundingBox.max.y - merged.boundingBox.min.y;
+  return { geometry: merged, raycastGeometry: merged, sdf: null, height: h, procedural: false };
+}
+
+/* ==========================================================================
+   3. PARTICLE SAMPLING (MeshSurfaceSampler → home positions + attributes)
+   ========================================================================== */
+function meshArea(geo) {
+  const a = geo.attributes.position.array;
+  const u = new THREE.Vector3(), v = new THREE.Vector3();
+  let s = 0;
+  for (let i = 0; i + 8 < a.length; i += 9) {
+    u.set(a[i + 3] - a[i], a[i + 4] - a[i + 1], a[i + 5] - a[i + 2]);
+    v.set(a[i + 6] - a[i], a[i + 7] - a[i + 1], a[i + 8] - a[i + 2]);
+    s += u.cross(v).length() * 0.5;
+  }
+  return s;
+}
+
+/* Dart-throwing Poisson-disk sampling over the surface: no clumps, no bald patches. */
+function blueNoiseSurface(sampler, target, spacing) {
+  const r = spacing * 0.78, r2 = r * r, inv = 1 / r;
+  const M = target * 7;
+  const cp = new Float32Array(M * 3), cn = new Float32Array(M * 3);
+  const p = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < M; i++) { sampler.sample(p, n); cp.set([p.x, p.y, p.z], i * 3); cn.set([n.x, n.y, n.z], i * 3); }
+  const grid = new Map();
+  const key = (x, y, z) => ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0;
+  const outP = new Float32Array(target * 3), outN = new Float32Array(target * 3);
+  const used = new Uint8Array(M);
+  let count = 0;
+  for (let i = 0; i < M && count < target; i++) {
+    const x = cp[i * 3], y = cp[i * 3 + 1], z = cp[i * 3 + 2];
+    const gx = Math.floor(x * inv), gy = Math.floor(y * inv), gz = Math.floor(z * inv);
+    let ok = true;
+    for (let dx = -1; dx <= 1 && ok; dx++) for (let dy = -1; dy <= 1 && ok; dy++) for (let dz = -1; dz <= 1 && ok; dz++) {
+      const cell = grid.get(key(gx + dx, gy + dy, gz + dz));
+      if (!cell) continue;
+      for (const j of cell) {
+        const ex = cp[j * 3] - x, ey = cp[j * 3 + 1] - y, ez = cp[j * 3 + 2] - z;
+        if (ex * ex + ey * ey + ez * ez < r2) { ok = false; break; }
+      }
+    }
+    if (!ok) continue;
+    const k = key(gx, gy, gz);
+    (grid.get(k) || grid.set(k, []).get(k)).push(i);
+    used[i] = 1;
+    outP.set(cp.subarray(i * 3, i * 3 + 3), count * 3); outN.set(cn.subarray(i * 3, i * 3 + 3), count * 3);
+    count++;
+  }
+  // Too few accepted (very thin parts / small counts): top up with unused candidates.
+  for (let i = 0; i < M && count < target; i++) {
+    if (used[i]) continue;
+    outP.set(cp.subarray(i * 3, i * 3 + 3), count * 3); outN.set(cn.subarray(i * 3, i * 3 + 3), count * 3);
+    count++;
+  }
+  return { p: outP, n: outN, count };
+}
+
+function buildParticleData(src, requestedCount, fragCount, intro) {
+  const size = Math.max(16, Math.ceil(Math.sqrt(requestedCount)));
+  const N = size * size;
+  const F = Math.min(fragCount, Math.floor(N * 0.06));
+  const surf = src.geometry.index ? src.geometry.toNonIndexed() : src.geometry;
+  const sampler = new MeshSurfaceSampler(new THREE.Mesh(surf)).build();
+  const sdf = src.sdf;
+
+  const home = new Float32Array(N * 4), prm = new Float32Array(N * 4);
+  const pos0 = new Float32Array(N * 4), vel0 = new Float32Array(N * 4);
+  const hp = new Float32Array(N * 3), nrm = new Float32Array(N * 3), ref = new Float32Array(N * 2);
+  const aSize = new Float32Array(N), aTone = new Float32Array(N), aSeed = new Float32Array(N), aShape = new Float32Array(N), aAO = new Float32Array(N);
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
+  const { min, max } = config.particleSize;
+  const delay = config.reformation.returnDelay / Math.max(0.2, config.reformation.targetDuration * 0.5);
+  const smooth = config.smoothParticles;
+  const interiorFrac = smooth ? config.fillInterior : config.interiorFraction;
+
+  // Smooth mode: evenly spaced (blue-noise) surface points, sized from their spacing so grains always overlap.
+  const area = meshArea(surf);
+  const interiorCount = Math.min(N - F, Math.round(N * interiorFrac));
+  const surfaceTarget = Math.max(1, N - interiorCount);
+  const spacing = Math.sqrt(area / surfaceTarget);
+  const even = smooth ? blueNoiseSurface(sampler, surfaceTarget, spacing) : null;
+  let evenIdx = 0;
+
+  for (let i = 0; i < N; i++) {
+    const interior = smooth ? i >= surfaceTarget : i >= F && Math.random() < interiorFrac;
+    if (even && !interior && evenIdx < even.count) {
+      const k = evenIdx++ * 3;
+      p.set(even.p[k], even.p[k + 1], even.p[k + 2]); n.set(even.n[k], even.n[k + 1], even.n[k + 2]);
+    } else {
+      sampler.sample(p, n);
+    }
+    if (n.lengthSq() < 1e-10) n.set(0, 1, 0);
+    n.normalize();
+    if (sdf) { sdfNormal(sdf, p, n); p.addScaledVector(n, -sdf(p.x, p.y, p.z)); }
+
+    if (interior) {
+      let depth = smooth ? 0.006 + Math.random() * 0.03 : 0.02 + Math.pow(Math.random(), 1.7) * 0.3;
+      q.copy(p).addScaledVector(n, -depth);
+      if (sdf) {
+        let tries = 0;
+        while (sdf(q.x, q.y, q.z) > -0.008 && tries++ < 4) { depth *= 0.5; q.copy(p).addScaledVector(n, -depth); }
+      }
+      p.copy(q);
+    } else if (!config.smoothParticles) {
+      p.addScaledVector(n, (Math.random() - 0.65) * 0.008);   // granular surface relief
+    }
+    let ao = sdf ? 0.35 + 0.65 * sdfAO(sdf, p, n) : 1.0;
+    if (interior && !smooth) ao *= 0.6;
+
+    const o4 = i * 4, o3 = i * 3;
+    home[o4] = p.x; home[o4 + 1] = p.y; home[o4 + 2] = p.z;
+    home[o4 + 3] = interior ? 0.55 + Math.random() * 0.35 : 0.75 + Math.random() * 0.5;   // disintegration sensitivity
+    const seed = Math.random();
+    prm[o4] = 0.75 + Math.random() * 0.5;     // return speed multiplier
+    prm[o4 + 1] = seed;
+    prm[o4 + 2] = interior ? 1 : 0;
+    hp[o3] = p.x; hp[o3 + 1] = p.y; hp[o3 + 2] = p.z;
+    nrm[o3] = n.x; nrm[o3 + 1] = n.y; nrm[o3 + 2] = n.z;
+    ref[i * 2] = ((i % size) + 0.5) / size;
+    ref[i * 2 + 1] = (Math.floor(i / size) + 0.5) / size;
+
+    const r = Math.random();
+    let t = r < 0.12 ? 0.12 + Math.random() * 0.25          // graphite
+          : r < 0.82 ? 0.42 + Math.random() * 0.3           // silver
+          : r < 0.97 ? 0.72 + Math.random() * 0.16          // platinum
+          : 0.9 + Math.random() * 0.1;                      // soft white highlights
+    if (smooth) t = config.uniformTone;   // one even silver over the whole outside
+    if (interior && !config.smoothParticles) t *= 0.75;
+    aTone[i] = t;
+    const sr = Math.random();
+    aShape[i] = config.smoothParticles ? 0 : sr < 0.58 ? 0 : sr < 0.83 ? 1 : 2;
+    aSize[i] = smooth
+      ? spacing * config.fillOverlap * (interior ? 1.1 : 1) * (0.9 + 0.2 * Math.random()) / config.particleSize.scale   // diameter > spacing → no gaps
+      : (min + (max - min) * Math.pow(Math.random(), 1.8)) * (aShape[i] === 1 ? 1.15 : 1);
+    aSeed[i] = seed;
+    aAO[i] = ao;
+
+    if (intro) {
+      q.randomDirection();
+      const dist = 0.5 + Math.pow(Math.random(), 0.7) * 1.9;
+      pos0[o4] = p.x + q.x * dist; pos0[o4 + 1] = p.y + q.y * dist + Math.random() * 0.4; pos0[o4 + 2] = p.z + q.z * dist;
+      vel0[o4] = -pos0[o4 + 2] * 0.8; vel0[o4 + 1] = 0; vel0[o4 + 2] = pos0[o4] * 0.8;
+      vel0[o4 + 3] = 1 + delay + Math.random() * 0.4;
+    } else {
+      pos0[o4] = p.x; pos0[o4 + 1] = p.y; pos0[o4 + 2] = p.z;
+    }
+    pos0[o4 + 3] = seed;
+  }
+  if (surf !== src.geometry) surf.dispose();
+  return { N, size, F, home, prm, pos0, vel0, hp, nrm, ref, aSize, aTone, aSeed, aShape, aAO };
+}
+
+function floatTexture(data, size) {
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.FloatType);
+  t.minFilter = t.magFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+/* ==========================================================================
+   4. GLSL — noise, simulation, rendering
+   ========================================================================== */
+const NOISE_GLSL = /* glsl */`
+vec3 mod289(vec3 x){ return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 mod289(vec4 x){ return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 permute(vec4 x){ return mod289(((x * 34.0) + 1.0) * x); }
+vec4 taylorInvSqrt(vec4 r){ return 1.79284291400159 - 0.85373472095314 * r; }
+float snoise(vec3 v){
+  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i  = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(
+            i.z + vec4(0.0, i1.z, i2.z, 1.0))
+          + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+          + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0;
+  vec4 s1 = floor(b1) * 2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+}
+vec3 snoiseVec3(vec3 x){
+  return vec3(snoise(x),
+              snoise(vec3(x.y - 19.1, x.z + 33.4, x.x + 47.2)),
+              snoise(vec3(x.z + 74.2, x.x - 124.5, x.y + 99.4)));
+}
+vec3 curlNoise(vec3 p){
+  const float e = 0.1;
+  vec3 dx = vec3(e, 0.0, 0.0), dy = vec3(0.0, e, 0.0), dz = vec3(0.0, 0.0, e);
+  vec3 px0 = snoiseVec3(p - dx), px1 = snoiseVec3(p + dx);
+  vec3 py0 = snoiseVec3(p - dy), py1 = snoiseVec3(p + dy);
+  vec3 pz0 = snoiseVec3(p - dz), pz1 = snoiseVec3(p + dz);
+  vec3 c = vec3(py1.z - py0.z - pz1.y + pz0.y,
+                pz1.x - pz0.x - px1.z + px0.z,
+                px1.y - px0.y - py1.x + py0.x);
+  float l = length(c);
+  return l > 1e-5 ? c / l : vec3(0.0);
+}
+float hash11(float n){ return fract(sin(n) * 43758.5453123); }
+`;
+
+/* Velocity pass: mouse forces, curl/vortex flow, spring-damper return.
+   .w stores per-particle "excitation" (>1 = return delay still running). */
+const VELOCITY_SHADER = /* glsl */`
+uniform float uDt, uTime;
+uniform sampler2D tHome, tParams;
+uniform vec3 uSegA, uSegB, uMouseVel, uViewDir, uCenter;
+uniform float uMouseStrength, uSpeedN, uActivity, uRadius, uRepulsion, uVelInfluence, uMaxVel, uMaxDisp;
+uniform float uTurb, uNoiseScale, uNoiseSpeed, uCurl, uVortex;
+uniform float uSpring, uDamping, uDecay, uDelay, uSettle, uExplode;
+${NOISE_GLSL}
+void main(){
+  vec2 uv = gl_FragCoord.xy / resolution.xy;
+  vec4 P = texture2D(texturePosition, uv);
+  vec4 V = texture2D(textureVelocity, uv);
+  vec4 H = texture2D(tHome, uv);
+  vec4 Q = texture2D(tParams, uv);
+  vec3 p = P.xyz;
+  vec3 v = V.xyz;
+  vec3 home = H.xyz;
+  float sens = H.w;
+  float retSpd = Q.x;
+  float seed = Q.y;
+  float excite = V.w;
+  vec3 acc = vec3(0.0);
+
+  /* ---- cursor interaction (capsule along this sub-step's cursor path) ---- */
+  if (uMouseStrength > 0.0001) {
+    vec3 seg = uSegB - uSegA;
+    float sl = dot(seg, seg);
+    float t = sl > 1e-8 ? clamp(dot(p - uSegA, seg) / sl, 0.0, 1.0) : 1.0;
+    vec3 d = p - (uSegA + seg * t);
+    float dz = dot(d, uViewDir);
+    // tight sphere around the touch point: only grains at the contact spot (front skin) respond
+    float md = length(d);
+    float R = uRadius * (0.85 + uSpeedN * 0.35 + uActivity * 0.15) * (0.9 + 0.2 * sens);
+    if (md < R) {
+      float f = 1.0 - smoothstep(0.0, R, md);
+      float infl = f * uMouseStrength * sens;
+      vec3 radial = md > 1e-4 ? d / md : -uViewDir;
+      // grains are dragged along the cursor's path at (a multiple of) the cursor's own speed
+      vec3 jit = 0.35 * (vec3(hash11(seed * 91.7), hash11(seed * 13.1), hash11(seed * 47.3)) - 0.5);
+      vec3 target = uMouseVel * uVelInfluence * (0.8 + 0.4 * hash11(seed * 5.9)) + jit * length(uMouseVel);
+      acc += (target - v) * infl * 14.0;
+      // small outward pop so even a slow touch loosens the spot
+      acc += normalize(radial - uViewDir * 0.6 + jit) * uRepulsion * infl * 1.5;
+      float ex = infl * (0.35 + 1.6 * uSpeedN);
+      excite = max(excite, min(ex, 1.0) * (1.0 + uDelay));
+    }
+  }
+
+  /* ---- click explosion ---- */
+  if (uExplode > 0.0) {
+    vec3 rnd = vec3(hash11(seed * 12.9), hash11(seed * 78.2), hash11(seed * 37.7)) * 2.0 - 1.0;
+    vec3 dir = normalize(home - uCenter + rnd * 0.8);
+    v += dir * uExplode * (1.2 + 3.2 * hash11(seed * 5.3));
+    v += cross(vec3(0.0, 1.0, 0.0), dir) * uExplode * 1.6;
+    excite = 1.0 + uDelay + hash11(seed * 3.3) * 0.5;
+  }
+
+  float e = clamp(excite, 0.0, 1.0);
+
+  /* ---- fluid: curl noise + vortex velocity field ---- */
+  if (e > 0.002) {
+    vec3 np = p * uNoiseScale + vec3(0.0, -uTime * uNoiseSpeed, uTime * uNoiseSpeed * 0.5);
+    vec3 curl = curlNoise(np);
+    vec3 rel = p - uCenter;
+    float rr = dot(rel.xz, rel.xz);
+    vec3 vort = vec3(-rel.z, 0.0, rel.x) / (rr + 0.4);
+    vec3 flow = curl * uCurl * 1.6 + vort * uVortex * 1.4 + vec3(0.0, 0.2, 0.0);
+    acc += (flow * uTurb - v) * 1.5 * e;
+    acc += curl * uTurb * e * 1.5;
+  }
+
+  /* ---- spring-damper return ---- */
+  vec3 toHome = home - p;
+  float dist = length(toHome);
+  float k = uSpring * retSpd * mix(1.0, 0.05, smoothstep(0.0, 0.85, e));
+  acc += toHome * k;
+  if (dist > uMaxDisp) acc += toHome / dist * (dist - uMaxDisp) * 30.0;
+  float crit = 2.0 * sqrt(k);
+  float c = mix(max(uDamping, crit * 1.05), uDamping * 0.22, e);
+
+  v += acc * uDt;
+  v *= exp(-c * uDt);
+  float vl = length(v);
+  if (vl > uMaxVel) { v *= uMaxVel / vl; vl = uMaxVel; }
+
+  excite = max(excite - uDt * uDecay, 0.0);
+  if (excite <= 0.0 && dist < uSettle && vl < 0.03) v = vec3(0.0);
+
+  gl_FragColor = vec4(v, excite);
+}
+`;
+
+const POSITION_SHADER = /* glsl */`
+uniform float uDt, uSettle;
+uniform sampler2D tHome;
+void main(){
+  vec2 uv = gl_FragCoord.xy / resolution.xy;
+  vec4 P = texture2D(texturePosition, uv);
+  vec4 V = texture2D(textureVelocity, uv);
+  vec3 home = texture2D(tHome, uv).xyz;
+  vec3 p = P.xyz + V.xyz * uDt;
+  // exact settle: once calm and within threshold, lock to the home position (no drift accumulation)
+  if (V.w <= 0.0 && length(home - p) < uSettle && length(V.xyz) < 0.03) p = home;
+  gl_FragColor = vec4(p, P.w);
+}
+`;
+
+/* Shared studio lighting for the metallic particles (world space). */
+const LIGHT_GLSL = /* glsl */`
+uniform vec3 uKeyDir, uTopDir, uFillDir, uRimDir;
+uniform vec3 uKeyCol, uTopCol, uFillCol, uRimCol, uSkyCol, uGroundCol;
+uniform vec3 uC0, uC1, uC2, uC3, uC4;
+uniform vec3 uFogColor;
+uniform float uFogNear, uFogFar, uFogAmount;
+vec3 tonePalette(float t){
+  if (t < 0.3)  return mix(uC0, uC1, t / 0.3);
+  if (t < 0.65) return mix(uC1, uC2, (t - 0.3) / 0.35);
+  if (t < 0.9)  return mix(uC2, uC3, (t - 0.65) / 0.25);
+  return mix(uC3, uC4, (t - 0.9) / 0.1);
+}
+vec3 studioEnv(vec3 r){
+  float y = r.y;
+  vec3 c = mix(uGroundCol * 0.9, uSkyCol * 0.55, smoothstep(-0.35, 0.05, y));
+  c += uTopCol * 1.3 * smoothstep(0.55, 0.92, y);                 // overhead softbox
+  c += uSkyCol * 0.35 * exp(-pow((y - 0.06) * 7.0, 2.0));        // horizon light band
+  c += uKeyCol * 0.45 * pow(max(dot(r, uKeyDir), 0.0), 6.0);     // key softbox
+  return c;
+}
+vec3 shadeMetal(vec3 n, vec3 wp, vec3 base, float ao, float gloss){
+  vec3 V = normalize(cameraPosition - wp);
+  float ndv = clamp(dot(n, V), 0.0, 1.0);
+  vec3 amb = mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5);
+  float dk = max(dot(n, uKeyDir), 0.0);
+  float dtp = max(dot(n, uTopDir), 0.0);
+  float df = max(dot(n, uFillDir), 0.0);
+  vec3 R = reflect(-V, n);
+  vec3 env = studioEnv(R);
+  float sp = mix(14.0, 70.0, gloss);
+  float sk = pow(max(dot(R, uKeyDir), 0.0), sp);
+  float st = pow(max(dot(R, uTopDir), 0.0), sp * 0.6);
+  float sr = pow(max(dot(R, uRimDir), 0.0), 18.0);
+  float fres = pow(1.0 - ndv, 4.0);
+  vec3 diff = amb * 0.38 + uKeyCol * dk * 0.55 + uTopCol * dtp * 0.35 + uFillCol * df * 0.3;
+  vec3 col = base * diff * 0.62 + base * env * 0.48;
+  col += (uKeyCol * sk + uTopCol * st * 0.6) * (0.25 + 0.5 * gloss);
+  col += uRimCol * (sr * 0.5 + fres * 0.3);
+  return col * ao;
+}
+vec3 applyFog(vec3 col, float depth){
+  float f = smoothstep(uFogNear, uFogFar, depth) * uFogAmount;
+  return mix(col, uFogColor, f);
+}
+`;
+
+const POINTS_VERTEX = /* glsl */`
+uniform sampler2D tPos, tVel;
+uniform float uTime, uSizeScale, uProj, uIdle;
+attribute vec2 aRef;
+attribute float aSize, aTone, aSeed, aShape, aAO;
+attribute vec3 aNormal;
+varying vec3 vWorldPos, vSurfN;
+varying float vTone, vSeed, vShape, vAO, vE, vFogDepth;
+void main(){
+  vec4 P = texture2D(tPos, aRef);
+  vec4 V = texture2D(tVel, aRef);
+  float e = clamp(V.w, 0.0, 1.0);
+  vec3 p = P.xyz;
+  p += aNormal * sin(uTime * 1.3 + aSeed * 40.0) * 0.0022 * uIdle * (1.0 - e);   // idle shimmer
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  vec4 mv = viewMatrix * wp;
+  gl_Position = projectionMatrix * mv;
+  float s = aSize * uSizeScale * mix(1.0, 0.85, e);
+  gl_PointSize = clamp(s * uProj / -mv.z, 1.0, 64.0);
+  vWorldPos = wp.xyz;
+  vSurfN = normalize(mat3(modelMatrix) * aNormal);
+  vTone = aTone; vSeed = aSeed; vShape = aShape; vAO = aAO; vE = e;
+  vFogDepth = -mv.z;
+}
+`;
+
+const POINTS_FRAGMENT = /* glsl */`
+uniform float uTime, uSurfaceBlend;
+varying vec3 vWorldPos, vSurfN;
+varying float vTone, vSeed, vShape, vAO, vE, vFogDepth;
+${LIGHT_GLSL}
+void main(){
+  vec2 c = gl_PointCoord * 2.0 - 1.0;
+  c.y = -c.y;
+  float a = vSeed * 6.2831 + vE * sin(uTime * 2.3 + vSeed * 31.0) * 2.2;   // bounded tumble while flying
+  float ca = cos(a), sa = sin(a);
+  vec2 q = vec2(ca * c.x - sa * c.y, sa * c.x + ca * c.y);
+  vec3 nq;
+  float gloss;
+  if (vShape < 0.5) {                       // tiny metallic sphere
+    float r2 = dot(c, c);
+    if (r2 > 1.0) discard;
+    nq = vec3(c, sqrt(1.0 - r2));
+    gloss = 0.75;
+  } else if (vShape < 1.5) {                // angular faceted fragment
+    float k1 = 0.45 + 0.5 * fract(vSeed * 7.13);
+    float k2 = 0.35 + 0.5 * fract(vSeed * 3.71);
+    float dp = max(abs(q.x) + abs(q.y) * k1, abs(q.y) * 1.1 + abs(q.x) * k2);
+    if (dp > 1.0) discard;
+    vec2 fq = vec2(q.x >= 0.0 ? 0.5 : -0.5, q.y >= 0.0 ? 0.5 : -0.5);
+    vec2 fr = vec2(ca * fq.x + sa * fq.y, -sa * fq.x + ca * fq.y);
+    nq = normalize(vec3(fr, 1.0));
+    gloss = 1.0;
+  } else {                                  // elongated rounded grain
+    float e2 = q.x * q.x + q.y * q.y * 2.4;
+    if (e2 > 1.0) discard;
+    vec2 g = vec2(q.x, q.y * 1.6);
+    vec2 gr = vec2(ca * g.x + sa * g.y, -sa * g.x + ca * g.y);
+    nq = normalize(vec3(gr, sqrt(max(1.0 - e2, 0.0)) + 0.2));
+    gloss = 0.55;
+  }
+  vec3 nW = normalize((vec4(nq, 0.0) * viewMatrix).xyz);
+  vec3 Vd = normalize(cameraPosition - vWorldPos);
+  float facing = smoothstep(-0.2, 0.3, dot(vSurfN, Vd));
+  vec3 n = normalize(mix(nW, vSurfN, uSurfaceBlend * (1.0 - vE) * facing));
+  vec3 base = tonePalette(vTone);
+  float ao = mix(vAO, 1.0, vE * 0.8);
+  vec3 col = shadeMetal(n, vWorldPos, base, ao, gloss);
+  col = applyFog(col, vFogDepth);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+const FRAG_VERTEX = /* glsl */`
+uniform sampler2D tPos, tVel, tHome;
+uniform float uTime;
+attribute vec2 aRef;
+attribute vec3 aScale, aAxis;
+attribute float aTone, aSeed;
+varying vec3 vWorldPos, vN;
+varying float vTone, vFogDepth;
+mat3 rotAxis(vec3 ax, float an){
+  float s = sin(an), c = cos(an), oc = 1.0 - c;
+  return mat3(oc * ax.x * ax.x + c,        oc * ax.x * ax.y + ax.z * s, oc * ax.z * ax.x - ax.y * s,
+              oc * ax.x * ax.y - ax.z * s, oc * ax.y * ax.y + c,        oc * ax.y * ax.z + ax.x * s,
+              oc * ax.z * ax.x + ax.y * s, oc * ax.y * ax.z - ax.x * s, oc * ax.z * ax.z + c);
+}
+void main(){
+  vec4 P = texture2D(tPos, aRef);
+  vec4 V = texture2D(tVel, aRef);
+  vec3 H = texture2D(tHome, aRef).xyz;
+  float e = clamp(V.w, 0.0, 1.0);
+  float disp = length(P.xyz - H);
+  // orientation is a function of displacement → returns to its exact original pose
+  float an = aSeed * 6.2831 + disp * 5.0 + e * sin(uTime * 1.7 + aSeed * 20.0) * 1.2;
+  mat3 R = rotAxis(normalize(aAxis), an);
+  vec3 lp = R * (position * aScale);
+  vec4 wp = modelMatrix * vec4(P.xyz + lp, 1.0);
+  vec4 mv = viewMatrix * wp;
+  gl_Position = projectionMatrix * mv;
+  vN = normalize(mat3(modelMatrix) * (R * normal));
+  vWorldPos = wp.xyz;
+  vTone = aTone;
+  vFogDepth = -mv.z;
+}
+`;
+const FRAG_FRAGMENT = /* glsl */`
+varying vec3 vWorldPos, vN;
+varying float vTone, vFogDepth;
+${LIGHT_GLSL}
+void main(){
+  vec3 n = normalize(vN);
+  if (!gl_FrontFacing) n = -n;
+  vec3 col = shadeMetal(n, vWorldPos, tonePalette(vTone), 1.0, 0.9);
+  col = applyFog(col, vFogDepth);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+/* Particle shadow: every particle is projected along the overhead light onto
+   the platform plane and splatted (additively) into a small density map. */
+const SHADOW_VERTEX = /* glsl */`
+uniform sampler2D tPos;
+uniform vec3 uLightDir;
+uniform float uFloorY, uPx, uDensity;
+attribute vec2 aRef;
+varying float vD;
+void main(){
+  vec3 p = texture2D(tPos, aRef).xyz;
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  float h = max(wp.y - uFloorY, 0.0);
+  vec3 q = wp.xyz + uLightDir * (h / max(-uLightDir.y, 0.2));
+  q.y = uFloorY;
+  gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
+  float sw = 0.10 + h * 0.16;
+  gl_PointSize = max(sw * uPx, 1.0);
+  vD = uDensity * (0.01 / (sw * sw)) / (1.0 + h * 0.35);
+}
+`;
+const SHADOW_FRAGMENT = /* glsl */`
+varying float vD;
+void main(){
+  vec2 c = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  float a = 1.0 - r2;
+  gl_FragColor = vec4(vec3(a * a * vD), 1.0);
+}
+`;
+
+/* ==========================================================================
+   5. SIMULATION BACKENDS (GPU ping-pong, CPU fallback)
+   ========================================================================== */
+function createGPUSim(renderer, data, dataType) {
+  const gpu = new GPUComputationRenderer(data.size, data.size, renderer);
+  gpu.setDataType(dataType);
+  const p0 = gpu.createTexture(); p0.image.data.set(data.pos0);
+  const v0 = gpu.createTexture(); v0.image.data.set(data.vel0);
+  const velVar = gpu.addVariable('textureVelocity', VELOCITY_SHADER, v0);
+  const posVar = gpu.addVariable('texturePosition', POSITION_SHADER, p0);
+  gpu.setVariableDependencies(velVar, [posVar, velVar]);
+  gpu.setVariableDependencies(posVar, [posVar, velVar]);
+  const homeTex = floatTexture(data.home, data.size);
+  const prmTex = floatTexture(data.prm, data.size);
+  const vu = velVar.material.uniforms;
+  Object.assign(vu, {
+    uDt: { value: 0 }, uTime: { value: 0 }, tHome: { value: homeTex }, tParams: { value: prmTex },
+    uSegA: { value: new THREE.Vector3() }, uSegB: { value: new THREE.Vector3() }, uMouseVel: { value: new THREE.Vector3() },
+    uViewDir: { value: new THREE.Vector3(0, 0, -1) }, uCenter: { value: new THREE.Vector3() },
+    uMouseStrength: { value: 0 }, uSpeedN: { value: 0 }, uActivity: { value: 0 }, uRadius: { value: 0.65 },
+    uRepulsion: { value: 4.5 }, uVelInfluence: { value: 1.8 }, uMaxVel: { value: 6 }, uMaxDisp: { value: 3.5 },
+    uTurb: { value: 1.2 }, uNoiseScale: { value: 1.8 }, uNoiseSpeed: { value: 0.5 }, uCurl: { value: 1.4 }, uVortex: { value: 0.8 },
+    uSpring: { value: 5.5 }, uDamping: { value: 3.2 }, uDecay: { value: 0.8 }, uDelay: { value: 0.2 }, uSettle: { value: 0.001 },
+    uExplode: { value: 0 }
+  });
+  const pu = posVar.material.uniforms;
+  Object.assign(pu, { uDt: { value: 0 }, uSettle: { value: 0.001 }, tHome: { value: homeTex } });
+  const err = gpu.init();
+  if (err) { console.warn('[ParticleSculpture] GPGPU init failed:', err); gpu.dispose(); homeTex.dispose(); prmTex.dispose(); return null; }
+  return {
+    kind: dataType === THREE.FloatType ? 'GPU (float32)' : 'GPU (float16)',
+    homeTex,
+    step(U) {
+      vu.uDt.value = U.dt; vu.uTime.value = U.time;
+      vu.uSegA.value.copy(U.segA); vu.uSegB.value.copy(U.segB); vu.uMouseVel.value.copy(U.mouseVel);
+      vu.uViewDir.value.copy(U.viewDir); vu.uCenter.value.copy(U.center);
+      vu.uMouseStrength.value = U.mouseStrength; vu.uSpeedN.value = U.speedN; vu.uActivity.value = U.activity;
+      vu.uRadius.value = U.radius; vu.uRepulsion.value = U.repulsion; vu.uVelInfluence.value = U.velInfluence;
+      vu.uMaxVel.value = U.maxVel; vu.uMaxDisp.value = U.maxDisp;
+      vu.uTurb.value = U.turb; vu.uNoiseScale.value = U.noiseScale; vu.uNoiseSpeed.value = U.noiseSpeed;
+      vu.uCurl.value = U.curl; vu.uVortex.value = U.vortex;
+      vu.uSpring.value = U.spring; vu.uDamping.value = U.damping; vu.uDecay.value = U.decay; vu.uDelay.value = U.delay;
+      vu.uSettle.value = U.settle; vu.uExplode.value = U.explode;
+      pu.uDt.value = U.dt; pu.uSettle.value = U.settle;
+      gpu.compute();
+    },
+    readPositions() {   // diagnostics only (stalls the GPU)
+      const out = new Float32Array(data.size * data.size * 4);
+      renderer.readRenderTargetPixels(gpu.getCurrentRenderTarget(posVar), 0, 0, data.size, data.size, out);
+      return out;
+    },
+    get posTex() { return gpu.getCurrentRenderTarget(posVar).texture; },
+    get velTex() { return gpu.getCurrentRenderTarget(velVar).texture; },
+    dispose() { gpu.dispose(); homeTex.dispose(); prmTex.dispose(); }
+  };
+}
+
+/* Simplified CPU simulation (same model; ABC flow instead of curl noise). */
+function createCPUSim(data) {
+  const { N, size } = data;
+  const pos = new Float32Array(data.pos0), vel = new Float32Array(data.vel0);
+  const home = data.home, prm = data.prm;
+  const posTex = floatTexture(pos, size), velTex = floatTexture(vel, size), homeTex = floatTexture(home, size);
+  const hash = (n) => { const s = Math.sin(n) * 43758.5453123; return s - Math.floor(s); };
+  return {
+    kind: 'CPU fallback',
+    homeTex, posTex, velTex,
+    step(U) {
+      const h = U.dt, t = U.time;
+      const A = U.segA, B = U.segB, MV = U.mouseVel, VD = U.viewDir, C = U.center;
+      const sx = B.x - A.x, sy = B.y - A.y, sz = B.z - A.z, sl = sx * sx + sy * sy + sz * sz;
+      const mvl = MV.length();
+      const R0 = U.radius * (0.85 + U.speedN * 0.35 + U.activity * 0.15);
+      const push = U.repulsion * (0.3 + 1.8 * U.speedN);
+      for (let i = 0; i < N; i++) {
+        const o = i * 4;
+        let px = pos[o], py = pos[o + 1], pz = pos[o + 2];
+        let vx = vel[o], vy = vel[o + 1], vz = vel[o + 2], ex = vel[o + 3];
+        const hx = home[o], hy = home[o + 1], hz = home[o + 2], sens = home[o + 3];
+        const ret = prm[o], seed = prm[o + 1];
+        let ax = 0, ay = 0, az = 0;
+        if (U.mouseStrength > 1e-4) {
+          const tt = sl > 1e-8 ? Math.min(Math.max(((px - A.x) * sx + (py - A.y) * sy + (pz - A.z) * sz) / sl, 0), 1) : 1;
+          const dx = px - (A.x + sx * tt), dy = py - (A.y + sy * tt), dz = pz - (A.z + sz * tt);
+          const md = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const R = R0 * (0.9 + 0.2 * sens);
+          if (md < R) {
+            const f = 1 - THREE.MathUtils.smoothstep(md, 0, R);
+            const infl = f * U.mouseStrength * sens;
+            const nx = md > 1e-4 ? dx / md : -VD.x, ny = md > 1e-4 ? dy / md : -VD.y, nz = md > 1e-4 ? dz / md : -VD.z;
+            const jx = 0.35 * (hash(seed * 91.7) - 0.5), jy = 0.35 * (hash(seed * 13.1) - 0.5), jz = 0.35 * (hash(seed * 47.3) - 0.5);
+            const g = U.velInfluence * (0.8 + 0.4 * hash(seed * 5.9));
+            ax += (MV.x * g + jx * mvl - vx) * infl * 14;
+            ay += (MV.y * g + jy * mvl - vy) * infl * 14;
+            az += (MV.z * g + jz * mvl - vz) * infl * 14;
+            const gx = nx - VD.x * 0.6 + jx, gy = ny - VD.y * 0.6 + jy, gz = nz - VD.z * 0.6 + jz;
+            const gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+            const k = U.repulsion * infl * 1.5 / gl;
+            ax += gx * k; ay += gy * k; az += gz * k;
+            const exNew = infl * (0.35 + 1.6 * U.speedN);
+            ex = Math.max(ex, Math.min(exNew, 1) * (1 + U.delay));
+          }
+        }
+        if (U.explode > 0) {
+          let dx = hx - C.x + (hash(seed * 12.9) * 2 - 1) * 0.8, dy = hy - C.y + (hash(seed * 78.2) * 2 - 1) * 0.8, dz = hz - C.z + (hash(seed * 37.7) * 2 - 1) * 0.8;
+          const dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+          const s = U.explode * (1.2 + 3.2 * hash(seed * 5.3));
+          vx += dx * s + dz * U.explode * 1.6; vy += dy * s; vz += dz * s - dx * U.explode * 1.6;
+          ex = 1 + U.delay + hash(seed * 3.3) * 0.5;
+        }
+        const e = Math.min(Math.max(ex, 0), 1);
+        if (e > 0.002) {
+          const s = U.noiseScale, tt = t * U.noiseSpeed, X = px * s, Y = py * s, Z = pz * s;
+          // ABC flow — divergence free, cheap
+          const fx = Math.sin(Z + tt) + Math.cos(Y * 1.3 - tt * 0.7);
+          const fy = Math.sin(X * 1.1 + tt * 0.8) + Math.cos(Z * 0.9 + tt);
+          const fz = Math.sin(Y * 0.9 - tt) + Math.cos(X * 1.2 + tt * 0.6);
+          const rx = px - C.x, rz = pz - C.z, rr = rx * rx + rz * rz + 0.4;
+          const flx = fx * 0.55 * U.curl * 1.6 - rz / rr * U.vortex * 1.4;
+          const fly = fy * 0.55 * U.curl * 1.6 + 0.2;
+          const flz = fz * 0.55 * U.curl * 1.6 + rx / rr * U.vortex * 1.4;
+          ax += (flx * U.turb - vx) * 1.5 * e + fx * 0.5 * U.turb * e;
+          ay += (fly * U.turb - vy) * 1.5 * e + fy * 0.5 * U.turb * e;
+          az += (flz * U.turb - vz) * 1.5 * e + fz * 0.5 * U.turb * e;
+        }
+        const tx = hx - px, ty = hy - py, tz = hz - pz, dist = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        const k = U.spring * ret * (1 + (0.05 - 1) * THREE.MathUtils.smoothstep(e, 0, 0.85));
+        ax += tx * k; ay += ty * k; az += tz * k;
+        if (dist > U.maxDisp) { const s = (dist - U.maxDisp) * 30 / dist; ax += tx * s; ay += ty * s; az += tz * s; }
+        const crit = 2 * Math.sqrt(k);
+        const c = Math.max(U.damping, crit * 1.05) * (1 - e) + U.damping * 0.22 * e;
+        const damp = Math.exp(-c * h);
+        // position uses the pre-update velocity (matches GPU ordering)
+        const npx = px + vx * h, npy = py + vy * h, npz = pz + vz * h;
+        vx = (vx + ax * h) * damp; vy = (vy + ay * h) * damp; vz = (vz + az * h) * damp;
+        let vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (vl > U.maxVel) { const s = U.maxVel / vl; vx *= s; vy *= s; vz *= s; vl = U.maxVel; }
+        const exOld = ex;
+        ex = Math.max(ex - h * U.decay, 0);
+        if (ex <= 0 && dist < U.settle && vl < 0.03) { vx = vy = vz = 0; }
+        px = npx; py = npy; pz = npz;
+        if (exOld <= 0) {
+          const ddx = hx - px, ddy = hy - py, ddz = hz - pz;
+          if (ddx * ddx + ddy * ddy + ddz * ddz < U.settle * U.settle && vl < 0.03) { px = hx; py = hy; pz = hz; }
+        }
+        pos[o] = px; pos[o + 1] = py; pos[o + 2] = pz;
+        vel[o] = vx; vel[o + 1] = vy; vel[o + 2] = vz; vel[o + 3] = ex;
+      }
+      posTex.needsUpdate = true;
+      velTex.needsUpdate = true;
+    },
+    dispose() { posTex.dispose(); velTex.dispose(); homeTex.dispose(); }
+  };
+}
+
+/* ==========================================================================
+   6. CANVAS TEXTURES (decals)
+   ========================================================================== */
+function radialTexture(stops, size = 256) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const [o, col] of stops) grd.addColorStop(o, col);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* ==========================================================================
+   7. MAIN
+   ========================================================================== */
+const canvas = document.getElementById('particleCanvas');
+const section = canvas.closest('.particle-sculpture-section') || canvas.parentElement;
+
+function showMessage(text) {
+  const m = document.createElement('div');
+  m.className = 'ps-message';
+  m.textContent = text;
+  (canvas.parentElement || section).appendChild(m);
+  return m;
+}
+function webgl2Available() {
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; }
+}
+
+async function main() {
+  if (!webgl2Available()) {
+    showMessage('This interactive sculpture needs WebGL 2, which is not available in this browser.');
+    return;
+  }
+
+  /* ---------------- renderer / scene / camera ---------------- */
+  const renderer = new THREE.WebGLRenderer({
+    canvas, antialias: true, alpha: false, powerPreference: 'high-performance',
+    preserveDrawingBuffer: params.has('capture')       // only for screenshot tooling
+  });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = config.rendering.exposure;
+  const maxPR = () => Math.min(window.devicePixelRatio || 1, isMobile ? config.mobile.maxPixelRatio : config.rendering.maxPixelRatio);
+  let pixelRatio = maxPR();
+  renderer.setPixelRatio(pixelRatio);
+
+  const scene = new THREE.Scene();
+  const BG = new THREE.Color('#A5ABB3');
+  scene.background = BG.clone();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.55;
+  pmrem.dispose();
+
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 120);
+  const LOOK = new THREE.Vector3(0, -0.32, 0);
+
+  /* ---------------- layout constants ---------------- */
+  const FLOOR_Y = -1.55;              // top of the platform
+  const PLATFORM_R = 1.8;
+  const GAP = 0.14;                   // sculpture hovers slightly above the platform
+
+  /* ---------------- shared uniforms ---------------- */
+  const col = (h) => new THREE.Color(h);
+  const lightU = {
+    uKeyDir: { value: new THREE.Vector3(-0.45, 0.75, 0.55).normalize() },
+    uTopDir: { value: new THREE.Vector3(0.05, 1, 0.08).normalize() },
+    uFillDir: { value: new THREE.Vector3(0.85, 0.2, 0.5).normalize() },
+    uRimDir: { value: new THREE.Vector3(0.35, 0.45, -0.85).normalize() },
+    uKeyCol: { value: new THREE.Color(1.25, 1.24, 1.22) },
+    uTopCol: { value: new THREE.Color(1.0, 1.03, 1.07) },
+    uFillCol: { value: new THREE.Color(0.55, 0.66, 0.82) },
+    uRimCol: { value: new THREE.Color(0.95, 1.02, 1.1) },
+    uSkyCol: { value: new THREE.Color(0.95, 1.0, 1.06) },
+    uGroundCol: { value: new THREE.Color(0.2, 0.22, 0.25) },
+    uC0: { value: col('#343B44') }, uC1: { value: col('#5C646E') }, uC2: { value: col('#A9B0B8') },
+    uC3: { value: col('#D3D8DE') }, uC4: { value: col('#F2F7FB') },
+    uFogColor: { value: BG.clone() },
+    uFogNear: { value: 7.5 }, uFogFar: { value: 16 }, uFogAmount: { value: config.rendering.fog ? 0.85 : 0 }
+  };
+
+  /* ---------------- studio environment ---------------- */
+  // background dome: soft grey gradient, overhead glow, horizon light band, vignette
+  const bgMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { uBase: { value: col('#A5ABB3') }, uLight: { value: col('#DCE1E6') }, uAccent: { value: col('#E8F5FF') }, uGraphite: { value: col('#626C78') } },
+    vertexShader: `varying vec3 vDir; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vDir = normalize(wp.xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `
+      uniform vec3 uBase, uLight, uAccent, uGraphite; varying vec3 vDir;
+      void main(){
+        vec3 d = normalize(vDir); float y = d.y;
+        vec3 c = mix(mix(uGraphite, uBase, 0.55), uBase, smoothstep(-0.3, 0.0, y));
+        c = mix(c, uLight, smoothstep(0.04, 0.45, y));
+        c += uAccent * 0.22 * smoothstep(0.35, 0.95, y);
+        c += uAccent * 0.10 * exp(-pow((y - 0.03) * 10.0, 2.0));
+        c *= 1.0 - 0.16 * pow(abs(d.x), 1.6);
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const bg = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), bgMat);
+  bg.renderOrder = -10;
+  scene.add(bg);
+
+  // studio floor that fades into the background
+  const floorMat = new THREE.MeshStandardMaterial({
+    color: '#8F969F', roughness: 0.82, metalness: 0.15, transparent: true,
+    alphaMap: radialTexture([[0, '#fff'], [0.28, '#fff'], [1, '#000']]), depthWrite: false
+  });
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 96), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = FLOOR_Y - 0.34;
+  floor.renderOrder = -5;
+  scene.add(floor);
+
+  // soft contact shadow of the platform on the floor
+  const pShadow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), new THREE.MeshBasicMaterial({
+    map: radialTexture([[0, 'rgba(30,34,40,0.75)'], [0.55, 'rgba(30,34,40,0.45)'], [1, 'rgba(30,34,40,0)']]),
+    transparent: true, depthWrite: false
+  }));
+  pShadow.rotation.x = -Math.PI / 2;
+  pShadow.position.y = FLOOR_Y - 0.335;
+  pShadow.renderOrder = -4;
+  scene.add(pShadow);
+
+  // circular exhibition platform (two tiers)
+  const platform = new THREE.Group();
+  const baseMat = new THREE.MeshPhysicalMaterial({ color: '#4A525C', metalness: 0.6, roughness: 0.42 });
+  const topMat = new THREE.MeshPhysicalMaterial({ color: '#626C78', metalness: 0.72, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(PLATFORM_R + 0.2, PLATFORM_R + 0.28, 0.2, 128), baseMat);
+  base.position.y = FLOOR_Y - 0.24;
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(PLATFORM_R, PLATFORM_R + 0.03, 0.14, 128), topMat);
+  top.position.y = FLOOR_Y - 0.07;
+  platform.add(base, top);
+  // illuminated ring
+  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#E8F5FF').multiplyScalar(2.2) });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(PLATFORM_R + 0.035, 0.011, 12, 256), ringMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = FLOOR_Y - 0.14;
+  platform.add(ring);
+  const innerRing = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.312, 192), new THREE.MeshBasicMaterial({ color: '#E8F5FF', transparent: true, opacity: 0.35, depthWrite: false }));
+  innerRing.rotation.x = -Math.PI / 2;
+  innerRing.position.y = FLOOR_Y + 0.002;
+  platform.add(innerRing);
+  // ring glow halo
+  const glowMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uR: { value: PLATFORM_R + 0.035 }, uCol: { value: col('#E8F5FF') }, uI: { value: 0.55 } },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform float uR, uI; uniform vec3 uCol; varying vec2 vP;
+      void main(){ float r = length(vP); float g = exp(-pow((r - uR) / 0.16, 2.0)) * 0.6 + exp(-pow((r - uR) / 0.035, 2.0));
+        gl_FragColor = vec4(uCol * g * uI, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const glow = new THREE.Mesh(new THREE.RingGeometry(PLATFORM_R - 0.6, PLATFORM_R + 0.7, 192, 1), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = FLOOR_Y - 0.135;
+  platform.add(glow);
+  scene.add(platform);
+
+  // volumetric-looking overhead light cone
+  const coneMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uCol: { value: col('#E8F5FF') }, uI: { value: 0.03 } },
+    vertexShader: `varying vec3 vN; varying vec3 vW; varying float vY;
+      void main(){ vY = uv.y; vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uI; varying vec3 vN; varying vec3 vW; varying float vY;
+      void main(){ vec3 V = normalize(cameraPosition - vW); float f = pow(abs(dot(normalize(vN), V)), 2.2);
+        float a = f * smoothstep(0.0, 0.35, vY) * smoothstep(1.0, 0.55, vY);
+        gl_FragColor = vec4(uCol * a * uI, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.0, 7, 64, 1, true), coneMat);
+  cone.position.y = FLOOR_Y + 3.5;
+  cone.visible = config.rendering.volumetric;
+  scene.add(cone);
+
+  // lights for the standard (platform / floor) materials
+  scene.add(new THREE.HemisphereLight('#E8F5FF', '#343B44', 1.1));
+  const key = new THREE.DirectionalLight('#ffffff', 2.0); key.position.set(-2.5, 8, 4.5); scene.add(key);
+  const rim = new THREE.DirectionalLight('#E8F5FF', 1.1); rim.position.set(1.5, 3, -6); scene.add(rim);
+  const fill = new THREE.DirectionalLight('#cfe3ff', 0.5); fill.position.set(6, 2, 3); scene.add(fill);
+
+  /* ---------------- dynamic particle shadow ---------------- */
+  const SHADOW_SPAN = 6.0, SHADOW_RES = 192;
+  const shadowCam = new THREE.OrthographicCamera(-SHADOW_SPAN / 2, SHADOW_SPAN / 2, SHADOW_SPAN / 2, -SHADOW_SPAN / 2, 0.1, 30);
+  shadowCam.position.set(0, 12, 0);
+  shadowCam.up.set(0, 0, -1);
+  shadowCam.lookAt(0, 0, 0);
+  shadowCam.updateMatrixWorld();
+  const shadowScene = new THREE.Scene();
+  let shadowRT = null;
+  const shadowMatrix = new THREE.Matrix4().multiplyMatrices(shadowCam.projectionMatrix, shadowCam.matrixWorldInverse);
+  const shadowDiskMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { tShadow: { value: null }, uShadowMatrix: { value: shadowMatrix }, uStrength: { value: 0.62 }, uR: { value: PLATFORM_R } },
+    vertexShader: `varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform sampler2D tShadow; uniform mat4 uShadowMatrix; uniform float uStrength, uR; varying vec3 vW;
+      void main(){ vec4 c = uShadowMatrix * vec4(vW, 1.0); vec2 uv = c.xy * 0.5 + 0.5;
+        float d = texture2D(tShadow, uv).r;
+        float s = (1.0 - exp(-d)) * uStrength * (1.0 - smoothstep(uR - 0.12, uR, length(vW.xz)));
+        gl_FragColor = vec4(0.07, 0.08, 0.1, s); }`
+  });
+  const shadowDisk = new THREE.Mesh(new THREE.CircleGeometry(PLATFORM_R, 128), shadowDiskMat);
+  shadowDisk.rotation.x = -Math.PI / 2;
+  shadowDisk.position.y = FLOOR_Y + 0.003;
+  shadowDisk.renderOrder = 1;
+  scene.add(shadowDisk);
+  const lightTravel = new THREE.Vector3(0.12, -1, -0.22).normalize();
+
+  /* ---------------- sculpture group ---------------- */
+  const group = new THREE.Group();
+  scene.add(group);
+  const raycastMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const raycastMesh = new THREE.Mesh(new THREE.BufferGeometry(), raycastMat);
+  raycastMesh.visible = false;            // invisible, but still a raycast target
+  group.add(raycastMesh);
+
+  /* ---------------- choose simulation backend ---------------- */
+  const ext = renderer.extensions;
+  let simType = null;
+  if (ext.has('EXT_color_buffer_float')) simType = THREE.FloatType;
+  else if (ext.has('EXT_color_buffer_half_float')) simType = THREE.HalfFloatType;
+  if (params.has('cpu')) simType = null;      // force the CPU fallback (testing)
+  if (renderer.capabilities.maxVertexTextures === 0) {
+    showMessage('This device cannot read textures in vertex shaders, which the particle renderer needs.');
+    return;
+  }
+
+  /* ---------------- materials (rebuilt geometry reuses them) ---------------- */
+  const pointsMat = new THREE.ShaderMaterial({
+    uniforms: {
+      ...lightU,
+      tPos: { value: null }, tVel: { value: null }, uTime: { value: 0 },
+      uSizeScale: { value: config.particleSize.scale }, uProj: { value: 1000 }, uIdle: { value: reducedMotion || config.smoothParticles ? 0 : 1 },
+      uSurfaceBlend: { value: config.smoothParticles ? 0.97 : 0.78 }
+    },
+    vertexShader: POINTS_VERTEX, fragmentShader: POINTS_FRAGMENT
+  });
+  const fragMat = new THREE.ShaderMaterial({
+    uniforms: { ...lightU, tPos: { value: null }, tVel: { value: null }, tHome: { value: null }, uTime: { value: 0 } },
+    vertexShader: FRAG_VERTEX, fragmentShader: FRAG_FRAGMENT, side: THREE.DoubleSide
+  });
+  const shadowPtsMat = new THREE.ShaderMaterial({
+    uniforms: { tPos: { value: null }, uLightDir: { value: lightTravel }, uFloorY: { value: FLOOR_Y }, uPx: { value: SHADOW_RES / SHADOW_SPAN }, uDensity: { value: 0.02 } },
+    vertexShader: SHADOW_VERTEX, fragmentShader: SHADOW_FRAGMENT,
+    transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false
+  });
+
+  /* ---------------- state ---------------- */
+  let source = null, data = null, sim = null;
+  let points = null, fragMesh = null, shadowPts = null;
+  const center = new THREE.Vector3(0, 0, 0);
+
+  function disposeParticles() {
+    for (const o of [points, fragMesh]) if (o) { group.remove(o); o.geometry.dispose(); }
+    if (shadowPts) { shadowScene.remove(shadowPts); }
+    points = fragMesh = shadowPts = null;
+    if (sim) sim.dispose();
+    sim = null;
+  }
+
+  let currentCount = 0;
+  function buildParticles(intro) {
+    disposeParticles();
+    let count = isMobile ? config.mobile.particleCount : config.particleCount;
+    if (!isMobile && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) count = Math.round(count * 0.7);
+    count = Math.round(count * qualityScale);
+    if (!simType) count = Math.min(count, 14000);
+    const fragCount = config.fragments.enabled ? (isMobile ? config.fragments.mobileCount : config.fragments.count) : 0;
+    data = buildParticleData(source, count, fragCount, intro && config.features.introAssembly && !reducedMotion);
+    currentCount = data.N;
+
+    sim = simType ? createGPUSim(renderer, data, simType) : null;
+    if (!sim) { simType = null; sim = createCPUSim(data); }
+
+    // ---- point layer ----
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(data.hp, 3));
+    g.setAttribute('aRef', new THREE.BufferAttribute(data.ref, 2));
+    g.setAttribute('aNormal', new THREE.BufferAttribute(data.nrm, 3));
+    g.setAttribute('aSize', new THREE.BufferAttribute(data.aSize, 1));
+    g.setAttribute('aTone', new THREE.BufferAttribute(data.aTone, 1));
+    g.setAttribute('aSeed', new THREE.BufferAttribute(data.aSeed, 1));
+    g.setAttribute('aShape', new THREE.BufferAttribute(data.aShape, 1));
+    g.setAttribute('aAO', new THREE.BufferAttribute(data.aAO, 1));
+    g.setDrawRange(data.F, data.N - data.F);
+    points = new THREE.Points(g, pointsMat);
+    points.frustumCulled = false;
+    group.add(points);
+
+    // ---- instanced 3D shards (first F particles of the simulation) ----
+    if (data.F > 0) {
+      const ico = new THREE.IcosahedronGeometry(1, 0);
+      const fg = new THREE.InstancedBufferGeometry();
+      fg.setAttribute('position', ico.attributes.position);
+      fg.setAttribute('normal', ico.attributes.normal);
+      const F = data.F;
+      const fRef = new Float32Array(F * 2), fScale = new Float32Array(F * 3), fAxis = new Float32Array(F * 3), fTone = new Float32Array(F), fSeed = new Float32Array(F);
+      const { min, max } = config.fragments.size;
+      const ax = new THREE.Vector3();
+      for (let i = 0; i < F; i++) {
+        fRef[i * 2] = data.ref[i * 2]; fRef[i * 2 + 1] = data.ref[i * 2 + 1];
+        const s = min + (max - min) * Math.pow(Math.random(), 1.5);
+        fScale[i * 3] = s * (0.7 + Math.random() * 0.6); fScale[i * 3 + 1] = s * (0.5 + Math.random() * 0.5); fScale[i * 3 + 2] = s * (0.7 + Math.random() * 0.6);
+        ax.randomDirection(); fAxis[i * 3] = ax.x; fAxis[i * 3 + 1] = ax.y; fAxis[i * 3 + 2] = ax.z;
+        fTone[i] = data.aTone[i]; fSeed[i] = data.aSeed[i];
+      }
+      fg.setAttribute('aRef', new THREE.InstancedBufferAttribute(fRef, 2));
+      fg.setAttribute('aScale', new THREE.InstancedBufferAttribute(fScale, 3));
+      fg.setAttribute('aAxis', new THREE.InstancedBufferAttribute(fAxis, 3));
+      fg.setAttribute('aTone', new THREE.InstancedBufferAttribute(fTone, 1));
+      fg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(fSeed, 1));
+      fg.instanceCount = F;
+      ico.dispose();
+      fragMesh = new THREE.Mesh(fg, fragMat);
+      fragMesh.frustumCulled = false;
+      group.add(fragMesh);
+    }
+
+    // ---- shadow splats (shares the point geometry) ----
+    shadowPts = new THREE.Points(g, shadowPtsMat);
+    shadowPts.frustumCulled = false;
+    shadowPts.matrixAutoUpdate = false;
+    shadowScene.add(shadowPts);
+    shadowPtsMat.uniforms.uDensity.value = 1300 / data.N;
+    if (!shadowRT) {
+      shadowRT = new THREE.WebGLRenderTarget(SHADOW_RES, SHADOW_RES, { type: simType ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false });
+      shadowDiskMat.uniforms.tShadow.value = shadowRT.texture;
+    }
+    if (!simType) shadowPtsMat.uniforms.uDensity.value = Math.max(1300 / data.N, 3 / 255);
+
+    fragMat.uniforms.tHome.value = sim.homeTex;
+    updateDebug(true);
+  }
+
+  function setSource(src, intro) {
+    if (source && source !== src) {
+      source.geometry.dispose();
+      if (source.raycastGeometry !== source.geometry) source.raycastGeometry.dispose();
+    }
+    source = src;
+    raycastMesh.geometry = src.raycastGeometry;
+    buildParticles(intro);
+    placeSculpture();
+    frameCamera();
+  }
+
+  function placeSculpture() {
+    const s = config.sculpture.scale;
+    group.scale.setScalar(s);
+    baseY = FLOOR_Y + GAP + (source.height * s) / 2 + (source.geometry.boundingBox ? -source.geometry.boundingBox.min.y * s - (source.height * s) / 2 : 0);
+  }
+
+  /* ---------------- sizing / camera framing ---------------- */
+  let width = 1, height = 1, baseY = 0;
+  function frameCamera() {
+    camera.aspect = width / height;
+    const fovR = THREE.MathUtils.degToRad(camera.fov);
+    const h = source ? source.height * config.sculpture.scale : 2.6;
+    const sculptW = source && source.geometry.boundingBox ? (source.geometry.boundingBox.max.x - source.geometry.boundingBox.min.x) * config.sculpture.scale : 2.0;
+    // ~70% of the section height, and enough width for the scattered cloud
+    let dist = (h / 0.68) / (2 * Math.tan(fovR / 2));
+    dist = Math.max(dist, (sculptW * 1.7) / (2 * Math.tan(fovR / 2) * camera.aspect));
+    camera.position.set(0, LOOK.y + dist * 0.13, dist);
+    camera.lookAt(LOOK);
+    camera.updateProjectionMatrix();
+    pointsMat.uniforms.uProj.value = (height * pixelRatio) / (2 * Math.tan(fovR / 2));
+  }
+  function resize() {
+    const r = section.getBoundingClientRect();
+    width = Math.max(1, Math.round(r.width));
+    height = Math.max(1, Math.round(r.height));
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    frameCamera();
+  }
+  new ResizeObserver(resize).observe(section);
+
+  /* ---------------- pointer interaction ---------------- */
+  const raycaster = new THREE.Raycaster();
+  const plane = new THREE.Plane();
+  const S = {
+    inside: false, touching: false, ndc: new THREE.Vector2(), hasPrev: false,
+    prev: new THREE.Vector3(), cur: new THREE.Vector3(), vel: new THREE.Vector3(),
+    prevW: new THREE.Vector3(), curW: new THREE.Vector3(), planeW: new THREE.Vector3(), prevPlaneW: new THREE.Vector3(),
+    spin: 0,
+    strength: 0, speedN: 0, activity: 0, lastMove: -10, hit: false, explode: 0,
+    demo: config.features.autoDemo
+  };
+  const tmpW = new THREE.Vector3(), tmpV = new THREE.Vector3(), invQ = new THREE.Quaternion(), camDir = new THREE.Vector3(), viewLocal = new THREE.Vector3();
+  const hits = [];
+  const DEMO_STOP = parseFloat(params.get('demostop')) || 0;   // seconds; test tooling
+
+  function setNDC(e) {
+    const r = canvas.getBoundingClientRect();
+    S.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  }
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' && !config.mobile.enableTouch) return;
+    if (e.pointerType !== 'touch' || S.touching) { S.inside = true; S.demo = false; }
+    setNDC(e);
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') { if (!config.mobile.enableTouch) return; S.touching = true; S.hasPrev = false; }
+    S.inside = true; S.demo = false;
+    setNDC(e);
+  });
+  const release = (e) => { if (e.pointerType === 'touch') { S.touching = false; S.inside = false; } };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', (e) => { S.touching = false; S.inside = false; });
+  canvas.addEventListener('pointerleave', () => { S.inside = false; S.hasPrev = false; });
+  canvas.addEventListener('click', (e) => {
+    if (!config.features.clickExplosion || reducedMotion) return;
+    setNDC(e);
+    raycaster.setFromCamera(S.ndc, camera);
+    hits.length = 0;
+    raycastMesh.raycast(raycaster, hits);
+    if (hits.length) S.explode = config.features.explosionStrength;
+  });
+
+  function updateInteraction(dt, time) {
+    let target = 0;
+    group.updateMatrixWorld();
+    invQ.copy(group.quaternion).invert();
+    camera.getWorldDirection(camDir);
+    viewLocal.copy(camDir).applyQuaternion(invQ).normalize();
+
+    if (S.demo && DEMO_STOP > 0 && time > DEMO_STOP) { S.demo = false; S.inside = false; S.hasPrev = false; }
+    if (S.demo) {   // virtual cursor: lissajous sweeps across the sculpture
+      const ph = time * 1.25;
+      S.ndc.set(Math.sin(ph * 1.7) * 0.3, Math.sin(ph * 1.1 + 0.6) * 0.5 - 0.05);
+      S.inside = true;
+    }
+
+    if (S.inside) {
+      raycaster.setFromCamera(S.ndc, camera);
+      hits.length = 0;
+      raycastMesh.raycast(raycaster, hits);
+      S.hit = hits.length > 0;
+      // cursor on a camera-facing plane through the sculpture: its motion is pure cursor
+      // motion, unaffected by the sculpture's spin (so a still cursor never reads as moving)
+      group.getWorldPosition(tmpV);
+      plane.setFromNormalAndCoplanarPoint(camDir, tmpV);
+      if (!raycaster.ray.intersectPlane(plane, S.planeW)) S.planeW.copy(tmpV);
+      if (S.hit) {
+        hits.sort((a, b) => a.distance - b.distance);
+        S.curW.copy(hits[0].point);
+      } else {
+        S.curW.copy(S.planeW);
+      }
+      if (!S.hasPrev) { S.prevW.copy(S.curW); S.prevPlaneW.copy(S.planeW); S.hasPrev = true; }
+      // both segment ends expressed in the sculpture's *current* (rotated) frame
+      group.worldToLocal(S.cur.copy(S.curW));
+      group.worldToLocal(S.prev.copy(S.prevW));
+      tmpV.subVectors(S.planeW, S.prevPlaneW).divideScalar(Math.max(dt, 1e-3))
+        .applyQuaternion(invQ).divideScalar(group.scale.x || 1);
+      const a = 1 - Math.exp(-dt / Math.max(config.interaction.smoothing, 1e-3));
+      S.vel.lerp(tmpV, a);
+      if (S.vel.length() > 12) S.vel.setLength(12);
+      if (S.planeW.distanceToSquared(S.prevPlaneW) > 1e-7) S.lastMove = time;
+      const speed = S.vel.length();
+      S.speedN = Math.min(speed / 7, 1);
+      target = S.hit ? 1 : 0;   // only the spot the cursor actually touches reacts
+      if (config.features.idleReformation && time - S.lastMove > config.features.idleDelay) target = 0;
+    } else {
+      S.vel.multiplyScalar(Math.exp(-dt * 6));
+      S.speedN = Math.min(S.vel.length() / 7, 1);
+      S.prev.copy(S.cur);
+      S.prevW.copy(S.curW);
+    }
+    S.strength += (target - S.strength) * (1 - Math.exp(-dt * 12));
+    if (S.strength < 0.002 && target === 0) S.strength = 0;
+    S.activity = Math.min(1, Math.max(0, S.activity + (S.hit ? S.speedN * dt * 0.9 : 0) - dt * 0.35));
+  }
+
+  /* ---------------- simulation stepping ---------------- */
+  const U = {
+    dt: 0, time: 0, segA: new THREE.Vector3(), segB: new THREE.Vector3(), mouseVel: new THREE.Vector3(),
+    viewDir: viewLocal, center, mouseStrength: 0, speedN: 0, activity: 0, radius: 0, repulsion: 0,
+    velInfluence: 0, maxVel: 0, maxDisp: 0, turb: 0, noiseScale: 0, noiseSpeed: 0, curl: 0, vortex: 0,
+    spring: 0, damping: 0, decay: 0, delay: 0, settle: 0, explode: 0
+  };
+  const STEP = 1 / 120;
+  let disturbance = 0;     // CPU-side estimate used for the state readout
+
+  function stepSimulation(dt, time) {
+    const I = config.interaction, Fl = config.fluid, Rf = config.reformation;
+    const motion = reducedMotion ? 0.45 : 1;
+    const n = Math.min(4, Math.max(1, Math.ceil(dt / STEP - 0.01)));
+    const h = dt / n;
+    U.radius = I.radius; U.repulsion = I.repulsionStrength * motion; U.velInfluence = I.velocityInfluence * motion;
+    U.maxVel = I.maxVelocity * (reducedMotion ? 0.5 : 1); U.maxDisp = I.maxDisplacement * motion;
+    U.turb = Fl.turbulenceStrength * motion; U.noiseScale = Fl.noiseScale; U.noiseSpeed = Fl.noiseSpeed;
+    U.curl = Fl.curlStrength; U.vortex = Fl.vortexStrength;
+    U.spring = Rf.springStrength; U.damping = Rf.damping;
+    U.decay = 1 / Math.max(0.2, Rf.targetDuration * 0.5);
+    U.delay = Rf.returnDelay * U.decay;
+    U.settle = Rf.settleThreshold;
+    U.mouseStrength = S.strength; U.speedN = S.speedN; U.activity = S.activity;
+    U.mouseVel.copy(S.vel);
+    for (let i = 0; i < n; i++) {
+      U.dt = h;
+      U.time = time - dt + h * (i + 1);
+      U.segA.lerpVectors(S.prev, S.cur, i / n);
+      U.segB.lerpVectors(S.prev, S.cur, (i + 1) / n);
+      U.explode = i === 0 ? S.explode : 0;
+      sim.step(U);
+    }
+    if (S.explode > 0) disturbance = 1;
+    S.explode = 0;
+    S.prev.copy(S.cur);
+    S.prevW.copy(S.curW);
+    S.prevPlaneW.copy(S.planeW);
+    disturbance = Math.min(1, Math.max(0, disturbance + S.strength * (0.15 + S.speedN) * dt * 2.5 - dt / (Rf.targetDuration + Rf.returnDelay + 1.2)));
+  }
+
+  /* ---------------- adaptive quality ---------------- */
+  let qualityScale = 1, frameAcc = 0, frameCount = 0, lastAdapt = 0, downgrades = 0;
+  function adapt(dt, time) {
+    frameAcc += dt; frameCount++;
+    if (time - lastAdapt < 2.0) return;
+    const avg = frameAcc / frameCount;
+    frameAcc = 0; frameCount = 0; lastAdapt = time;
+    if (avg > 1 / 42 && pixelRatio > 1.0) {
+      pixelRatio = Math.max(1.0, pixelRatio - 0.2); resize();
+    } else if (avg > 1 / 36 && pixelRatio <= 1.0 && downgrades < 2 && time > 6) {
+      downgrades++; qualityScale *= 0.7; buildParticles(false);
+    } else if (avg < 1 / 58 && pixelRatio < maxPR()) {
+      pixelRatio = Math.min(maxPR(), pixelRatio + 0.1); resize();
+    }
+  }
+
+  /* ---------------- debug readout / GUI ---------------- */
+  let debugEl = null;
+  const STATES = ['01 Idle', '02 Cursor Interaction', '03 Disintegration', '04 Swirling', '05 Reformation', '06 Fully Restored'];
+  let state = 5, restoredAt = 0;
+  function computeState(time) {
+    let s;
+    if (S.strength > 0.05 && S.speedN > 0.45) s = 2;
+    else if (S.strength > 0.05) s = 1;
+    else if (disturbance > 0.55) s = 3;
+    else if (disturbance > 0.02) s = 4;
+    else s = (state === 4 || state === 5) && time - restoredAt < 1.5 ? 5 : 0;
+    if (s === 5 && state !== 5) restoredAt = time;
+    if (s === 0 && state === 4) { s = 5; restoredAt = time; }
+    if (s !== state) section.dataset.state = STATES[s].slice(3).toLowerCase().replace(/\s+/g, '-');
+    state = s;
+  }
+  let fpsSm = 60;
+  function updateDebug(force) {
+    if (!config.debug) { if (debugEl) { debugEl.remove(); debugEl = null; } return; }
+    if (!debugEl) { debugEl = document.createElement('div'); debugEl.className = 'ps-debug'; section.appendChild(debugEl); }
+    if (!sim) return;
+    debugEl.textContent =
+      `fps        ${fpsSm.toFixed(0)}\n` +
+      `particles  ${currentCount.toLocaleString()} (+${data ? data.F : 0} shards)\n` +
+      `sim        ${sim.kind}\n` +
+      `pixelRatio ${pixelRatio.toFixed(2)}\n` +
+      `state      ${STATES[state]}\n` +
+      `cursor     ${S.hit ? 'on sculpture' : S.inside ? 'in scene' : 'outside'}  speed ${(S.speedN * 100).toFixed(0)}%`;
+  }
+  async function setupGUI() {
+    const { default: GUI } = await import('lil-gui');
+    const gui = new GUI({ title: 'Particle Sculpture' });
+    const fP = gui.addFolder('Particles');
+    fP.add(config, 'particleCount', 5000, 120000, 1000).name('count (rebuild)');
+    fP.add(config.particleSize, 'scale', 0.4, 2.5, 0.01).name('size scale').onChange((v) => (pointsMat.uniforms.uSizeScale.value = v));
+    fP.add(pointsMat.uniforms.uSurfaceBlend, 'value', 0, 1, 0.01).name('surface shading');
+    fP.add({ rebuild: () => buildParticles(true) }, 'rebuild').name('Rebuild particles');
+    fP.add(config, 'smoothParticles').name('smooth (rebuild)');
+    fP.add(config, 'fillOverlap', 0.8, 2.5, 0.05).name('gap fill (rebuild)');
+    const fS = gui.addFolder('Sculpture');
+    fS.add(config.sculpture, 'scale', 0.5, 1.5, 0.01).onChange(() => { placeSculpture(); frameCamera(); });
+    fS.add(config.sculpture, 'autoRotate');
+    fS.add(config.sculpture, 'rotationSpeed', -1, 1, 0.01);
+    fS.add(config.sculpture, 'mouseRotate');
+    fS.add(config.sculpture, 'mouseRotateSpeed', 0, 4, 0.05);
+    fS.add(config.sculpture, 'floatAmplitude', 0, 0.15, 0.005);
+    const fI = gui.addFolder('Interaction');
+    fI.add(config.interaction, 'radius', 0.1, 2, 0.01);
+    fI.add(config.interaction, 'repulsionStrength', 0, 15, 0.1);
+    fI.add(config.interaction, 'velocityInfluence', 0, 6, 0.05);
+    fI.add(config.interaction, 'maxVelocity', 1, 20, 0.1);
+    fI.add(config.interaction, 'maxDisplacement', 0.5, 8, 0.1);
+    fI.add(config.interaction, 'smoothing', 0.01, 0.5, 0.01);
+    fI.add(config.features, 'clickExplosion');
+    fI.add(config.features, 'explosionStrength', 0.2, 3, 0.05);
+    fI.add(config.features, 'idleReformation');
+    fI.add(config.features, 'idleDelay', 0.1, 3, 0.05);
+    fI.add({ explode: () => (S.explode = config.features.explosionStrength) }, 'explode').name('Explode now');
+    const fF = gui.addFolder('Fluid');
+    fF.add(config.fluid, 'turbulenceStrength', 0, 4, 0.05);
+    fF.add(config.fluid, 'noiseScale', 0.2, 5, 0.05);
+    fF.add(config.fluid, 'noiseSpeed', 0, 2, 0.01);
+    fF.add(config.fluid, 'curlStrength', 0, 4, 0.05);
+    fF.add(config.fluid, 'vortexStrength', 0, 4, 0.05);
+    const fR = gui.addFolder('Reformation');
+    fR.add(config.reformation, 'springStrength', 0.5, 20, 0.1);
+    fR.add(config.reformation, 'damping', 0.2, 10, 0.1);
+    fR.add(config.reformation, 'returnDelay', 0, 2, 0.01);
+    fR.add(config.reformation, 'targetDuration', 0.5, 8, 0.1);
+    const fRe = gui.addFolder('Rendering');
+    fRe.add(config.rendering, 'shadows').onChange((v) => (shadowDisk.visible = v));
+    fRe.add(config.rendering, 'fog').onChange((v) => (lightU.uFogAmount.value = v ? 0.85 : 0));
+    fRe.add(config.rendering, 'volumetric').onChange((v) => (cone.visible = v));
+    fRe.add(config.rendering, 'exposure', 0.4, 2, 0.01).onChange((v) => (renderer.toneMappingExposure = v));
+    fRe.add(shadowDiskMat.uniforms.uStrength, 'value', 0, 1, 0.01).name('shadow strength');
+    gui.close();
+  }
+
+  /* ---------------- render loop ---------------- */
+  const clock = new THREE.Clock();
+  let time = 0, running = true, visible = true, rafId = 0, disposed = false, frames = 0;
+  const WARP = Math.max(0, Math.min(400, parseInt(params.get('warp'), 10) || 0));
+
+  function frame() {
+    rafId = requestAnimationFrame(frame);
+    if (!running || !visible || !sim) { clock.getDelta(); return; }
+    let dt = Math.min(clock.getDelta(), 1 / 20);
+    if (dt <= 0) return;
+    fpsSm += (1 / dt - fpsSm) * 0.05;
+    frames++;
+    // `warp` (test tooling only) advances the simulation by fixed steps per rendered frame
+    const iterations = WARP || 1;
+    if (WARP) dt = 1 / 60;
+    for (let it = 0; it < iterations; it++) {
+      time += dt;
+      // sculpture stays in place — only a barely perceptible hover / optional slow turn
+      const Sc = config.sculpture;
+      // spin: constant auto-rotation + steering from the cursor's horizontal position
+      // (cursor on the right half turns it right, left half turns it left; eased, never jerky)
+      let spinTarget = Sc.autoRotate && !reducedMotion ? Sc.rotationSpeed : 0;
+      if (Sc.mouseRotate && S.inside) spinTarget += S.ndc.x * Sc.mouseRotateSpeed * (reducedMotion ? 0.4 : 1);
+      S.spin += (spinTarget - S.spin) * (1 - Math.exp(-dt * 2.5));
+      group.rotation.y += S.spin * dt;
+      group.position.y = baseY + (reducedMotion ? 0 : Math.sin(time * 0.8) * Sc.floatAmplitude);
+      group.updateMatrixWorld();
+      updateInteraction(dt, time);
+      stepSimulation(dt, time);
+    }
+    computeState(time);
+
+    const pt = sim.posTex, vt = sim.velTex;
+    pointsMat.uniforms.tPos.value = pt; pointsMat.uniforms.tVel.value = vt; pointsMat.uniforms.uTime.value = time;
+    fragMat.uniforms.tPos.value = pt; fragMat.uniforms.tVel.value = vt; fragMat.uniforms.uTime.value = time;
+
+    if (config.rendering.shadows && shadowPts) {
+      shadowPtsMat.uniforms.tPos.value = pt;
+      shadowPts.matrix.copy(group.matrixWorld);
+      shadowPts.matrixWorldNeedsUpdate = true;
+      renderer.setRenderTarget(shadowRT);
+      renderer.setClearColor(0x000000, 1);
+      renderer.clear(true, false, false);
+      renderer.render(shadowScene, shadowCam);
+      renderer.setRenderTarget(null);
+    }
+    shadowDisk.visible = config.rendering.shadows;
+
+    renderer.render(scene, camera);
+    adapt(dt, time);
+    if (config.debug && (frameCount % 10 === 0)) updateDebug();
+  }
+
+  // pause when off-screen or the tab is hidden
+  new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }, { threshold: 0 }).observe(section);
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; clock.getDelta(); });
+
+  /* ---------------- model replacement: URL, API and drag & drop ---------------- */
+  async function loadModel(url) {
+    try {
+      const src = await createGLTFSource(url, config.sculpture.height);
+      setSource(src, true);
+    } catch (err) {
+      console.error('[ParticleSculpture] Could not load model:', err);
+    }
+  }
+  const dropEl = document.createElement('div');
+  dropEl.className = 'ps-drop';
+  dropEl.textContent = 'Drop a .glb to rebuild the sculpture';
+  section.appendChild(dropEl);
+  section.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === 'file')) { e.preventDefault(); dropEl.classList.add('is-active'); } });
+  section.addEventListener('dragleave', () => dropEl.classList.remove('is-active'));
+  section.addEventListener('drop', (e) => {
+    e.preventDefault(); dropEl.classList.remove('is-active');
+    const f = [...(e.dataTransfer?.files || [])].find((x) => /\.(glb|gltf)$/i.test(x.name));
+    if (f) { const u = URL.createObjectURL(f); loadModel(u).finally(() => URL.revokeObjectURL(u)); }
+  });
+
+  function dispose() {
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    disposeParticles();
+    if (source) { source.geometry.dispose(); if (source.raycastGeometry !== source.geometry) source.raycastGeometry.dispose(); }
+    scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k in o.material) { const v = o.material[k]; if (v && v.isTexture) v.dispose(); } o.material.dispose(); } });
+    for (const m of [pointsMat, fragMat, shadowPtsMat]) m.dispose();
+    shadowRT?.dispose(); envRT.dispose();
+    renderer.dispose();
+  }
+
+  window.ParticleSculpture = {
+    config,
+    explode: () => { S.explode = config.features.explosionStrength; },
+    loadModel,
+    rebuild: () => buildParticles(true),
+    dispose,
+    get state() { return STATES[state]; }
+  };
+
+  /* ---------------- boot ---------------- */
+  resize();
+  setSource(createProceduralSource(config.sculpture.height), true);
+  resize();
+  if (config.model.url) loadModel(config.model.url);
+  if (config.debug) setupGUI().catch((e) => console.warn('lil-gui unavailable', e));
+  clock.getDelta();
+  frame();
+
+  if (params.has('capture')) {   // diagnostics for headless verification
+    setTimeout(() => {
+      const gl = renderer.getContext();
+      const px = new Uint8Array(4), out = [];
+      for (const [x, y] of [[0.5, 0.5], [0.5, 0.3], [0.5, 0.7], [0.1, 0.9], [0.5, 0.12]]) {
+        gl.readPixels(Math.floor(canvas.width * x), Math.floor(canvas.height * y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        out.push(`${x},${y}=${px.join('/')}`);
+      }
+      console.log('[capture] canvas', canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight, 'state', STATES[state], 'frames', frames, 'simTime', time.toFixed(2), 'pixels', out.join(' '));
+      const P = sim.readPositions ? sim.readPositions() : null;
+      if (P && simType === THREE.FloatType) {
+        let maxErr = 0, off = 0, exact = 0;
+        for (let i = 0; i < data.N; i++) {
+          const o = i * 4;
+          const e = Math.hypot(P[o] - data.home[o], P[o + 1] - data.home[o + 1], P[o + 2] - data.home[o + 2]);
+          if (e > maxErr) maxErr = e;
+          if (e > config.reformation.settleThreshold) off++;
+          if (e === 0) exact++;
+        }
+        console.log(`[capture] home check: N=${data.N} exactlyHome=${exact} beyondThreshold=${off} maxError=${maxErr.toExponential(2)}`);
+      }
+      const img = new Image();
+      img.src = canvas.toDataURL('image/png');
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none';
+      canvas.parentElement.appendChild(img);
+    }, parseFloat(params.get('capture')) * 1000 || 4000);
+  }
+}
+
+main().catch((err) => {
+  console.error('[ParticleSculpture]', err);
+  showMessage('The 3D scene could not start: ' + (err && err.message ? err.message : err));
+});
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

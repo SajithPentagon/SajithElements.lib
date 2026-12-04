@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brightside — Cold brew, poured slow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#f3ead8;
+    --cream-2:#efe3cc;
+    --ink:#241208;
+    --ink-soft:#5a3a26;
+    --amber:#c98a3d;
+    --orange:#d9682b;
+    --light:#fbf3e4;
+    --coffee-top:#b8702a;
+    --coffee-mid:#7a3f14;
+    --coffee-deep:#3a1b09;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--cream);color:var(--ink);font-family:"Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- Scroll-driven hero ---------- */
+  .fill-section{position:relative;height:330vh}
+  .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:var(--cream)}
+  .liquid{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+
+  .layer{position:absolute;inset:0;padding:22px clamp(20px,4vw,56px)}
+  .layer--light{pointer-events:none;color:var(--light)}
+
+  /* header */
+  .nav{display:flex;align-items:center;justify-content:space-between}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .logo-mark{width:22px;height:22px;border-radius:50%;background:var(--orange);position:relative;overflow:hidden}
+  .logo-mark::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:var(--ink)}
+  .nav ul{display:flex;gap:28px;list-style:none;align-items:center;font-weight:500;font-size:15px}
+  .cart{background:var(--ink);color:var(--cream);padding:9px 16px;border-radius:999px;font-weight:600}
+
+  /* hero copy */
+  .hero{margin-top:clamp(28px,6vh,64px);max-width:1200px}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid currentColor;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--orange);display:inline-block}
+  h1{font-weight:900;font-size:clamp(56px,11.5vw,176px);line-height:.88;letter-spacing:-.055em;margin-top:22px}
+  h1 em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;letter-spacing:-.02em}
+  .lede{margin-top:clamp(18px,3vh,30px);font-size:clamp(16px,1.4vw,20px);line-height:1.45;max-width:440px;font-weight:500}
+  .ctas{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap}
+  .btn{padding:14px 24px;border-radius:999px;font-weight:600;font-size:15px;border:1.5px solid var(--ink);transition:transform .2s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-solid{background:var(--ink);color:var(--cream)}
+  .btn-ghost{color:var(--orange);border-color:var(--orange)}
+  .layer--light .btn-solid{background:var(--light);color:var(--ink);border-color:var(--light)}
+  .layer--light .btn-ghost{color:var(--light);border-color:var(--light)}
+  .layer--light .cart{background:var(--light);color:var(--ink)}
+  .layer--light .pill i{background:var(--light)}
+  .layer--light .logo-mark::after{background:var(--light)}
+
+  /* rotating badge */
+  .badge{position:absolute;right:clamp(20px,8vw,140px);top:52%;width:clamp(120px,13vw,180px);aspect-ratio:1}
+  .badge-ring{width:100%;height:100%;will-change:transform}
+  .badge-ring text{font-size:11.5px;font-weight:700;letter-spacing:.28em;fill:currentColor}
+  .badge-core{position:absolute;inset:26%;border-radius:50%;background:var(--ink);color:var(--cream);display:grid;place-content:center;text-align:center}
+  .badge-core b{font-size:clamp(22px,2.4vw,32px);font-weight:800;line-height:1}
+  .badge-core small{font-size:10px;letter-spacing:.2em;font-weight:600;margin-top:2px}
+  .layer--light .badge-core{background:var(--light);color:var(--ink)}
+
+  /* product strip at bottom */
+  .pour{position:absolute;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:18px}
+  .pour-label{font-size:12px;letter-spacing:.2em;font-weight:600;opacity:.75;padding-bottom:10px;border-bottom:1.5px solid currentColor}
+  .pour-row{display:flex;align-items:baseline;justify-content:space-between;padding-top:10px}
+  .pour-row h3{font-size:clamp(28px,3.4vw,46px);font-weight:800;letter-spacing:-.04em}
+  .pour-row span{font-weight:500;opacity:.8}
+  .pour-row strong{font-size:clamp(20px,2vw,28px);font-weight:800}
+  .pour-row .meta{display:flex;gap:clamp(20px,5vw,80px);align-items:baseline}
+
+  .scroll-hint{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:12px;letter-spacing:.2em;font-weight:600;opacity:.6;transition:opacity .4s}
+
+  /* ---------- After section (deep coffee) ---------- */
+  .after{background:linear-gradient(#5f2509 0, #3d1707 60%, #2a1005 100%);color:var(--light);padding:40px clamp(20px,4vw,56px) 100px}
+  .row{display:flex;align-items:baseline;justify-content:space-between;padding:22px 0;border-bottom:1.5px solid rgba(251,243,228,.18)}
+  .row h3{font-size:clamp(28px,3.4vw,46px);font-weight:800;letter-spacing:-.04em}
+  .row .meta{display:flex;gap:clamp(20px,5vw,80px);align-items:baseline}
+  .row span{opacity:.75}
+  .row strong{font-size:clamp(20px,2vw,28px)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:100px}
+  .steps h4{font-size:clamp(40px,5vw,72px);font-weight:900;letter-spacing:-.05em;color:var(--amber)}
+  .steps p{margin-top:8px;line-height:1.5;opacity:.85;max-width:300px}
+  footer{margin-top:120px;display:flex;justify-content:space-between;opacity:.6;font-size:14px}
+
+  @media (max-width:760px){
+    .nav ul li:not(:last-child){display:none}
+    .badge{top:auto;bottom:130px;right:20px}
+    .steps{grid-template-columns:1fr}
+    .pour-row span{display:none}
+  }
+</style>
+</head>
+<body>
+
+<section class="fill-section" id="fill">
+  <div class="stage" id="stage">
+
+    <!-- Base layer: dark text on cream -->
+    <div class="layer layer--base" id="base">
+      <nav class="nav">
+        <a class="logo" href="#"><span class="logo-mark"></span>Brightside</a>
+        <ul>
+          <li><a href="#">Shop</a></li>
+          <li><a href="#">Subscribe</a></li>
+          <li><a href="#">Find us</a></li>
+          <li><a class="cart" href="#">Cart 2</a></li>
+        </ul>
+      </nav>
+
+      <div class="hero">
+        <span class="pill"><i></i>New: Honey Oat cold brew</span>
+        <h1>Cold brew,<br />poured <em>slow.</em></h1>
+        <p class="lede">Steeped for 20 hours, never bitter.<br />Delivered cold to your door every week.</p>
+        <div class="ctas">
+          <a class="btn btn-solid" href="#">Shop the brew</a>
+          <a class="btn btn-ghost" href="#">Subscribe &amp; save 15%</a>
+        </div>
+      </div>
+
+      <div class="badge">
+        <svg class="badge-ring" viewBox="0 0 200 200">
+          <defs><path id="circ" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" /></defs>
+          <text><textPath href="#circ">SMALL BATCH • STEEPED 20 HOURS • </textPath></text>
+        </svg>
+        <div class="badge-core"><b>20h</b><small>STEEP</small></div>
+      </div>
+
+      <div class="scroll-hint">SCROLL TO POUR ↓</div>
+
+      <div class="pour">
+        <div class="pour-label">PICK YOUR POUR</div>
+        <div class="pour-row">
+          <h3>Original Black</h3>
+          <div class="meta"><span>12 oz, pack of 4</span><strong>$18</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liquid -->
+    <canvas class="liquid" id="liquid"></canvas>
+
+    <!-- Light layer (cloned from base by JS, clipped to liquid) -->
+  </div>
+</section>
+
+<section class="after">
+  <div class="row"><h3>Honey Oat</h3><div class="meta"><span>12 oz, pack of 4</span><strong>$20</strong></div></div>
+  <div class="row"><h3>Vanilla Bean</h3><div class="meta"><span>12 oz, pack of 4</span><strong>$20</strong></div></div>
+  <div class="row"><h3>Half-Caf Mellow</h3><div class="meta"><span>12 oz, pack of 4</span><strong>$18</strong></div></div>
+  <div class="row"><h3>Concentrate</h3><div class="meta"><span>32 oz bottle</span><strong>$24</strong></div></div>
+
+  <div class="steps">
+    <div><h4>01</h4><p>Coarse-ground, single-origin beans meet cold filtered water.</p></div>
+    <div><h4>20h</h4><p>A slow, patient steep pulls out sweetness without the bitterness.</p></div>
+    <div><h4>03</h4><p>Filtered twice, bottled cold, and on your doorstep within days.</p></div>
+  </div>
+
+  <footer><span>© Brightside Brew Co.</span><span>Made slowly.</span></footer>
+</section>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+const section = document.getElementById('fill');
+const stage   = document.getElementById('stage');
+const base    = document.getElementById('base');
+const canvas  = document.getElementById('liquid');
+const reduce  = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- Light text layer: clone of the content, clipped to the liquid ---- */
+const light = base.cloneNode(true);
+light.id = '';
+light.className = 'layer layer--light';
+light.setAttribute('aria-hidden', 'true');
+light.querySelectorAll('a').forEach(a => a.tabIndex = -1);
+stage.appendChild(light);
+const rings = stage.querySelectorAll('.badge-ring');
+const hints = stage.querySelectorAll('.scroll-hint');
+
+/* ---- Wave simulation (1D height field, damped wave equation) ---- */
+const N = 220;
+const simH = new Float32Array(N);
+const simV = new Float32Array(N);
+const simHalf = new Uint16Array(N);
+// damping per column: mild in the middle, strongly absorbing toward both edges
+const SPONGE = new Float32Array(N).map((_, i) => {
+  const e = Math.min(i, N - 1 - i) / 18;          // 0 at the wall → 1 eighteen columns in
+  return e >= 1 ? 0.988 : 0.988 - 0.12 * Math.pow(1 - e, 2);
+});
+const simTex = new THREE.DataTexture(simHalf, N, 1, THREE.RedFormat, THREE.HalfFloatType);
+simTex.minFilter = simTex.magFilter = THREE.LinearFilter;
+simTex.needsUpdate = true;
+
+const MAX_DROPS = 40;
+
+/* ---- three.js full-screen shader ---- */
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+const scene  = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+const uniforms = {
+  uRes:    { value: new THREE.Vector2(1, 1) },
+  uDpr:    { value: renderer.getPixelRatio() },
+  uTime:   { value: 0 },
+  uLevel:  { value: 0 },
+  uAmp:    { value: 4 },
+  uTilt:   { value: 0 },
+  uBand:   { value: 22 },
+  uSim:    { value: simTex },
+  uSimN:   { value: N },
+  uStream: { value: new THREE.Vector4(0, 0, 0, 0) },   // x, tailY, tipY, half-width at top
+  uImpact: { value: new THREE.Vector2(0, 0) },         // x, strength
+  uChurn:  { value: 0 },
+  uBub:    { value: new THREE.Vector4(-100, -100, 3, 1e6) },  // bubble loops: last pour start, last pour stop, loop width, current pour start                               // foam circulation strength
+  uDrops:  { value: Array.from({ length: MAX_DROPS }, () => new THREE.Vector4()) },
+  uDropV:  { value: Array.from({ length: MAX_DROPS }, () => new THREE.Vector2()) },
+  uFlare:  { value: 0 },
+};
+
+const frag = /* glsl */`
+precision highp float;
+uniform vec2  uRes;
+uniform float uDpr, uTime, uLevel, uAmp, uTilt, uBand, uSimN;
+uniform sampler2D uSim;
+uniform vec4  uStream;
+uniform vec2  uImpact;
+uniform float uChurn;
+uniform vec4  uBub;
+uniform vec4  uDrops[${MAX_DROPS}];
+uniform vec2  uDropV[${MAX_DROPS}];
+uniform float uFlare;
+
+float hash(float n){ return fract(sin(n) * 43758.5453123); }
+vec2  hash2(vec2 p){ p = vec2(dot(p, vec2(127.1,311.7)), dot(p, vec2(269.5,183.3))); return fract(sin(p) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f*f*(3.0-2.0*f);
+  float a = hash(dot(i, vec2(1.0,57.0)));
+  float b = hash(dot(i+vec2(1,0), vec2(1.0,57.0)));
+  float c = hash(dot(i+vec2(0,1), vec2(1.0,57.0)));
+  float d = hash(dot(i+vec2(1,1), vec2(1.0,57.0)));
+  return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for(int i=0;i<5;i++){ v += a*noise(p); p = p*2.03 + 17.1; a *= 0.5; }
+  return v;
+}
+
+// One layer of shaded foam bubbles. fp = foam-space px (y down, 0 = liquid line).
+vec4 bubbleLayer(vec2 fp, float cell, float seed, float density, float minY, float maxY, vec3 bc, float t){
+  vec2 id0 = floor(fp / cell);
+  float best = 0.0;
+  vec3 outc = bc;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec2 id = id0 + vec2(float(i), float(j));
+    float h = hash(dot(id, vec2(12.9898, 78.233)) + seed);
+    if(h > density) continue;
+    vec2 o = hash2(id + seed);
+    float life = 0.78 + 0.22*sin(t*(0.25 + o.x*0.5) + h*40.0);
+    float r = cell * (0.34 + 0.26*o.y) * life;
+    vec2 c = (id + 0.2 + 0.6*o) * cell;
+    if(c.y < minY || c.y > maxY) continue;
+    vec2 dv = fp - c;
+    float dist = length(dv);
+    float m = 1.0 - smoothstep(r - 0.75, r, dist);
+    if(m > best){
+      best = m;
+      float q = dist / r;
+      vec2 n = dv / r;
+      vec3 s = bc * 0.93;
+      s = mix(s, bc * 1.10 + 0.04, smoothstep(0.45, 0.92, q));
+      s *= 1.0 - 0.38 * smoothstep(0.86, 1.02, q);
+      vec2 ls = n - vec2(-0.32, -0.38);
+      s += vec3(1.0, 0.97, 0.92) * exp(-dot(ls, ls) * 28.0) * 0.75;
+      vec2 lb = n - vec2(0.28, 0.42);
+      s += bc * 0.18 * exp(-dot(lb, lb) * 10.0);
+      outc = s;
+    }
+  }
+  return vec4(outc, best);
+}
+
+float simAt(float x){
+  float f = clamp(x / uRes.x, 0.0, 1.0) * (uSimN - 1.0);
+  return texture2D(uSim, vec2((f + 0.5) / uSimN, 0.5)).r;
+}
+
+// must match surface() in JS
+float surf(float x, float t, float lvl, float a, float ph){
+  // standing undulations: the surface bobs in place instead of sliding sideways
+  return lvl
+    + a*0.50*sin(x*0.0085 + ph)       * cos(t*0.90)
+    + a*0.35*sin(x*0.0170 + 1.3 + ph) * cos(t*1.37 + 0.5)
+    + a*0.25*sin(x*0.0040 + 0.5*ph)   * cos(t*0.60 + 1.1)
+    + uTilt*(x - uRes.x*0.5)
+    + simAt(x);
+}
+
+void main(){
+  vec2 p = vec2(gl_FragCoord.x / uDpr, uRes.y - gl_FragCoord.y / uDpr); // CSS px, y down
+  float t = uTime;
+  float W = uRes.x, H = uRes.y;
+
+  float fs = surf(p.x, t, uLevel, uAmp, 0.0);
+  float idx = p.x - uImpact.x;
+  // the stream punches a hole through the foam and shoves it into a ring around the impact
+  float holeW = uStream.w * 2.2 + 8.0;
+  float hole  = uImpact.y * exp(-idx*idx / (holeW*holeW));
+  float ring  = uImpact.y * exp(-idx*idx / (9.0*holeW*holeW));
+  float band = uBand * (1.0 - 0.35*hole) + 10.0 * max(ring - hole, 0.0);
+  float bs = surf(p.x, t*0.85, uLevel - band, uAmp*0.75, 2.4);
+  bs = min(bs, fs - 4.0);
+
+  vec4 col = vec4(0.0);
+  float aa = 1.0;
+
+  /* ---------- Liquid body ---------- */
+  float d = p.y - fs;
+  if(d > -2.0){
+    float k  = 1.0 - exp(-d / 70.0);
+    float kb = clamp(p.y / H, 0.0, 1.0);
+    // same palette as the pouring stream: glowing golden-orange → deep red-brown
+    vec3 shallow = vec3(0.93, 0.52, 0.14);
+    vec3 mid     = vec3(0.70, 0.33, 0.08);
+    vec3 deep    = vec3(0.38, 0.14, 0.035);
+    vec3 c = mix(shallow, mid, k);
+    c = mix(c, deep, smoothstep(0.25, 1.0, kb) * 0.8 + k*0.1);
+
+    float sx = p.x*0.006 + p.y*0.0022 + t*0.04;
+    float shafts = smoothstep(0.45, 0.85, fbm(vec2(sx, t*0.05)));
+    c += vec3(0.85, 0.45, 0.15) * shafts * 0.22 * (1.0 - kb*0.7);
+
+    float cloud = fbm(vec2(p.x*0.004 - t*0.02, p.y*0.006 + t*0.03));
+    c *= 0.88 + 0.24*cloud;
+
+    float side = sin(3.14159 * clamp(p.x / W, 0.0, 1.0));
+    c *= 0.78 + 0.22 * pow(side, 0.5);
+
+    c *= 1.0 - 0.28 * exp(-max(d, 0.0) / 14.0);
+
+    // short, churned plume right under the pour
+    if(uImpact.y > 0.01){
+      float spread = 8.0 + d * 0.5;
+      float plume = uImpact.y * exp(-idx*idx / (spread*spread)) * exp(-d / 55.0);
+      plume *= 0.55 + 0.9 * fbm(vec2(idx*0.06, d*0.04 - t*4.0));
+      c = mix(c, vec3(0.80, 0.56, 0.32), clamp(plume, 0.0, 1.0) * 0.5);
+    }
+
+    // foam circulation: pushed down at the pour, drifts sideways, rises back up (both sides)
+    if(uChurn > 0.01 || t < uBub.y + 4.0 || t > uBub.w){
+      float fsI = surf(uImpact.x, t, uLevel, uAmp, 0.0);
+      float A = 30.0 + uBub.z * 1.6;      // horizontal reach of the loop
+      float B = 55.0 + uBub.z * 3.0;      // depth of the loop
+      if(abs(idx) < 2.0*A + 16.0 && p.y > fsI - 6.0 && p.y < fsI + B*1.2 + 14.0){
+        vec3 fc = vec3(0.88, 0.72, 0.50);
+        // pale foam streaks swirling into the coffee, following the loop
+        {
+          float ang = atan(p.y - fsI, abs(idx) - A) ;
+          float rad = length(vec2((abs(idx) - A) / A, (p.y - fsI) / B));
+          vec2 sw = vec2(ang * 1.6 - t * 2.4, rad * 4.0);
+          sw += vec2(fbm(sw * 1.3 + t * 0.3), fbm(sw * 1.1 - 4.0)) * 0.9;
+          float s = smoothstep(0.55, 0.78, fbm(sw));
+          float zone = uChurn * (1.0 - smoothstep(0.6, 1.15, rad)) * smoothstep(-2.0, 6.0, p.y - fsI);
+          c = mix(c, mix(fc, c, 0.35), s * zone * 0.7);
+        }
+        // soft milky haze along the loop
+        float lx = abs(idx) / (2.0*A);
+        float haze = uChurn * exp(-pow((p.y - fsI) / (B*0.9), 2.0)) * (1.0 - smoothstep(0.7, 1.05, lx));
+        c = mix(c, fc*0.85, clamp(haze * 0.18, 0.0, 0.2));
+
+        float best = 0.0; vec3 bcol = c;
+        for(int i = 0; i < 960; i++){
+          float fi   = float(i);
+          float hs   = hash(fi*5.3);
+          float side = hs < 0.34 ? -1.0 : (hs < 0.68 ? 1.0 : 0.0);   // left loop, right loop, or straight down
+          float rate = 0.22 + hash(fi*2.9) * 0.26;
+          float ph   = fract(t*rate + hash(fi*8.1));
+          // 0 → π : pushed down quickly (first 35% of the loop), then rises back up slowly
+          float th   = ph < 0.35 ? ph / 0.35 * 1.5708 : 1.5708 + (ph - 0.35) / 0.65 * 1.5708;
+          float a    = A * (0.55 + 0.6*hash(fi*1.3));
+          float b    = B * (0.45 + 0.7*hash(fi*4.7));
+          vec2 c0 = vec2(uImpact.x + side * a * (1.0 - cos(th)),
+                         fsI + 3.0 + b * sin(th));
+          if(side == 0.0){
+            // plunges straight down under the stream, then floats back up beside it
+            float off = (hash(fi*3.7) - 0.5) * A * 0.5;
+            c0 = vec2(uImpact.x + off + (hash(fi*9.9) - 0.5) * 6.0 * (1.0 - cos(th)),
+                      fsI + 3.0 + B * (0.6 + 0.6*hash(fi*4.7)) * sin(th));
+          }
+          c0.x += sin(t*2.0 + fi) * 2.0;
+          float r = (0.55 + 1.1*hash(fi*6.1)) * (0.8 + 0.3*sin(th));
+          // a bubble only starts a loop while coffee is pouring; once started it finishes the loop
+          // and disappears only when it is back at the top
+          float cs   = t - ph / rate;
+          float live = max(step(uBub.x - 0.001, cs) * step(cs, uBub.y), step(uBub.w - 0.001, cs));
+          float fade = smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.82, 1.0, ph)) * live;
+          vec2 dv = p - c0;
+          float dist = length(dv);
+          float m = (1.0 - smoothstep(r - 0.7, r + 0.2, dist)) * fade;
+          if(m > best){
+            best = m;
+            float q = dist / r; vec2 n = dv / r;
+            vec3 s = fc * 0.9;
+            s = mix(s, fc*1.1 + 0.04, smoothstep(0.45, 0.92, q));
+            s *= 1.0 - 0.3*smoothstep(0.86, 1.02, q);
+            vec2 ls = n - vec2(-0.32, -0.38);
+            s += vec3(1.0, 0.97, 0.92) * exp(-dot(ls, ls) * 26.0) * 0.7;
+            bcol = s;
+          }
+        }
+        c = mix(c, bcol, clamp(best, 0.0, 1.0) * 0.7);   // bubbles at 70% opacity
+      }
+    }
+
+    // rising bubbles
+    for(int i = 0; i < 36; i++){
+      float fi = float(i);
+      float r  = 1.5 + hash(fi*3.1) * 4.5;
+      float sp = 25.0 + hash(fi*7.7) * 60.0;
+      float bx = hash(fi*1.7) * W + sin(t*1.6 + fi) * 7.0;
+      float by = H + 30.0 - mod(t*sp + hash(fi*9.3)*(H+60.0), H + 60.0);
+      vec2 dv = p - vec2(bx, by);
+      float dist = length(dv);
+      if(dist < r + 1.0 && by > fs + r + 4.0){
+        float bdy  = 1.0 - smoothstep(r - 1.0, r, dist);
+        float rim  = smoothstep(r - 1.4, r - 0.3, dist) * bdy;
+        float spec = 1.0 - smoothstep(0.0, r*0.45, length(dv + vec2(r*0.35, r*0.35)));
+        c = mix(c, c*1.25 + 0.04, bdy*0.35);
+        c += vec3(1.0, 0.85, 0.65) * (rim*0.35 + spec*0.6);
+      }
+    }
+
+    col = vec4(c, smoothstep(-aa, aa, d));
+  }
+
+  /* ---------- Foam head ---------- */
+  if(p.y > bs - 24.0 && p.y < fs + 16.0){
+    vec2 fp = vec2(p.x + t*2.5, p.y - fs);
+    float top = bs - fs;
+    float v = clamp((p.y - bs) / max(fs - bs, 1.0), 0.0, 1.0);
+
+    vec3 bcTop = vec3(0.94, 0.84, 0.68);
+    vec3 bcMid = vec3(0.84, 0.66, 0.43);
+    vec3 bcBot = vec3(0.74, 0.43, 0.15);
+    vec3 bc = mix(bcTop, bcMid, smoothstep(0.0, 0.55, v));
+    bc = mix(bc, bcBot, smoothstep(0.55, 1.15, v));
+
+    float micro = noise(fp*1.1)*0.45 + noise(fp*2.3 + 7.0)*0.25 + noise(fp*0.3 + vec2(0.0, t*0.2))*0.30;
+    bc *= 0.9 + 0.2*micro;
+    float mottle = fbm(vec2(fp.x*0.02 + t*0.02, fp.y*0.06));
+    bc *= 0.94 + 0.12*mottle;
+
+    float bump = (noise(vec2(fp.x*0.32, t*0.15))*0.6 + noise(vec2(fp.x*0.85, 3.0))*0.4) * 3.5;
+    float topM = smoothstep(top - bump - 0.8, top - bump + 0.8, fp.y);
+    float fadeEnd = 5.0 + 6.0*noise(vec2(fp.x*0.06, t*0.1));
+    float botM = 1.0 - smoothstep(-4.0, fadeEnd, fp.y);
+    float m = topM * botM;
+
+    vec3 c = bc;
+    vec4 L1 = bubbleLayer(fp, 1.8,  1.0, 0.97, top - 1.0, 3.0,        bc, t);
+    c = mix(c, L1.rgb, L1.a * 0.7);
+    vec4 L2 = bubbleLayer(fp, 3.0,  7.0, 0.90, top,       fadeEnd,    bc, t);
+    c = mix(c, L2.rgb, L2.a * 0.9);
+    vec4 L3 = bubbleLayer(fp, 5.0,  13.0, 0.60, top + 1.0, -2.0,       bc * 1.02, t);
+    c = mix(c, L3.rgb, L3.a);
+    vec4 L4 = bubbleLayer(fp, 8.0,  29.0, 0.35, top + 1.0, top + 10.0, bc * 1.05, t);
+    c = mix(c, L4.rgb, L4.a);
+
+    m = max(m, max(L3.a, L4.a) * botM);
+    // open hole where the stream enters; foam edges around it get pulled down and darker
+    m *= 1.0 - smoothstep(0.35, 0.8, hole);
+    c *= 1.0 - 0.25 * smoothstep(0.1, 0.5, hole);
+
+    // foam and coffee marbling together around the pour
+    float mixR = 70.0 + uStream.w * 6.0;
+    float mixZ = uChurn * exp(-idx*idx / (mixR*mixR));
+    if(mixZ > 0.01){
+      vec2 wq = vec2(idx*0.045, fp.y*0.18);
+      wq += vec2(sin(wq.y*1.7 + t*2.2), cos(wq.x*1.3 - t*1.8)) * 0.8;   // swirling domain warp
+      float marble = fbm(wq + vec2(-t*0.6*sign(idx), t*0.9));
+      float streak = smoothstep(0.38, 0.62, marble);
+      vec3 coffee = vec3(0.90, 0.50, 0.14);
+      c = mix(c, coffee, mixZ * streak * 0.85);
+      m *= 1.0 - mixZ * 0.4 * streak;            // foam thins where coffee breaks through
+    }
+    float stray = L2.a * (1.0 - botM) * step(0.5, hash(floor(fp.x/3.0) + 3.0));
+    c = mix(c, L2.rgb * 0.8, stray * 0.6 * (1.0 - m));
+    m = max(m, stray * 0.6 * col.a);
+
+    col.rgb = mix(col.rgb, c, m);
+    col.a   = max(col.a, m);
+  }
+
+  /* ---------- Pouring stream ---------- */
+  if(uStream.z > uStream.y + 1.0 && p.y > uStream.y - 2.0 && p.y < uStream.z + 2.0){
+    float sy = p.y;
+    float fall = sy / H;
+    float wob = sin(sy*0.012 - t*6.5) * 0.6 * fall;
+    float w  = uStream.w / sqrt(1.0 + sy * 0.0012);     // stream thins slightly as it accelerates
+    // travelling surface undulations (liquid jets are never perfectly smooth)
+    w *= 1.0 + 0.015*sin(sy*0.03 - t*45.0);
+    // funnel at the source: wide at the top, necking down quickly into a thin stream
+    float funnel = uFlare * exp(-sy / 42.0);
+    w *= 1.0 + 5.5 * funnel;
+    // flared collar where it plunges into the coffee
+    float toSurf = bs + 2.0 - sy;                        // distance to the foam top
+    w *= 1.0 + 0.35*exp(-max(toSurf, 0.0) / 4.0);
+    float dx = p.x - (uStream.x + wob);
+    float m  = 1.0 - smoothstep(w - 0.8, w + 0.4, abs(dx));
+    float botEnd = uStream.z - w;
+    if(sy > botEnd) m *= 1.0 - smoothstep(w - 0.8, w + 0.4, length(vec2(dx, sy - botEnd)));
+    float topEnd = uStream.y + w;
+    if(uStream.y > 0.5 && sy < topEnd) m *= 1.0 - smoothstep(w - 0.8, w + 0.4, length(vec2(dx, sy - topEnd)));
+    m *= 1.0 - smoothstep(bs + 1.0, bs + 3.0, sy);       // disappears into the foam (foam stays in front)
+    if(m > 0.0){
+      float u  = clamp(dx / max(w, 0.5), -1.0, 1.0);
+      float nz = sqrt(1.0 - u*u);                        // cylinder thickness / normal
+      // thin edges let light through (amber), thick core is dark espresso
+      // espresso-like: glowing golden-orange body, deep red-brown edges
+      vec3 edgeC = vec3(0.28, 0.10, 0.025);
+      vec3 coreC = vec3(0.72, 0.36, 0.09);
+      vec3 sc = mix(edgeC, coreC, pow(nz, 0.55));
+      // light shining through the centre
+      sc += vec3(0.16, 0.08, 0.01) * pow(nz, 3.0);
+      // gentle flow texture
+      float ft  = noise(vec2(u*2.0 + 3.0, sy*0.006 - t*20.0));
+      float ft2 = noise(vec2(u*3.0 - 5.0, sy*0.012 - t*26.0));
+      sc *= 0.95 + 0.06*ft + 0.03*ft2;
+      // fine vertical striations in the funnel, like liquid sheeting off the spout
+      sc *= 1.0 - funnel * 0.22 * (0.5 + 0.5*sin(u*14.0 + noise(vec2(u*4.0, t*0.5))*3.0));
+      // bright warm specular highlights
+      float hl = exp(-pow((u + 0.42) / 0.10, 2.0));
+      sc += vec3(1.0, 0.86, 0.55) * hl * (0.22 + 0.05*ft);
+      sc += vec3(1.0, 0.9, 0.7) * exp(-pow((u - 0.55) / 0.06, 2.0)) * 0.08;
+      // soft fresnel rim
+      sc = mix(sc, vec3(0.85, 0.65, 0.45), pow(1.0 - nz, 5.0) * 0.10);
+      // aerated, lighter collar at the plunge point
+      float collar = exp(-max(toSurf, 0.0) / 3.0);
+      sc = mix(sc, vec3(0.80, 0.60, 0.38), collar * 0.08 * (0.6 + 0.4*ft2));
+      col.rgb = mix(col.rgb, sc, m);
+      col.a   = max(col.a, m);
+    }
+  }
+
+  /* ---------- Splash droplets ---------- */
+  for(int i = 0; i < ${MAX_DROPS}; i++){
+    vec4 dr = uDrops[i];
+    if(dr.w <= 0.0) continue;
+    vec2 dv = p - dr.xy;
+    if(dot(dv, dv) > 100.0) continue;
+    vec2 vel = uDropV[i];
+    float sp = length(vel);
+    vec2 dir = sp > 1.0 ? vel / sp : vec2(0.0, 1.0);
+    float stretch = 1.0 + min(sp / 220.0, 1.8);                 // motion-stretched droplet
+    float along = dot(dv, dir), perp = dot(dv, vec2(-dir.y, dir.x));
+    float dd = length(vec2(along / stretch, perp));
+    float m = (1.0 - smoothstep(dr.z - 0.45, dr.z + 0.35, dd)) * dr.w;
+    if(m > 0.0){
+      float q = clamp(dd / dr.z, 0.0, 1.0);
+      vec3 dc = mix(vec3(0.95, 0.55, 0.16), vec3(0.45, 0.18, 0.05), q);   // glowing core, dark rim
+      dc += vec3(1.0, 0.92, 0.75) * exp(-pow(length(vec2(along/stretch, perp)/dr.z + vec2(0.3, 0.3)), 2.0) * 8.0) * 0.6;
+      col.rgb = mix(col.rgb, dc, m * 0.9);
+      col.a   = max(col.a, m * 0.9);
+    }
+  }
+
+  col.rgb += (hash(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + t) - 0.5) * 0.025;
+  gl_FragColor = col;
+}`;
+
+const mat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: frag,
+  transparent: true,
+  depthTest: false,
+  depthWrite: false,
+});
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+
+let W = 0, H = 0;
+function resize(){
+  W = stage.clientWidth; H = stage.clientHeight;
+  renderer.setSize(W, H, false);
+  uniforms.uRes.value.set(W, H);
+  uniforms.uDpr.value = renderer.getPixelRatio();
+}
+resize();
+addEventListener('resize', resize);
+
+/* ---- surface math (same as shader) ---- */
+function simSample(x){
+  const f = Math.min(N - 1, Math.max(0, (x / W) * (N - 1)));
+  const i = Math.floor(f), j = Math.min(N - 1, i + 1);
+  return simH[i] + (simH[j] - simH[i]) * (f - i);
+}
+function surface(x, t){
+  return level
+    + amp*0.50*Math.sin(x*0.0085)       * Math.cos(t*0.90)
+    + amp*0.35*Math.sin(x*0.0170 + 1.3) * Math.cos(t*1.37 + 0.5)
+    + amp*0.25*Math.sin(x*0.0040)       * Math.cos(t*0.60 + 1.1)
+    + tilt*(x - W*0.5)
+    + simSample(x);
+}
+
+function kick(x, strength, radius = 3){
+  const c = Math.round((x / W) * (N - 1));
+  for (let k = -radius * 2; k <= radius * 2; k++) {
+    const i = c + k;
+    if (i < 0 || i >= N) continue;
+    simV[i] += strength * Math.exp(-(k * k) / (radius * radius));
+  }
+}
+
+function stepSim(){
+  for (let s = 0; s < 3; s++) {
+    for (let i = 0; i < N; i++) {
+      const l = simH[i > 0 ? i - 1 : i];
+      const r = simH[i < N - 1 ? i + 1 : i];          // reflective walls
+      simV[i] += 0.24 * (l + r - 2 * simH[i]);
+      simV[i] *= SPONGE[i];             // ripples die out before the edges -> no bounce-back
+    }
+    let mean = 0;
+    for (let i = 0; i < N; i++) { simH[i] += simV[i]; mean += simH[i]; }
+    mean /= N;
+    for (let i = 0; i < N; i++) simH[i] = Math.max(-28, Math.min(28, simH[i] - mean));
+  }
+  for (let i = 0; i < N; i++) simHalf[i] = THREE.DataUtils.toHalfFloat(simH[i]);
+  simTex.needsUpdate = true;
+}
+
+function progress(){
+  const total = section.offsetHeight - innerHeight;
+  return Math.min(1, Math.max(0, (scrollY - section.offsetTop) / total));
+}
+
+/* ---- state ---- */
+let level = H * (1 - 0.16), levelVel = 0;
+let amp = 4, lastY = scrollY, speed = 0;
+let tilt = 0, tiltVel = 0;
+const bub = { lastStart: -100, lastStop: -100, w: 3, cur: 1e6 };
+let flow = 0, impact = 0, churn = 0, flare = 0, lastMs = 0;
+const G = 2600;                                         // gravity, px/s²
+const stream = { on: false, tail: 0, tip: 0, tailV: 0, tipV: 0, landed: false };
+const drops = [];
+
+function frame(ms){
+  const t  = reduce ? 0 : ms / 1000;
+  const dt = Math.min(0.05, (ms - lastMs) / 1000 || 0.016); lastMs = ms;
+  const p  = progress();
+  const pourX = W * 0.88;                     // pour from the right side
+
+  // level springs toward target (slight overshoot)
+  const target = H * (1 - (0.16 + p * 0.96));
+  levelVel += (target - level) * 0.02;
+  levelVel *= 0.86;
+  level += levelVel;
+
+  const dy = scrollY - lastY; lastY = scrollY;
+  speed += (Math.abs(dy) - speed) * 0.12;
+  if (!reduce) {
+    tiltVel += -tilt * 0.03 - tiltVel * 0.07 + dy * 0.00002;
+    tilt = Math.max(-0.035, Math.min(0.035, tilt + tiltVel));
+  }
+  amp += ((reduce ? 2 : 3 + Math.min(6, speed * 0.12)) - amp) * 0.04;
+
+  /* ---- pouring: scrolling down pours coffee ---- */
+  const flowGoal = (!reduce && dy > 0 && p < 0.985) ? Math.min(1, dy * 0.05) : 0;
+  flow += (flowGoal - flow) * (flowGoal > flow ? 0.2 : 0.05);
+  const pouring = flow > 0.04;
+
+  if (pouring) {
+    if (!stream.on) { stream.on = true; stream.tip = 0; stream.tipV = 600; stream.landed = false; }
+    stream.tail = 0; stream.tailV = 0;
+  }
+  let surfAtPour = surface(pourX, t);
+  if (stream.on) {
+    if (!stream.landed) {
+      stream.tipV += G * 1.4 * dt; stream.tip += stream.tipV * dt;
+      if (stream.tip >= surfAtPour) stream.landed = true;
+    }
+    if (stream.landed) stream.tip = surfAtPour;
+    if (!pouring) {
+      stream.tailV += G * 1.4 * dt; stream.tail += stream.tailV * dt;
+      if (stream.tail >= surfAtPour) { stream.on = false; }
+    }
+  }
+  const hitting = stream.on && stream.landed && stream.tail < surfAtPour;
+  impact += ((hitting ? Math.max(flow, 0.25) : 0) - impact) * 0.08;
+  // circulating foam builds while pouring, then slowly settles back up after
+  const churnGoal = hitting ? Math.max(flow, 0.4) : 0;
+  // fades out within ~1 s after pouring stops (frame-rate independent)
+  churn += (churnGoal - churn) * (churnGoal > churn ? 0.06 : 1 - Math.exp(-dt * 4.5));
+  if (!hitting && churn < 0.02) churn = 0;
+  uniforms.uChurn.value = churn;
+  if (hitting) {
+    if (bub.cur > 1e5) bub.cur = t;                              // pour started: new bubble loops begin from now
+    bub.w += ((3 + flow * 2.5) - bub.w) * 0.1;
+  } else if (bub.cur < 1e5) {                                    // pour stopped: started loops finish, no new ones
+    bub.lastStart = bub.cur; bub.lastStop = t; bub.cur = 1e6;
+  }
+  uniforms.uBub.value.set(bub.lastStart, bub.lastStop, bub.w, bub.cur);
+
+  // the stream pushes the surface down -> rings of ripples spread out
+  if (hitting) {
+    kick(pourX + (Math.random() - 0.5) * 10, flow * (0.45 + Math.random() * 0.4), 3.5);
+    if (Math.random() < 0.3) kick(pourX + (Math.random() - 0.5) * 30, flow * 0.25 * Math.random(), 1.5);
+  }
+  stepSim();
+
+  /* ---- splash droplets ---- */
+  const sw = 3 + flow * 2.5;
+  const spawnN = hitting ? (Math.random() < flow * 1.6 ? 1 + (Math.random() < 0.4 ? 1 : 0) : 0) : 0;
+  for (let n = 0; n < spawnN && drops.length < MAX_DROPS; n++) {
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    drops.push({
+      x: pourX + dir * (sw + Math.random() * 3), y: surfAtPour - 1,
+      vx: dir * (15 + Math.random() * 85), vy: -(70 + Math.random() * 170) * (0.6 + flow * 0.5),
+      r: 0.8 + Math.random() * 1.3, a: 1,
+    });
+  }
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    d.vy += G * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.vy > 0 && d.y >= surface(d.x, t)) { kick(d.x, d.r * 0.08, 1.0); drops.splice(i, 1); }
+  }
+  uniforms.uDrops.value.forEach((v, i) => {
+    const d = drops[i];
+    d ? v.set(d.x, d.y, d.r, d.a) : v.set(0, 0, 0, 0);
+    d ? uniforms.uDropV.value[i].set(d.vx, d.vy) : uniforms.uDropV.value[i].set(0, 0);
+  });
+
+  // funnel at the top only while the stream is attached to the source
+  const flareGoal = (stream.on && pouring) ? 1 : 0;
+  flare += (flareGoal - flare) * (flareGoal > flare ? 0.12 : 0.25);
+  uniforms.uFlare.value = flare;
+
+  /* ---- uniforms + render ---- */
+  uniforms.uTime.value  = t;
+  uniforms.uLevel.value = level;
+  uniforms.uAmp.value   = amp;
+  uniforms.uTilt.value  = tilt;
+  uniforms.uBand.value  = 32 + amp * 0.5;
+  uniforms.uStream.value.set(pourX, stream.on ? stream.tail : 0, stream.on ? stream.tip : 0, 3 + flow * 2.5);
+  uniforms.uImpact.value.set(pourX, impact);
+  renderer.render(scene, camera);
+
+  // clip light text to the liquid surface
+  const step = Math.max(8, W / 120);
+  let d = `M0 ${H + 2}`;
+  for (let x = 0; x < W + step; x += step) {
+    const xx = Math.min(x, W);
+    d += ` L${xx.toFixed(1)} ${surface(xx, t).toFixed(1)}`;
+  }
+  d += ` L${W} ${H + 2} Z`;
+  light.style.clipPath = `path('${d}')`;
+
+  const rot = (reduce ? 0 : t * 12) + scrollY * 0.15;
+  rings.forEach(r => r.style.transform = `rotate(${rot}deg)`);
+  hints.forEach(h => h.style.opacity = p > 0.03 ? 0 : 0.6);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

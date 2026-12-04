@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ME DO RE Business Tower</title>
+    <link rel="icon" href="data:," />
+    <style>html,body{background:#0d1117;height:100%;margin:0;overflow:hidden}canvas{display:block}#loader{z-index:10;color:#e8d9a8;letter-spacing:.2em;background:#0d1117;flex-direction:column;justify-content:center;align-items:center;gap:18px;font:500 14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;transition:opacity .6s;display:flex;position:fixed;top:0;bottom:0;left:0;right:0}#loader.done{opacity:0;pointer-events:none}#loader .bar{background:#2a2f38;width:240px;height:3px}#loader .fill{background:#d4af37;width:0;height:100%;transition:width .2s}</style>
+    <script defer src="assets/app.js"></script>
+  </head>
+  <body>
+    <div id="loader">
+      <div>ME DO RE · LOADING</div>
+      <div class="bar"><div class="fill" id="loader-fill"></div></div>
+    </div>
+  <script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

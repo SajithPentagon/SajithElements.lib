@@ -1,0 +1,107 @@
+// =====================================================================
+// Mixins
+// =====================================================================
+
+@mixin up($bp) { @media (min-width: $bp) { @content; } }
+@mixin down($bp) { @media (max-width: ($bp - .02px)) { @content; } }
+@mixin hover { @media (hover: hover) and (pointer: fine) { &:hover { @content; } } }
+@mixin reduced-motion { @media (prefers-reduced-motion: reduce) { @content; } }
+
+@mixin container($max: $container-max) {
+  width: 100%;
+  max-width: $max;
+  margin-inline: auto;
+  padding-inline: $gutter-x;
+}
+
+@mixin focus-ring($color: $rio-blue, $offset: 3px) {
+  outline: 2px solid $color;
+  outline-offset: $offset;
+}
+
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+
+@mixin line-clamp($lines) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+// ---------------------------------------------------------------------
+// Liquid glass material.
+//   $tint   - background tint
+//   $blur   - backdrop blur
+//   $edge   - rim highlight colour
+// Uses ::before for the specular rim + internal reflection, so the host
+// needs `position: relative` / `isolation: isolate` (set here).
+// Fallback: when backdrop-filter is unsupported, tint gets more opaque.
+// ---------------------------------------------------------------------
+@mixin glass($tint: $glass-white, $blur: $glass-blur, $edge: $glass-edge, $fallback: rgba(255, 255, 255, .9)) {
+  position: relative;
+  isolation: isolate;
+  background: $tint;
+  -webkit-backdrop-filter: blur($blur) saturate($glass-saturate);
+  backdrop-filter: blur($blur) saturate($glass-saturate);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, .45),
+    inset 0 -1px 0 0 rgba(255, 255, 255, .08),
+    0 10px 30px -12px rgba(10, 14, 40, .25);
+
+  &::before {
+    // rim light: a 1px gradient border painted via mask
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, $edge 0%, rgba(255, 255, 255, .06) 38%, rgba(255, 255, 255, .02) 62%, rgba(255, 255, 255, .35) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: $fallback;
+  }
+}
+
+// internal sheen that follows the cursor (--mx/--my set by liquid-glass.js)
+@mixin glass-sheen($strength: .35) {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      radial-gradient(120% 80% at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, $strength) 0%, rgba(255, 255, 255, 0) 45%),
+      linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 40%);
+    opacity: .9;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity $dur $ease-out;
+  }
+}
+
+@mixin eyebrow {
+  font-family: $font-sans;
+  font-size: $fs-xs;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+@mixin media-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

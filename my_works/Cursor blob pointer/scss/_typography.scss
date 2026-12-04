@@ -1,0 +1,102 @@
+// =====================================================================
+// Editorial typography - sans + selective italic serif accents
+// =====================================================================
+
+.editorial-heading {
+  font-family: $font-sans;
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: $lh-head;
+  color: $ink;
+
+  em, .serif {
+    font-family: $font-serif;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -.01em;
+    color: $rio-blue;
+  }
+
+  &.is-light { color: $white; em, .serif { color: $white; } }
+
+  &--xl { font-size: $fs-h1; line-height: $lh-tight; letter-spacing: -.045em; }
+  &--lg { font-size: $fs-h2; }
+  &--md { font-size: $fs-h3; }
+  &--sm { font-size: $fs-h4; letter-spacing: -.025em; }
+
+  em { padding-right: .04em; } // italic overhang
+}
+
+// Heading line masks for reveal animation
+.line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: .08em;
+  margin-bottom: -.08em;
+  > .line-inner { display: block; will-change: transform; }
+  &.is-word { display: inline-block; vertical-align: top; > .line-inner { display: inline-block; } }
+}
+
+.eyebrow {
+  @include eyebrow;
+  color: $rio-blue;
+  margin-bottom: 1.5rem;   // one eyebrow > heading gap site-wide (24px); grid parents subtract their own gap (_homepage.scss)
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+
+  &::before {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: currentColor;
+    opacity: .6;
+  }
+
+  &.is-light { color: rgba(255, 255, 255, .85); }
+  &--plain::before { display: none; }
+}
+
+.lead {
+  font-size: $fs-md;
+  line-height: 1.6;
+  color: $muted;
+  max-width: 52ch;
+  &.is-light { color: rgba(255, 255, 255, .82); }
+}
+
+.body-sm { font-size: $fs-sm; color: $muted; line-height: 1.6; }
+
+.section-index {
+  font-family: $font-sans;
+  font-size: $fs-xs;
+  font-weight: 600;
+  letter-spacing: .14em;
+  color: $muted-2;
+  font-variant-numeric: tabular-nums;
+}
+
+// Inline capsule images inside large typography
+.inline-image {
+  display: inline-block;
+  vertical-align: middle;
+  width: 1.9em;
+  height: .92em;
+  margin: -.1em .12em 0;
+  border-radius: $r-pill;
+  overflow: hidden;
+  position: relative;
+  transform: translateY(-.04em);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);
+  img { @include media-cover; }
+
+  &--wide { width: 2.6em; }
+  &--round { width: .92em; }
+}
+
+.prose {
+  color: $ink-2;
+  line-height: 1.75;
+  p + p { margin-top: 1em; }
+  strong { color: $ink; font-weight: 600; }
+}

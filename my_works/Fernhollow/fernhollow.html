@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fernhollow</title>
+<meta name="description" content="A regenerative design studio. Wander through a night valley of flowers that grows as you move.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+:root{--u:min(calc(100vw/1600),calc(100vh/900));--cream:#f5efe2}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+body{color:var(--cream);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#valley{position:fixed;inset:0}
+.js-canvas-container{position:absolute;inset:0;touch-action:none}
+.js-canvas-container canvas{display:block;width:100%!important;height:100%!important}
+.ui{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
+.ui.on{opacity:1}
+/* a soft dark backing so the text and buttons stay readable over the brightest flowers */
+.ui::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 46% 34% at 50% 52%,rgba(0,0,0,.42),transparent 70%),linear-gradient(transparent 72%,rgba(0,0,0,.55))}
+.ui a,.ui button{pointer-events:auto}
+header{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(24*var(--u)) calc(44*var(--u)) 0}
+.logo{font-size:calc(26*var(--u));font-weight:500;letter-spacing:-.02em}
+nav{display:flex;align-items:center;gap:calc(44*var(--u));font-size:calc(14.5*var(--u));font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+nav a:not(.pill){transition:opacity .2s}nav a:not(.pill):hover{opacity:.6}
+.pill{display:inline-flex;align-items:center;height:calc(46*var(--u));padding:0 calc(26*var(--u));border-radius:99px;background:var(--cream);color:#151510;transition:transform .25s}
+.pill:hover{transform:translateY(-1px)}
+.hero{position:absolute;left:0;right:0;top:50%;transform:translateY(-46%);display:flex;flex-direction:column;align-items:center;text-align:center}
+h1{font:400 calc(158*var(--u))/.92 Antonio,"Arial Narrow",sans-serif;letter-spacing:-.012em;white-space:nowrap}
+.cap{margin-top:calc(48*var(--u));font-size:calc(20*var(--u));line-height:1.3}
+.go{display:grid;place-items:center;margin-top:calc(34*var(--u));width:calc(58*var(--u));height:calc(58*var(--u));border:1.5px solid var(--cream);border-radius:50%;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);transition:background .3s,color .3s}
+.go:hover{background:var(--cream);color:#151510}
+.go svg{width:calc(22*var(--u));height:calc(22*var(--u));fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.corner{position:absolute;right:calc(44*var(--u));bottom:calc(44*var(--u));display:flex;align-items:center;gap:calc(18*var(--u));font-size:calc(12.5*var(--u));font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+.corner i{width:1px;height:calc(26*var(--u));background:rgba(245,239,226,.45)}
+.sound{display:grid;place-items:center;width:calc(28*var(--u));height:calc(28*var(--u))}
+.sound svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sound .w{transition:opacity .3s}.sound[aria-pressed=false] .w{opacity:0}
+.sound[aria-pressed=true] .x{opacity:0}
+.loader{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#000;transition:opacity 1s ease;pointer-events:none}
+.loader.gone{opacity:0}
+.loader span{width:calc(9*var(--u));height:calc(9*var(--u));min-width:6px;min-height:6px;border-radius:50%;background:var(--cream);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.4);opacity:.4}}
+a:focus-visible,button:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+@media (max-width:820px){
+  :root{--u:1px}
+  header{padding:18px 18px 0}
+  nav a:not(.pill){display:none}
+  .pill{height:40px;padding:0 18px;font-size:12px}
+  .hero{left:20px;right:20px}
+  h1{font-size:clamp(64px,19vw,96px);white-space:normal}
+  .cap{font-size:17px}
+  .ui::before{background:radial-gradient(ellipse 80% 30% at 50% 50%,rgba(0,0,0,.5),transparent 72%),linear-gradient(transparent 60%,rgba(0,0,0,.7))}
+  .corner{left:20px;right:20px;bottom:30px;justify-content:center;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){.loader span{animation:none}}
+</style>
+</head>
+<body>
+<div id="valley" aria-hidden="true"><div class="js-canvas-container"></div></div>
+<div class="ui" id="ui">
+  <header>
+    <a class="logo" href="#" aria-label="Fernhollow">Fernhollow</a>
+    <nav aria-label="Main"><a href="#">Work</a><a href="#">About</a><a href="#">Journal</a><a class="pill" href="#">Let’s talk</a></nav>
+  </header>
+  <section class="hero">
+    <h1>Grown, not built.</h1>
+    <p class="cap">Rooted in nature.<br>Built for what’s next.</p>
+    <a class="go" href="#" id="go" aria-label="See our work"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
+  </section>
+  <div class="corner"><span>Scroll to wander</span><i></i>
+    <button class="sound" id="sound" aria-pressed="false" aria-label="Ambient sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5Z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="m16 10 4 4m0-4-4 4"/></svg></button>
+  </div>
+</div>
+<div class="loader" id="loader"><span></span></div>
+
+<!-- three.js r128 + post-processing, saved locally -->
+<script src="assets/js/three.min.js"></script>
+<script src="assets/js/CopyShader.js"></script>
+<script src="assets/js/LuminosityHighPassShader.js"></script>
+<script src="assets/js/EffectComposer.js"></script>
+<script src="assets/js/RenderPass.js"></script>
+<script src="assets/js/ShaderPass.js"></script>
+<script src="assets/js/UnrealBloomPass.js"></script>
+<script>
+/* ==========================================================
+   Fernhollow — night flower valley (original implementation).
+   - Thousands of point-sprite flowers and leaves over a procedural valley terrain. Flowers bloom from small
+     to full size as they near the camera; leaves grow in further back. The field wraps around the camera,
+     so the valley never ends.
+   - The camera flies along a winding path: wheel / touch move along it through a virtual scroller (touch ×20);
+     when idle it drifts forward slowly.
+   - The mouse pushes every point on screen away from the cursor (screen space, strongest close by); the
+     nearest points glow, and the camera tilts a little toward the mouse.
+   - Bloom, an RGB-split + grain pass, depth fog, light-ray sprites, dust motes and a vignette that tightens
+     with speed.
+   - Hovering the arrow eases the flight to a stop, disperses the flowers into floating glowing particles
+     and muffles the ambient sound (low-pass); leaving reverses it.
+   - Ambient sound is generated in the browser (Web Audio), starts muted and fades in/out on the toggle.
+   ========================================================== */
+(() => {
+  const T = THREE;
+  const container = document.querySelector('.js-canvas-container');
+  const loader = document.getElementById('loader'), ui = document.getElementById('ui');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* ---------- renderer / scene ---------- */
+  const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setClearColor(0x000000, 1);
+  container.appendChild(renderer.domElement);
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(55, 1, 0.1, 400);
+
+  /* ---------- the valley: one height function, shared by JS (camera) and GLSL (terrain, flowers) ---------- */
+  const GLSL_NOISE = `
+    float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
+      return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
+    float pathX(float z){ return 9. * sin(z * .017) + 4. * sin(z * .041 + 1.3); }
+    float valleyH(vec2 p){                                  // p = (x, z)
+      float x = p.x - pathX(p.y);
+      float side = pow(abs(x) / 46., 1.7) * 26.;          // the valley walls rise to both sides
+      float roll = (vn(p * .045) - .5) * 5. + (vn(p * .11 + 7.) - .5) * 1.6;
+      return side + roll;
+    }`;
+  const fract = (x) => x - Math.floor(x);
+  const h21 = (x, y) => { x = fract(x * 123.34); y = fract(y * 456.21); const d = x * (x + 45.32) + y * (y + 45.32); x += d; y += d; return fract(x * y); };
+  const vn = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = h21(ix, iy), b = h21(ix + 1, iy), c = h21(ix, iy + 1), d = h21(ix + 1, iy + 1);
+    return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+  };
+  const pathX = (z) => 9 * Math.sin(z * 0.017) + 4 * Math.sin(z * 0.041 + 1.3);
+  const valleyH = (x, z) => {
+    const dx = x - pathX(z);
+    return Math.pow(Math.abs(dx) / 46, 1.7) * 26 + (vn(x * 0.045, z * 0.045) - 0.5) * 5 + (vn(x * 0.11 + 7, z * 0.11 + 7) - 0.5) * 1.6;
+  };
+
+  /* ---------- shared uniforms ---------- */
+  const U = {
+    uTime: { value: 0 }, uCam: { value: new T.Vector3() }, uMouse: { value: new T.Vector2(9, 9) },
+    uAspect: { value: 1 }, uPx: { value: 1 }, uDisperse: { value: 0 }, uPush: { value: 0 }, uSpan: { value: 260 },
+  };
+
+  /* ---------- terrain: a dark ground that follows the camera (heights from valleyH) ---------- */
+  const TW = 150, TL = 260;
+  const tGeo = new T.PlaneGeometry(TW, TL, 120, 200);
+  tGeo.rotateX(-Math.PI / 2);
+  const terrain = new T.Mesh(tGeo, new T.ShaderMaterial({
+    uniforms: U, extensions: { derivatives: true },
+    vertexShader: GLSL_NOISE + `
+      uniform vec3 uCam; varying vec3 vW;
+      void main(){
+        vec3 p = position;
+        p.z += floor(uCam.z / 2.) * 2. - ${(TL / 2 - 20).toFixed(1)};   // snapped to the grid step: no swimming
+        p.x += pathX(p.z);
+        p.y = valleyH(p.xz) - .15;
+        vW = p;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+      }`,
+    fragmentShader: `
+      uniform vec3 uCam; varying vec3 vW;
+      void main(){
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+        float lit = .35 + .65 * max(dot(n, normalize(vec3(-.3, .8, -.5))), 0.);
+        vec3 col = mix(vec3(.004, .006, .014), vec3(.02, .03, .05), lit);
+        float d = length(vW - uCam);
+        col = mix(col, vec3(.006, .008, .02), smoothstep(40., 160., d));
+        col *= 1. - smoothstep(150., 240., d);
+        gl_FragColor = vec4(col, 1.);
+      }`,
+  }));
+  terrain.frustumCulled = false;
+  scene.add(terrain);
+
+  /* ---------- flowers + leaves (point sprites) ---------- */
+  const NF = 52000, NL = 26000, N = NF + NL;
+  const pos = new Float32Array(N * 3), aSeed = new Float32Array(N), aKind = new Float32Array(N), aCol = new Float32Array(N * 3), aSize = new Float32Array(N);
+  const PAL = [[1, .42, .78], [.78, .5, 1], [.45, .72, 1], [1, .82, .5], [.62, .98, .92], [1, .6, .55]];
+  for (let i = 0; i < N; i++) {
+    const leaf = i >= NF;
+    // across the valley: denser toward the floor (offset from the path, chosen in the shader per z)
+    const u = Math.random() * 2 - 1, spread = leaf ? 52 : 44;
+    pos[i * 3] = Math.sign(u) * Math.pow(Math.abs(u), 1.35) * spread;   // x offset from the path
+    pos[i * 3 + 1] = Math.random();                                    // y: small lift above the ground (scaled in shader)
+    pos[i * 3 + 2] = -Math.random() * U.uSpan.value;                    // base z (wrapped around the camera)
+    aSeed[i] = Math.random();
+    aKind[i] = leaf ? 1 : 0;
+    let c;
+    if (leaf) { const g = .35 + Math.random() * .35; c = [.18 * g, .75 * g + .1, .55 * g + .1]; }
+    else { c = PAL[(Math.random() * PAL.length) | 0]; }
+    aCol[i * 3] = c[0]; aCol[i * 3 + 1] = c[1]; aCol[i * 3 + 2] = c[2];
+    aSize[i] = leaf ? .5 + Math.random() * .7 : .35 + Math.random() * .55;
+  }
+  const fGeo = new T.BufferGeometry();
+  fGeo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  fGeo.setAttribute('aSeed', new T.BufferAttribute(aSeed, 1));
+  fGeo.setAttribute('aKind', new T.BufferAttribute(aKind, 1));
+  fGeo.setAttribute('aCol', new T.BufferAttribute(aCol, 3));
+  fGeo.setAttribute('aSize', new T.BufferAttribute(aSize, 1));
+  const flowers = new T.Points(fGeo, new T.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: GLSL_NOISE + `
+      uniform float uTime, uAspect, uPx, uDisperse, uPush, uSpan; uniform vec3 uCam; uniform vec2 uMouse;
+      attribute float aSeed, aKind, aSize; attribute vec3 aCol;
+      varying vec3 vCol; varying float vA, vKind, vRot, vGlow, vOpen, vSeed;
+      void main(){
+        // wrap the field around the camera: always from just behind it to uSpan ahead
+        float z = uCam.z + 6. - mod(uCam.z + 6. - position.z, uSpan);
+        float x = pathX(z) + position.x;
+        float y = valleyH(vec2(x, z)) + .08 + position.y * (aKind > .5 ? .25 : .55);
+        // a gentle sway
+        x += sin(uTime * .9 + aSeed * 40.) * .05; y += sin(uTime * 1.3 + aSeed * 23.) * .03;
+        vec3 p = vec3(x, y, z);
+        float dist = length(p - uCam);
+        // hover: disperse outward from the flight line and float up as glowing motes
+        vec3 away = normalize(vec3(p.x - uCam.x, (p.y - uCam.y) + 1.5, 0.) + 1e-4);
+        float k = uDisperse * (.6 + aSeed * 1.4);
+        p += away * k * (1. + aSeed * 2.6) + vec3(0., k * (.8 + aSeed * 1.8) + sin(uTime * .7 + aSeed * 30.) * uDisperse * .45, sin(uTime * .5 + aSeed * 11.) * uDisperse * .4);
+        vec4 mv = viewMatrix * vec4(p, 1.);
+        vec4 clip = projectionMatrix * mv;
+        // mouse: push points away from the cursor in screen space, strongest close by; nearest ones glow
+        vec2 ndc = clip.xy / clip.w;
+        vec2 dv = (ndc - uMouse) * vec2(uAspect, 1.);
+        float d2 = dot(dv, dv);
+        float push = uPush * .16 * exp(-d2 / .045);
+        ndc += normalize(dv + 1e-5) * push / vec2(uAspect, 1.);
+        clip.xy = ndc * clip.w;
+        gl_Position = clip;
+        vGlow = uPush * exp(-d2 / .012);
+        // flowers bloom from small to full as they approach; leaves grow in further back
+        float open = aKind > .5 ? smoothstep(170., 70., dist) : smoothstep(95., 22., dist);
+        vOpen = open;
+        float sz = aSize * (aKind > .5 ? (.35 + .65 * open) : (.12 + .88 * open));
+        sz *= mix(1., .8, uDisperse);
+        gl_PointSize = sz * uPx * 220. / max(-mv.z, .5);
+        // depth fog: fade out into the distance (and right next to the lens)
+        vA = (1. - smoothstep(80., 200., dist)) * smoothstep(1., 4., dist);
+        if (aKind < .5) vA *= .3 + .7 * open;                // far, unopened flowers stay dim (no bright band on the horizon)
+        vCol = aCol; vKind = aKind; vSeed = aSeed;
+        vRot = aSeed * 6.2831 + uTime * (aSeed - .5) * .2;
+      }`,
+    fragmentShader: `
+      uniform float uDisperse;
+      varying vec3 vCol; varying float vA, vKind, vRot, vGlow, vOpen, vSeed;
+      void main(){
+        vec2 uv = gl_PointCoord * 2. - 1.;
+        float c = cos(vRot), s = sin(vRot);
+        uv = mat2(c, -s, s, c) * uv;
+        float r = length(uv), a = atan(uv.y, uv.x);
+        float shape; vec3 col;
+        if (vKind < .5) {
+          // flower: 5-6 rounded petals opening up, a hot centre and a soft halo
+          float k = vSeed > .5 ? 6. : 5.;
+          float petal = (.55 + .45 * abs(cos(a * k * .5))) * (.55 + .45 * vOpen);
+          float body = smoothstep(petal, petal - .16, r);
+          float centre = exp(-r * r * 22.);
+          float halo = exp(-r * r * 3.5) * .28;
+          shape = body * .75 + centre * 1.1 + halo;
+          col = mix(vCol, vec3(1., .95, .85), centre * .8);
+        } else {
+          // leaf: a pointed oval with a faint midrib
+          vec2 q = vec2(uv.x, uv.y * 2.3 + uv.x * uv.x * .5);
+          float body = smoothstep(1., .82, length(q));
+          shape = body * (.55 - .25 * smoothstep(.06, 0., abs(uv.y))) + exp(-r * r * 5.) * .12;
+          col = vCol;
+        }
+        // dispersed: every sprite melts into a round glowing mote
+        float mote = exp(-r * r * 6.) * 1.2 + exp(-r * r * 30.) * .9;
+        shape = mix(shape, mote, uDisperse);
+        col = mix(col, mix(vCol, vec3(1.), .35), uDisperse * .6);
+        float alpha = shape * vA * (vKind > .5 ? .55 : .9);
+        col *= 1. + vGlow * 2.2;
+        alpha *= 1. + vGlow * 1.5;
+        if (alpha < .004) discard;
+        gl_FragColor = vec4(col * alpha, alpha);
+      }`,
+  }));
+  flowers.frustumCulled = false;
+  scene.add(flowers);
+
+  /* ---------- dust motes around the camera ---------- */
+  const ND = 1400, dPos = new Float32Array(ND * 3), dSeed = new Float32Array(ND);
+  for (let i = 0; i < ND; i++) { dPos[i * 3] = Math.random() * 60 - 30; dPos[i * 3 + 1] = Math.random() * 14 - 3; dPos[i * 3 + 2] = Math.random() * 70; dSeed[i] = Math.random(); }
+  const dGeo = new T.BufferGeometry();
+  dGeo.setAttribute('position', new T.BufferAttribute(dPos, 3));
+  dGeo.setAttribute('aSeed', new T.BufferAttribute(dSeed, 1));
+  const dust = new T.Points(dGeo, new T.ShaderMaterial({
+    uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: `
+      uniform float uTime, uPx; uniform vec3 uCam; attribute float aSeed; varying float vA;
+      void main(){
+        vec3 p = position + vec3(sin(uTime * .2 + aSeed * 30.) * 1.2, sin(uTime * .15 + aSeed * 17.) * .8 + uTime * .08 * (aSeed - .3), 0.);
+        p.x = uCam.x + mod(p.x + 30., 60.) - 30.;
+        p.y = uCam.y + mod(p.y + 5., 14.) - 5.;
+        p.z = uCam.z + 4. - mod(uCam.z + 4. - (-p.z), 70.);
+        vec4 mv = viewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = (.6 + aSeed * 1.4) * uPx * 14. / max(-mv.z, .5);
+        vA = (.25 + .5 * aSeed) * (1. - smoothstep(30., 70., -mv.z)) * smoothstep(1., 4., -mv.z);
+      }`,
+    fragmentShader: `
+      varying float vA;
+      void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = exp(-r * r * 4.) * vA; if (a < .003) discard; gl_FragColor = vec4(vec3(.85, .9, 1.) * a, a); }`,
+  }));
+  dust.frustumCulled = false;
+  scene.add(dust);
+
+  /* ---------- light rays: soft slanted beams falling into the valley ---------- */
+  const rayTex = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 64, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+    const v = x.createLinearGradient(0, 0, 0, 256);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(.25, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = v; x.fillRect(0, 0, 64, 256);
+    return new T.CanvasTexture(c);
+  })();
+  const rays = [];
+  for (let i = 0; i < 6; i++) {
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
+      map: rayTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      color: new T.Color().setHSL(.68 + i * .03, .55, .65), opacity: .05,
+    }));
+    m.userData = { off: (i - 2.5) * 13 + (Math.random() - .5) * 6, ahead: 45 + i * 18, w: 5 + Math.random() * 6, ph: Math.random() * 6 };
+    rays.push(m); scene.add(m);
+  }
+
+  /* ---------- post: bloom, then RGB split + grain + speed vignette ---------- */
+  const composer = new T.EffectComposer(renderer);
+  composer.addPass(new T.RenderPass(scene, camera));
+  const bloom = new T.UnrealBloomPass(new T.Vector2(1, 1), .95, .55, .08);
+  composer.addPass(bloom);
+  const finalPass = new T.ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uSplit: { value: .0012 }, uVig: { value: .9 }, uRes: { value: new T.Vector2(1, 1) } },
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform float uTime, uSplit, uVig; uniform vec2 uRes; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec2 c = vUv - .5;
+        vec2 off = c * uSplit * 2.2;
+        vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+        col += (h(vUv * uRes + fract(uTime * 7.3) * 100.) - .5) * .045;          // film grain
+        float v = smoothstep(uVig, .25, length(c * vec2(uRes.x / uRes.y, 1.) * .9));
+        col *= mix(.25, 1., v);
+        gl_FragColor = vec4(col, 1.);
+      }`,
+  });
+  composer.addPass(finalPass);
+
+  /* ---------- resize ---------- */
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h);
+    composer.setSize(w, h);
+    bloom.resolution.set(w, h);
+    camera.aspect = w / h; camera.fov = w / h < 1 ? 68 : 55; camera.updateProjectionMatrix();
+    U.uAspect.value = w / h;
+    U.uPx.value = renderer.getPixelRatio() * (h / 900);
+    finalPass.uniforms.uRes.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  /* ---------- input: virtual scroller (wheel; touch ×20), mouse push + camera tilt ---------- */
+  let target = 0, travel = 0, speed = 0, idle = 0, hover = 0, hoverT = 0;
+  let mxT = 0, myT = 0, mx = 0, my = 0, pushT = 0;
+  addEventListener('wheel', (e) => { target += e.deltaY * 0.02; idle = 0; }, { passive: true });
+  let ty = null;
+  container.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; idle = 0; }, { passive: true });
+  container.addEventListener('touchmove', (e) => {
+    if (ty === null) return;
+    const y = e.touches[0].clientY;
+    target += (ty - y) * 0.02 * 20 / 10;                       // 20× multiplier on the touch distance (scaled to the wheel units)
+    ty = y; idle = 0;
+  }, { passive: true });
+  addEventListener('touchend', () => { ty = null; });
+  addEventListener('pointermove', (e) => {
+    mxT = e.clientX / innerWidth * 2 - 1; myT = -(e.clientY / innerHeight * 2 - 1);
+    pushT = 1;
+  });
+  document.addEventListener('pointerleave', () => { pushT = 0; });
+
+  /* ---------- ambient sound (generated): starts muted, fades on toggle, muffled on hover ---------- */
+  const sound = document.getElementById('sound');
+  let ac = null, master = null, lowpass = null, muted = true;
+  function initAudio() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0;
+    lowpass = ac.createBiquadFilter(); lowpass.type = 'lowpass'; lowpass.frequency.value = 16000; lowpass.Q.value = .5;
+    master.connect(lowpass).connect(ac.destination);
+    // a slow, soft chord pad
+    [110, 164.81, 220, 277.18, 329.63].forEach((f, i) => {
+      const o = ac.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = (Math.random() - .5) * 8;
+      const g = ac.createGain(); g.gain.value = .035;
+      const lfo = ac.createOscillator(); lfo.frequency.value = .05 + Math.random() * .08;
+      const lg = ac.createGain(); lg.gain.value = .025; lfo.connect(lg).connect(g.gain);
+      o.connect(g).connect(master); o.start(); lfo.start();
+    });
+    // wind: filtered noise with a slow swell
+    const buf = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), data = buf.getChannelData(0);
+    let b = 0; for (let i = 0; i < data.length; i++) { b = .98 * b + .02 * (Math.random() * 2 - 1); data[i] = b * 3; }
+    const noise = ac.createBufferSource(); noise.buffer = buf; noise.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = .7;
+    const ng = ac.createGain(); ng.gain.value = .05;
+    const nl = ac.createOscillator(); nl.frequency.value = .07; const nlg = ac.createGain(); nlg.gain.value = .035; nl.connect(nlg).connect(ng.gain);
+    noise.connect(bp).connect(ng).connect(master); noise.start(); nl.start();
+    // now and then, a soft chime
+    const notes = [659.25, 739.99, 880, 987.77, 1108.73];
+    (function chime() {
+      if (!ac) return;
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = 'sine'; o.frequency.value = notes[(Math.random() * notes.length) | 0];
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.04, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 3.5);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 3.6);
+      setTimeout(chime, 2500 + Math.random() * 5000);
+    })();
+  }
+  sound.addEventListener('click', () => {
+    if (!ac) initAudio();
+    if (ac.state === 'suspended') ac.resume();
+    muted = !muted;
+    const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(master.gain.value, t);
+    master.gain.linearRampToValueAtTime(muted ? 0 : 1, t + 1.4);
+    sound.setAttribute('aria-pressed', String(!muted));
+  });
+
+  /* ---------- hover transition on the arrow ---------- */
+  const go = document.getElementById('go');
+  const startHoverTransition = () => { hoverT = 1; };
+  const stopHoverTransition = () => { hoverT = 0; };
+  go.addEventListener('pointerenter', startHoverTransition);
+  go.addEventListener('pointerleave', stopHoverTransition);
+  go.addEventListener('focus', startHoverTransition);
+  go.addEventListener('blur', stopHoverTransition);
+
+  /* ---------- loop ---------- */
+  const look = new T.Vector3(), camPos = new T.Vector3();
+  let last = performance.now(), t0 = last, loaded = false, introDone = false, tiltX = 0, tiltY = 0;
+  const INTRO = reduce ? 0.01 : 3.4;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = (now - t0) / 1000;
+    U.uTime.value = t; finalPass.uniforms.uTime.value = t;
+
+    hover += (hoverT - hover) * (1 - Math.pow(0.0015, dt));      // ~1s ease
+    // idle drift forward, eased out while the arrow is hovered
+    idle += dt;
+    if (!reduce) target += dt * 2.2 * (1 - hover) * smooth(0, 1.2, idle);
+    const prev = travel;
+    travel += (target - travel) * (1 - Math.pow(0.05, dt)) * (1 - hover * .97);
+    if (hover > .5) target = travel + (target - travel) * (1 - dt * 2);   // the flight eases to a stop
+    speed += ((travel - prev) / Math.max(dt, 1e-3) - speed) * .1;
+
+    // camera along the path
+    const intro = smooth(0, INTRO, t);
+    const z = -travel;
+    const x = pathX(z), y = valleyH(x, z) + 3.6 + .5 * Math.sin(z * .03) + (1 - intro) * 22;
+    camPos.set(x, y, z + (1 - intro) * 30);
+    camera.position.copy(camPos);
+    const za = z - 14, xa = pathX(za);
+    look.set(xa, valleyH(xa, za) + 2.4 - (1 - intro) * 6, za);
+    camera.lookAt(look);
+    // tilt a little toward the mouse
+    mx += (mxT - mx) * .06; my += (myT - my) * .06;
+    tiltX += (my * .08 - tiltX) * .1; tiltY += (-mx * .12 - tiltY) * .1;
+    camera.rotateY(tiltY); camera.rotateX(tiltX);
+    U.uCam.value.copy(camera.position);
+    U.uMouse.value.set(mx, my);
+    U.uPush.value += (pushT - U.uPush.value) * .06;
+    U.uDisperse.value = hover;
+
+    // rays follow ahead of the camera, swaying
+    rays.forEach((m, i) => {
+      const d = m.userData, rz = z - d.ahead, rx = pathX(rz) + d.off;
+      m.position.set(rx, valleyH(rx, rz) + 18, rz);
+      m.scale.set(d.w, 46, 1);
+      m.rotation.set(0, 0, .42 + Math.sin(t * .1 + d.ph) * .05);
+      m.lookAt(camera.position.x, m.position.y, camera.position.z);
+      m.rotateZ(.42);
+      m.material.opacity = (.035 + .025 * Math.sin(t * .35 + d.ph)) * (1 - hover * .5);
+    });
+
+    // speed: tighter vignette and a little more RGB split
+    const sp = clamp(Math.abs(speed) / 14, 0, 1);
+    finalPass.uniforms.uVig.value = .95 - sp * .32;
+    finalPass.uniforms.uSplit.value = .0012 + sp * .004 + hover * .0015;
+    bloom.strength = .95 + hover * .45;
+    if (lowpass) lowpass.frequency.setTargetAtTime(16000 - hover * 15300, ac.currentTime, .25);
+
+    composer.render();
+    if (!loaded) { loaded = true; loader.classList.add('gone'); }
+    if (!introDone && t > INTRO) { introDone = true; ui.classList.add('on'); }
+    requestAnimationFrame(frame);
+  }
+  const fontsReady = document.fonts ? document.fonts.load('400 1em Antonio') : Promise.resolve();
+  Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]).then(() => requestAnimationFrame((n) => { last = t0 = n; frame(n); }));
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

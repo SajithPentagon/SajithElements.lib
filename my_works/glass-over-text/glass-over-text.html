@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Infinity — a real-time WebGL glass sculpture refracting typography." />
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23000%27/%3E%3Cpath d=%27M5 2h6v2h2v8h-2v2H5v-2H3V4h2z%27 fill=%27%233157ff%27/%3E%3C/svg%3E" />
+  <title>Infinity — Glass</title>
+  <script defer src="assets/app.js"></script>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+
+<body>
+  <h1 class="sr-only">Infinity</h1>
+
+  <main id="sections">
+    <!-- Section 1: teal glass sphere -->
+    <section class="stage" data-section="sphere" aria-label="Infinity — glass sphere">
+      <canvas class="stage__canvas" aria-hidden="true"></canvas>
+    </section>
+
+    <!-- Section 2: pixel glass sculpture -->
+    <section class="stage" data-section="pixel" aria-label="Infinity — pixel glass">
+      <canvas class="stage__canvas" aria-hidden="true"></canvas>
+    </section>
+  </main>
+
+  <!-- Shown only when WebGL 2 is not available -->
+  <div id="fallback" class="fallback" hidden>
+    <div class="fallback__glow"></div>
+    <p class="fallback__title">INFINITY</p>
+    <p class="fallback__note">Your browser does not support WebGL 2, so the 3D glass scene can't be shown.</p>
+  </div>
+
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+
+</html>

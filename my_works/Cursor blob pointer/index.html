@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>At a glance</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<!-- motion flag: rows start hidden only when GSAP can animate them in; falls back to visible if scripts fail -->
+<script>(function(d){d.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('has-motion');setTimeout(function(){if(!window.gsap)d.classList.remove('has-motion')},3000)}})(document.documentElement);</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
+
+<main>
+<!-- demo only: room to scroll into the section (the numbers count up as they come into view) -->
+<div class="demo-spacer">Scroll down</div>
+
+<section class="home-features section" aria-labelledby="glance-title" data-glance-spot>
+  <!-- faint wave backdrop + a liquid blob of the full-colour image that follows the cursor -->
+  <div class="glance-bg" aria-hidden="true">
+    <span class="glance-bg__base"></span>
+    <svg class="glance-bg__spot" focusable="false">
+      <defs>
+        <filter id="glance-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="44"/></filter>
+        <mask id="glance-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><path fill="#fff" filter="url(#glance-soft)" d="" data-glance-blob/></mask>
+      </defs>
+      <image href="images/glance-wave.webp" x="0" y="0" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" mask="url(#glance-mask)"/>
+    </svg>
+  </div>
+  <div class="container-rio">
+    <div class="glance">
+      <div class="glance__intro">
+        <p class="glance__eyebrow"><span></span>At a glance</p>
+        <h2 id="glance-title" class="editorial-heading editorial-heading--lg glance__title">Lorem ipsum dolor <em>sit amet.</em></h2>
+        <p class="glance__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+        <a class="glance__link" href="#">Learn more <span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></span></a>
+      </div>
+      <!-- data-count = the number it counts up to (years between 1900 and 2100 count up from 1950) -->
+      <ul class="glance__list">
+        <li class="glance-row" data-reveal-item>
+          <span class="glance-row__num tabular" data-count="1995" data-weight-wave aria-label="1995">1995</span>
+          <span class="glance-row__meta"><strong>Lorem ipsum dolor</strong><span>Consectetur adipiscing elit, sed do eiusmod tempor incididunt.</span></span>
+        </li><li class="glance-row" data-reveal-item>
+          <span class="glance-row__num tabular" data-count="48" data-weight-wave aria-label="48">48</span>
+          <span class="glance-row__meta"><strong>Sit amet consectetur</strong><span>Ut enim ad minim veniam, quis nostrud exercitation ullamco.</span></span>
+        </li><li class="glance-row" data-reveal-item>
+          <span class="glance-row__num tabular" data-count="520" data-weight-wave aria-label="520">520</span>
+          <span class="glance-row__meta"><strong>Adipiscing elit sed</strong><span>Duis aute irure dolor in reprehenderit in voluptate velit esse.</span></span>
+        </li><li class="glance-row" data-reveal-item>
+          <span class="glance-row__num tabular" data-count="180" data-weight-wave aria-label="180">180</span>
+          <span class="glance-row__meta"><strong>Eiusmod tempor</strong><span>Excepteur sint occaecat cupidatat non proident, sunt in culpa.</span></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- demo only: room to scroll past the section -->
+<div class="demo-spacer">End of section</div>
+</main>
+
+<script src="js/gsap.min.js" defer></script>
+<script src="js/ScrollTrigger.min.js" defer></script>
+<script src="js/glance.js" defer></script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

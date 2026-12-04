@@ -1,0 +1,2110 @@
+<!doctype html>
+<html lang="en" class="is-loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Premotio Hero</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+/* ---------- Tokens (taken from premotio.com) ---------- */
+:root{
+  --bg:#f5f5f7; --fg:#1d1d1f; --on-fg:#ffffff;
+  --glass:rgba(255,255,255,.5); --hairline:rgba(29,29,31,.1);
+  --scrim:rgba(0,0,0,.2);
+  --space-8:.5rem; --space-10:.625rem; --space-12:.75rem; --space-16:1rem; --space-20:1.25rem;
+  --space-22:1.375rem; --space-28:1.75rem; --space-32:2rem; --space-40:2.5rem; --space-64:4rem;
+  --safe-x:max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --layout-margin:max(var(--space-64), var(--safe-x));
+  --size-nav:3.5rem; --size-button-m:2.5rem;
+  --radius-pill:999px; --border-hairline:1px; --blur-glass:1.25rem;
+  --font-sans:"Inter Tight", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-size-h1:6.25rem; --font-size-tablet-h1:5rem; --font-size-mobile-h1:3.5rem;
+  --font-size-paragraph:1rem; --font-size-label:.9375rem;
+  --leading-h1:.9; --leading-paragraph:1.1; --leading-label:1;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+@media (width<=1024px){ :root{ --layout-margin:max(var(--space-32), var(--safe-x)); } }
+@media (width<=640px) and (aspect-ratio<=1){ :root{ --layout-margin:max(var(--space-16), var(--safe-x)); } }
+
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:max(12px,1.11111vw);-webkit-text-size-adjust:100%;text-decoration-skip-ink:none;color-scheme:light}
+@media (width<=1024px){ html{font-size:16px} }
+@media (width<=640px) and (aspect-ratio<=1){ html{font-size:max(12px,4.10256vw)} }
+body{
+  margin:0; color:var(--fg); background-color:var(--bg);
+  font-family:var(--font-sans); font-weight:600; font-size:var(--font-size-paragraph);
+  line-height:var(--leading-paragraph);
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+h1,p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.container{width:100%;padding-left:var(--layout-margin);padding-right:var(--layout-margin);position:relative}
+
+/* ---------- Logo ---------- */
+.logo-lockup{display:inline-flex;align-items:center;gap:.292313rem}
+.logo-mark{flex-shrink:0;width:1.375rem;height:1.375rem;display:block}
+.logo-mark svg,.logo-wordmark svg{width:100%;height:100%;display:block}
+.logo-wordmark{flex-shrink:0;width:4.40725rem;height:1.05381rem;display:block}
+
+/* ---------- Nav ---------- */
+.app-nav{--nav-top:var(--space-20);position:fixed;z-index:100;top:var(--nav-top);left:var(--layout-margin);right:var(--layout-margin)}
+@media (width<=1024px){ .app-nav{--nav-top:1.5rem} }
+@media (width<=640px) and (aspect-ratio<=1){ .app-nav{--nav-top:var(--space-16)} }
+.app-nav__bar{
+  position:relative; z-index:1; display:flex; justify-content:space-between; align-items:center;
+  height:var(--size-nav); padding-left:var(--space-22); padding-right:var(--space-8);
+  border-radius:var(--radius-pill); background-color:var(--glass);
+  border:var(--border-hairline) solid var(--hairline);
+  -webkit-backdrop-filter:blur(calc(var(--blur-glass)/2)); backdrop-filter:blur(calc(var(--blur-glass)/2));
+  transform:translateY(calc(-100% - var(--nav-top) - 2px));
+  transition:transform .45s var(--ease-out); overflow:clip;
+}
+html.nav-in .app-nav__bar{transform:none}
+@media (width<=640px) and (aspect-ratio<=1){ .app-nav__bar{padding-left:var(--space-16)} }
+.app-nav__logo{display:flex}
+.app-nav__mark{display:none;width:2.25rem;height:2.25rem}
+@media (width<=640px) and (aspect-ratio<=1){ .app-nav__mark{display:block} .app-nav__lockup{display:none} }
+.app-nav__links{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:var(--space-28)}
+@media (width<=1024px){ .app-nav__links{display:none} }
+.app-nav__right{display:flex;align-items:center;gap:var(--space-20)}
+@media (width<=1024px){ .app-nav__right{gap:var(--space-12)} }
+@media (width<=640px) and (aspect-ratio<=1){ .app-nav__right{gap:var(--space-8)} .app-nav__sign-in{display:none} }
+.app-nav__link,.app-nav__sign-in{font-weight:500;font-size:var(--font-size-label);line-height:var(--leading-label);color:var(--fg)}
+
+/* Rolling link: two stacked copies, characters roll up with stagger on hover */
+.app-link{display:inline-flex;white-space:nowrap}
+.app-link:focus-visible{outline:2px solid;outline-offset:.25rem}
+.roll{position:relative;display:inline-block;overflow:hidden;padding-bottom:.2em;margin-bottom:-.2em}
+.roll__line{display:block;white-space:pre}
+.roll__line + .roll__line{position:absolute;left:0;top:0}
+.roll__char{display:inline-block;transition:transform .5s var(--ease-out);transition-delay:calc(var(--i) * 18ms)}
+.roll__line + .roll__line .roll__char{transform:translateY(110%)}
+.app-link:hover .roll__line:first-child .roll__char{transform:translateY(-110%)}
+.app-link:hover .roll__line + .roll__line .roll__char{transform:translateY(0)}
+
+/* Button */
+.app-button{
+  --height:var(--size-button-m); --pad:var(--space-22);
+  position:relative; isolation:isolate; display:inline-flex; flex-shrink:0; white-space:nowrap;
+  height:var(--height); border-radius:var(--radius-pill);
+  font-weight:500; font-size:var(--font-size-label); line-height:var(--leading-label);
+  color:var(--on-fg);
+}
+.app-button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.app-button__skin{position:absolute;inset:0;z-index:-1;border-radius:inherit;background-color:var(--fg);transition:transform .5s var(--ease-out)}
+.app-button__skin::after{content:"";position:absolute;inset:0;border-radius:inherit;background-color:var(--scrim);opacity:0;transition:opacity .4s var(--ease-out)}
+.app-button:active .app-button__skin::after{opacity:1}
+.app-button:hover .app-button__skin{transform:scaleX(1.03)}
+.app-button__frame{flex:1;display:flex;align-items:center;justify-content:center;padding:0 var(--pad);overflow:hidden;border-radius:inherit}
+.app-button__content{position:relative;display:inline-flex;align-items:center;gap:var(--space-10)}
+.app-button__label{display:inline-block;transition:transform .5s var(--ease-out)}
+.app-button__arrow-start,.app-button__arrow-end{display:inline-block;font-size:var(--font-size-label);transition:transform .5s var(--ease-out),opacity .3s var(--ease-out)}
+.app-button__arrow-start::before,.app-button__arrow-end::before{content:"→"}
+.app-button__arrow-start{position:absolute;left:0;opacity:0;transform:translateX(-120%)}
+.app-button:hover .app-button__arrow-start{opacity:1;transform:translateX(0)}
+.app-button:hover .app-button__label{transform:translateX(calc(1em + var(--space-10)))}
+.app-button:hover .app-button__arrow-end{opacity:0;transform:translateX(120%)}
+
+/* Menu button (tablet/mobile) */
+.app-menu-button{
+  display:none; position:relative; flex-shrink:0; width:var(--size-button-m); height:var(--size-button-m); padding:0;
+  border-radius:var(--radius-pill); background-color:var(--glass); border:var(--border-hairline) solid var(--hairline); cursor:pointer;
+  -webkit-backdrop-filter:blur(calc(var(--blur-glass)/2)); backdrop-filter:blur(calc(var(--blur-glass)/2));
+}
+@media (width<=1024px){ .app-menu-button{display:block} }
+.app-menu-button__bar{position:absolute;top:50%;left:50%;width:1rem;height:.09375rem;margin:-.046875rem 0 0 -.5rem;background-color:var(--fg);transform:translateY(-.203125rem);transition:transform .2s var(--ease-out)}
+.app-menu-button__bar:nth-child(2){transform:translateY(.203125rem)}
+.app-menu-button.is-open .app-menu-button__bar{transform:rotate(45deg)}
+.app-menu-button.is-open .app-menu-button__bar:nth-child(2){transform:rotate(-45deg)}
+
+/* ---------- Hero ---------- */
+/* ---------- Pinned story: hero + WebGL cards + library ---------- */
+.story{position:relative;height:740svh}   /* 520vh of animation + 120vh hold at the end */
+.story__stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bg)}
+.story-scene{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.story__stage > section{position:absolute;inset:0}
+
+.hero{height:100svh;overflow:hidden;pointer-events:none}
+.hero a,.hero button{pointer-events:auto}
+
+/* White panel that slides in over the right of the cards before the library copy shows */
+.library-panel{position:absolute;top:0;right:0;bottom:0;width:0;z-index:2;background:#fff;pointer-events:none;
+  box-shadow:-1px 0 0 rgba(29,29,31,.06)}
+
+/* Library ("Start with the good part") */
+.library{z-index:3;display:flex;align-items:center;pointer-events:none}
+.library__grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--space-20);width:100%}
+.library__text{grid-column:8/-1;display:flex;flex-direction:column;align-items:flex-start;gap:3.25rem;pointer-events:auto}
+.library__heading{display:flex;flex-direction:column;gap:var(--space-40)}
+.library__title{margin:0;max-width:4.77em;font-weight:500;font-size:var(--font-size-h1);line-height:var(--leading-h1)}
+.library__copy{--step:13.8125rem;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-12)}
+.library__copy p{max-width:16rem}
+.library__copy-2{margin-left:var(--step)}
+.library [data-lib]{opacity:0;transform:translateY(1.5rem)}
+@media (width<=1024px){
+  .library{align-items:flex-end;padding-bottom:3rem}
+  .library__text{grid-column:1/-1;gap:var(--space-40)}
+  .library__title{font-size:var(--font-size-tablet-h1);max-width:none}
+}
+@media (width<=640px){ .library__title{font-size:var(--font-size-mobile-h1)} }
+@media (width<=640px) and (aspect-ratio<=1){ .library__copy{--step:8.625rem} .library__copy p{max-width:13.75rem} }
+.app-button--l{--height:2.5rem}
+.hero__container{
+  position:relative; z-index:2; mix-blend-mode:difference; color:#f5f5f7;
+  display:flex; flex-direction:column; justify-content:space-between; align-items:center; gap:var(--space-40);
+  min-height:100%; padding-top:8.0625rem; padding-bottom:1.5625rem;
+}
+@media (width<=1024px){ .hero__container{padding-top:8.5rem;padding-bottom:3rem} }
+@media (width<=640px) and (aspect-ratio<=1){ .hero__container{padding-top:6.5rem;padding-bottom:2rem} }
+
+.hero__title{
+  position:relative; width:100%; display:flex; justify-content:space-between; align-items:center;
+  padding:0 .1875rem 0 .125rem;
+  font-weight:500; font-size:var(--font-size-h1); line-height:var(--leading-h1);
+}
+@media (width<=1024px){ .hero__title{font-size:var(--font-size-tablet-h1);flex-direction:column;align-items:flex-start;gap:var(--space-8);padding:0} }
+@media (width<=640px){ .hero__title{font-size:var(--font-size-mobile-h1)} }
+.hero__title-group-1{width:min-content}
+.hero__title-group-2{width:4.7em;text-align:right}
+@media (width<=1024px){ .hero__title-group-2{align-self:flex-end} }
+.hero__title-group-1 > span,.hero__title-group-2 > span{display:inline}
+
+/* (move) marquee */
+.hero__marquee{position:relative;display:inline-block;clip-path:inset(-.5em 0);vertical-align:top}
+.hero__marquee-size{visibility:hidden}
+.hero__marquee-size::before,.hero__marquee-copy::before{content:attr(data-word)}
+.hero__marquee-track{
+  position:absolute; top:0; left:0; display:flex; white-space:nowrap; will-change:transform;
+  animation:hero-marquee 3s linear infinite;
+}
+.hero__marquee-word{padding-right:.25em}
+@keyframes hero-marquee{to{transform:translateX(-50%)}}
+
+/* Staggered supporting copy */
+.hero__texts{--step:13.875rem;display:flex;flex-direction:column;gap:var(--space-12);font-weight:600}
+@media (width<=1024px){ .hero__texts{--step:12.5rem} }
+@media (width<=640px) and (aspect-ratio<=1){ .hero__texts{--step:6.625rem} }
+.hero__text-1{max-width:17.375rem}
+.hero__text-2{max-width:16.0625rem;margin-left:var(--step)}
+.hero__text-3{margin-left:calc(var(--step)*2)}
+@media (width<=640px) and (aspect-ratio<=1){ .hero__text-1{max-width:14.75rem} .hero__text-2{max-width:14.375rem} }
+
+/* ---------- Reveal on load ---------- */
+.reveal-line{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
+.reveal-line > .reveal-inner{display:inline-block;transform:translateY(105%);transition:transform 1.1s var(--ease-out);transition-delay:var(--d,0s)}
+html.hero-in .reveal-line > .reveal-inner{transform:none}
+.hero__text{opacity:0;transform:translateY(.75rem);transition:opacity .9s var(--ease-out),transform .9s var(--ease-out);transition-delay:var(--d,0s)}
+html.hero-in .hero__text{opacity:1;transform:none}
+
+/* Scroll-out: words lighten & lift as the hero leaves (as on the live site) */
+.hero__title [data-out]{display:inline-block;transition:opacity .1s linear}
+
+/* Loader (black mark + counter) */
+.loader{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--bg);transition:opacity .6s var(--ease-out),visibility .6s}
+.loader__inner{display:flex;flex-direction:column;align-items:center;gap:1rem}
+.loader__mark{width:4rem;height:4rem}
+.loader__mark svg{width:100%;height:100%;display:block}
+.loader__count{font-weight:500;font-size:1rem;font-variant-numeric:tabular-nums;color:var(--fg)}
+html:not(.is-loading) .loader{opacity:0;visibility:hidden}
+
+/* Demo spacer so the scroll-out can be seen */
+.after{height:60vh;display:grid;place-items:center;color:#6e6e73;font-weight:500}
+
+@media (prefers-reduced-motion:reduce){
+  .hero__marquee-track{animation:none}
+  .reveal-line > .reveal-inner,.hero__text,.app-nav__bar{transition:none}
+}
+/* =====================================================================
+   Sections below the story (Categories → Footer), after premotio.com
+   ===================================================================== */
+:root{
+  --space-2:.125rem; --space-4:.25rem; --space-14:.875rem; --space-36:2.25rem; --space-48:3rem; --space-52:3.25rem;
+  --grid-gutter:var(--space-20);
+  --size-button-s:2rem; --size-button-l:3.25rem;
+  --radius-xs:.375rem; --radius-s:.5rem; --radius-card:.625rem; --radius-m:.75rem; --radius-l:1rem; --radius-xl:1.25rem;
+  --shadow-caption:0 .5rem 1.5rem #1d1d1f1f; --shadow-card-glow:0 .375rem .875rem -.5rem #ffffff59; --shadow-s:0 .125rem .25rem #00000014;
+  --font-size-h2:3.25rem; --font-size-h3:2.25rem; --font-size-control:1.75rem; --font-size-value:1.3125rem; --font-size-meta:.75rem;
+  --font-size-tablet-h2:2.75rem; --font-size-tablet-h3:1.875rem; --font-size-mobile-h2:2rem; --font-size-mobile-h3:1.5rem;
+  --fg-muted:#6e6e73; --fg-secondary:rgba(29,29,31,.8); --border:#e5e5ea; --field:#f0f0f2; --logo:#000;
+  --on-media:var(--bg); --inverse-bg:#000; --inverse-fg:var(--bg); --inverse-muted:#98989d;
+  --col7:calc(var(--layout-margin) + ((100% - 2*var(--layout-margin) - 11*var(--grid-gutter))/12 + var(--grid-gutter))*7);
+}
+@media (width<=1024px){ :root{ --grid-gutter:var(--space-16); } }
+.sr-only{clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}
+h2,h3,ul,ol,li{margin:0;padding:0;list-style:none}
+img{display:block;max-width:100%}
+
+/* pinned sections: the section is tall, its stage sticks to the viewport while you scroll through it */
+.pin{position:relative}
+.pin__stage{position:sticky;top:0;height:100svh;overflow:hidden}
+.t-h1{font-weight:500;font-size:var(--font-size-h1);line-height:var(--leading-h1)}
+.t-h2{font-weight:500;font-size:var(--font-size-h2);line-height:1}
+@media (width<=1024px){ .t-h1{font-size:var(--font-size-tablet-h1)} .t-h2{font-size:var(--font-size-tablet-h2)} }
+@media (width<=640px){ .t-h1{font-size:var(--font-size-mobile-h1)} .t-h2{font-size:var(--font-size-mobile-h2)} }
+
+/* reveal on enter */
+[data-rv]{opacity:0;transform:translateY(1.25rem);transition:opacity .9s var(--ease-out),transform .9s var(--ease-out);transition-delay:var(--rv-d,0s)}
+[data-rv].is-in{opacity:1;transform:none}
+
+/* buttons (secondary + large) */
+.app-button--l{--height:var(--size-button-l);--pad:var(--space-28);font-size:var(--font-size-paragraph)}
+.app-button--secondary{color:var(--fg)}
+.app-button--secondary .app-button__skin{background-color:var(--glass);border:var(--border-hairline) solid var(--hairline);-webkit-backdrop-filter:blur(.625rem);backdrop-filter:blur(.625rem)}
+
+/* switch (pill group with an inverted pill under the active option) */
+.app-switch{background:var(--on-fg);box-shadow:var(--shadow-caption);display:inline-flex;position:relative;border-radius:var(--radius-pill)}
+.app-switch__pill{background:var(--fg);position:absolute;top:.25rem;bottom:.25rem;left:0;width:0;border-radius:var(--radius-pill);transition:left .55s var(--ease-out),width .55s var(--ease-out)}
+.app-switch__dark,.app-switch__light{gap:.125rem;padding:.25rem;display:flex}
+.app-switch__light{pointer-events:none;position:absolute;inset:0;clip-path:inset(0 100% 0 0 round 999px);transition:clip-path .55s var(--ease-out)}
+.app-switch__option{font-weight:500;font-size:var(--font-size-label);line-height:var(--leading-label);border-radius:var(--radius-pill);color:var(--fg);white-space:nowrap;background:0 0;border:0;align-items:center;gap:.5rem;padding:.5rem .875rem;display:flex;position:relative;cursor:pointer}
+.app-switch__label{opacity:.55}
+.app-switch__light .app-switch__option{color:var(--on-fg)}
+.app-switch__light .app-switch__label{opacity:1}
+.app-switch__badge{border-radius:var(--radius-pill);background:var(--fg);color:var(--on-fg);padding:.125rem .5rem}
+.app-switch__light .app-switch__badge{background:var(--on-fg);color:var(--fg)}
+.app-switch--l .app-switch__pill{top:.375rem;bottom:.375rem}
+.app-switch--l .app-switch__dark,.app-switch--l .app-switch__light{gap:.25rem;padding:.375rem}
+.app-switch--l .app-switch__option{font-size:var(--font-size-control);height:3.625rem;padding:0 var(--space-20);line-height:1.25}
+.app-switch--l .app-switch__label{opacity:1}
+@media (width<800px){
+  .app-switch--l .app-switch__pill{top:.25rem;bottom:.25rem}
+  .app-switch--l .app-switch__dark,.app-switch--l .app-switch__light{gap:.125rem;padding:.25rem}
+  .app-switch--l .app-switch__option{height:1.9375rem;font-size:var(--font-size-label);padding:0 .8125rem}
+}
+
+/* shared 3D card */
+.card3d{position:absolute;left:50%;top:50%;width:var(--cw);aspect-ratio:720/1019;margin:calc(var(--cw)*-.7076) 0 0 calc(var(--cw)*-.5);border-radius:calc(var(--cw)*.045);overflow:hidden;will-change:transform,opacity;backface-visibility:visible;box-shadow:var(--shadow-card-glow);background:#ddd}
+.card3d img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- Categories ---------- */
+.categories{height:520svh}
+.categories .pin__stage{display:flex;align-items:center}
+.categories__body{font-weight:500;font-size:clamp(var(--font-size-tablet-h1),(100svh - 3.25rem)/6.9,var(--font-size-h1));line-height:var(--leading-h1);padding:0 var(--layout-margin);position:relative;z-index:1}
+@media (width<=1024px){ .categories__body{font-size:clamp(var(--font-size-mobile-h1),(100svh - 8rem)/8.7,var(--font-size-tablet-h1))} }
+.categories__items{display:flex;flex-direction:column;gap:.1em;position:relative}
+.categories__item{white-space:nowrap}
+.categories__pick{color:var(--fg);font:inherit;text-align:left;cursor:pointer;background:0 0;border:0;padding:0;display:block;opacity:var(--o,1);transform:translateX(var(--x,0));transition:transform .6s var(--ease-out),opacity .5s var(--ease-out),color .5s}
+.categories__arrow{position:absolute;left:0;top:0;transition:transform .6s var(--ease-out)}
+.categories__cards{position:absolute;top:0;bottom:0;right:0;left:var(--col7);perspective:1600px;pointer-events:none}
+@media (width<=1024px){ .categories__cards{left:45%} }
+.categories__world{position:absolute;inset:0;transform-style:preserve-3d}
+
+/* ---------- Shortcut ---------- */
+.shortcut{height:320svh}
+.shortcut .pin__stage{background:var(--bg);display:flex;align-items:center}
+.shortcut__cards{position:absolute;inset:0;perspective:1400px;transform-style:preserve-3d}
+.shortcut__title{position:relative;z-index:2;white-space:nowrap;color:#fff;mix-blend-mode:difference;will-change:transform;padding-left:100vw}
+
+/* ---------- Customization ---------- */
+.customization{height:560svh}
+.customization__panel{position:absolute;top:0;bottom:0;margin:auto 0;left:var(--layout-margin);width:min(7*(100% - 2*var(--layout-margin) - 11*var(--grid-gutter))/12 + 6*var(--grid-gutter),max(20.6875rem,(100svh - 4.375rem)*755/698));aspect-ratio:755/698;border-radius:calc(var(--panel-w,47rem)*20/755);background:#1c1c1e;overflow:hidden;container-type:inline-size}
+.customization__view{position:absolute;inset:0;opacity:0;transition:opacity .7s var(--ease-out)}
+.customization__view.is-on{opacity:1}
+.customization__editor{position:absolute;left:4.96%;right:4.96%;top:24.03%;aspect-ratio:1818/970;border-radius:2.5cqi;overflow:hidden;box-shadow:0 1.5rem 3rem #0006}
+.customization__editor > img{width:100%;height:100%}
+.customization__swap{position:absolute;left:36%;top:9.9%;width:25.2%;height:66.7%;overflow:hidden}
+.customization__swap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}
+.customization__swap img.is-on{opacity:1}
+.customization__stage{position:absolute;inset:0;background:#e8e8eb center/cover;transition:background-color .5s}
+.customization__art{position:absolute;left:50%;top:44%;width:56cqi;height:58cqi;transform:translate(-50%,-50%)}
+.customization__art img{position:absolute;width:44%;aspect-ratio:720/1019;object-fit:cover;border-radius:1.2cqi;box-shadow:0 1rem 2rem #0003;transition:transform .9s var(--ease-out)}
+.customization__type{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-weight:500;font-size:9cqi;letter-spacing:-.02em;line-height:1;color:var(--fg);white-space:nowrap;transition:color .4s,opacity .6s var(--ease-out),transform .6s var(--ease-out)}
+.customization__type.is-light{color:#fff}
+.customization__type.is-off{opacity:0;transform:translateY(30%)}
+.customization__timeline{position:absolute;left:4%;right:4%;bottom:4%;height:9cqi;display:flex;gap:1cqi;--track:9cqi;transition:opacity .6s var(--ease-out),transform .6s var(--ease-out)}
+.customization__timeline.is-off{opacity:0;transform:translateY(40%)}
+.customization__clip{border:calc(var(--track)*.04) solid var(--logo);border-radius:calc(var(--track)*.16);background:var(--logo);display:flex;position:relative;overflow:hidden;flex:var(--len,1)}
+.customization__frame{object-fit:cover;flex:1 1 0;min-width:0;height:100%}
+.customization__label,.customization__length{border-radius:var(--radius-pill);background:var(--on-fg);color:var(--fg);white-space:nowrap;line-height:1.1;position:absolute;top:50%;translate:0 -50%}
+.customization__label{left:calc(var(--track)*.24);padding:calc(var(--track)*.05) calc(var(--track)*.16);font-weight:500;font-size:calc(var(--track)*.3)}
+.customization__length{right:calc(var(--track)*.16);padding:calc(var(--track)*.04) calc(var(--track)*.12);font-weight:600;font-size:calc(var(--track)*.22)}
+.customization__steps{position:absolute;top:50%;right:var(--layout-margin);left:var(--col7);transform:translateY(-50%);display:flex;gap:.625rem;transition:opacity .6s var(--ease-out),transform .6s var(--ease-out)}
+.customization.is-done .customization__steps{opacity:0;transform:translateY(calc(-50% - 3rem));pointer-events:none}
+.customization__list{display:flex;flex-direction:column}
+.customization__step{padding:var(--space-20);opacity:.3;transition:opacity .5s;display:flex;flex-direction:column;gap:var(--space-20);align-items:flex-start}
+.customization__step.is-on{opacity:1}
+.customization__pick{color:inherit;font:inherit;text-align:left;cursor:pointer;background:0 0;border:0;padding:0;display:flex;flex-direction:column;gap:var(--space-20);align-items:flex-start}
+.customization__number{font-weight:500;font-size:var(--font-size-label);line-height:var(--leading-label);padding:var(--space-4) var(--space-12);border:var(--border-hairline) solid var(--fg);border-radius:var(--radius-pill);display:block}
+.customization__copy{display:flex;flex-direction:column;gap:var(--space-12);width:16rem;max-width:100%}
+.customization__name{font-weight:500;font-size:var(--font-size-h3);line-height:1}
+.customization__text{font-weight:600;font-size:var(--font-size-paragraph);line-height:var(--leading-paragraph);color:var(--fg-secondary)}
+.customization__colours{--swatch:2.25rem;display:flex;gap:.625rem;position:relative}
+.customization__swatch{width:var(--swatch);height:var(--swatch);box-shadow:inset 0 0 0 1px var(--hairline);cursor:pointer;background:center/cover;border:0;border-radius:50%;padding:0}
+.customization__ring{position:absolute;top:-.25rem;left:-.25rem;width:calc(var(--swatch) + .5rem);height:calc(var(--swatch) + .5rem);border:.125rem solid var(--fg);border-radius:50%;transition:transform .45s var(--ease-out)}
+.customization__more{position:absolute;top:0;bottom:0;margin:auto 0;right:var(--layout-margin);left:var(--col7);height:fit-content;display:flex;flex-direction:column;font-weight:500;font-size:var(--font-size-h2);line-height:1}
+.customization__line{display:block;opacity:0;transform:translateY(.6em);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);transition-delay:calc(var(--i)*.08s)}
+.customization.is-done .customization__line{opacity:1;transform:none}
+.customization__line--in{margin-left:2.1em}
+.customization__line--right{text-align:right}
+.customization__line--end{align-self:flex-end}
+@media (width<=1024px){
+  .customization__panel{top:2rem;bottom:auto;left:var(--layout-margin);right:var(--layout-margin);width:auto;margin:0}
+  .customization__steps,.customization__more{left:var(--layout-margin);top:auto;bottom:2rem;transform:none}
+  .customization__list{flex-direction:row;flex-wrap:wrap}
+  .customization__step{padding:.5rem;width:48%}
+}
+
+/* ---------- Distortion ---------- */
+.distortion{height:460svh}
+.distortion .pin__stage{background:#000}
+.distortion__canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.distortion__title{position:absolute;top:3.75rem;left:calc(var(--layout-margin) - .1875rem);color:var(--on-fg);margin:0}
+.distortion__controls{position:absolute;bottom:3.75rem;left:var(--layout-margin);display:flex;align-items:center;gap:1.375rem}
+.distortion__amount{border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--on-fg);width:17.6875rem;height:4.25rem;box-shadow:var(--shadow-s);justify-content:space-between;align-items:center;padding:0 1.5rem;display:flex;position:relative;overflow:hidden}
+.distortion__fill{width:calc((100% - .875rem)*var(--full,0));border-radius:var(--radius-pill);background:var(--field);position:absolute;top:.4375rem;bottom:.4375rem;left:.4375rem}
+.distortion__label{font-weight:500;font-size:var(--font-size-control);color:var(--fg);line-height:1.25;position:relative}
+.distortion__value{font-weight:600;font-size:var(--font-size-value);color:var(--fg);line-height:1;position:relative;font-variant-numeric:tabular-nums}
+@media (width<800px){
+  .distortion__controls{flex-direction:column;align-items:flex-start;gap:.5rem;bottom:2rem}
+  .distortion__amount{width:10rem;height:2.4375rem;padding:0 .8125rem}
+  .distortion__label{font-size:var(--font-size-label)} .distortion__value{font-size:var(--font-size-meta)}
+}
+
+/* ---------- Agents (MCP) ---------- */
+.agents{height:520svh}
+.agents__words{position:absolute;top:2rem;left:var(--layout-margin);right:var(--layout-margin);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
+.agents.is-open .agents__words{opacity:0;transform:translateY(-3rem);pointer-events:none}
+.agents__title{max-width:9.4em}
+.agents__texts{position:absolute;top:10rem;left:var(--col7);display:flex;flex-direction:column;gap:.75rem;width:16rem}
+.agents__text{font-weight:600;line-height:var(--leading-paragraph)}
+.agents__text--second{margin-left:4.5rem}
+.agents__captions{position:absolute;top:calc(2rem + 3.3*var(--font-size-h1) + 1rem);left:0;right:0;height:5rem;pointer-events:none}
+.agents__caption{position:absolute;display:inline-flex;align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:var(--radius-pill);background:#fff;box-shadow:var(--shadow-caption);font-weight:500;font-size:var(--font-size-label);animation:agents-bob 4s ease-in-out infinite;animation-delay:var(--d)}
+.agents__caption img{width:1.1rem;height:1.1rem}
+@keyframes agents-bob{50%{translate:0 -.4rem}}
+.agents__work{position:absolute;left:var(--layout-margin);right:var(--layout-margin);top:var(--top,55svh);bottom:2rem;display:grid;grid-template-columns:22rem 1fr;gap:2.5rem;align-items:end;transition:top 1s var(--ease-out)}
+.agents.is-open .agents__work{--top:7svh;align-items:center}
+.agents__chat{background:#fff;border-radius:var(--radius-xl);box-shadow:0 1rem 3rem #1d1d1f1a,0 0 0 1px var(--hairline);display:flex;flex-direction:column;height:min(100%,34rem);min-height:9rem;overflow:hidden;transition:height 1s var(--ease-out)}
+.agents:not(.is-open) .agents__chat{height:9rem}
+.agents__head{display:flex;align-items:center;gap:.35rem;padding:.9rem 1rem;font-weight:500;font-size:.85rem}
+.agents__head img{width:1.15rem;height:1.15rem}
+.agents__head .agents__state{margin-left:auto;color:var(--fg-muted)}
+.agents__times{color:var(--fg-muted)}
+.agents__body{flex:1;min-height:0;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 2.5rem);mask-image:linear-gradient(transparent,#000 2.5rem)}
+.agents__scroll{position:absolute;left:0;right:0;bottom:0;padding:0 1rem .5rem;display:flex;flex-direction:column;gap:.9rem;transition:transform .6s var(--ease-out)}
+.agents__history{display:flex;flex-direction:column;gap:.4rem}
+.agents__line{height:.55rem;border-radius:1rem;background:var(--field);width:80%}
+.agents__line--short{width:55%}
+.agents__turn{display:flex;flex-direction:column;gap:.55rem;font-size:.8rem;opacity:0;transform:translateY(.75rem);transition:opacity .5s var(--ease-out),transform .5s var(--ease-out)}
+.agents__turn.is-in{opacity:1;transform:none}
+.agents__message{align-self:flex-end;background:#a1a1a6;color:#fff;border-radius:1rem;padding:.45rem .8rem;font-weight:500;max-width:85%}
+.agents__turn.is-last .agents__message{background:var(--fg)}
+.agents__tool{display:grid;grid-template-columns:auto 1fr;column-gap:.55rem;align-items:center;opacity:0;transition:opacity .4s .25s}
+.agents__turn.is-in .agents__tool{opacity:1}
+.agents__thumb{grid-row:span 2;width:1.9rem;height:1.9rem;border-radius:.4rem;object-fit:cover}
+.agents__call{font-weight:500}
+.agents__detail{color:var(--fg-muted);font-weight:500}
+.agents__answer{font-weight:600;opacity:0;transition:opacity .4s .5s}
+.agents__turn.is-in .agents__answer{opacity:1}
+.agents__input{margin:.75rem;border:1px solid var(--hairline);border-radius:.8rem;display:flex;align-items:center;gap:.4rem;padding:.5rem .5rem .5rem .8rem;font-size:.8rem;font-weight:500}
+.agents__typed{flex:1;min-width:0;white-space:nowrap;overflow:hidden;color:var(--fg)}
+.agents__typed:empty::before{content:"Describe a change\2026";color:var(--fg-muted)}
+.agents__caret{width:1px;height:1em;background:var(--fg);animation:agents-caret 1s steps(1) infinite}
+@keyframes agents-caret{50%{opacity:0}}
+.agents__send{width:1.6rem;height:1.6rem;border-radius:50%;background:var(--fg);display:grid;place-items:center;flex:none}
+.agents__send img{width:.9rem;height:.9rem}
+.agents__shot{position:relative;align-self:center;aspect-ratio:1818/970;border-radius:var(--radius-l);overflow:hidden;box-shadow:0 1.5rem 3rem #1d1d1f22,0 0 0 1px var(--hairline);background:#fff;max-height:100%;justify-self:end;width:100%}
+.agents:not(.is-open) .agents__shot{width:72%}
+.agents__shot > img{width:100%;height:100%}
+.agents__swap{position:absolute;left:36%;top:9.9%;width:25.2%;height:66.7%;overflow:hidden;background:#000}
+.agents__swap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.agents__swap img.is-on{opacity:1}
+.agents__toast{position:absolute;left:50%;bottom:20%;transform:translate(-50%,.75rem);display:flex;gap:1rem;align-items:center;white-space:nowrap;background:#fff;color:var(--fg);border-radius:.6rem;padding:.5rem .8rem;font-size:.75rem;font-weight:500;box-shadow:var(--shadow-caption);opacity:0;transition:opacity .4s,transform .4s var(--ease-out)}
+.agents__toast.is-on{opacity:1;transform:translate(-50%,0)}
+.agents__undo{color:var(--fg-muted)}
+.agents__hand{position:absolute;left:0;top:0;transition:transform 1.1s var(--ease-out);pointer-events:none}
+.agents__hand img{width:1rem}
+.agents__tag{display:inline-flex;align-items:center;gap:.25rem;margin:.1rem 0 0 .8rem;padding:.2rem .5rem;border-radius:var(--radius-pill);background:#d97757;color:#fff;font-size:.7rem;font-weight:500}
+.agents__tag img{width:.8rem;height:.8rem;filter:brightness(10)}
+@media (width<=1024px){
+  .agents__work{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .agents__texts{position:static;margin-top:1rem}
+}
+
+/* ---------- Devices ---------- */
+.devices{height:340svh}
+.devices__title{position:absolute;top:2rem;left:var(--layout-margin);margin:0}
+.devices__copy{position:absolute;right:calc(var(--layout-margin) + 3.625rem);bottom:2rem;width:15.875rem;display:flex;flex-direction:column;gap:.875rem}
+.devices__text{font-weight:600;line-height:var(--leading-paragraph)}
+.devices__room{position:absolute;inset:0;perspective:1800px}
+.devices__phone{position:absolute;top:50%;left:50%;height:min(38.5rem,80svh);aspect-ratio:303/616;transform-style:preserve-3d;will-change:transform}
+.devices__body{position:absolute;inset:0;border-radius:15% / 7.4%;background:#1d1d1f;padding:3.2%;box-shadow:inset 0 0 0 .2rem #3a3a3c,0 2.5rem 4rem -1rem #1d1d1f55}
+.devices__screen{position:relative;width:100%;height:100%;border-radius:12.4% / 6%;overflow:hidden;background:#fff}
+.devices__screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s,transform .8s var(--ease-out)}
+.devices__screen img + img{opacity:0;transform:translateY(8%)}
+.devices.is-second .devices__screen img + img{opacity:1;transform:none}
+.devices__island{position:absolute;top:2.6%;left:50%;width:30%;height:3.6%;border-radius:2rem;background:#000;transform:translateX(-50%)}
+
+/* ---------- Export ---------- */
+.export{height:420svh}
+.export__words{position:absolute;top:calc(50% - .75rem);left:var(--layout-margin);transform:translateY(-50%);display:flex;flex-direction:column;gap:3.25rem;width:40rem;max-width:calc(100% - 2*var(--layout-margin))}
+.export__lower{display:flex;flex-direction:column;gap:3.25rem}
+.export__controls{display:flex;flex-direction:column;align-items:flex-start;gap:2.5rem}
+.export__row{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem}
+.export__kinds{font-weight:500;font-size:var(--font-size-label);opacity:.55;margin-left:1.3125rem;white-space:nowrap}
+.export__copy{display:grid;grid-template-columns:18.75rem 18.75rem;column-gap:2.5rem}
+.export__text{font-weight:600;line-height:var(--leading-paragraph)}
+.export__formats{position:absolute;top:calc(50% - .75rem);right:var(--layout-margin);left:var(--col7);height:34rem;transform:translateY(-50%)}
+.export__shape{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px dashed var(--fg);border-radius:var(--radius-xl);opacity:.25}
+.export__shape--square{aspect-ratio:1;height:80.84%}
+.export__shape--wide{aspect-ratio:535.4/301.16;height:55.36%}
+.export__screen{position:absolute;top:50%;left:50%;background:#000;border-radius:var(--radius-xl);overflow:hidden;transform:translate(-50%,-50%);perspective:900px}
+.export__ring{position:absolute;inset:0;transform-style:preserve-3d}
+@media (width<=1024px){
+  .export__words{position:relative;top:auto;transform:none;padding-top:3rem}
+  .export__formats{left:var(--layout-margin);top:auto;bottom:2rem;height:40svh;transform:none}
+  .export__copy{grid-template-columns:1fr;row-gap:.6rem}
+}
+
+/* ---------- Pricing ---------- */
+.pricing{padding:8rem var(--layout-margin) 4rem;display:flex;flex-direction:column;align-items:center;gap:2.25rem;position:relative;background:var(--bg)}
+.pricing__header{display:flex;flex-direction:column;align-items:center;gap:2.25rem;width:min(54.9375rem,100%)}
+.pricing__heading{display:flex;flex-direction:column;align-items:center;gap:2.5rem}
+.pricing__title,.pricing__lead{text-align:center;margin:0}
+.pricing__lead{font-weight:600;width:18.75rem}
+.pricing__plans{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;width:100%}
+@media (width<=1024px){ .pricing__plans{grid-template-columns:1fr} }
+.pricing__plan{border:1px solid var(--hairline);border-radius:var(--radius-xl);background:var(--on-fg);display:flex;flex-direction:column;justify-content:space-between;gap:2.25rem;min-height:41.8125rem;padding:1.75rem}
+.pricing__plan.is-pro{border:1.5px solid var(--fg)}
+@media (width<=1024px){ .pricing__plan{min-height:0} }
+.pricing__body{display:flex;flex-direction:column;gap:1.75rem}
+.pricing__top{display:flex;flex-direction:column;gap:1rem}
+.pricing__name{font-weight:500;font-size:var(--font-size-label);line-height:1}
+.pricing__claim{font-weight:500;font-size:var(--font-size-h2);line-height:1;min-height:2em;margin:0}
+.pricing__price{display:flex;flex-direction:column;gap:.5rem}
+.pricing__amount{display:flex;align-items:baseline;gap:.625rem}
+.pricing__figure{font-weight:500;font-size:var(--font-size-h1);line-height:1;display:inline-flex;overflow:hidden;font-variant-numeric:tabular-nums}
+.pricing__digits{display:inline-block;transition:transform .5s var(--ease-out),opacity .5s}
+.pricing__digits.is-out{transform:translateY(-60%);opacity:0}
+.pricing__digits.is-in{transform:translateY(60%);opacity:0;transition:none}
+.pricing__per,.pricing__note{font-weight:500;line-height:1;color:var(--fg-muted)}
+.pricing__note{font-size:var(--font-size-label);transition:opacity .3s}
+.pricing__features{border-bottom:1px solid var(--hairline)}
+.pricing__feature{font-weight:600;border-top:1px solid var(--hairline);height:2.75rem;display:flex;align-items:center}
+.pricing__action{align-self:flex-start}
+.pricing__fine{font-weight:500;font-size:var(--font-size-label);width:min(40rem,100%);color:var(--fg-muted);text-align:center;margin:0;line-height:1.35}
+.pricing__refund{color:var(--fg);text-decoration:underline}
+
+/* ---------- Start ---------- */
+.start{height:100svh;min-height:35rem;position:relative;overflow:hidden;background:var(--bg)}
+.start__field{position:absolute;inset:0;perspective:1400px;pointer-events:none}
+.start__ring{position:absolute;left:50%;top:50%;transform-style:preserve-3d;animation:start-spin 40s linear infinite}
+@keyframes start-spin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(360deg)}}
+.start__content{position:relative;height:100%;padding:0 var(--layout-margin);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.25rem;pointer-events:none}
+.start__words{display:flex;flex-direction:column;align-items:center;gap:2.5rem}
+.start__title{color:var(--on-media);mix-blend-mode:difference;text-align:center;width:min(48.125rem,100%);margin:0}
+.start__bracket{white-space:nowrap}
+.start__marquee{clip-path:inset(-.5em 0);display:inline-block;position:relative;vertical-align:top}
+.start__marquee-size{visibility:hidden}
+.start__marquee-copy::before,.start__marquee-size::before{content:attr(data-word)}
+.start__marquee-track{white-space:nowrap;animation:3s linear infinite start-marquee;display:flex;position:absolute;top:0;left:0}
+.start__marquee-word{padding-right:.25em}
+@keyframes start-marquee{to{transform:translate(-50%)}}
+.start__text{font-weight:600;width:min(25.4375rem,100%);text-align:center;margin:0;position:relative}
+.start__actions{pointer-events:auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.75rem}
+@media (width<=460px){ .start__actions{grid-auto-flow:row} }
+
+/* ---------- Footer ---------- */
+.app-footer{display:flex;flex-direction:column;gap:var(--space-64);padding:var(--space-64) var(--layout-margin) var(--space-32);background:var(--inverse-bg);color:var(--inverse-fg);position:relative}
+.app-footer__top{display:flex;gap:var(--space-20);padding-bottom:var(--space-32)}
+.app-footer__brand{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-20)}
+.app-footer__line{white-space:nowrap;margin:0}
+.app-footer__mail{font-weight:500;color:var(--inverse-fg)}
+.app-footer__links{flex:1;display:flex;gap:var(--space-20);padding-top:var(--space-8)}
+.app-footer__column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-10)}
+.app-footer__title{font-weight:500;font-size:var(--font-size-label);color:var(--inverse-muted)}
+.app-footer__link{font-weight:500;color:var(--inverse-fg)}
+.app-footer__link:hover{text-decoration:underline}
+.app-footer__lockup{display:flex;align-items:center;column-gap:4.81227%}
+.app-footer__mark{flex-shrink:0;width:22.6354%}
+.app-footer__wordmark{flex-shrink:0;width:72.5524%;height:auto}
+.app-footer__bottom{display:flex;justify-content:space-between;gap:var(--space-16);white-space:nowrap}
+.app-footer__small,.app-footer__credit{font-weight:500;font-size:var(--font-size-label);flex:1 0 0}
+.app-footer__small{color:var(--inverse-muted)}
+.app-footer__credit{text-align:right}
+@media (width<=1024px){
+  .app-footer__top{flex-direction:column;gap:var(--space-48)}
+  .app-footer__links{flex-wrap:wrap}
+}
+
+@media (prefers-reduced-motion:reduce){
+  [data-rv]{opacity:1;transform:none;transition:none}
+  .start__ring,.start__marquee-track,.agents__caption{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__inner">
+    <div class="loader__mark"><svg overflow="visible" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="m1-Logo/Mark" clip-path="url(#m1-clip0_0_336)">
+<rect id="m1-tile" width="22" height="22" rx="5.17" fill="black"/>
+<path id="m1-card" d="M10.6386 10.1527L10.3684 9.16309L10.3207 5.8618L10.6073 6.41953L10.6386 10.1527Z" fill="#6B6B6B"/>
+<path id="m1-gap" d="M10.2993 5.77632C10.339 5.76642 10.3803 5.78517 10.399 5.82156L10.6856 6.37927C10.6919 6.3915 10.6952 6.40504 10.6953 6.4188L10.7267 10.1519C10.7271 10.1962 10.6945 10.2338 10.6507 10.2399C10.6069 10.246 10.5653 10.2186 10.5537 10.1759L10.2834 9.18629C10.2814 9.17914 10.2804 9.17176 10.2803 9.16435L10.2326 5.86306C10.232 5.82216 10.2597 5.78622 10.2993 5.77632ZM10.4563 9.15063L10.5448 9.47482L10.5194 6.44116L10.4142 6.23647L10.4563 9.15063Z" fill="black"/>
+<path id="m1-card_2" d="M11.3614 10.1527L11.6316 9.16309L11.6793 5.8618L11.3927 6.41953L11.3614 10.1527Z" fill="#6B6B6B"/>
+<path id="m1-gap_2" d="M11.601 5.82156C11.6197 5.78517 11.661 5.76642 11.7007 5.77632C11.7404 5.78623 11.768 5.82216 11.7674 5.86306L11.7197 9.16435C11.7196 9.17176 11.7186 9.17914 11.7166 9.18629L11.4463 10.1759C11.4347 10.2186 11.3931 10.246 11.3493 10.2399C11.3054 10.2338 11.2729 10.1962 11.2733 10.1519L11.3046 6.4188L11.3053 6.40852C11.3066 6.39834 11.3097 6.38843 11.3144 6.37927L11.601 5.82156ZM11.4806 6.44116L11.4551 9.47495L11.5437 9.15063L11.5858 6.23647L11.4806 6.44116Z" fill="black"/>
+<path id="m1-card_3" d="M9.92965 10.2304L9.11539 9.28297L8.97102 5.92883L9.83598 6.46422L9.92965 10.2304Z" fill="#707070"/>
+<path id="m1-gap_3" d="M8.92649 5.85284C8.95465 5.83634 8.98964 5.83675 9.01738 5.85393L9.88234 6.38932L9.88695 6.39238C9.90951 6.40838 9.92336 6.43417 9.92405 6.46203L10.0177 10.2282C10.0186 10.2655 9.99603 10.2993 9.96127 10.3126C9.92652 10.326 9.8871 10.3161 9.86283 10.2878L9.0486 9.3404C9.03572 9.32541 9.02822 9.30651 9.02737 9.28677L8.88302 5.9326C8.88162 5.90001 8.89835 5.86933 8.92649 5.85284ZM9.20206 9.24867L9.83543 9.98564L9.74911 6.51403L9.06614 6.0913L9.20206 9.24867Z" fill="black"/>
+<path id="m1-card_4" d="M12.0704 10.2304L12.8846 9.28297L13.029 5.92883L12.164 6.46422L12.0704 10.2304Z" fill="#707070"/>
+<path id="m1-gap_4" d="M12.9826 5.85393C13.0104 5.83676 13.0453 5.83635 13.0735 5.85284C13.1016 5.86932 13.1184 5.90001 13.117 5.9326L12.9726 9.28677C12.9718 9.30651 12.9643 9.32541 12.9514 9.3404L12.1372 10.2878C12.1129 10.3161 12.0735 10.326 12.0387 10.3126C12.004 10.2993 11.9813 10.2655 11.9823 10.2282L12.076 6.46204L12.0763 6.4565C12.0787 6.42895 12.0939 6.40399 12.1176 6.38932L12.9826 5.85393ZM12.2509 6.51403L12.1646 9.9856L12.7979 9.24867L12.9338 6.0913L12.2509 6.51403Z" fill="black"/>
+<path id="m1-card_5" d="M12.7359 10.3855L14.1028 9.52703L14.3494 6.06547L12.8915 6.55273L12.7359 10.3855Z" fill="#7A7A7A"/>
+<path id="m1-gap_5" d="M14.3215 5.98192C14.3494 5.9726 14.3802 5.97782 14.4034 5.99585C14.4267 6.01389 14.4394 6.04236 14.4373 6.07172L14.1906 9.53331C14.1886 9.56131 14.1734 9.58669 14.1496 9.60162L12.7828 10.4602C12.7551 10.4775 12.72 10.4781 12.6918 10.4618C12.6635 10.4454 12.6466 10.4146 12.6479 10.382L12.8035 6.54916C12.8049 6.51262 12.8289 6.48078 12.8635 6.46918L14.3215 5.98192ZM12.977 6.61701L12.8307 10.2219L14.0181 9.4762L14.2521 6.19085L12.977 6.61701Z" fill="black"/>
+<path id="m1-card_6" d="M9.26406 10.3855L7.89723 9.52703L7.65059 6.06547L9.10852 6.55273L9.26406 10.3855Z" fill="#7A7A7A"/>
+<path id="m1-gap_6" d="M7.59658 5.99585C7.61984 5.97782 7.65058 5.9726 7.67849 5.98192L9.13645 6.46918L9.14283 6.47162C9.17403 6.4848 9.19515 6.5149 9.19654 6.54916L9.35209 10.382C9.35341 10.4146 9.33652 10.4454 9.30824 10.4618C9.27996 10.4781 9.24491 10.4775 9.21722 10.4602L7.85037 9.60162C7.82659 9.58669 7.81137 9.56131 7.80937 9.53331L7.56272 6.07172C7.56063 6.04237 7.57333 6.01389 7.59658 5.99585ZM7.98192 9.4762L9.16926 10.2219L9.02294 6.61701L7.74781 6.19081L7.98192 9.4762Z" fill="black"/>
+<path id="m1-card_7" d="M8.67367 10.615L6.74609 9.90258L6.38902 6.27773L8.4584 6.68465L8.67367 10.615Z" fill="#888888"/>
+<path id="m1-gap_7" d="M6.32982 6.21253C6.35044 6.1938 6.37869 6.18592 6.40602 6.19129L8.4754 6.59824L8.4827 6.59996C8.51848 6.61021 8.54428 6.64211 8.54636 6.67981L8.76162 10.6102C8.76324 10.6398 8.74986 10.6683 8.726 10.6859C8.70212 10.7035 8.67095 10.7079 8.64312 10.6976L6.71557 9.98522C6.68393 9.97352 6.66172 9.94476 6.65842 9.9112L6.30137 6.28638C6.29863 6.25865 6.30919 6.23126 6.32982 6.21253ZM6.82836 9.83906L8.57837 10.4859L8.37419 6.75786L6.48826 6.387L6.82836 9.83906Z" fill="black"/>
+<path id="m1-card_8" d="M13.3263 10.615L15.2539 9.90258L15.611 6.27773L13.5416 6.68465L13.3263 10.615Z" fill="#888888"/>
+<path id="m1-gap_8" d="M15.594 6.19129C15.6213 6.18592 15.6496 6.1938 15.6702 6.21253C15.6908 6.23126 15.7014 6.25866 15.6986 6.28638L15.3416 9.9112C15.3383 9.94476 15.3161 9.97352 15.2844 9.98522L13.3569 10.6976C13.3291 10.7079 13.2979 10.7035 13.274 10.6859C13.2502 10.6683 13.2368 10.6398 13.2384 10.6102L13.4536 6.67981C13.4559 6.63959 13.4851 6.60602 13.5246 6.59824L15.594 6.19129ZM13.6258 6.75786L13.4216 10.4859L15.1716 9.83906L15.5117 6.387L13.6258 6.75786Z" fill="black"/>
+<path id="m1-card_9" d="M13.8071 10.9149L16.2907 10.4195L16.7673 6.57207L14.0766 6.85781L13.8071 10.9149Z" fill="#999999"/>
+<path id="m1-gap_9" d="M16.758 6.4845C16.7847 6.48166 16.8113 6.49118 16.8301 6.51034C16.8489 6.52951 16.858 6.55623 16.8547 6.5829L16.3782 10.4303C16.3735 10.468 16.3452 10.4985 16.308 10.5059L13.8244 11.0013C13.7975 11.0067 13.7697 10.9992 13.7491 10.9812C13.7285 10.9631 13.7174 10.9364 13.7192 10.9091L13.9887 6.852L13.9896 6.84407C13.9957 6.80505 14.0273 6.77445 14.0673 6.77021L16.758 6.4845ZM14.1595 6.93756L13.9027 10.806L16.2111 10.3455L16.6662 6.67135L14.1595 6.93756Z" fill="black"/>
+<path id="m1-card_10" d="M8.19285 10.9149L5.70926 10.4195L5.23273 6.57207L7.92344 6.85781L8.19285 10.9149Z" fill="#999999"/>
+<path id="m1-gap_10" d="M5.24205 6.4845L7.93276 6.77021L7.9406 6.77143C7.97935 6.7791 8.00865 6.81193 8.01131 6.852L8.28075 10.9091C8.28256 10.9364 8.27155 10.9631 8.25095 10.9812C8.23035 10.9992 8.20251 11.0067 8.17563 11.0013L5.692 10.5059C5.65478 10.4985 5.62651 10.468 5.62184 10.4303L5.14533 6.5829C5.14202 6.55622 5.15108 6.52952 5.16992 6.51034C5.18876 6.49117 5.21532 6.48166 5.24205 6.4845ZM5.78881 10.3455L8.09733 10.806L7.8404 6.93756L5.33378 6.67135L5.78881 10.3455Z" fill="black"/>
+<path id="m1-card_11" d="M7.86156 11.2763L4.85633 11.0855L4.25305 6.95707L7.54574 7.06836L7.86156 11.2763Z" fill="#ABABAB"/>
+<path id="m1-gap_11" d="M7.54872 6.98032C7.59364 6.98184 7.6302 7.01694 7.63356 7.06176L7.94941 11.2697C7.95132 11.2951 7.9421 11.3201 7.92419 11.3382C7.90628 11.3563 7.88142 11.3658 7.856 11.3642L4.85075 11.1734C4.80921 11.1708 4.77519 11.1394 4.76918 11.0982L4.16589 6.96983C4.16212 6.944 4.16999 6.91782 4.18738 6.89837C4.20478 6.87891 4.22994 6.86815 4.25603 6.86903L7.54872 6.98032ZM4.93316 11.0021L7.76612 11.1819L7.46379 7.1537L4.35543 7.04863L4.93316 11.0021Z" fill="black"/>
+<path id="m1-card_12" d="M14.1384 11.2763L17.1437 11.0855L17.747 6.95707L14.4543 7.06836L14.1384 11.2763Z" fill="#ABABAB"/>
+<path id="m1-gap_12" d="M17.744 6.86903C17.7701 6.86816 17.7952 6.87891 17.8126 6.89837C17.83 6.91782 17.8379 6.944 17.8341 6.96983L17.2308 11.0982C17.2248 11.1394 17.1908 11.1708 17.1493 11.1734L14.144 11.3642C14.1186 11.3658 14.0937 11.3563 14.0758 11.3382C14.0579 11.3201 14.0487 11.2951 14.0506 11.2697L14.3664 7.06176C14.3698 7.01695 14.4063 6.98185 14.4513 6.98032L17.744 6.86903ZM14.5362 7.1537L14.2338 11.1819L17.0668 11.0021L17.6445 7.04863L14.5362 7.1537Z" fill="black"/>
+<path id="m1-card_13" d="M14.2811 11.6832L17.7143 11.9011L18.4418 7.43574L14.6274 7.30727L14.2811 11.6832Z" fill="#BFBFBF"/>
+<path id="m1-gap_13" d="M18.4447 7.34772C18.47 7.34857 18.4938 7.36026 18.5098 7.37982C18.5259 7.39938 18.5328 7.42491 18.5287 7.44989L17.8013 11.9152C17.794 11.9599 17.7539 11.9918 17.7087 11.989L14.2755 11.7711C14.252 11.7696 14.23 11.7587 14.2145 11.7409C14.1991 11.7231 14.1914 11.6998 14.1933 11.6763L14.5396 7.3003L14.5407 7.29166C14.5483 7.24905 14.5863 7.21775 14.6304 7.21923L18.4447 7.34772ZM14.376 11.601L17.6402 11.8081L18.3387 7.52039L14.7086 7.39811L14.376 11.601Z" fill="black"/>
+<path id="m1-card_14" d="M7.71891 11.6832L4.2857 11.9011L3.55824 7.43574L7.37258 7.30727L7.71891 11.6832Z" fill="#BFBFBF"/>
+<path id="m1-gap_14" d="M7.37835 7.21936C7.42154 7.22215 7.45689 7.25629 7.46038 7.3003L7.80674 11.6763C7.80859 11.6998 7.80091 11.7231 7.78546 11.7409C7.77 11.7587 7.74804 11.7696 7.72449 11.7711L4.29127 11.989C4.24606 11.9918 4.20603 11.9599 4.19875 11.9152L3.4713 7.44989C3.46723 7.42491 3.47411 7.39938 3.49018 7.37982C3.50625 7.36026 3.52996 7.34857 3.55526 7.34772L7.36962 7.21923L7.37835 7.21936ZM3.66126 7.52039L4.35979 11.8081L7.62399 11.601L7.2914 7.39811L3.66126 7.52039Z" fill="black"/>
+<path id="m1-card_15" d="M14.1977 12.1133L17.8733 12.8468L18.7 8.0025L14.5522 7.56207L14.1977 12.1133Z" fill="#D2D2D2"/>
+<path id="m1-gap_15" d="M14.5615 7.4745L18.7093 7.91493C18.7335 7.91749 18.7555 7.92994 18.7702 7.94933C18.7849 7.96873 18.7909 7.99333 18.7868 8.01731L17.9601 12.8616C17.9561 12.8851 17.9428 12.9059 17.9232 12.9194C17.9036 12.9328 17.8794 12.9378 17.856 12.9332L14.1805 12.1997C14.1368 12.191 14.1064 12.1509 14.1099 12.1065L14.4644 7.55523C14.4662 7.53151 14.4776 7.50955 14.4959 7.49434C14.5142 7.47913 14.5379 7.47198 14.5615 7.4745ZM14.2916 12.0422L17.8017 12.7427L18.5973 8.08013L14.633 7.65921L14.2916 12.0422Z" fill="black"/>
+<path id="m1-card_16" d="M7.80227 12.1133L4.12672 12.8468L3.3 8.0025L7.44777 7.56207L7.80227 12.1133Z" fill="#D2D2D2"/>
+<path id="m1-gap_16" d="M7.43847 7.4745C7.46213 7.47198 7.4858 7.47913 7.5041 7.49434C7.52239 7.50955 7.53376 7.53152 7.53561 7.55523L7.8901 12.1065C7.89357 12.1509 7.86325 12.191 7.81952 12.1997L4.14397 12.9332C4.12065 12.9378 4.0964 12.9328 4.07679 12.9194C4.0572 12.9059 4.04387 12.8851 4.03987 12.8616L3.21318 8.01731C3.20909 7.99333 3.21508 7.96873 3.22976 7.94933C3.24444 7.92994 3.2665 7.9175 3.29068 7.91493L7.43847 7.4745ZM3.4026 8.08013L4.19827 12.7427L7.70837 12.0422L7.36697 7.65917L3.4026 8.08013Z" fill="black"/>
+<path id="m1-card_17" d="M8.13656 12.534L4.5259 13.8686L3.66137 8.62855L7.80355 7.81344L8.13656 12.534Z" fill="#E2E2E2"/>
+<path id="m1-gap_17" d="M7.79585 7.7257C7.81765 7.72378 7.83951 7.73005 7.85707 7.74349C7.87713 7.75883 7.88966 7.78204 7.89144 7.80723L8.22445 12.5278C8.2272 12.5668 8.20381 12.603 8.16709 12.6166L4.55645 13.9512C4.5318 13.9603 4.50436 13.958 4.48163 13.9448C4.45891 13.9315 4.44328 13.9089 4.439 13.8829L3.57446 8.64289C3.56672 8.59594 3.59768 8.55133 3.64437 8.54214L7.78653 7.727L7.79585 7.7257ZM3.76216 8.69845L4.59543 13.749L8.04405 12.4742L7.72271 7.9191L3.76216 8.69845Z" fill="black"/>
+<path id="m1-card_18" d="M13.8634 12.534L17.4741 13.8686L18.3386 8.62855L14.1964 7.81344L13.8634 12.534Z" fill="#E2E2E2"/>
+<path id="m1-gap_18" d="M14.1429 7.74349C14.163 7.72815 14.1887 7.72213 14.2134 7.727L18.3556 8.54214C18.4023 8.55134 18.4333 8.59594 18.4256 8.64289L17.561 13.8829C17.5567 13.9089 17.5411 13.9315 17.5184 13.9448C17.4957 13.958 17.4682 13.9603 17.4436 13.9512L13.8329 12.6166C13.7962 12.603 13.7728 12.5668 13.7756 12.5278L14.1086 7.80723L14.1098 7.79791C14.1136 7.77637 14.1254 7.75692 14.1429 7.74349ZM13.9559 12.4742L17.4045 13.749L18.2378 8.69845L14.2773 7.9191L13.9559 12.4742Z" fill="black"/>
+<path id="m1-card_19" d="M8.72309 12.9048L5.60527 14.8625L4.81422 9.2516L8.44766 8.03773L8.72309 12.9048Z" fill="#F0F0F0"/>
+<path id="m1-gap_19" d="M8.41973 7.95419C8.44577 7.94549 8.47439 7.94944 8.49711 7.96485C8.51981 7.98025 8.53403 8.00535 8.53559 8.03274L8.81103 12.8998C8.81284 12.9319 8.7971 12.9623 8.76995 12.9794L5.65211 14.9371C5.62683 14.9529 5.59522 14.9549 5.56814 14.9424C5.54107 14.9298 5.52221 14.9043 5.51804 14.8748L4.72698 9.2639C4.72105 9.22183 4.74602 9.18152 4.78631 9.16806L8.41973 7.95419ZM4.91165 9.3119L5.67347 14.7156L8.63219 12.8579L8.36623 8.15779L4.91165 9.3119Z" fill="black"/>
+<path id="m1-card_20" d="M13.2769 12.9048L16.3947 14.8625L17.1858 9.2516L13.5523 8.03773L13.2769 12.9048Z" fill="#F0F0F0"/>
+<path id="m1-gap_20" d="M13.5029 7.96485C13.5256 7.94944 13.5542 7.94549 13.5803 7.95419L17.2137 9.16806C17.254 9.18152 17.2789 9.22183 17.273 9.2639L16.4819 14.8748C16.4778 14.9043 16.4589 14.9298 16.4318 14.9424C16.4048 14.9549 16.3732 14.9529 16.3479 14.9371L13.2301 12.9794C13.2029 12.9623 13.1872 12.9319 13.189 12.8998L13.4644 8.03274L13.4656 8.02259C13.4697 7.99922 13.483 7.97832 13.5029 7.96485ZM13.3678 12.8579L16.3265 14.7156L17.0883 9.3119L13.6338 8.15779L13.3678 12.8579Z" fill="black"/>
+<path id="m1-card_21" d="M12.4691 13.1837L14.6107 15.675L15.18 9.77195L12.6521 8.20746L12.4691 13.1837Z" fill="#FAFAFA"/>
+<path id="m1-gap_21" d="M12.6107 8.12975C12.6384 8.11499 12.6718 8.11605 12.6985 8.13256L15.2264 9.69706C15.2549 9.71471 15.2709 9.74701 15.2677 9.78039L14.6984 15.6834C14.695 15.7186 14.6709 15.7483 14.6373 15.759C14.6036 15.7696 14.5669 15.7592 14.5439 15.7324L12.4023 13.2411C12.3878 13.2243 12.3803 13.2026 12.3811 13.1804L12.5641 8.20423C12.5653 8.17289 12.583 8.14451 12.6107 8.12975ZM12.5584 13.1524L14.5428 15.461L15.087 9.81803L12.7346 8.36205L12.5584 13.1524Z" fill="black"/>
+<path id="m1-card_22" d="M9.5309 13.1837L7.38934 15.675L6.82 9.77195L9.34785 8.20746L9.5309 13.1837Z" fill="#FAFAFA"/>
+<path id="m1-gap_22" d="M9.30657 8.12966C9.33233 8.11599 9.36336 8.11591 9.38931 8.12975C9.41699 8.14451 9.43474 8.17288 9.43589 8.20423L9.61893 13.1804C9.61974 13.2026 9.61216 13.2243 9.5977 13.2411L7.45614 15.7324C7.43313 15.7592 7.39637 15.7696 7.36273 15.759C7.32909 15.7483 7.30502 15.7186 7.30164 15.6834L6.7323 9.78039C6.72909 9.74702 6.74512 9.71471 6.77363 9.69706L9.30149 8.13256L9.30657 8.12966ZM6.91295 9.81799L7.45719 15.4609L9.44156 13.1524L9.26536 8.36209L6.91295 9.81799Z" fill="black"/>
+<path id="m1-card_23" d="M11.5079 13.3341L12.274 16.1382L12.4833 10.0732L11.5723 8.29941L11.5079 13.3341Z" fill="white"/>
+<path id="m1-gap_23" d="M11.5522 8.21364C11.5916 8.20439 11.6322 8.22319 11.6507 8.25917L12.5616 10.0329C12.5685 10.0463 12.5718 10.0612 12.5713 10.0762L12.3621 16.1413C12.3606 16.1848 12.3275 16.2206 12.2842 16.2257C12.241 16.2307 12.2005 16.2034 12.1891 16.1614L11.4229 13.3573C11.4208 13.3493 11.4197 13.3411 11.4198 13.3329L11.4843 8.29828L11.4847 8.29077C11.4883 8.25356 11.5153 8.22232 11.5522 8.21364ZM11.5961 13.3228L12.206 15.555L12.3945 10.0931L11.6558 8.65487L11.5961 13.3228Z" fill="black"/>
+<path id="m1-card_24" d="M10.4921 13.3341L9.72598 16.1382L9.51672 10.0732L10.4277 8.29941L10.4921 13.3341Z" fill="white"/>
+<path id="m1-gap_24" d="M10.3493 8.25917C10.3678 8.22318 10.4084 8.20439 10.4478 8.21364C10.4872 8.2229 10.5152 8.25782 10.5157 8.29828L10.5802 13.3329C10.5803 13.3411 10.5793 13.3493 10.5771 13.3573L9.81095 16.1614C9.79947 16.2034 9.75903 16.2307 9.71578 16.2257C9.67254 16.2206 9.63945 16.1848 9.63795 16.1413L9.42868 10.0762C9.42817 10.0612 9.43151 10.0463 9.43838 10.0329L10.3493 8.25917ZM9.60551 10.093L9.79396 15.555L10.4039 13.3228L10.3441 8.65483L9.60551 10.093Z" fill="black"/>
+</g>
+<defs>
+<clipPath id="m1-clip0_0_336">
+<rect width="22" height="22" fill="white"/>
+</clipPath>
+</defs>
+</svg></div>
+    <div class="loader__count">0</div>
+  </div>
+</div>
+
+
+
+<main>
+ <div class="story">
+ <div class="story__stage">
+  <canvas class="story-scene" aria-hidden="true"></canvas>
+  <section class="hero">
+    <div class="container hero__container">
+      <h1 class="hero__title">
+        <span class="hero__title-group-1">
+          <span class="reveal-line" style="--d:.05s"><span class="reveal-inner" data-out="0">Designed&nbsp;</span></span>
+          <span class="reveal-line" style="--d:.15s"><span class="reveal-inner" data-out="1">already</span></span>
+        </span>
+        <span class="hero__title-group-2">
+          <span class="reveal-line" style="--d:.2s"><span class="reveal-inner" data-out="2">Now make</span></span>
+          <span class="reveal-line" style="--d:.3s"><span class="reveal-inner" data-out="3">it&nbsp;<span aria-hidden="true">(</span><span class="hero__marquee"><span class="hero__marquee-size" data-word="move" aria-hidden="true"></span><span class="hero__marquee-track"><span class="hero__marquee-word">move</span><span class="hero__marquee-word hero__marquee-copy" data-word="move" aria-hidden="true"></span></span></span><span aria-hidden="true">)</span></span></span>
+        </span>
+      </h1>
+      <div class="hero__texts">
+        <p class="hero__text hero__text-1" style="--d:.45s">Premotio turns finished design into polished motion — without sending you into a video editor</p>
+        <p class="hero__text hero__text-2" style="--d:.55s">Drop in your work. Pick a starting point. Take it as far as you want</p>
+        <p class="hero__text hero__text-3" style="--d:.65s">No account required</p>
+      </div>
+    </div>
+  </section>
+  <div class="library-panel" aria-hidden="true"></div>
+  <section class="library" id="library">
+    <div class="container library__grid">
+      <div class="library__text">
+        <div class="library__heading">
+          <h2 class="library__title" data-lib="0">Start with<br>the good part</h2>
+          <div class="library__copy">
+            <p class="library__copy-1" data-lib="1">Hundreds of handcrafted motion presets, built for designers.</p>
+            <p class="library__copy-2" data-lib="2">Pick the movement. Drop in your work. Skip the blank timeline</p>
+          </div>
+        </div>
+        <div data-lib="3">
+          <a href="#" class="app-button">
+            <span class="app-button__skin" aria-hidden="true"></span>
+            <span class="app-button__frame">
+              <span class="app-button__content">
+                <span class="app-button__arrow-start" aria-hidden="true"></span>
+                <span class="app-button__label">Explore presets</span>
+                <span class="app-button__arrow-end" aria-hidden="true"></span>
+              </span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+ </div>
+ </div>
+  <!-- ============ Categories ============ -->
+  <section class="categories pin" id="categories" aria-labelledby="categories-title" data-pin="categories">
+    <div class="pin__stage">
+      <h2 id="categories-title" class="sr-only">Preset categories</h2>
+      <div class="categories__cards" aria-hidden="true"><div class="categories__world"></div></div>
+      <div class="categories__body">
+        <span class="categories__arrow" aria-hidden="true">→</span>
+        <ul class="categories__items">
+          <li class="categories__item"><button type="button" class="categories__pick">Carousels</button></li>
+          <li class="categories__item"><button type="button" class="categories__pick">Rings</button></li>
+          <li class="categories__item"><button type="button" class="categories__pick">Grids</button></li>
+          <li class="categories__item"><button type="button" class="categories__pick">Rolls</button></li>
+          <li class="categories__item"><button type="button" class="categories__pick">Fields</button></li>
+          <li class="categories__item"><button type="button" class="categories__pick">Reveals</button></li>
+          <li class="categories__item"><button type="button" class="categories__pick">Trails</button></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Shortcut ============ -->
+  <section class="shortcut pin" aria-labelledby="shortcut-title" data-pin="shortcut">
+    <div class="pin__stage">
+      <div class="shortcut__cards" aria-hidden="true"></div>
+      <h2 id="shortcut-title" class="shortcut__title t-h1">Take the shortcut. Kill the (template) look</h2>
+    </div>
+  </section>
+
+  <!-- ============ Customization ============ -->
+  <section class="customization pin" id="how-it-works" aria-labelledby="customization-title" data-pin="customization">
+    <div class="pin__stage">
+      <h2 id="customization-title" class="sr-only">Make it your own in the editor</h2>
+      <div class="customization__panel" aria-hidden="true">
+        <div class="customization__view customization__view--editor is-on">
+          <div class="customization__editor">
+            <img src="assets/images/editor.webp" alt="">
+            <div class="customization__swap"></div>
+          </div>
+        </div>
+        <div class="customization__view customization__view--canvas">
+          <div class="customization__stage">
+            <div class="customization__art"></div>
+            <p class="customization__type">New season</p>
+            <div class="customization__timeline is-off">
+              <div class="customization__clip" style="--len:6"><img class="customization__frame" src="assets/images/9.webp" alt=""><img class="customization__frame" src="assets/images/1.webp" alt=""><img class="customization__frame" src="assets/images/2.webp" alt=""><img class="customization__frame" src="assets/images/3.webp" alt=""><span class="customization__label">Deck</span><span class="customization__length">6.00s</span></div>
+              <div class="customization__clip" style="--len:5.2"><img class="customization__frame" src="assets/images/8.webp" alt=""><img class="customization__frame" src="assets/images/4.webp" alt=""><img class="customization__frame" src="assets/images/6.webp" alt=""><img class="customization__frame" src="assets/images/2.webp" alt=""><span class="customization__label">Bloom</span><span class="customization__length">5.20s</span></div>
+              <div class="customization__clip" style="--len:8"><img class="customization__frame" src="assets/images/5.webp" alt=""><img class="customization__frame" src="assets/images/7.webp" alt=""><img class="customization__frame" src="assets/images/3.webp" alt=""><img class="customization__frame" src="assets/images/1.webp" alt=""><span class="customization__label">Wall</span><span class="customization__length">8.00s</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="customization__steps">
+        <ol class="customization__list">
+          <li class="customization__step is-on"><button type="button" class="customization__pick"><span class="customization__number">01</span><span class="customization__copy"><span class="customization__name">Swap the media</span><span class="customization__text">Drop in your pictures or clips. The movement stays as it is.</span></span></button></li>
+          <li class="customization__step"><button type="button" class="customization__pick"><span class="customization__number">02</span><span class="customization__copy"><span class="customization__name">Add type</span><span class="customization__text">Titles or a logo in any of 1,900+ fonts, animated in and out.</span></span></button></li>
+          <li class="customization__step"><button type="button" class="customization__pick"><span class="customization__number">03</span><span class="customization__copy"><span class="customization__name">Change the background</span><span class="customization__text">A solid fill, a gradient or your own picture behind the cards.</span></span></button>
+            <span class="customization__colours">
+              <button type="button" class="customization__swatch" aria-label="Black background" style="background-image:url(assets/images/customization-black.webp)"></button>
+              <button type="button" class="customization__swatch" aria-label="Cream background" style="background-image:url(assets/images/customization-cream.webp)"></button>
+              <button type="button" class="customization__swatch" aria-label="Purple background" style="background-image:url(assets/images/customization-purple.webp)"></button>
+              <button type="button" class="customization__swatch" aria-label="Red background" style="background-image:url(assets/images/customization-red.webp)"></button>
+              <span class="customization__ring"></span>
+            </span>
+          </li>
+          <li class="customization__step"><button type="button" class="customization__pick"><span class="customization__number">04</span><span class="customization__copy"><span class="customization__name">Stack shots</span><span class="customization__text">Chain presets into one film, joined by ten kinds of transition.</span></span></button></li>
+        </ol>
+      </div>
+      <h2 class="customization__more">
+        <span class="customization__line" style="--i:0"><span aria-hidden="true">→</span> Start from</span>
+        <span class="customization__line customization__line--in" style="--i:1">something<br>finished</span>
+        <span class="customization__line customization__line--right" style="--i:2">then<br>make it</span>
+        <span class="customization__line customization__line--end" style="--i:3">unmistakably<br>(yours)</span>
+      </h2>
+    </div>
+  </section>
+
+  <!-- ============ Distortion ============ -->
+  <section class="distortion pin" aria-labelledby="distortion-title" data-pin="distortion">
+    <div class="pin__stage">
+      <canvas class="distortion__canvas" aria-hidden="true"></canvas>
+      <h2 id="distortion-title" class="distortion__title t-h1">Distort<br>anything</h2>
+      <div class="distortion__controls">
+        <div class="app-switch app-switch--l" data-switch>
+          <span class="app-switch__pill" aria-hidden="true"></span>
+          <div class="app-switch__dark"><button type="button" class="app-switch__option"><span class="app-switch__label">Off</span></button><button type="button" class="app-switch__option"><span class="app-switch__label">Flare</span></button><button type="button" class="app-switch__option"><span class="app-switch__label">Prism</span></button><button type="button" class="app-switch__option"><span class="app-switch__label">Bend</span></button></div>
+          <div class="app-switch__light" aria-hidden="true"><span class="app-switch__option"><span class="app-switch__label">Off</span></span><span class="app-switch__option"><span class="app-switch__label">Flare</span></span><span class="app-switch__option"><span class="app-switch__label">Prism</span></span><span class="app-switch__option"><span class="app-switch__label">Bend</span></span></div>
+        </div>
+        <div class="distortion__amount" role="meter" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0" aria-label="Amount">
+          <span class="distortion__fill" aria-hidden="true"></span><span class="distortion__label">Amount</span><span class="distortion__value">0%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Agents (MCP) ============ -->
+  <section class="agents pin" id="mcp" aria-labelledby="agents-title" data-pin="agents">
+    <div class="pin__stage">
+      <div class="agents__words">
+        <h2 id="agents-title" class="agents__title t-h1">Connect your AI agent through<br><span aria-hidden="true">→ </span>MCP</h2>
+        <div class="agents__texts">
+          <p class="agents__text">It can build the sequence inside the editor while you stay in charge of the direction</p>
+          <p class="agents__text agents__text--second">Give it the assets, the brief and the constraints.</p>
+        </div>
+        <div class="agents__captions" aria-hidden="true">
+          <span class="agents__caption" style="left:0;top:1rem;--d:0s;rotate:-4deg"><img src="data:image/svg+xml,%3csvg%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Icon'%20clip-path='url(%23clip0_0_234)'%3e%3cpath%20id='Vector'%20d='M4.7144%2015.9555L9.4318%2013.3084L9.5108%2013.0777L9.4318%2012.9502H9.2011L8.4118%2012.9016L5.7162%2012.8287L3.3787%2012.7316L1.1141%2012.6102L0.5434%2012.4887L0.0091%2011.7845L0.0637%2011.4323L0.5434%2011.1105L1.2294%2011.1713L2.7473%2011.2745L5.024%2011.4323L6.6754%2011.5295L9.1222%2011.7845H9.5108L9.5654%2011.6266L9.4318%2011.5295L9.3286%2011.4323L6.973%209.8356L4.423%208.1477L3.0874%207.1763L2.3649%206.6845L2.0006%206.2231L1.8428%205.2153L2.4985%204.4928L3.3788%204.5535L3.6034%204.6142L4.4959%205.3002L6.4023%206.7756L8.8916%208.6092L9.2559%208.9127L9.4016%208.8095L9.4198%208.7367L9.2558%208.4634L7.9019%206.0167L6.4569%203.5274L5.8134%202.4954L5.6434%201.876C5.5827%201.621%205.5402%201.4086%205.5402%201.1475L6.287%200.1335L6.6997%200L7.6954%200.1336L8.1144%200.4978L8.7336%201.9125L9.7354%204.1407L11.2897%207.1703L11.745%208.0688L11.9879%208.9006L12.0789%209.1556H12.2368V9.0099L12.3643%207.3039L12.6011%205.2092L12.8318%202.5135L12.9107%201.7546L13.2871%200.8439L14.0339%200.3521L14.6167%200.6314L15.0964%201.3174L15.0296%201.7607L14.7443%203.6124L14.1857%206.5145L13.8214%208.4574H14.0339L14.2768%208.2145L15.2603%206.9092L16.9117%204.8449L17.6403%204.0253L18.4903%203.1207L19.0367%202.6896H20.0688L20.8278%203.8189L20.4878%204.9846L19.4253%206.3324L18.5449%207.4738L17.2821%209.1738L16.4928%2010.5338L16.5657%2010.6431L16.7539%2010.6248L19.6074%2010.0178L21.1495%209.7384L22.9891%209.4227L23.8209%209.8113L23.9119%2010.2059L23.5841%2011.0134L21.6171%2011.4991L19.3099%2011.9605L15.8735%2012.7741L15.831%2012.8045L15.8796%2012.8652L17.4278%2013.0109L18.0896%2013.0473H19.7106L22.7281%2013.272L23.5173%2013.794L23.9909%2014.4316L23.9119%2014.9173L22.6977%2015.5366L21.0584%2015.148L17.2334%2014.2373L15.9221%2013.9094H15.7399V14.0187L16.8328%2015.0873L18.8363%2016.8965L21.3438%2019.2279L21.4713%2019.8047L21.1495%2020.2601L20.8095%2020.2115L18.6056%2018.554L17.7556%2017.8072L15.831%2016.1862H15.7035V16.3562L16.1467%2017.0058L18.4903%2020.5272L18.6117%2021.6079L18.4417%2021.96L17.8346%2022.1725L17.1667%2022.0511L15.7946%2020.1265L14.38%2017.959L13.2386%2016.0162L13.0989%2016.0952L12.4249%2023.3504L12.1093%2023.7207L11.3807%2024L10.7736%2023.5386L10.4518%2022.7918L10.7736%2021.3165L11.1622%2019.3919L11.4779%2017.8619L11.7632%2015.9615L11.9332%2015.3301L11.9211%2015.2876L11.7814%2015.3058L10.3486%2017.273L8.169%2020.2176L6.4447%2022.0632L6.0319%2022.2272L5.3155%2021.8568L5.3822%2021.195L5.783%2020.6061L8.169%2017.5704L9.6079%2015.6884L10.5369%2014.6016L10.5307%2014.4437H10.4761L4.1376%2018.5601L3.0083%2018.7058L2.5226%2018.2504L2.5834%2017.5037L2.8141%2017.2608L4.7205%2015.9494L4.7144%2015.9555Z'%20fill='%23D97757'/%3e%3c/g%3e%3cdefs%3e%3cclipPath%20id='clip0_0_234'%3e%3crect%20width='24'%20height='24'%20fill='white'/%3e%3c/clipPath%3e%3c/defs%3e%3c/svg%3e" alt="">Claude</span>
+          <span class="agents__caption" style="left:9rem;top:2.6rem;--d:-1.3s;rotate:3deg"><img src="data:image/svg+xml,%3csvg%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Icon'%20clip-path='url(%23clip0_0_232)'%3e%3cpath%20id='Vector'%20d='M22.4235%209.80335C22.6955%208.99671%2022.7896%208.1422%2022.6995%207.29689C22.6093%206.45158%2022.337%205.63495%2021.9007%204.90154C20.5736%202.62698%2017.9062%201.45698%2015.3012%202.00677C14.5799%201.21679%2013.6602%200.627584%2012.6345%200.298327C11.6087%20-0.0309307%2010.513%20-0.0886476%209.45747%200.130973C8.4019%200.350593%207.4236%200.839818%206.62082%201.54951C5.81804%202.25921%205.21905%203.16439%204.884%204.17415C4.03816%204.34493%203.23908%204.6915%202.54017%205.19071C1.84126%205.68991%201.25862%206.33025%200.831187%207.06892C-0.510375%209.33988%20-0.205781%2012.2044%201.58428%2014.1526C1.31123%2014.9589%201.21619%2015.8132%201.30551%2016.6586C1.39484%2017.5039%201.66648%2018.3207%202.10225%2019.0543C3.43106%2021.3297%206.10013%2022.4996%208.70656%2021.9491C9.27962%2022.5845%209.98375%2023.0922%2010.7719%2023.4383C11.5601%2023.7844%2012.4142%2023.961%2013.2772%2023.9562C15.9473%2023.9586%2018.3129%2022.2614%2019.1286%2019.758C19.9743%2019.5869%2020.7732%2019.2402%2021.4721%2018.7411C22.1709%2018.2419%2022.7536%2017.6017%2023.1813%2016.8632C24.5066%2014.5963%2024.2008%2011.7474%2022.4235%209.80335ZM13.2772%2022.3884C12.2115%2022.3901%2011.1791%2022.0223%2010.3612%2021.3495L10.5051%2021.2692L15.3491%2018.5161C15.4697%2018.4465%2015.5698%2018.3472%2015.6396%2018.228C15.7094%2018.1087%2015.7465%2017.9737%2015.7473%2017.8361V11.1114L17.7952%2012.2778C17.8157%2012.2881%2017.8299%2012.3074%2017.8336%2012.3298V17.9022C17.8283%2020.3777%2015.7914%2022.3832%2013.2772%2022.3884ZM3.48356%2018.2706C2.94907%2017.3618%202.75716%2016.2966%202.94159%2015.2623L3.08541%2015.3474L7.93434%2018.1005C8.05432%2018.1698%208.19091%2018.2064%208.33002%2018.2064C8.46912%2018.2064%208.60571%2018.1698%208.72569%2018.1005L14.6489%2014.7382V17.0663C14.6484%2017.0784%2014.6451%2017.0901%2014.6392%2017.1008C14.6334%2017.1114%2014.6253%2017.1206%2014.6153%2017.1277L9.70894%2019.9139C7.52859%2021.1506%204.743%2020.4152%203.48356%2018.2706ZM2.20772%207.88123C2.74593%206.96666%203.59543%206.2691%204.60584%205.91203V11.5788C4.60402%2011.7157%204.63955%2011.8506%204.70873%2011.9694C4.7779%2012.0882%204.87819%2012.1865%204.99913%2012.2541L10.8936%2015.6023L8.84559%2016.7687C8.83452%2016.7745%208.82218%2016.7775%208.80964%2016.7775C8.79711%2016.7775%208.78476%2016.7745%208.77369%2016.7687L3.87684%2013.9874C1.70081%2012.7455%200.954562%2010.0049%202.20772%207.85769V7.88123ZM19.0327%2011.73L13.1189%208.34877L15.1622%207.18708C15.1733%207.18128%2015.1856%207.17825%2015.1982%207.17825C15.2107%207.17825%2015.2231%207.18128%2015.2342%207.18708L20.131%209.97329C20.8798%2010.3987%2021.4901%2011.025%2021.8909%2011.7791C22.2917%2012.5332%2022.4663%2013.384%2022.3944%2014.2322C22.3225%2015.0804%2022.007%2015.8909%2021.4848%2016.5692C20.9626%2017.2474%2020.2552%2017.7654%2019.4452%2018.0627V12.3958C19.4409%2012.2591%2019.4007%2012.1259%2019.3283%2012.0092C19.256%2011.8925%2019.1541%2011.7963%2019.0327%2011.73ZM21.071%208.71246L20.9271%208.62735L16.0878%205.85065C15.9671%205.78091%2015.8297%205.74415%2015.6897%205.74415C15.5498%205.74415%2015.4124%205.78091%2015.2917%205.85065L9.37313%209.21305V6.88495C9.37187%206.87312%209.37387%206.86117%209.37894%206.85036C9.38401%206.83956%209.39194%206.8303%209.40191%206.82357L14.2988%204.04206C15.0493%203.61636%2015.9073%203.40987%2016.7727%203.44672C17.638%203.48358%2018.4748%203.76226%2019.1851%204.25018C19.8955%204.7381%2020.4501%205.41508%2020.784%206.20195C21.118%206.98881%2021.2175%207.85304%2021.0709%208.69354V8.71246H21.071ZM8.25572%2012.8397L6.20775%2011.678C6.19751%2011.6719%206.18876%2011.6637%206.18212%2011.6539C6.17548%2011.6441%206.17111%2011.633%206.16931%2011.6214V6.06323C6.17045%205.21057%206.41809%204.37585%206.88328%203.65666C7.34846%202.93748%208.01198%202.36354%208.79624%202.00196C9.5805%201.64038%2010.4531%201.5061%2011.312%201.61482C12.1709%201.72354%2012.9807%202.07077%2013.6465%202.61591L13.5026%202.69622L8.65856%205.44929C8.53801%205.51892%208.43793%205.61822%208.36814%205.73745C8.29835%205.85667%208.26126%205.99172%208.2605%206.12932L8.25572%2012.8398V12.8397ZM9.36834%2010.4785L12.0063%208.98154L14.6489%2010.4786V13.4725L12.0158%2014.9695L9.37322%2013.4725L9.36834%2010.4785Z'%20fill='black'/%3e%3c/g%3e%3cdefs%3e%3cclipPath%20id='clip0_0_232'%3e%3crect%20width='24'%20height='24'%20fill='white'/%3e%3c/clipPath%3e%3c/defs%3e%3c/svg%3e" alt="">ChatGPT</span>
+          <span class="agents__caption" style="left:19rem;top:.6rem;--d:-2.6s;rotate:-2deg"><img src="data:image/svg+xml,%3csvg%20width='21'%20height='24'%20viewBox='0%200%2021%2024'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Icon'%20clip-path='url(%23clip0_0_226)'%3e%3cpath%20id='Vector'%20d='M20.5816%205.68053L10.9974%200.133497C10.6896%20-0.0446682%2010.3099%20-0.0446682%2010.0021%200.133497L0.418443%205.68053C0.159728%205.83028%200%206.10722%200%206.40717V17.5928C0%2017.8927%200.159728%2018.1697%200.418443%2018.3194L10.0026%2023.8665C10.3104%2024.0446%2010.6901%2024.0446%2010.9979%2023.8665L20.582%2018.3194C20.8407%2018.1697%2021.0004%2017.8927%2021.0004%2017.5928V6.40717C21.0004%206.10722%2020.8407%205.83028%2020.582%205.68053H20.5816ZM19.9795%206.85552L10.7274%2022.9202C10.6649%2023.0284%2010.4998%2022.9842%2010.4998%2022.8588V12.3399C10.4998%2012.1297%2010.3877%2011.9353%2010.206%2011.8297L1.119%206.57045C1.01101%206.50776%201.05511%206.34222%201.18019%206.34222H19.6844C19.9471%206.34222%2020.1114%206.62774%2019.98%206.85597H19.9795V6.85552Z'%20fill='black'/%3e%3c/g%3e%3cdefs%3e%3cclipPath%20id='clip0_0_226'%3e%3crect%20width='21'%20height='24'%20fill='white'/%3e%3c/clipPath%3e%3c/defs%3e%3c/svg%3e" alt="">Cursor</span>
+        </div>
+      </div>
+      <div class="agents__work">
+        <div class="agents__chat" aria-hidden="true">
+          <div class="agents__head"><img src="assets/images/mark.svg" alt=""><span>premotio</span><span class="agents__times">×</span><img src="data:image/svg+xml,%3csvg%20width='16'%20height='16'%20viewBox='0%200%2016%2016'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Agent%20icon'%20clip-path='url(%23clip0_0_236)'%3e%3cpath%20id='Vector'%20d='M3.14293%2010.637L6.28787%208.87227L6.34053%208.71847L6.28787%208.63347H6.13407L5.60787%208.60107L3.8108%208.55247L2.25247%208.48773L0.742733%208.4068L0.362267%208.3258L0.00606667%207.85633L0.0424667%207.62153L0.362267%207.407L0.8196%207.44753L1.83153%207.51633L3.34933%207.62153L4.45027%207.68633L6.08147%207.85633H6.34053L6.37693%207.75107L6.28787%207.68633L6.21907%207.62153L4.64867%206.55707L2.94867%205.4318L2.05827%204.7842L1.5766%204.45633L1.33373%204.14873L1.22853%203.47687L1.66567%202.9952L2.25253%203.03567L2.40227%203.07613L2.99727%203.53347L4.2682%204.51707L5.92773%205.73947L6.1706%205.9418L6.26773%205.873L6.27987%205.82447L6.17053%205.64227L5.26793%204.01113L4.3046%202.3516L3.8756%201.6636L3.76227%201.25067C3.7218%201.08067%203.69347%200.939067%203.69347%200.765L4.19133%200.089L4.46647%200L5.13027%200.0890667L5.4096%200.331867L5.8224%201.275L6.49027%202.76047L7.52647%204.7802L7.83%205.3792L7.99193%205.93373L8.0526%206.10373H8.15787V6.0066L8.24287%204.86927L8.40073%203.4728L8.55453%201.67567L8.60713%201.16973L8.85807%200.5626L9.35593%200.234733L9.74447%200.420933L10.0643%200.878267L10.0197%201.1738L9.82953%202.40827L9.45713%204.343L9.21427%205.63827H9.35593L9.51787%205.47633L10.1735%204.60613L11.2745%203.22993L11.7602%202.68353L12.3269%202.08047L12.6911%201.79307H13.3792L13.8852%202.54593L13.6585%203.32307L12.9502%204.2216L12.3633%204.98253L11.5214%206.11587L10.9952%207.02253L11.0438%207.0954L11.1693%207.0832L13.0716%206.67853L14.0997%206.49227L15.3261%206.2818L15.8806%206.54087L15.9413%206.80393L15.7227%207.34227L14.4114%207.66607L12.8733%207.97367L10.5823%208.51607L10.554%208.53633L10.5864%208.5768L11.6185%208.67393L12.0597%208.6982H13.1404L15.1521%208.848L15.6782%209.196L15.9939%209.62107L15.9413%209.94487L15.1318%2010.3577L14.0389%2010.0987L11.4889%209.49153L10.6147%209.27293H10.4933V9.3458L11.2219%2010.0582L12.5575%2011.2643L14.2292%2012.8186L14.3142%2013.2031L14.0997%2013.5067L13.873%2013.4743L12.4037%2012.3693L11.8371%2011.8715L10.554%2010.7908H10.469V10.9041L10.7645%2011.3372L12.3269%2013.6848L12.4078%2014.4053L12.2945%2014.64L11.8897%2014.7817L11.4445%2014.7007L10.5297%2013.4177L9.58667%2011.9727L8.82573%2010.6775L8.7326%2010.7301L8.28327%2015.5669L8.07287%2015.8138L7.58713%2016L7.1824%2015.6924L6.96787%2015.1945L7.1824%2014.211L7.44147%2012.9279L7.65193%2011.9079L7.84213%2010.641L7.95547%2010.2201L7.9474%2010.1917L7.85427%2010.2039L6.89907%2011.5153L5.446%2013.4784L4.29647%2014.7088L4.02127%2014.8181L3.54367%2014.5712L3.58813%2014.13L3.85533%2013.7374L5.446%2011.7136L6.40527%2010.4589L7.0246%209.7344L7.02047%209.62913H6.98407L2.7584%2012.3734L2.00553%2012.4705L1.68173%2012.1669L1.72227%2011.6691L1.87607%2011.5072L3.147%2010.6329L3.14293%2010.637Z'%20fill='%23D97757'/%3e%3c/g%3e%3cdefs%3e%3cclipPath%20id='clip0_0_236'%3e%3crect%20width='16'%20height='16'%20fill='white'/%3e%3c/clipPath%3e%3c/defs%3e%3c/svg%3e" alt=""><span>Claude</span><span class="agents__state">Connected</span></div>
+          <div class="agents__body"><div class="agents__scroll">
+            <div class="agents__history"><span class="agents__line"></span><span class="agents__line agents__line--short"></span></div>
+            <div class="agents__turn"><span class="agents__message">Start with Ring 07 and my nine posters.</span><div class="agents__tool"><img class="agents__thumb" src="assets/images/9.webp" alt=""><span class="agents__call">premotio / add_shot</span><span class="agents__detail">Ring 07, 9 pictures</span></div><span class="agents__answer">Added a shot: Ring 07, 20 s</span></div>
+            <div class="agents__turn"><span class="agents__message">Add two more shots.</span><div class="agents__tool"><img class="agents__thumb" src="assets/images/3.webp" alt=""><span class="agents__call">premotio / add_shot ×2</span><span class="agents__detail">Ring 03, Ring 04</span></div><span class="agents__answer">Added two shots – 41.9 s in all</span></div>
+            <div class="agents__turn"><span class="agents__message">Whip between the shots.</span><div class="agents__tool"><img class="agents__thumb" src="assets/images/7.webp" alt=""><span class="agents__call">premotio / update_shot</span><span class="agents__detail">Whip transition, 0.6 s</span></div><span class="agents__answer">Both joins are a Whip now</span></div>
+            <div class="agents__turn"><span class="agents__message">Put my soundtrack under it.</span><div class="agents__tool"><img class="agents__thumb" src="assets/images/5.webp" alt=""><span class="agents__call">premotio / set_sound</span><span class="agents__detail">soundtrack.mp3, 0:00–0:24</span></div><span class="agents__answer">Added soundtrack.mp3</span></div>
+          </div></div>
+          <div class="agents__input"><span class="agents__typed"></span><span class="agents__caret"></span><span class="agents__send"><img src="data:image/svg+xml,%3csvg%20width='15'%20height='15'%20viewBox='0%200%2015%2015'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='corner-down-left'%3e%3cpath%20id='Vector'%20d='M5.625%2012.5L2.5%209.375L5.625%206.25M2.5%209.375H10C10.663%209.375%2011.2989%209.11161%2011.7678%208.64277C12.2366%208.17393%2012.5%207.53804%2012.5%206.875V2.5'%20stroke='%23F5F5F7'%20stroke-width='1.3'%20stroke-linecap='round'%20stroke-linejoin='round'/%3e%3c/g%3e%3c/svg%3e" alt=""></span></div>
+        </div>
+        <div class="agents__shot" aria-hidden="true">
+          <img src="assets/images/editor.webp" alt="">
+          <div class="agents__swap"><img class="is-on" src="assets/images/9.webp" alt=""><img src="assets/images/3.webp" alt=""><img src="assets/images/7.webp" alt=""><img src="assets/images/5.webp" alt=""><img src="assets/images/1.webp" alt=""></div>
+          <span class="agents__toast"><span class="agents__toast-text">Claude changed “Untitled loop”: added a shot</span><span class="agents__undo">Undo</span></span>
+          <div class="agents__hand"><img src="data:image/svg+xml,%3csvg%20width='15.8771'%20height='21.5728'%20viewBox='0%200%2015.8771%2021.5728'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20id='Pointer'%20d='M0.625%201.33943V18.3394L5.225%2014.1394L8.225%2020.7394L11.225%2019.3394L8.325%2012.9394L14.225%2012.7394L0.625%201.33943Z'%20fill='%231D1D1F'%20stroke='white'%20stroke-width='1.25'/%3e%3c/svg%3e" alt=""><span class="agents__tag"><img src="data:image/svg+xml,%3csvg%20width='14'%20height='14'%20viewBox='0%200%2014%2014'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='claude%201'%20clip-path='url(%23clip0_0_235)'%3e%3cpath%20id='Vector'%20d='M2.75007%209.30737L5.50188%207.76323L5.54797%207.62866L5.50188%207.55428H5.36731L4.90688%207.52593L3.33445%207.48341L1.97091%207.42677L0.649892%207.35595L0.316983%207.28507L0.00530831%206.87429L0.0371583%206.66884L0.316983%206.48112L0.71715%206.51659L1.60259%206.57679L2.93067%206.66884L3.89398%206.72554L5.32128%206.87429H5.54797L5.57982%206.78218L5.50188%206.72554L5.44168%206.66884L4.06758%205.73743L2.58008%204.75283L1.80098%204.18617L1.37953%203.89929L1.16702%203.63014L1.07497%203.04226L1.45746%202.6208L1.97097%202.65621L2.10198%202.69162L2.62261%203.09178L3.73468%203.95243L5.18677%205.02203L5.39928%205.19907L5.48427%205.13887L5.49488%205.09641L5.39922%204.93698L4.60944%203.50974L3.76653%202.05765L3.39115%201.45565L3.29198%201.09433C3.25658%200.945583%203.23178%200.821683%203.23178%200.669375L3.66742%200.077875L3.90816%200L4.48898%200.0779333L4.7334%200.290383L5.0946%201.11562L5.67898%202.41541L6.58566%204.18267L6.85125%204.7068L6.99294%205.19202L7.04603%205.34077H7.13813V5.25577L7.21251%204.26061L7.35064%203.0387L7.48522%201.46621L7.53124%201.02352L7.75081%200.492275L8.18644%200.205392L8.52641%200.368317L8.80623%200.768483L8.76727%201.02707L8.60084%202.10723L8.27499%203.80012L8.06248%204.93348H8.18644L8.32813%204.79179L8.90184%204.03037L9.86516%202.82619L10.2902%202.34809L10.786%201.82041L11.1047%201.56893H11.7068L12.1496%202.22769L11.9512%202.90768L11.3314%203.6939L10.8179%204.35972L10.0812%205.35138L9.6208%206.14472L9.66333%206.20847L9.77311%206.1978L11.4377%205.84372L12.3372%205.68073L13.4103%205.49657L13.8955%205.72326L13.9486%205.95344L13.7574%206.42448L12.61%206.70781L11.2641%206.97696L9.25954%207.45156L9.23475%207.46929L9.2631%207.5047L10.1662%207.58969L10.5523%207.61092H11.4979L13.2581%207.742L13.7184%208.0465L13.9947%208.41843L13.9486%208.70176L13.2403%209.06302L12.2841%208.83633L10.0528%208.30509L9.28789%208.11382H9.18161V8.17757L9.81913%208.80092L10.9878%209.85629L12.4506%2011.2163L12.5249%2011.5527L12.3372%2011.8184L12.1389%2011.79L10.8533%2010.8232L10.3574%2010.3875L9.23475%209.44195H9.16038V9.54112L9.41891%209.92005L10.786%2011.9742L10.8568%2012.6046L10.7577%2012.81L10.4035%2012.934L10.0139%2012.8631L9.21352%2011.7405L8.38833%2010.4761L7.72252%209.34278L7.64103%209.38887L7.24786%2013.6211L7.06376%2013.8371L6.63874%2014L6.2846%2013.7309L6.09688%2013.2952L6.2846%2012.4346L6.51128%2011.3119L6.69544%2010.4194L6.86187%209.31087L6.96103%208.94256L6.95398%208.91777L6.87248%208.92838L6.03668%2010.0759L4.76525%2011.7936L3.75941%2012.8702L3.51861%2012.9659L3.10071%2012.7498L3.13962%2012.3637L3.37342%2012.0202L4.76525%2010.2494L5.60461%209.15157L6.14653%208.5176L6.14291%208.42549H6.11106L2.4136%2010.8267L1.75484%2010.9117L1.47152%2010.6461L1.50698%2010.2105L1.64156%2010.0688L2.75363%209.30382L2.75007%209.30737Z'%20fill='%23D97757'/%3e%3c/g%3e%3cdefs%3e%3cclipPath%20id='clip0_0_235'%3e%3crect%20width='14'%20height='14'%20fill='white'/%3e%3c/clipPath%3e%3c/defs%3e%3c/svg%3e" alt="">Claude</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Devices ============ -->
+  <section class="devices pin" aria-labelledby="devices-title" data-pin="devices">
+    <div class="pin__stage">
+      <div class="devices__room" aria-hidden="true">
+        <div class="devices__phone"><div class="devices__body"><div class="devices__screen">
+          <img src="assets/images/devices-screen-editor.webp" alt=""><img src="assets/images/devices-screen-library.webp" alt="">
+          <span class="devices__island"></span>
+        </div></div></div>
+      </div>
+      <h2 id="devices-title" class="devices__title t-h1" data-rv>On every<br><span aria-hidden="true">→</span> device</h2>
+      <div class="devices__copy">
+        <p class="devices__text" data-rv style="--rv-d:.1s">Start on desktop. Pick it up on tablet. Finish on your phone.</p>
+        <p class="devices__text" data-rv style="--rv-d:.2s">Create a free account and your projects follow you, with 1 GB of media storage in the cloud.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Export ============ -->
+  <section class="export pin" id="export" aria-labelledby="export-title" data-pin="export">
+    <div class="pin__stage">
+      <div class="export__formats" aria-hidden="true">
+        <span class="export__shape export__shape--square"></span><span class="export__shape export__shape--wide"></span>
+        <div class="export__screen"><div class="export__ring"></div></div>
+      </div>
+      <div class="export__words">
+        <h2 id="export-title" class="export__title t-h1">Make it once.<br><span aria-hidden="true">→</span> Send it out</h2>
+        <div class="export__lower">
+          <div class="export__controls" aria-hidden="true">
+            <div class="export__row">
+              <div class="app-switch" data-switch="ratio"><span class="app-switch__pill"></span>
+                <div class="app-switch__dark"><span class="app-switch__option"><span class="app-switch__label">3:4</span></span><span class="app-switch__option"><span class="app-switch__label">4:5</span></span><span class="app-switch__option"><span class="app-switch__label">9:16</span></span><span class="app-switch__option"><span class="app-switch__label">1:1</span></span><span class="app-switch__option"><span class="app-switch__label">4:3</span></span><span class="app-switch__option"><span class="app-switch__label">16:9</span></span></div>
+                <div class="app-switch__light"><span class="app-switch__option"><span class="app-switch__label">3:4</span></span><span class="app-switch__option"><span class="app-switch__label">4:5</span></span><span class="app-switch__option"><span class="app-switch__label">9:16</span></span><span class="app-switch__option"><span class="app-switch__label">1:1</span></span><span class="app-switch__option"><span class="app-switch__label">4:3</span></span><span class="app-switch__option"><span class="app-switch__label">16:9</span></span></div>
+              </div>
+            </div>
+            <div class="export__row">
+              <div class="app-switch" data-switch="res"><span class="app-switch__pill"></span>
+                <div class="app-switch__dark"><span class="app-switch__option"><span class="app-switch__label">720p</span></span><span class="app-switch__option"><span class="app-switch__label">1080p</span></span><span class="app-switch__option"><span class="app-switch__label">2K</span></span><span class="app-switch__option"><span class="app-switch__label">4K</span></span></div>
+                <div class="app-switch__light"><span class="app-switch__option"><span class="app-switch__label">720p</span></span><span class="app-switch__option"><span class="app-switch__label">1080p</span></span><span class="app-switch__option"><span class="app-switch__label">2K</span></span><span class="app-switch__option"><span class="app-switch__label">4K</span></span></div>
+              </div>
+              <div class="app-switch" data-switch="fps"><span class="app-switch__pill"></span>
+                <div class="app-switch__dark"><span class="app-switch__option"><span class="app-switch__label">24</span></span><span class="app-switch__option"><span class="app-switch__label">25</span></span><span class="app-switch__option"><span class="app-switch__label">30</span></span><span class="app-switch__option"><span class="app-switch__label">60</span></span></div>
+                <div class="app-switch__light"><span class="app-switch__option"><span class="app-switch__label">24</span></span><span class="app-switch__option"><span class="app-switch__label">25</span></span><span class="app-switch__option"><span class="app-switch__label">30</span></span><span class="app-switch__option"><span class="app-switch__label">60</span></span></div>
+              </div>
+              <span class="export__kinds">MP4 or WebM</span>
+            </div>
+          </div>
+          <div class="export__copy">
+            <p class="export__text">Built for the places design gets seen — feeds, portfolios, case studies, launches.</p>
+            <p class="export__text">Export in social-ready formats, up to 4K at 60 FPS on Pro.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Pricing ============ -->
+  <section class="pricing" id="pricing" aria-labelledby="pricing-title">
+    <div class="pricing__header">
+      <div class="pricing__heading">
+        <h2 id="pricing-title" class="pricing__title t-h1" data-rv>Try the whole editor before we ask for your email</h2>
+        <p class="pricing__lead" data-rv style="--rv-d:.1s">No card required. Make something first. Decide what you need later.</p>
+      </div>
+      <div class="app-switch" role="radiogroup" aria-label="Billing period" data-switch="billing" data-rv style="--rv-d:.2s">
+        <span class="app-switch__pill" aria-hidden="true"></span>
+        <div class="app-switch__dark"><button type="button" role="radio" aria-checked="true" class="app-switch__option"><span class="app-switch__label">Monthly</span></button><button type="button" role="radio" aria-checked="false" class="app-switch__option"><span class="app-switch__label">Yearly</span><span class="app-switch__badge">−33%</span></button></div>
+        <div class="app-switch__light" aria-hidden="true"><span class="app-switch__option"><span class="app-switch__label">Monthly</span></span><span class="app-switch__option"><span class="app-switch__label">Yearly</span><span class="app-switch__badge">−33%</span></span></div>
+      </div>
+    </div>
+    <ul class="pricing__plans">
+      <li class="pricing__plan" data-rv>
+        <div class="pricing__body">
+          <div class="pricing__top"><span class="pricing__name">Guest</span><h3 class="pricing__claim">Just try it</h3></div>
+          <div class="pricing__price"><div class="pricing__amount"><span class="pricing__figure">$<span class="pricing__digits">0</span></span></div><span class="pricing__note">No signup</span></div>
+          <ul class="pricing__features"><li class="pricing__feature">No account</li><li class="pricing__feature">Your own media</li><li class="pricing__feature">Works in your browser</li><li class="pricing__feature">Projects stay local</li><li class="pricing__feature">Exports up to 720p MP4, 10 a month</li></ul>
+        </div>
+        <a href="#" class="app-button app-button--secondary app-button--l pricing__action"><span class="app-button__skin" aria-hidden="true"></span><span class="app-button__frame"><span class="app-button__content"><span class="app-button__arrow-start" aria-hidden="true"></span><span class="app-button__label">Open premotio</span><span class="app-button__arrow-end" aria-hidden="true"></span></span></span></a>
+      </li>
+      <li class="pricing__plan" data-rv style="--rv-d:.08s">
+        <div class="pricing__body">
+          <div class="pricing__top"><span class="pricing__name">Free</span><h3 class="pricing__claim">Save your work</h3></div>
+          <div class="pricing__price"><div class="pricing__amount"><span class="pricing__figure">$<span class="pricing__digits">0</span></span></div><span class="pricing__note">With a free account</span></div>
+          <ul class="pricing__features"><li class="pricing__feature">Cloud projects</li><li class="pricing__feature">Access across devices</li><li class="pricing__feature">1 GB media storage</li><li class="pricing__feature">Exports up to 720p MP4, 10 a month</li></ul>
+        </div>
+        <a href="#" class="app-button app-button--secondary app-button--l pricing__action"><span class="app-button__skin" aria-hidden="true"></span><span class="app-button__frame"><span class="app-button__content"><span class="app-button__arrow-start" aria-hidden="true"></span><span class="app-button__label">Create free account</span><span class="app-button__arrow-end" aria-hidden="true"></span></span></span></a>
+      </li>
+      <li class="pricing__plan is-pro" data-rv style="--rv-d:.16s">
+        <div class="pricing__body">
+          <div class="pricing__top"><span class="pricing__name">Pro</span><h3 class="pricing__claim">Remove the limits</h3></div>
+          <div class="pricing__price"><div class="pricing__amount"><span class="pricing__figure">$<span class="pricing__digits" data-prices="15,10">15</span></span><span class="pricing__per">/ month</span></div><span class="pricing__note" data-notes="Billed monthly|$120 billed yearly">Billed monthly</span></div>
+          <ul class="pricing__features"><li class="pricing__feature">50 GB media storage</li><li class="pricing__feature">Unlimited exports</li><li class="pricing__feature">Up to 4K, MP4 and WebM</li><li class="pricing__feature">AI apps (MCP)</li></ul>
+        </div>
+        <a href="#" class="app-button pricing__action app-button--l"><span class="app-button__skin" aria-hidden="true"></span><span class="app-button__frame"><span class="app-button__content"><span class="app-button__arrow-start" aria-hidden="true"></span><span class="app-button__label">Go Pro</span><span class="app-button__arrow-end" aria-hidden="true"></span></span></span></a>
+      </li>
+    </ul>
+    <p class="pricing__fine" data-rv>Prices in USD. Taxes are added at checkout where they apply. Payments are handled by Paddle, our Merchant of Record. <a href="#" class="pricing__refund">Full refund within 14 days of a first payment</a>.</p>
+  </section>
+
+  <!-- ============ Start ============ -->
+  <section class="start" id="contact" aria-labelledby="start-title">
+    <div class="start__field" aria-hidden="true"><div class="start__ring"></div></div>
+    <div class="start__content">
+      <div class="start__words">
+        <h2 id="start-title" class="start__title t-h1">Put your work in. See where <span class="start__bracket">it <span aria-hidden="true">(</span><span class="start__marquee"><span class="start__marquee-size" data-word="moves" aria-hidden="true"></span><span class="start__marquee-track"><span class="start__marquee-word">moves</span><span class="start__marquee-word start__marquee-copy" data-word="moves" aria-hidden="true"></span></span></span><span aria-hidden="true">)</span></span></h2>
+        <p class="start__text" data-rv>No signup. No setup. Nothing to configure first.</p>
+      </div>
+      <div class="start__actions" data-rv style="--rv-d:.1s">
+        <a href="#" class="app-button app-button--l"><span class="app-button__skin" aria-hidden="true"></span><span class="app-button__frame"><span class="app-button__content"><span class="app-button__arrow-start" aria-hidden="true"></span><span class="app-button__label">Start creating</span><span class="app-button__arrow-end" aria-hidden="true"></span></span></span></a>
+        <a href="#categories" class="app-button app-button--secondary app-button--l"><span class="app-button__skin" aria-hidden="true"></span><span class="app-button__frame"><span class="app-button__content"><span class="app-button__arrow-start" aria-hidden="true"></span><span class="app-button__label">Explore presets</span><span class="app-button__arrow-end" aria-hidden="true"></span></span></span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <div class="app-footer__top">
+    <div class="app-footer__brand">
+      <p class="app-footer__line t-h2">Motion ready<br>before you are</p>
+      <a href="#" class="app-footer__mail">support@premotio.com</a>
+    </div>
+    <nav class="app-footer__links" aria-label="Footer">
+      <div class="app-footer__column"><span class="app-footer__title">Product</span><a class="app-footer__link" href="#library">Library</a><a class="app-footer__link" href="#how-it-works">How it works</a><a class="app-footer__link" href="#mcp">MCP</a><a class="app-footer__link" href="#pricing">Pricing</a><a class="app-footer__link" href="#contact">Contact</a></div>
+      <div class="app-footer__column"><span class="app-footer__title">Socials</span><a class="app-footer__link" href="#">X / Twitter</a><a class="app-footer__link" href="#">Instagram</a></div>
+      <div class="app-footer__column"><span class="app-footer__title">Legal</span><a class="app-footer__link" href="#">Terms</a><a class="app-footer__link" href="#">Privacy</a><a class="app-footer__link" href="#">Cookies</a><a class="app-footer__link" href="#">Refunds</a><a class="app-footer__link" href="#">Template license</a><a class="app-footer__link" href="#">Acceptable use</a><a class="app-footer__link" href="#">Cookie settings</a></div>
+    </nav>
+  </div>
+  <div class="app-footer__lockup" aria-label="premotio">
+    <img class="app-footer__mark" src="assets/images/mark-on-dark.svg" alt="">
+    <img class="app-footer__wordmark" src="assets/images/wordmark-on-dark.svg" alt="">
+  </div>
+  <div class="app-footer__bottom">
+    <span class="app-footer__small">© 2026 premotio</span>
+    <span class="app-footer__credit">website by emotion</span>
+  </div>
+</footer>
+
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Rolling-letter links: build two stacked copies split into characters
+  document.querySelectorAll('[data-roll]').forEach(a => {
+    const text = a.textContent.trim();
+    const line = () => '<span class="roll__line">' + [...text].map((c, i) =>
+      `<span class="roll__char" style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('') + '</span>';
+    a.setAttribute('aria-label', text);
+    a.innerHTML = `<span class="roll" aria-hidden="true">${line()}${line()}</span>`;
+  });
+
+  // Loader counter -> reveal hero, then slide nav in
+  const count = document.querySelector('.loader__count');
+  const start = performance.now(), dur = reduce ? 0 : 1400;
+  const tick = now => {
+    const t = dur ? Math.min(1, (now - start) / dur) : 1;
+    count.textContent = Math.round(100 * (1 - Math.pow(1 - t, 3)));
+    if (t < 1) return requestAnimationFrame(tick);
+    root.classList.remove('is-loading');
+    setTimeout(() => root.classList.add('hero-in'), 150);
+    setTimeout(() => root.classList.add('nav-in'), 800);
+  };
+  requestAnimationFrame(tick);
+
+
+})();
+</script>
+
+<script src="assets/three.min.js"></script>
+<script src="assets/premotio-pictures.js"></script>
+<script>
+/* ================================================================
+   Story scene — WebGL cards
+   Idle (hero):  cards drift through a slow 3D tunnel toward the camera,
+                 tumbling, bending like paper, some smeared with motion
+                 blur + RGB split.
+   Scroll timeline (p = 0..1 across the pinned story):
+     0.00–0.04  tunnel freezes
+     0.02–0.17  10 tunnel cards gather into a tilted carousel; the rest fly off;
+                hero text leaves
+     0.04–0.42  carousel spins (~1.2 turns)
+     0.42–0.94  cards land into a tilted wall; extra tiles fill in
+     0.70–0.97  wall is masked to the left half; library copy comes in
+   ================================================================ */
+(() => {
+  const canvas = document.querySelector('.story-scene');
+  const story = document.querySelector('.story');
+  const root = document.documentElement;
+  const PICS = window.PREMOTIO_PICTURES || [];
+  if (!window.THREE || !PICS.length) return;
+
+  const BG = new THREE.Color('#f5f5f7');
+  const CARD_ASPECT = 720 / 1019;           // picture aspect (w/h)
+  // RING: on scroll the hero cards gather into a radial ring (cards stand edge-out from the centre,
+  // like pages of a book opened all the way round) that turns with the scroll.
+  //   count = cards in the ring, turns = full turns over the ring phase, tilt = how far we look down on it,
+  //   hole = inner empty radius (× viewport height), height = card height (× viewport height),
+  //   smear = how strongly fast spinning blurs the near cards
+  const RING = { count: 26, turns: 2.05, tilt: 24 * Math.PI / 180, hole: .13, height: .38, smear: .09 };
+  // PEEL: the ring turns steadily from p0 to p1 (RING.turns in total). After the first full turn, each card
+  // breaks away as it reaches `angle` on the ring (0 = nearest point facing us, 90° = right side, 180° = far
+  // side; 140° = far right) and streams (over `fly` of scroll progress) up and away to its tile in the
+  // left-hand grid, along a curve that rises by `lift` and dives `depth` into the scene (× viewport height),
+  // curling like paper (`curl`) on the way. Meanwhile the ring slides right by `shift` of the viewport width.
+  const PEEL = { p0: .02, p1: .8, fly: .15, angle: 140 * Math.PI / 180, lift: .42, depth: .7, curl: .32, shift: .2 };
+  // WALL: the left-hand grid. tilt = (x, z) turn of the grid in radians; cup = how far each card's four corners
+  // curl up toward the viewer (× card size at the corners ≈ cup / 2), like paper resting on a table
+  // FLAT: after `after` (share) of the visible cards are in the grid, each card's cup relaxes to flat,
+  // one by one from the top left, spread over `spread` of scroll progress, each taking `dur`
+  // the last HOLD of the scroll keeps the finished frame (white panel + copy) pinned; progress runs on to
+  // P_END there. ROWS: from `from` on, rows slide sideways by up to `shift` card widths, alternating direction
+  const HOLD = 120 / 640, P_END = 1 / (1 - HOLD);
+  const ROWS = { from: .93, shift: .6, follow: 5 };   // follow = how quickly the slide catches up (per second)
+  let rowSlide = 0, rowsMoving = false;
+  const FLAT = { after: .7, spread: .08, dur: .025 };
+  const WALL = { cols: 11, rows: 10, tiltX: -0.98, tiltZ: 0.6, cup: .2 };
+  const TUNNEL = { count: 26, speed: 0.04, aspect: 0.86 };  // hero cards are cropped near-square; speed = fraction of the tunnel length per second
+  const MARGIN = 0.18;                      // extra quad border so blurred cards can smear past their edges
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const range = (p, a, b) => clamp((p - a) / (b - a));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const lerp = THREE.MathUtils.lerp;
+  // deterministic random per card
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  /* ---------- renderer / camera (world units = CSS px at z=0) ---------- */
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const FOV = 30;
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 20000);
+  let vw = 1, vh = 1, camDist = 1;
+
+  /* ---------- textures ---------- */
+  const loader = new THREE.TextureLoader();
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const textures = PICS.map(src => {
+    const t = loader.load(src);
+    t.anisotropy = maxAniso;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  });
+
+  /* ---------- card shader ----------
+     vertex:   paper bend along an axis + flutter wave
+     fragment: rounded corners (SDF), directional motion blur that also smears
+               the silhouette, RGB split along the motion, back-face shade, depth haze */
+  const vert = `
+    uniform vec2 uSize; uniform float uBend, uFlutter, uPhase, uCup, uMarginV; uniform vec2 uAxis;
+    varying vec2 vUv;
+    void main(){
+      vUv = uv;
+      vec3 p = position;
+      float s = max(uSize.x, uSize.y);
+      float along = dot(p.xy, uAxis);
+      p.z += uBend * along * along * s;
+      p.z += uFlutter * sin(along * 7.0 + uPhase) * s * 0.03;
+      vec2 c = p.xy / (1.0 + 2.0 * uMarginV);                 // card space (quad may carry a blur margin)
+      p.z += uCup * dot(c, c) * s;                             // cupped: all four corners lift
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`;
+  const frag = `
+    uniform sampler2D map; uniform vec2 uSize, uDir; uniform float uImgAspect; uniform float uRadius, uOpacity, uHaze, uBlur, uMargin; uniform vec3 uBg;
+    varying vec2 vUv;
+    vec2 cover(vec2 u){
+      float ca = uSize.x / uSize.y;
+      return ca > uImgAspect ? vec2(u.x, (u.y - 0.5) * uImgAspect / ca + 0.5)
+                             : vec2((u.x - 0.5) * ca / uImgAspect + 0.5, u.y);
+    }
+    float cardAlpha(vec2 cuv, float soft){
+      vec2 p = (cuv - 0.5) * uSize;
+      vec2 q = abs(p) - uSize * 0.5 + uRadius;
+      float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+      return 1.0 - smoothstep(-soft, soft, d);
+    }
+    void main(){
+      vec2 cuv = (vUv - 0.5) * (1.0 + 2.0 * uMargin) + 0.5;
+      vec3 col; float a;
+      if (uBlur < 0.01) {
+        float aa = max(fwidth(length((cuv - 0.5) * uSize)), 0.5);
+        a = cardAlpha(cuv, aa);
+        col = texture2D(map, cover(cuv)).rgb;
+      } else {
+        vec2 dir = uDir * uBlur * 0.16;        // smear length in card-uv
+        vec2 split = uDir * uBlur * 0.035;     // RGB fringe offset
+        float soft = 1.0 + uBlur * min(uSize.x, uSize.y) * 0.05;
+        vec3 acc = vec3(0.0); float aAcc = 0.0;
+        for (int i = 0; i < 13; i++) {
+          float t = float(i) / 12.0 - 0.5;
+          vec2 u = cuv + dir * t;
+          float ar = cardAlpha(u + split, soft), ag = cardAlpha(u, soft), ab = cardAlpha(u - split, soft);
+          acc += vec3(texture2D(map, cover(u + split)).r * ar, texture2D(map, cover(u)).g * ag, texture2D(map, cover(u - split)).b * ab);
+          aAcc += (ar + ag + ab) / 3.0;
+        }
+        a = aAcc / 13.0;
+        col = acc / 13.0 / max(a, 1e-4);
+        col = clamp(col, 0.0, 1.0);
+      }
+      if (!gl_FrontFacing) col *= 0.45;
+      col = mix(col, uBg, uHaze);
+      float alpha = a * uOpacity;
+      if (alpha < 0.004) discard;
+      gl_FragColor = vec4(col, alpha);
+    }`;
+  const geo = new THREE.PlaneGeometry(1, 1, 24, 24);
+
+  /* ---------- build cards on the wall grid ---------- */
+  const wall = new THREE.Object3D();
+  scene.add(wall);
+  const cards = [];
+  for (let r = 0; r < WALL.rows; r++) {
+    for (let c = 0; c < WALL.cols; c++) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: vert, fragmentShader: frag, transparent: true, side: THREE.DoubleSide,
+        extensions: { derivatives: true },
+        uniforms: {
+          map: { value: textures[(c * 2 + r * 5) % textures.length] },
+          uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 8 },
+          uOpacity: { value: 0 }, uHaze: { value: 0 }, uBg: { value: BG },
+          uBend: { value: 0 }, uAxis: { value: new THREE.Vector2(1, 0) },
+          uFlutter: { value: 0 }, uPhase: { value: 0 }, uCup: { value: 0 }, uMarginV: { value: 0 },
+          uBlur: { value: 0 }, uDir: { value: new THREE.Vector2(1, 0) }, uMargin: { value: 0 }, uImgAspect: { value: CARD_ASPECT }
+        }
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      cards.push({ mesh, mat, col: c - (WALL.cols - 1) / 2 + (r % 2 ? .5 : 0), row: r - (WALL.rows - 1) / 2,
+        ring: -1, tunnel: null, dist: 0, slot: new THREE.Object3D() });
+    }
+  }
+  cards.forEach(k => wall.add(k.slot));
+  // ring order: card n sits at angle 2πn/N + spin and breaks away when that angle reaches PEEL.angle
+  // (the ring's lower right) after the first full turn.
+  const TAU = Math.PI * 2, SPIN_TOTAL = TAU * RING.turns;
+  const spinOf = p => SPIN_TOTAL * clamp((p - PEEL.p0) / (PEEL.p1 - PEEL.p0));
+  const leaveSpin = n => TAU + (((PEEL.angle - TAU * n / RING.count) % TAU) + TAU) % TAU;   // in [2π, 4π)
+
+  // Fill order: the grid stacks up from its top-left corner on screen towards the front (bottom right),
+  // a diagonal sweep over the tiles that are visible in the final view; off-screen tiles come last.
+  // Worked out once, from where each tile lands on screen at the end of the story.
+  let fillOrder = null;
+  function assignOrder() {
+    const narrow = vw <= 1024, keepW = narrow ? vw : vw * .493, v = new THREE.Vector3();
+    camera.updateMatrixWorld(); placeWall(1);
+    cards.forEach(k => {
+      k.slot.getWorldPosition(v).project(camera);
+      const sx = (v.x + 1) / 2 * vw, sy = (1 - v.y) / 2 * vh;
+      const seen = sx > -wallW * .3 && sx < keepW + wallW * .3 && sy > -wallH * .3 && sy < vh + wallH * .3;
+      k.seen = seen;
+      k.dist = (seen ? 0 : 1e5) + sx / vw + sy / vh;          // smaller = earlier
+    });
+    fillOrder = [...cards].sort((a, b) => a.dist - b.dist);
+    fillOrder.forEach((k, i) => { k.dist = i / (fillOrder.length - 1); });   // 0..1 fill rank
+    // ring places so cards leave the ring in fill order: the first to break away lands top left
+    const order = [...Array(RING.count).keys()].sort((a, b) => leaveSpin(a) - leaveSpin(b));
+    fillOrder.slice(0, RING.count).forEach((k, j) => {
+      k.ring = order[j];
+      k.leaveP = PEEL.p0 + (leaveSpin(k.ring) / SPIN_TOTAL) * (PEEL.p1 - PEEL.p0);   // scroll progress when it leaves
+    });
+    assignTunnel(fillOrder);
+
+    // flatten: once FLAT.after of the visible cards have landed, the cupped cards relax flat one by one,
+    // in the same top-left-to-front order
+    const landP = k => k.ring >= 0 ? k.leaveP + PEEL.fly : .7 + .2 * (1 + .6 * k.dist) / 1.6;
+    const seenCards = fillOrder.filter(k => k.seen);
+    const lands = seenCards.map(landP).sort((a, b) => a - b);
+    const start = lands[Math.min(lands.length - 1, Math.floor(lands.length * FLAT.after))];
+    seenCards.forEach((k, i) => { k.flatP = start + (i / Math.max(1, seenCards.length - 1)) * FLAT.spread; });
+    fillOrder.forEach(k => { if (!k.seen) k.flatP = start + FLAT.spread; });
+  }
+  const maxDist = 1;
+
+  // tunnel flyers: the ring cards (+ any extra wall cards)
+  const assignTunnel = list => list.slice(0, TUNNEL.count).forEach((k, n) => {
+    const blurry = rand();
+    k.tunnel = {
+      theta: (n / TUNNEL.count) * Math.PI * 2 + rand() * .6,   // spread evenly around the axis
+      rho: .55 + rand() * .55,                                  // radius (× vh)
+      z0: rand(),                                               // start offset along the tunnel
+      speed: .75 + rand() * .5,
+      rotZ: (rand() - .5) * Math.PI * 1.4, spinZ: (rand() - .5) * .5,
+      tiltX: (rand() - .5) * .45, tiltY: (rand() - .5) * .45, spinY: rand() * Math.PI * 2,   // small lean; spinY = wobble phase
+      bend: .12 + rand() * .35, axis: rand() * Math.PI,
+      blur: blurry > .72 ? (blurry - .72) * 2.2 : 0,              // some cards carry their own motion smear
+      phase: rand() * 10,
+    };
+  });
+
+  /* ---------- layout ---------- */
+  let wallW, wallH, ringH, ringR, tunH, zFar, zNear;
+  function layout() {
+    vw = innerWidth; vh = innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(vw, vh, false);
+    camera.aspect = vw / vh;
+    camDist = (vh / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    camera.position.set(0, 0, camDist);
+    camera.far = camDist * 8;
+    camera.updateProjectionMatrix();
+
+    const narrow = vw <= 1024;
+    wallW = narrow ? vw * .22 : vw * .14;
+    wallH = wallW / CARD_ASPECT;
+    ringH = Math.min(vh * RING.height, vw * .34);
+    ringR = ringH * CARD_ASPECT / 2 + Math.min(vh * RING.hole, vw * .07);   // card centres: hole + half a card width
+    tunH = Math.min(vh * .27, vw * .18);
+    zFar = -camDist * 2.2;
+    zNear = camDist * .62;
+    const gap = wallW * .1;
+    cards.forEach(k => { k.slot.position.set(k.col * (wallW + gap), -k.row * (wallH + gap), 0); k.baseX = k.slot.position.x; });
+    sizePost();
+  }
+
+  /* ---------- poses ---------- */
+  const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+  const tiltQ = new THREE.Quaternion(), yQ = new THREE.Quaternion(), eul = new THREE.Euler();
+  const mkPose = () => ({ pos: new THREE.Vector3(), q: new THREE.Quaternion(), w: 0, h: 0, opacity: 1, bend: 0, blur: 0, flutter: 0, dir: 0, cup: 0 });
+  let spinVel = 0;                                  // ring turning speed (rad/s), drives the smear
+  const A = mkPose(), B = mkPose(), T = mkPose();
+  const rq = new THREE.Quaternion();
+  const S0 = new THREE.Vector3(), CP = new THREE.Vector3(), SQ = new THREE.Quaternion();   // peel flight scratch
+
+  // radial ring: card n stands at angle a around a vertical axis, its width running outward from the
+  // hole (rotateY(a - 90°) turns the card's x axis to point along the radius); the ring is tilted toward us
+  function ringPose(n, spin, out, pAt) {
+    const a = (n / RING.count) * Math.PI * 2 + spin;
+    tiltQ.setFromAxisAngle(X, RING.tilt);
+    out.pos.set(Math.sin(a) * ringR, 0, Math.cos(a) * ringR).applyQuaternion(tiltQ);
+    out.pos.z -= ringH * 1.1;                       // set back so the whole ring reads, like a sculpture on the page
+    out.pos.y += vh * .05;
+    out.pos.x += vw * PEEL.shift * ease(range(pAt, .34, .72));   // the ring slides right while it peels
+    out.axis = 0;
+    yQ.setFromAxisAngle(Y, a - Math.PI / 2);
+    out.q.copy(tiltQ).multiply(yQ);
+    out.w = ringH * CARD_ASPECT; out.h = ringH;
+    out.opacity = 1; out.bend = 0; out.flutter = 0; out.cup = 0;
+    // fast spinning smears the cards on the near side (cos a > 0 = toward the viewer), sideways like the motion
+    const near = (Math.cos(a) + 1) / 2;
+    out.blur = clamp(Math.abs(spinVel) * RING.smear * near * near);
+    out.dir = 1;
+  }
+
+  function wallPose(k, out, p = 1) {
+    k.slot.getWorldPosition(out.pos);
+    k.slot.getWorldQuaternion(out.q);
+    out.w = wallW; out.h = wallH;
+    out.opacity = 1; out.bend = 0; out.blur = 0; out.flutter = 0; out.dir = 0;
+    out.cup = WALL.cup * (1 - smooth(k.flatP, k.flatP + FLAT.dur, p));   // cupped, then relaxes flat
+  }
+
+  function tunnelPose(k, t, out) {
+    const P = k.tunnel, span = zNear - zFar;
+    const u = ((P.z0 + t * TUNNEL.speed * P.speed) % 1 + 1) % 1;   // 0 = far, 1 = passing the camera
+    const z = zFar + u * span;
+    const th = P.theta + t * .06;                                   // slow swirl around the axis
+    const rho = P.rho * vh * (.75 + u * .5);
+    out.pos.set(Math.cos(th) * rho * (vw / vh > 1.2 ? 1.25 : 1), Math.sin(th) * rho * .85, z);
+    // always face the viewer: only a gentle lean/wobble, while the in-plane spin keeps them turning
+    eul.set(P.tiltX + Math.sin(t * .35 + P.phase) * .12, P.tiltY + Math.sin(t * .3 + P.spinY) * .12, P.rotZ + t * P.spinZ, 'XYZ');
+    out.q.setFromEuler(eul);
+    out.w = tunH * TUNNEL.aspect; out.h = tunH;
+    out.opacity = smooth(0, .12, u) * (1 - smooth(.9, 1, u));
+    out.bend = P.bend * (.6 + .4 * Math.sin(t * .9 + P.phase));
+    out.blur = clamp(P.blur + smooth(.82, 1, u) * .7);
+    out.flutter = .6;
+    out.dir = 0; out.cup = 0;
+    return u;
+  }
+
+  /* ---------- DOM driven by the same progress ---------- */
+  const words = [...document.querySelectorAll('.hero__title [data-out]')];
+  const wordOrder = [3, 2, 1, 0];
+  const heroTexts = [...document.querySelectorAll('.hero__text')];
+  const lib = [...document.querySelectorAll('.library [data-lib]')];
+  const panel = document.querySelector('.library-panel');
+
+  function updateDom(p) {
+    const hp = range(p, .03, .17);
+    words.forEach(w => {
+      const k = wordOrder.indexOf(+w.dataset.out);
+      const t = easeOut(clamp(hp * 1.6 - k * .2));
+      w.style.opacity = 1 - t;
+      w.style.translate = `0 ${t * -.35}em`;
+    });
+    if (root.classList.contains('hero-in'))
+      heroTexts.forEach((t, i) => { t.style.opacity = 1 - clamp(hp * (2.2 + i * .6)); });
+
+    const lp = range(p, .925, .99);                 // copy comes in once the white panel is in place
+    lib.forEach((el, i) => {
+      const t = easeOut(clamp(lp * 1.8 - i * .22));
+      el.style.opacity = t;
+      el.style.transform = `translateY(${(1 - t) * 1.5}rem)`;
+    });
+
+    // a white panel slides in from the right over the cards (after the last card has landed);
+    // the cards are clipped at its edge, then the copy appears on it
+    const m = ease(range(p, .86, .93));
+    const keep = vw <= 1024 ? 0 : 49.3;
+    canvas.style.clipPath = m > 0 ? `inset(0 ${m * (100 - keep)}% 0 0)` : '';
+    panel.style.width = `${m * (100 - keep)}%`;
+  }
+
+  /* ---------- apply a pose to a card ---------- */
+  const proj = new THREE.Vector3();
+  function apply(k, P, time) {
+    const { mesh, mat } = k, U = mat.uniforms;
+    const m = P.blur > .01 ? MARGIN : 0;
+    mesh.position.copy(P.pos);
+    mesh.quaternion.copy(P.q);
+    mesh.scale.set(P.w * (1 + 2 * m), P.h * (1 + 2 * m), 1);
+    U.uMargin.value = m;
+    U.uSize.value.set(P.w, P.h);
+    U.uRadius.value = Math.min(P.w, P.h) * .045;
+    U.uOpacity.value = P.opacity;
+    U.uBend.value = P.bend;
+    U.uFlutter.value = P.flutter;
+    U.uCup.value = P.cup || 0;
+    U.uMarginV.value = m;
+    U.uPhase.value = time * .004 + (k.tunnel ? k.tunnel.phase : 0);
+    if (P.axis === 1) U.uAxis.value.set(1, 0);      // peel flight: curl across the card's width
+    else if (k.tunnel) U.uAxis.value.set(Math.cos(k.tunnel.axis), Math.sin(k.tunnel.axis));
+    U.uBlur.value = P.blur;
+    if (P.blur > .01 && P.dir) {
+      U.uDir.value.set(1, 0);                       // ring cards: smear along the card's width (the way it spins past)
+    } else if (P.blur > .01) {
+      // smear runs radially away from the screen centre (direction of travel), expressed in card space
+      proj.copy(P.pos).project(camera);
+      let a = Math.atan2(proj.y, proj.x * camera.aspect);
+      eul.setFromQuaternion(P.q, 'XYZ');
+      a -= eul.z;
+      U.uDir.value.set(Math.cos(a), Math.sin(a));
+    }
+    U.uHaze.value = clamp((-P.pos.z - vh * .5) / (vh * 4)) * .55;
+    mesh.visible = P.opacity > .002;
+    mesh.renderOrder = Math.round(P.pos.z);
+  }
+
+  function placeWall(p) {
+    const drift = range(p, .42, 1);
+    wall.position.set(vw <= 1024 ? 0 : -vw * .2, vh * (.02 - drift * .08), -vh * .25);
+    wall.rotation.set(WALL.tiltX, 0, WALL.tiltZ, 'XYZ');
+    wall.updateMatrixWorld(true);
+  }
+
+  /* ---------- main update ---------- */
+  let tunnelTime = 0, lastTime = 0;
+  function update(p, time) {
+    const dt = Math.min(.05, (time - lastTime) / 1000 || 0); lastTime = time;
+    tunnelTime += dt * (1 - range(p, 0, .04));          // freezes as soon as scrolling starts
+
+    const narrow = vw <= 1024;
+    // once the white panel is in, scrolling on slides the grid's rows sideways, alternate rows opposite ways
+    // the slide follows the scroll through its own soft spring (framerate independent), eased at both ends,
+    // so wheel steps glide instead of jumping
+    const goal = smooth(ROWS.from, P_END, p);
+    rowSlide = dt > 0 ? rowSlide + (goal - rowSlide) * (1 - Math.exp(-dt * ROWS.follow)) : goal;
+    if (Math.abs(goal - rowSlide) < 1e-4) rowSlide = goal;
+    rowsMoving = rowSlide !== goal;
+    const rs = rowSlide;
+    cards.forEach((k, i) => {
+      const r = Math.round(k.row + (WALL.rows - 1) / 2);
+      k.slot.position.x = k.baseX + (r % 2 ? -1 : 1) * rs * ROWS.shift * wallW;
+    });
+    placeWall(p);
+
+    // the ring turns steadily with the scroll; its turning speed feeds the motion smear
+    const spin = spinOf(p);
+    if (dt > 0) spinVel += ((spin - (update.lastSpin ?? spin)) / dt - spinVel) * .25;
+    update.lastSpin = spin;
+
+    for (const k of cards) {
+      wallPose(k, B, p);
+      if (k.ring >= 0) {
+        // tunnel -> radial ring (turns with scroll) -> wall
+        tunnelPose(k, tunnelTime, T);
+        ringPose(k.ring, spin, A, p);
+        rq.copy(A.q);
+        const g = ease(clamp(range(p, .02, .17) * 1.5 - (k.ring / RING.count) * .5));
+        A.pos.lerpVectors(T.pos, A.pos, g);
+        A.q.copy(T.q).slerp(rq, g);
+        A.w = lerp(T.w, A.w, g); A.h = lerp(T.h, A.h, g);
+        A.opacity = lerp(Math.max(T.opacity, .0), 1, g);
+        A.bend = lerp(T.bend, 0, g); A.flutter = lerp(T.flutter, 0, g);
+        A.blur = lerp(T.blur, A.blur, g); A.dir = g > .5 ? A.dir : 0;
+
+        // peel: once this card reaches the ring's far right it breaks away and streams up and away,
+        // along a curve, to its tile in the left-hand grid, curling like paper and lying back flat
+        const f = range(p, k.leaveP, k.leaveP + PEEL.fly);
+        if (f > 0) {
+          ringPose(k.ring, spinOf(k.leaveP), A, k.leaveP); // where it broke away
+          S0.copy(A.pos); SQ.copy(A.q);
+          const e = ease(f), arc = Math.sin(Math.PI * f), u = 1 - e;
+          // quadratic curve: start -> (raised, deeper control point) -> grid tile
+          CP.addVectors(S0, B.pos).multiplyScalar(.5);
+          CP.y += vh * PEEL.lift; CP.z -= vh * PEEL.depth;
+          A.pos.set(0, 0, 0).addScaledVector(S0, u * u).addScaledVector(CP, 2 * u * e).addScaledVector(B.pos, e * e);
+          A.q.copy(SQ).slerp(B.q, easeOut(f));             // turns to lie with the grid early, then glides in
+          A.w = lerp(A.w, B.w, e); A.h = lerp(A.h, B.h, e);
+          A.bend = arc * PEEL.curl; A.axis = 1;            // curls along its width mid-flight, flat on landing
+          A.flutter = arc * .4;
+          A.cup = B.cup * e;                              // settles into the grid's cupped shape
+          A.blur = arc * .25; A.dir = 0;                   // a touch of motion smear mid-flight
+        }
+        apply(k, A, time);
+      } else {
+        // the rest of the grid fills in once the ring has mostly emptied, gliding in along the same stream
+        const t = ease(clamp(range(p, .7, .9) * 1.6 - (k.dist / maxDist) * .6));
+        let tunnelOp = 0;
+        if (k.tunnel && p < .3) {
+          // non-carousel flyers rush past the camera and fade as scrolling starts
+          tunnelPose(k, tunnelTime, T);
+          const out = easeOut(range(p, .01, .14));
+          T.pos.z = lerp(T.pos.z, zNear * 1.1, out);
+          T.pos.x *= 1 + out * .8; T.pos.y *= 1 + out * .8;
+          T.blur = clamp(T.blur + out);
+          tunnelOp = T.opacity * (1 - out);
+        }
+        if (tunnelOp > .002 && t < .01) {
+          T.opacity = tunnelOp;
+          apply(k, T, time);
+        } else {
+          B.pos.x += (1 - t) * vw * .25;                  // from the upper right, like the cards from the ring
+          B.pos.y += (1 - t) * vh * .3;
+          B.pos.z -= (1 - t) * vh * .6;
+          B.opacity = t;
+          apply(k, B, time);
+        }
+      }
+    }
+    updateDom(p);
+  }
+
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* ---------- post-processing: lens, ring/edge smear, pointer wake ----------
+     The cards are drawn into an off-screen frame; a full-screen pass then
+       - magnifies the middle a little (fades out as you scroll),
+       - draws cards out into rainbow-split rays where they emerge round the centre
+         and towards the frame edges,
+       - and follows the mouse: a small fluid "wake" simulation stores the pointer's
+         flow (px/s); the image is pushed along it and stretched into streaks. */
+  const sceneRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
+  const wakeOK = renderer.capabilities.isWebGL2 || !!renderer.extensions.get('OES_texture_half_float_linear');
+  const wakeOpts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+  let wakeA = new THREE.WebGLRenderTarget(1, 1, wakeOpts), wakeB = new THREE.WebGLRenderTarget(1, 1, wakeOpts);
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quadScene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  quad.frustumCulled = false;
+  quadScene.add(quad);
+  const quadVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+  const wakeMat = new THREE.ShaderMaterial({
+    vertexShader: quadVert, depthTest: false, depthWrite: false,
+    uniforms: {
+      prev: { value: null }, size: { value: new THREE.Vector2() }, texel: { value: new THREE.Vector2() },
+      pointer: { value: new THREE.Vector2() }, vel: { value: new THREE.Vector2() },
+      dt: { value: 0 }, uActive: { value: 0 }, radius: { value: 60 }
+    },
+    fragmentShader: `
+      uniform sampler2D prev; uniform vec2 size, texel, pointer, vel; uniform float dt, uActive, radius;
+      varying vec2 vUv;
+      void main(){
+        // carry the flow along itself, soften it a touch, let it die away
+        vec2 f = texture2D(prev, vUv).xy;
+        vec2 b = vUv - f * dt / size;
+        vec2 a = texture2D(prev, b).xy * 4.0
+               + texture2D(prev, b + vec2(texel.x, 0.0)).xy + texture2D(prev, b - vec2(texel.x, 0.0)).xy
+               + texture2D(prev, b + vec2(0.0, texel.y)).xy + texture2D(prev, b - vec2(0.0, texel.y)).xy;
+        a /= 8.0;
+        a *= exp(-dt * 2.4);
+        // the pointer stirs it
+        vec2 d = vUv * size - pointer;
+        float g = exp(-dot(d, d) / (radius * radius)) * uActive;
+        a += (vel - a) * g * clamp(dt * 24.0, 0.0, 1.0);
+        gl_FragColor = vec4(a, 0.0, 1.0);
+      }`
+  });
+
+  const lensMat = new THREE.ShaderMaterial({
+    vertexShader: quadVert, depthTest: false, depthWrite: false,
+    uniforms: {
+      seen: { value: sceneRT.texture }, wake: { value: null }, size: { value: new THREE.Vector2() },
+      centre: { value: new THREE.Vector2() }, ring: { value: new THREE.Vector2() },
+      appear: { value: 1 }, prism: { value: 1 }, edges: { value: 1 }, stirred: { value: 0 },
+      pointer: { value: new THREE.Vector2() }
+    },
+    fragmentShader: `
+      uniform sampler2D seen, wake; uniform vec2 size, centre, ring, pointer; uniform float appear, prism, edges, stirred;
+      varying vec2 vUv;
+      float ease(float t){ t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+      // weights that sweep red -> green -> blue along a ray, so the colours part where it is drawn out
+      vec3 spectrum(float t){
+        return clamp(vec3(1.5 - abs(4.0 * t - 3.0), 1.5 - abs(4.0 * t - 2.0), 1.5 - abs(4.0 * t - 1.0)), 0.0, 1.0) + 0.05;
+      }
+      void main(){
+        vec2 p = vUv * size;
+        vec2 c = p - centre;
+        float dist = length(c);
+        vec2 dir = dist > 0.0 ? c / dist : vec2(0.0);
+        float shorter = min(size.x, size.y);
+
+        // lens: everything a little larger, most in the middle
+        float far0 = dist / shorter;
+        float pull = 0.12 * appear * exp(-far0 * far0 / 0.245);
+
+        // pointer wake
+        vec2 flow = stirred > 0.5 ? texture2D(wake, vUv).xy : vec2(0.0);
+        float speed = length(flow);
+        vec2 seenAt = c * (1.0 - pull) - flow * 0.035;
+        float d = length(seenAt);
+
+        // rays where the cards come out of the middle, and again towards the frame's edges
+        float x = (d - ring.x) / ring.y;
+        float near = prism * exp(-pow((x + 1.0) / 0.6, 2.0));
+        vec2 e = abs(2.0 * vUv - 1.0);
+        float far = edges * ease((max(e.x, e.y) - 0.8) / 0.2);
+        float reach = ring.y * near * 0.3 + shorter * far * 0.04;
+        vec2 stretch = dir * reach;
+        if (speed > 1.0) {
+          vec2 way = flow / speed;
+          float drawn = min(speed * 0.06, shorter * 0.16);
+          stretch += (dot(way, dir) < 0.0 ? -way : way) * drawn;
+        }
+        float L = length(stretch);
+        vec2 way = L > 0.0 ? stretch / L : dir;
+        vec2 base = centre + seenAt;
+
+        float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 17.0, vec2(0.06711056, 0.00583715))));
+        vec3 col;
+        if (L < 1.0) {
+          col = texture2D(seen, base / size).rgb;
+        } else {
+          float taps = clamp(ceil(L / 3.0), 4.0, 28.0);
+          vec3 acc = vec3(0.0), w = vec3(0.0);
+          for (int i = 0; i < 28; i++) {
+            if (float(i) >= taps) break;
+            float t = (float(i) + noise) / taps;
+            vec3 k = spectrum(t);
+            acc += texture2D(seen, (base + way * L * (t - 0.5)) / size).rgb * k;
+            w += k;
+          }
+          col = acc / w;
+        }
+        // a faint colour fringe at the head of the wake
+        if (speed > 1.0) {
+          vec2 apart = flow / speed * 10.0 / size;
+          vec3 parted = vec3(length(texture2D(wake, vUv + apart).xy), speed, length(texture2D(wake, vUv - apart).xy));
+          vec2 r = (p - pointer) / (0.12 * shorter);
+          col += 0.35 * exp(-dot(r, r)) * (parted - dot(parted, vec3(1.0 / 3.0))) / 2500.0;
+        }
+        gl_FragColor = vec4(col + (noise - 0.5) / 255.0, 1.0);
+      }`
+  });
+
+  function sizePost() {
+    const dpr = renderer.getPixelRatio();
+    sceneRT.setSize(Math.round(vw * dpr), Math.round(vh * dpr));
+    const ww = Math.max(2, Math.round(vw / 4)), wh = Math.max(2, Math.round(vh / 4));
+    wakeA.setSize(ww, wh); wakeB.setSize(ww, wh);
+    for (const rt of [wakeA, wakeB]) { renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); }
+    renderer.setRenderTarget(null);
+    wakeMat.uniforms.texel.value.set(1 / ww, 1 / wh);
+  }
+
+  // pointer, smoothed like the original (velocity in CSS px per second)
+  const ptr = { x: 0, y: 0, vx: 0, vy: 0, there: false, last: null };
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const onPointer = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.there = e.pointerType === 'mouse' || e.buttons > 0 || e.type === 'pointerdown'; };
+  addEventListener('pointermove', onPointer, { passive: true });
+  addEventListener('pointerdown', onPointer, { passive: true });
+  addEventListener('pointerup', () => { if (!finePointer) ptr.there = false; }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { ptr.there = false; });
+
+  function draw(p, dt) {
+    // 1. cards -> off-screen frame
+    renderer.setRenderTarget(sceneRT);
+    renderer.setClearColor(BG, 1);
+    renderer.clear();
+    renderer.render(scene, camera);
+
+    // 2. pointer wake
+    const stir = wakeOK && !reduceMotion;
+    if (stir) {
+      if (dt > 0) {
+        const ax = ptr.last && ptr.there ? (ptr.x - ptr.last.x) / dt : 0;
+        const ay = ptr.last && ptr.there ? (ptr.y - ptr.last.y) / dt : 0;
+        ptr.vx += (ax - ptr.vx) * .35; ptr.vy += (ay - ptr.vy) * .35;
+        ptr.last = ptr.there ? { x: ptr.x, y: ptr.y } : null;
+      }
+      const W = wakeMat.uniforms;
+      W.prev.value = wakeA.texture;
+      W.size.value.set(vw, vh);
+      W.pointer.value.set(ptr.x, vh - ptr.y);
+      W.vel.value.set(ptr.vx, -ptr.vy);
+      W.dt.value = dt;
+      W.uActive.value = ptr.there ? 1 : 0;
+      W.radius.value = Math.min(vw, vh) * .07;
+      quad.material = wakeMat;
+      renderer.setRenderTarget(wakeB);
+      renderer.render(quadScene, quadCam);
+      [wakeA, wakeB] = [wakeB, wakeA];
+    }
+
+    // 3. lens pass -> screen
+    const L = lensMat.uniforms, shorter = Math.min(vw, vh);
+    L.wake.value = wakeA.texture;
+    L.stirred.value = stir ? 1 : 0;
+    L.size.value.set(vw, vh);
+    L.centre.value.set(vw / 2, vh / 2);
+    L.ring.value.set(shorter * .3, shorter * .14);
+    L.pointer.value.set(ptr.x, vh - ptr.y);
+    L.appear.value = 1 - ease(range(p, 0, .2));
+    L.prism.value = 1 - ease(range(p, .03, .3));
+    L.edges.value = 1 - .7 * range(p, .42, .94);
+    quad.material = lensMat;
+    renderer.setRenderTarget(null);
+    renderer.render(quadScene, quadCam);
+  }
+
+  /* ---------- scroll -> progress (smoothed) ---------- */
+  let target = 0, current = 0;
+  const readScroll = () => {
+    const r = story.getBoundingClientRect();
+    // the last HOLD of the scroll keeps the finished frame (white panel + copy) pinned before the page moves on
+    // past 1 the animation is finished and only the row slide (ROWS) moves
+    target = clamp(-r.top / Math.max(1, r.height - innerHeight)) / (1 - HOLD);
+  };
+  addEventListener('scroll', readScroll, { passive: true });
+  addEventListener('resize', () => { layout(); readScroll(); });
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lastDrawn = -1, prevT = 0;
+  function frame(time) {
+    const dt = prevT ? Math.min(.1, (time - prevT) / 1000) : 0;
+    prevT = time;
+    current += (target - current) * (reduce ? 1 : .09);
+    if (Math.abs(target - current) < 1e-5) current = target;
+    // animate continuously while the story is on screen; stop once fully past it
+    if (current < .999 || current !== lastDrawn || rowsMoving) {
+      update(current, reduce ? 0 : time);
+      draw(current, dt);
+      lastDrawn = current;
+    }
+    requestAnimationFrame(frame);
+  }
+  layout(); assignOrder(); readScroll(); current = target;
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ================================================================
+   Sections below the story (premotio.com): Categories, Shortcut,
+   Customization, Distortion, Agents, Devices, Export, Pricing, Start.
+   Pinned sections stick for a while; each reads its own scroll
+   progress (0..1) and drives its scene from it.
+   ================================================================ */
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const range = (p, a, b) => clamp((p - a) / (b - a));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const PICS = Array.from({ length: 9 }, (_, i) => `assets/images/${i + 1}.webp`);
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------- pinned sections: progress through each ---------- */
+  const pins = {};
+  $$('[data-pin]').forEach(el => { pins[el.dataset.pin] = { el, p: 0, vis: false }; });
+  function measure() {
+    for (const k in pins) {
+      const s = pins[k], r = s.el.getBoundingClientRect();
+      s.p = clamp(-r.top / Math.max(1, r.height - innerHeight));
+      s.vis = r.bottom > -50 && r.top < innerHeight + 50;
+    }
+  }
+  // jump to a point inside a pinned section (used by the clickable lists)
+  const scrollToPin = (name, p) => {
+    const s = pins[name], top = s.el.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top + p * (s.el.offsetHeight - innerHeight), behavior: reduce ? 'auto' : 'smooth' });
+  };
+
+  /* ---------- switch: moves the pill (and the inverted copy) to option i ---------- */
+  function setSwitch(sw, i) {
+    if (!sw || +sw.dataset.index === i) return;
+    const o = $$('.app-switch__dark .app-switch__option', sw)[i];
+    if (!o) return;
+    const L = o.offsetLeft, W = o.offsetWidth, T = sw.offsetWidth;
+    $('.app-switch__pill', sw).style.cssText = `left:${L}px;width:${W}px`;
+    $('.app-switch__light', sw).style.clipPath = `inset(0 ${T - L - W}px 0 ${L}px round 999px)`;
+    sw.dataset.index = i;
+  }
+  const resetSwitches = () => $$('[data-switch]').forEach(sw => { const i = +sw.dataset.index || 0; sw.dataset.index = -1; setSwitch(sw, i); });
+
+  /* ---------- 3D cards: each card eases toward a target pose every frame ---------- */
+  const KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz', 's', 'o'];
+  const pose = (o = {}) => Object.assign({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, o: 1 }, o);
+  function makeCards(host, n, offset = 0) {
+    return Array.from({ length: n }, (_, i) => {
+      const el = document.createElement('div');
+      el.className = 'card3d';
+      el.innerHTML = `<img src="${PICS[(i + offset) % 9]}" alt="" decoding="async">`;
+      host.appendChild(el);
+      return { el, c: pose({ o: 0 }) };
+    });
+  }
+  const wrapDeg = (t, c) => c + ((((t - c) % 360) + 540) % 360) - 180;   // nearest equivalent angle
+  function drive(cards, targets, k) {
+    cards.forEach((card, i) => {
+      const t = targets[i], c = card.c;
+      for (const key of KEYS) {
+        const goal = key[0] === 'r' ? wrapDeg(t[key], c[key]) : t[key];
+        c[key] += (goal - c[key]) * k;
+      }
+      card.el.style.transform = `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,${c.z.toFixed(1)}px) rotateX(${c.rx.toFixed(2)}deg) rotateY(${c.ry.toFixed(2)}deg) rotateZ(${c.rz.toFixed(2)}deg) scale(${c.s.toFixed(3)})`;
+      card.el.style.opacity = c.o.toFixed(3);
+      card.el.style.visibility = c.o < .01 ? 'hidden' : '';
+    });
+  }
+  // place a point on a ring tilted toward the viewer by `tilt` degrees
+  const tilted = (x, z, tilt) => { const t = tilt * Math.PI / 180; return { x, y: z * Math.sin(t), z: z * Math.cos(t) }; };
+  let seed = 11;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  /* ---------- Categories ---------- */
+  const cat = (() => {
+    const host = $('.categories__world'), box = $('.categories__cards');
+    const picks = $$('.categories__pick'), arrow = $('.categories__arrow');
+    const N = 14, cards = makeCards(host, N);
+    const scatter = cards.map(() => [rnd(), rnd(), rnd(), rnd(), rnd()]);
+    let W = 1, H = 1, spin = 0, idx = -1;
+    const size = () => { W = box.clientWidth; H = box.clientHeight; host.style.setProperty('--cw', `${Math.round(H * .15)}px`); };
+    const LAYOUTS = [
+      (i) => { // Carousels: cards stand around a turning ring, faces out
+        const a = i / N * 360 + spin, R = Math.min(W * .4, H * .36), r = a * Math.PI / 180;
+        const p = tilted(Math.sin(r) * R, Math.cos(r) * R, 14);
+        return pose({ ...p, rx: -14, ry: a, s: 1.05 });
+      },
+      (i) => { // Rings: cards point out from the centre like pages fanned all the way round
+        const a = i / N * 360 + spin * .8, R = Math.min(W * .22, H * .2), r = a * Math.PI / 180;
+        const p = tilted(Math.sin(r) * R, Math.cos(r) * R, 24);
+        return pose({ ...p, rx: -24, ry: a - 90, s: .95 });
+      },
+      (i) => { // Grids: a flat 3 × 3 wall that drifts
+        if (i >= 9) return pose({ o: 0, s: .6, z: -400 });
+        const c = i % 3 - 1, r = Math.floor(i / 3) - 1, cw = H * .15, gap = cw * .12;
+        return pose({ x: c * (cw + gap) * 1.05, y: r * (cw * 1.415 + gap) * 1.05 + Math.sin(spin * .02 + c) * 6, z: 0, ry: -10, rx: 4, s: 1 });
+      },
+      (i) => { // Rolls: two drums of cards rolling toward you, side by side
+        const lane = i % 2, k = Math.floor(i / 2), n = Math.ceil(N / 2);
+        const a = k / n * 360 + spin * (lane ? -1 : 1), R = H * .3, r = a * Math.PI / 180;
+        const z = Math.cos(r) * R;
+        return pose({ x: (lane - .5) * H * .2, y: Math.sin(r) * R, z: z - R, rx: -a, s: 1.15, o: z > -R * .2 ? 1 : .35 });
+      },
+      (i) => { // Fields: cards scattered through depth, drifting
+        const q = scatter[i];
+        return pose({ x: (q[0] - .5) * W * .85, y: (q[1] - .5) * H * .75 + Math.sin(spin * .03 + i) * 12, z: -q[2] * 700 + 120,
+          rz: (q[3] - .5) * 24, ry: (q[4] - .5) * 30, s: .9 });
+      },
+      (i) => { // Reveals: one big card, a second one opening on top of it
+        const front = Math.floor(spin / 120) % N, under = (front + N - 1) % N;
+        if (i === under) return pose({ s: 2.6, z: -60 });
+        if (i === front) { const t = (spin % 120) / 120; return pose({ s: lerp(.3, 1.6, ease(Math.min(1, t * 2))), z: 40, o: 1 }); }
+        return pose({ s: 2, z: -200, o: 0 });
+      },
+      (i) => { // Trails: a diagonal stream of cards
+        const j = i - (N - 1) / 2, wave = Math.sin(spin * .05 - i * .55);
+        return pose({ x: j * W * .045 + wave * 14, y: -j * H * .05, z: -Math.abs(j) * 25, rz: j * 2.2, ry: -12, s: .9, o: Math.abs(j) < 6.6 ? 1 : 0 });
+      },
+    ];
+    function setActive(i) {
+      if (i === idx) return; idx = i;
+      picks.forEach((b, k) => {
+        const d = Math.abs(k - i);
+        b.style.setProperty('--x', k === i ? '1em' : '0');
+        b.style.setProperty('--o', k === i ? 1 : Math.max(.15, .62 - (d - 1) * .16));
+        b.setAttribute('aria-current', k === i);
+      });
+      arrow.style.transform = `translateY(${picks[i].parentNode.offsetTop}px)`;
+    }
+    picks.forEach((b, k) => b.addEventListener('click', () => scrollToPin('categories', (k + .5) / 7)));
+    size();
+    return {
+      size,
+      update(p, dt) {
+        spin += dt * 22;
+        const i = Math.min(6, Math.floor(p * 7));
+        setActive(i);
+        drive(cards, cards.map((_, n) => LAYOUTS[i](n)), 1 - Math.exp(-dt * 5));
+      }
+    };
+  })();
+
+  /* ---------- Shortcut: the headline rides across a fan of cards ---------- */
+  const shortcut = (() => {
+    const host = $('.shortcut__cards'), title = $('.shortcut__title');
+    const N = 9, cards = makeCards(host, N, 2);
+    let H = 1;
+    const size = () => { H = host.clientHeight; host.style.setProperty('--cw', `${Math.round(H * .26)}px`); };
+    size();
+    return {
+      size,
+      update(p, dt) {
+        title.style.transform = `translateX(${-p * (title.scrollWidth - 0)}px)`;
+        const fan = 3 + ease(range(p, .1, .7)) * 7, pivot = H * .55;
+        drive(cards, cards.map((_, i) => {
+          const j = i - (N - 1) / 2, a = j * fan, r = a * Math.PI / 180;
+          return pose({ x: Math.sin(r) * pivot, y: pivot - Math.cos(r) * pivot - H * .02, z: i * 2, rz: a, ry: (p - .5) * 50, s: 1 });
+        }), 1 - Math.exp(-dt * 6));
+      }
+    };
+  })();
+
+  /* ---------- Customization: steps 01-04 drive the editor panel ---------- */
+  const custom = (() => {
+    const sec = $('.customization'), steps = $$('.customization__step');
+    const viewEditor = $('.customization__view--editor'), viewCanvas = $('.customization__view--canvas');
+    const swap = $('.customization__swap'), stage = $('.customization__stage'), art = $('.customization__art');
+    const type = $('.customization__type'), line = $('.customization__timeline'), ring = $('.customization__ring');
+    const swatches = $$('.customization__swatch');
+    const BGS = ['black', 'cream', 'purple', 'red'], LIGHT_TYPE = [true, false, true, true];
+    swap.innerHTML = PICS.map(s => `<img src="${s}" alt="">`).join('');
+    const swaps = $$('img', swap);
+    art.innerHTML = [4, 2, 6].map(n => `<img src="${PICS[n]}" alt="">`).join('');
+    const arts = $$('img', art);
+    const CUTS = [0, .2, .4, .62, .84];
+    let last = {};
+    steps.forEach((s, k) => $('.customization__pick', s).addEventListener('click', () => scrollToPin('customization', CUTS[k] + .06)));
+    swatches.forEach((b, k) => b.addEventListener('click', () => scrollToPin('customization', lerp(.4, .62, (k + .5) / 4))));
+    function artPose(step) {
+      const spread = step >= 3 ? [[-6, 26, -10], [50, 18, 0], [106, 26, 10]] : step === 2 ? [[-2, 6, -8], [50, 0, 0], [102, 6, 8]] : [[10, 10, -6], [50, 0, 0], [90, 10, 6]];
+      arts.forEach((im, k) => { const [x, y, r] = spread[k]; im.style.transform = `translate(${x - 22}%, ${y}%) rotate(${r}deg)`; im.style.left = '28%'; im.style.zIndex = k === 1 ? 2 : 1; });
+    }
+    return {
+      update(p) {
+        const done = p >= CUTS[4];
+        const step = done ? 4 : p >= CUTS[3] ? 3 : p >= CUTS[2] ? 2 : p >= CUTS[1] ? 1 : 0;
+        const sw = step === 2 ? Math.min(3, Math.floor(range(p, CUTS[2], CUTS[3]) * 4)) : step > 2 ? 2 : -1;
+        const pic = Math.min(8, Math.floor(range(p, 0, CUTS[1]) * 9));
+        if (last.step !== step) {
+          sec.classList.toggle('is-done', done);
+          steps.forEach((s, k) => s.classList.toggle('is-on', k === step));
+          viewEditor.classList.toggle('is-on', step === 0 || done);
+          viewCanvas.classList.toggle('is-on', step > 0 && !done);
+          type.classList.toggle('is-off', step < 1 || step === 3);   // the timeline takes its place on step 04
+          line.classList.toggle('is-off', step < 3);
+          artPose(step);
+        }
+        if (last.pic !== pic) swaps.forEach((im, k) => im.classList.toggle('is-on', k === pic));
+        if (last.sw !== sw) {
+          stage.style.backgroundImage = sw >= 0 ? `url(assets/images/customization-${BGS[sw]}.webp)` : '';
+          type.classList.toggle('is-light', sw >= 0 && LIGHT_TYPE[sw]);
+          const gap = swatches[1] ? swatches[1].offsetLeft - swatches[0].offsetLeft : 0;
+          ring.style.transform = `translateX(${Math.max(0, sw) * gap}px)`;
+        }
+        last = { step, sw, pic };
+      }
+    };
+  })();
+
+  /* ---------- Distortion: a WebGL lens over a wall of pictures ---------- */
+  const distort = (() => {
+    const canvas = $('.distortion__canvas'), sw = $('.distortion .app-switch');
+    const fill = $('.distortion__fill'), value = $('.distortion__value'), meter = $('.distortion__amount');
+    const SEG = [[0, .1], [.1, .38], [.38, .66], [.66, .94]];   // Off, Flare, Prism, Bend
+    $$('.app-switch__dark .app-switch__option', sw).forEach((b, k) => b.addEventListener('click', () => scrollToPin('distortion', SEG[k][0] + (SEG[k][1] - SEG[k][0]) * .7)));
+    const DATA = window.PREMOTIO_PICTURES || [];
+    if (!window.THREE || !DATA.length) return { update() {} };
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); } catch (e) { return { update() {} }; }
+    // the collage is drawn from data URIs so WebGL may use it even when the page is opened from disk
+    const wall = document.createElement('canvas'); wall.width = 2400; wall.height = 1500;
+    const g = wall.getContext('2d'); g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, 2400, 1500);
+    const tex = new THREE.CanvasTexture(wall);
+    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; tex.minFilter = THREE.LinearFilter;
+    let loaded = 0;
+    const order = [4, 0, 7, 2, 5, 1, 8, 3];
+    order.forEach((n, k) => {
+      const im = new Image();
+      im.onload = () => {
+        const col = k % 4, row = Math.floor(k / 4), tw = 588, th = 738, gx = 12 + col * 600, gy = 12 + row * 750;
+        const s = Math.max(tw / im.width, th / im.height), sw2 = tw / s, sh2 = th / s;
+        g.save(); g.beginPath(); g.roundRect ? g.roundRect(gx, gy, tw, th, 22) : g.rect(gx, gy, tw, th); g.clip();
+        g.drawImage(im, (im.width - sw2) / 2, (im.height - sh2) / 2, sw2, sh2, gx, gy, tw, th); g.restore();
+        tex.needsUpdate = true; loaded++;
+      };
+      im.src = DATA[n % DATA.length];
+    });
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, asp: { value: 1 }, pan: { value: 0 }, amt: { value: 0 }, w: { value: new THREE.Vector4(1, 0, 0, 0) } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D map; uniform float asp, pan, amt; uniform vec4 w; varying vec2 vUv;
+        vec3 wall(vec2 s){ return texture2D(map, vec2(s.x * asp * 0.344 + pan, 0.2 + s.y * 0.6)).rgb; }
+        void main(){
+          vec2 c = vUv - 0.5; c.x *= asp;
+          float r = length(c);
+          // bend: a lens that swells the middle and squeezes the rim
+          float kb = clamp(w.w * amt * 0.5, 0.0, 1.1);
+          vec2 cb = c * mix(1.0, 0.42 + 1.9 * r * r, kb);
+          vec2 s = cb; s.x /= asp; s += 0.5;
+          // flare: zoom streaks out of the centre; prism: colours part along the radius
+          float zf = w.y * amt * 0.07, pr = w.z * amt * 0.018 + w.y * amt * 0.004;
+          vec3 col = vec3(0.0);
+          for (int i = 0; i < 10; i++) {
+            float f = float(i) / 9.0;
+            vec2 q = 0.5 + (s - 0.5) * (1.0 - zf * f);
+            vec2 d = (q - 0.5) * pr * (0.6 + f);
+            col += vec3(wall(q + d).r, wall(q).g, wall(q - d).b);
+          }
+          col /= 10.0;
+          col += col * col * w.y * amt * 0.45;                                  // flare glow
+          col *= 1.0 - smoothstep(0.42, 0.78, r) * min(1.0, w.w * amt) * 0.85;   // lens rim falls off
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    });
+    const scene = new THREE.Scene(), cam = new THREE.Camera();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false; scene.add(quad);
+    const wv = new THREE.Vector4(1, 0, 0, 0), goal = new THREE.Vector4();
+    let shownAmt = -1, pan = 0;
+    const size = () => { const r = canvas.getBoundingClientRect(); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(r.width, r.height, false); mat.uniforms.asp.value = r.width / Math.max(1, r.height); };
+    size();
+    return {
+      size,
+      update(p, dt) {
+        let mode = 0; SEG.forEach(([a], k) => { if (p >= a) mode = k; });
+        const local = range(p, SEG[mode][0], SEG[mode][1]);
+        const amt = mode === 0 ? 0 : 2.1 * ease(range(local, .05, .6));
+        setSwitch(sw, mode);
+        goal.set(mode === 0 ? 1 : 0, mode === 1 ? 1 : 0, mode === 2 ? 1 : 0, mode === 3 ? 1 : 0);
+        wv.lerp(goal, 1 - Math.exp(-dt * 8));
+        pan += dt * .012;
+        const U = mat.uniforms; U.w.value.copy(wv); U.amt.value = amt; U.pan.value = pan;
+        const pct = Math.round(amt * 100);
+        if (pct !== shownAmt) { shownAmt = pct; value.textContent = pct + '%'; fill.style.setProperty('--full', amt / 3); meter.setAttribute('aria-valuenow', pct); }
+        renderer.render(scene, cam);
+      }
+    };
+  })();
+
+  /* ---------- Agents: the chat builds the sequence turn by turn ---------- */
+  const agents = (() => {
+    const sec = $('.agents'), turns = $$('.agents__turn'), typed = $('.agents__typed');
+    const toast = $('.agents__toast'), toastText = $('.agents__toast-text'), hand = $('.agents__hand'), shot = $('.agents__shot');
+    const swaps = $$('.agents__swap img');
+    const MSGS = turns.map(t => $('.agents__message', t).textContent);
+    const TOASTS = ['added a shot', 'added 2 shots', '2 transitions', 'added a sound'];
+    const HAND = [[.47, .45], [.2, .36], [.52, .9], [.74, .93]];
+    const OPEN = .16, AT = [.3, .47, .64, .81];
+    let shown = -1, typedText = null, open = null;
+    return {
+      update(p) {
+        const isOpen = p >= OPEN;
+        if (isOpen !== open) { open = isOpen; sec.classList.toggle('is-open', isOpen); }
+        let n = 0; AT.forEach(a => { if (p >= a) n++; });
+        if (n !== shown) {
+          shown = n;
+          turns.forEach((t, k) => {
+            const on = k < n;
+            if (on && t.hidden) { t.hidden = false; requestAnimationFrame(() => t.classList.add('is-in')); }
+            else if (!on) { t.hidden = true; t.classList.remove('is-in'); }
+            t.classList.toggle('is-last', k === n - 1);
+          });
+          toast.classList.toggle('is-on', n > 0);
+          if (n > 0) toastText.textContent = `Claude changed “Untitled loop”: ${TOASTS[n - 1]}`;
+          swaps.forEach((im, k) => im.classList.toggle('is-on', k === n));
+          const [hx, hy] = HAND[Math.max(0, n - 1)];
+          hand.style.transform = `translate(${hx * shot.clientWidth}px, ${hy * shot.clientHeight}px)`;
+        }
+        // the next message types itself into the box just before it is sent
+        let text = '';
+        if (n < AT.length && isOpen) { const k = range(p, AT[n] - .12, AT[n] - .02); text = MSGS[n].slice(0, Math.round(MSGS[n].length * k)); }
+        if (text !== typedText) { typedText = text; typed.textContent = text; }
+      },
+      init() { turns.forEach(t => { t.hidden = true; }); }
+    };
+  })();
+  agents.init();
+
+  /* ---------- Devices: the phone turns while the screen changes ---------- */
+  const devices = (() => {
+    const sec = $('.devices'), phone = $('.devices__phone');
+    let second = null;
+    return {
+      update(p) {
+        const t = ease(p);
+        phone.style.transform = `translate(-50%,-50%) rotateY(${lerp(-30, 24, t).toFixed(2)}deg) rotateX(${lerp(12, -6, t).toFixed(2)}deg) rotateZ(${lerp(-7, 5, t).toFixed(2)}deg) scale(${lerp(.9, 1, Math.sin(Math.PI * p) ).toFixed(3)})`;
+        const s = p > .5;
+        if (s !== second) { second = s; sec.classList.toggle('is-second', s); }
+      }
+    };
+  })();
+
+  /* ---------- Export: the frame steps through the formats, a ring spins inside ---------- */
+  const exp = (() => {
+    const room = $('.export__formats'), screen = $('.export__screen'), ringHost = $('.export__ring');
+    const sRatio = $('[data-switch="ratio"]'), sRes = $('[data-switch="res"]'), sFps = $('[data-switch="fps"]');
+    const RATIOS = [3 / 4, 4 / 5, 9 / 16, 1, 4 / 3, 16 / 9];
+    const N = 14, cards = makeCards(ringHost, N, 4);
+    let W = 1, H = 1, fw = 0, fh = 0, spin = 0;
+    const size = () => { W = room.clientWidth; H = room.clientHeight; };
+    size();
+    return {
+      size,
+      update(p, dt) {
+        const q = range(p, .04, .96);
+        const ri = Math.min(5, Math.floor(q * 6)), rs = Math.min(3, Math.floor(q * 4)), fps = Math.min(3, Math.floor(q * 4));
+        setSwitch(sRatio, ri); setSwitch(sRes, rs); setSwitch(sFps, fps);
+        const r = RATIOS[ri], th = Math.min(H * .8, W * .8 / r), tw = th * r, k = 1 - Math.exp(-dt * 7);
+        fw = fw ? lerp(fw, tw, k) : tw; fh = fh ? lerp(fh, th, k) : th;
+        screen.style.width = fw + 'px'; screen.style.height = fh + 'px';
+        spin += dt * 30;
+        const m = Math.min(fw, fh), R = m * .42;
+        ringHost.style.setProperty('--cw', `${Math.round(m * .17)}px`);
+        drive(cards, cards.map((_, i) => {
+          const a = i / N * 360 + spin, rr = a * Math.PI / 180;
+          const pt = tilted(Math.sin(rr) * R, Math.cos(rr) * R, 22);
+          return pose({ ...pt, rx: -22, ry: a, rz: -18 });
+        }), 1);
+      }
+    };
+  })();
+
+  /* ---------- Pricing: monthly / yearly ---------- */
+  (() => {
+    const sw = $('[data-switch="billing"]'), btns = $$('button', sw);
+    const digits = $('[data-prices]'), note = $('[data-notes]');
+    const prices = digits.dataset.prices.split(','), notes = note.dataset.notes.split('|');
+    btns.forEach((b, k) => b.addEventListener('click', () => {
+      if (+sw.dataset.index === k) return;
+      setSwitch(sw, k);
+      btns.forEach((x, j) => x.setAttribute('aria-checked', j === k));
+      digits.classList.add('is-out');
+      setTimeout(() => {
+        digits.textContent = prices[k]; note.textContent = notes[k];
+        digits.classList.remove('is-out'); digits.classList.add('is-in');
+        requestAnimationFrame(() => requestAnimationFrame(() => digits.classList.remove('is-in')));
+      }, reduce ? 0 : 220);
+    }));
+  })();
+
+  /* ---------- Start: a slow ring of cards behind the closing line ---------- */
+  (() => {
+    const ring = $('.start__ring'), N = 12;
+    ring.style.setProperty('--cw', '9rem');
+    ring.innerHTML = Array.from({ length: N }, (_, i) =>
+      `<div class="card3d" style="transform:rotateY(${i * 360 / N}deg) translateZ(min(38vw,34rem))"><img src="${PICS[(i + 1) % 9]}" alt="" decoding="async"></div>`).join('');
+  })();
+
+  /* ---------- reveal on enter ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .2 });
+  $$('[data-rv]').forEach(el => io.observe(el));
+
+  /* ---------- loop ---------- */
+  const SCENES = { categories: cat, shortcut, customization: custom, distortion: distort, agents, devices, export: exp };
+  addEventListener('resize', () => { for (const k in SCENES) SCENES[k].size && SCENES[k].size(); resetSwitches(); });
+  let prev = 0;
+  function frame(t) {
+    const dt = prev ? Math.min(.05, (t - prev) / 1000) : .016; prev = t;
+    measure();
+    for (const k in SCENES) if (pins[k] && pins[k].vis) SCENES[k].update(pins[k].p, reduce ? 1 : dt);
+    requestAnimationFrame(frame);
+  }
+  setSwitch($('[data-switch="billing"]'), 0);
+  requestAnimationFrame(frame);
+  document.fonts && document.fonts.ready.then(resetSwitches);
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

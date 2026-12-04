@@ -1,0 +1,27 @@
+// =====================================================================
+// Motion - initial states for GSAP reveals.
+// Elements are only hidden when JS + GSAP are present (`.js.has-motion`),
+// so content is never blocked if scripts fail.
+// =====================================================================
+
+.has-motion {
+  [data-reveal], [data-reveal-item] { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+  [data-hero-in] { opacity: 0; transform: translateY(20px); }
+  [data-hero-line] { transform: translateY(105%); }
+  [data-split] .line-inner { transform: translateY(105%); }
+  [data-clip-reveal] { clip-path: inset(12% 6% 12% 6% round #{$r-xl}); }
+}
+
+@include reduced-motion {
+  .has-motion {
+    [data-reveal], [data-reveal-item], [data-hero-in] { opacity: 1 !important; transform: none !important; filter: none !important; }
+    [data-hero-line], [data-split] .line-inner { transform: none !important; }
+    [data-clip-reveal] { clip-path: none !important; }
+  }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}

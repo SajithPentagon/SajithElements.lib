@@ -1,0 +1,125 @@
+// Section 04 - At a glance (from _homepage.scss)
+// ---------------------------------------------------------------- 04 At a glance
+.home-features {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.glance {
+  position: relative;
+  display: grid;
+  gap: 2.5rem;
+  padding: clamp(.5rem, 1vw, 1rem) 0;
+  @include up($bp-lg) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(3rem, 2rem + 3vw, 5.5rem); }
+
+  &__intro {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem;
+    @include up($bp-lg) { position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; padding-top: .75rem; }
+  }
+  &__eyebrow {
+    display: flex; align-items: center; gap: .75rem; margin: 0;
+    font-size: .74rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: $rio-blue;
+    span { width: 28px; height: 1px; background: $rio-blue; opacity: .6; }
+  }
+  &__title { margin: 0; color: $ink; em { color: $rio-blue; } }
+  &__text { margin: 0; max-width: 40ch; font-size: .95rem; line-height: 1.65; color: $muted; }
+  &__link {
+    margin-top: .5rem;
+    display: inline-flex; align-items: center; gap: .75rem; padding: .55rem .6rem .55rem 1.25rem;
+    border-radius: $r-pill; color: $ink; font-weight: 600; font-size: .92rem;
+    box-shadow: inset 0 0 0 1px $border-strong;
+    transition: background $dur $ease-out, box-shadow $dur $ease-out;
+    span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: $rio-blue; color: $white; transition: transform $dur $ease-glass; }
+    svg { width: 15px; height: 15px; }
+    @include hover { background: $rio-blue-50; box-shadow: inset 0 0 0 1px $rio-blue; span { transform: rotate(-45deg); } }
+  }
+
+  &__list { list-style: none; margin: 0; padding: 0; }
+}
+
+.glance-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  align-items: start;
+  gap: 1rem 2rem;
+  padding: clamp(1.25rem, .75rem + 1.5vw, 2.25rem) 0;
+  border-bottom: 1px solid $border;
+  &:first-child { padding-top: 0; }
+  &:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, $rio-blue, rgba(42, 54, 125, .2));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .7s $ease-glass;
+  }
+  &:last-child::after { display: none; }
+
+  &__num {
+    display: block;
+    color: $ink;
+    font-size: clamp(3.5rem, 2rem + 6vw, 7.5rem);
+    font-weight: 300;
+    letter-spacing: -.06em;
+    line-height: .9;
+    transition: color .5s $ease-out, transform .7s $ease-glass;
+    transform-origin: left bottom;
+  }
+
+  &__meta {
+    display: grid;
+    gap: .35rem;
+    padding-top: .5rem;
+    strong { font-size: .9rem; font-weight: 600; color: $ink; }
+    span { font-size: .82rem; line-height: 1.55; color: $muted; }
+  }
+
+  @include hover {
+    &::after { transform: scaleX(1); }
+    .glance-row__num { color: $rio-blue; transform: translateX(6px); }
+  }
+
+  @include down($bp-sm) {
+    grid-template-columns: 1fr;
+    gap: .5rem;
+    .glance-row__meta { padding-top: 0; }
+  }
+}
+
+
+// glance numbers: per-digit weight wave (custom.js)
+.glance-row__num[data-weight-wave] {
+  font-variant-numeric: tabular-nums;
+  .ww { display: inline-block; font-weight: 300; will-change: font-variation-settings; }
+}
+
+// gradient text: the moving colour is painted by custom.js on the number itself
+html:not(.reduce-motion) .glance-row__num[data-weight-wave] {
+  width: fit-content;
+  padding-right: .1em;   // room for the last bold glyph (tight letter-spacing would clip it)
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-color: $ink;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glance-row__num[data-weight-wave] { -webkit-text-fill-color: currentColor; background: none; }
+}
+
+// At a glance: faint wave backdrop; a liquid blob of full-colour image follows the cursor
+.home-features { background: $white; }
+.glance-bg {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  --spot-r: 150px;
+  > span { position: absolute; inset: 0; }
+  &__base { background: url("../images/glance-wave.webp") center / cover no-repeat; }
+  &__base { opacity: .1; }
+  &__spot { width: 100%; height: 100%; opacity: 0; transition: opacity .6s $ease-out; overflow: visible; }
+  .is-spot-on & .glance-bg__spot { opacity: 1; }
+  @include down($bp-md) { &__base { background-image: url("../images/glance-wave-1000.webp"); } }
+}

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interio — Interior Architecture Studio</title>
+  <meta name="description" content="Interio is an interior architecture studio crafting calm, considered spaces.">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/css/style.css?v=34" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ============ LOADER ============ -->
+  <div id="loader" aria-live="polite">
+    <div class="loader-inner">
+      <div class="loader-logo"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v3H8v4h9v3H8v8H5z" fill="currentColor"/></svg>Interio</div>
+      <div class="loader-bar"><span id="loader-fill"></span></div>
+      <div class="loader-meta"><span id="loader-msg">Loading scene</span><span id="loader-pct">0%</span></div>
+    </div>
+  </div>
+
+  <!-- ============ 3D CANVAS (one persistent scene) ============ -->
+  <canvas id="webgl" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <div id="fade" aria-hidden="true"></div>
+  <div id="jump" aria-hidden="true"></div>   <!-- covers long jumps (back to top) -->
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header">
+    <div class="container-fluid px-3 px-md-5 d-flex align-items-center justify-content-between">
+      <a href="#" class="brand" aria-label="Interio home">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v3H8v4h9v3H8v8H5z" fill="currentColor"/></svg>
+        <span>Interio</span>
+      </a>
+
+      <div class="d-flex align-items-center gap-4">
+        <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ FULLSCREEN MENU ============ -->
+  <nav class="menu" id="menu" aria-hidden="true">
+    <div class="container-fluid px-3 px-md-5 h-100">
+      <div class="row h-100 align-items-center">
+        <div class="col-lg-7">
+          <ul class="menu-list" aria-label="Primary">
+            <li><a href="#" data-goto="0" class="is-current"><em>01</em>Home</a></li>
+            <li><a href="#" data-goto="6"><em>02</em>Works</a></li>
+            <li><a href="#" data-goto="5"><em>03</em>Services</a></li>
+            <li><a href="#"><em>04</em>About</a></li>
+            <li><a href="#contact"><em>05</em>Contact</a></li>
+          </ul>
+          <div class="menu-tour">
+            <p class="label">The tour</p>
+            <a href="#" data-goto="0">Street</a><a href="#" data-goto="2">Living</a><a href="#" data-goto="5">Services</a><a href="#" data-goto="6">Surfaces</a><a href="#" data-goto="7">Blossom</a>
+          </div>
+        </div>
+        <div class="col-lg-4 offset-lg-1 menu-aside d-none d-lg-block">
+          <p class="label">Studio</p>
+          <p>14 Linden Row<br>Design District</p>
+          <p class="label mt-4">Enquiries</p>
+          <p>hello@interio.studio<br>+00 000 000 000</p>
+          <div class="menu-social mt-4">
+            <a href="#">Instagram</a><a href="#">Pinterest</a><a href="#">Behance</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============ STAGE 1 CONTENT (fixed overlays, driven by scroll) ============ -->
+  <main class="overlay">
+
+    <!-- Step 0 · Hero -->
+    <section class="panel panel-hero is-active" data-step="0">
+      <div class="container-fluid px-3 px-md-5 hero-exit">
+        <div class="hero-copy">
+          <h1 class="hero-title">
+            <span class="line"><span>One studio.</span></span>
+            <span class="line"><span>Clear vision.</span></span>
+            <span class="line"><span>Complete interiors.</span></span>
+          </h1>
+          <div class="hero-foot reveal">
+            <p>Considered interiors for homes, workplaces and hospitality — from the street to the smallest detail.</p>
+            <a href="#" class="btn-ui" id="begin-tour">Start a project</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D-anchored hotspot: hover/tap to step closer -->
+    <button class="hotspot" id="hotspot" aria-label="Step closer">
+      <span class="ring"></span><span class="core"></span>
+      <span class="hotspot-label">Step closer</span>
+    </button>
+
+    <!-- Step 1 -->
+    <section class="panel panel-caption" data-step="1">
+      <h2 class="caption" data-split>Every interior starts on the street.</h2>
+    </section>
+
+    <!-- ===== Stage 2 · Living room ===== -->
+    <section class="panel panel-caption" data-step="2">
+      <h2 class="caption" data-split>Inside, the city goes quiet.</h2>
+    </section>
+
+    <section class="panel panel-caption" data-step="3">
+      <h2 class="caption" data-split>Soft light, honest materials.</h2>
+    </section>
+
+    <section class="panel panel-caption" data-step="4">
+      <h2 class="caption" data-split>Made for slow evenings.</h2>
+    </section>
+
+    <!-- ===== Stage 3 · Plant studio + services (plant turns 360° in the centre) ===== -->
+    <section class="panel panel-services" data-step="5" aria-label="Services">
+      <div class="svc-col svc-left">
+        <div class="svc-track">
+          <article class="svc"><span class="svc-num">01 — Service</span><h3>Interior architecture</h3><p>Layouts, walls and light reworked from the structure up, so every room has a reason.</p></article>
+          <article class="svc"><span class="svc-num">03 — Service</span><h3>Furniture &amp; joinery</h3><p>Bespoke pieces drawn for the space and built with makers we trust.</p></article>
+        </div>
+      </div>
+      <div class="svc-col svc-right">
+        <div class="svc-track">
+          <article class="svc"><span class="svc-num">02 — Service</span><h3>Space planning</h3><p>How you actually live, mapped into flow, storage and quiet corners.</p></article>
+          <article class="svc"><span class="svc-num">04 — Service</span><h3>Materials &amp; colour</h3><p>Honest timber, stone and linen in palettes that age gracefully.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Stage 4 · Tiles ===== -->
+    <section class="panel panel-caption is-left" data-step="6">
+      <h2 class="caption" data-split>Every surface, considered.</h2>
+    </section>
+
+    <!-- ===== Stage 5 · Blossom (flowering branch in the breeze; headline, line and stops build with the scroll) ===== -->
+    <section class="panel panel-coast" data-step="7" aria-label="The process">
+      <div class="coast">
+        <h2 class="coast-title">
+          <span class="ln"><span>The home you wanted</span></span>
+          <span class="coast-script">yours</span>
+          <span class="ln ln-2"><span>this year.</span></span>
+        </h2>
+        <div class="route">
+          <svg class="wave" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true"><use href="#wave-path"/></svg>
+          <ol class="stops">
+            <li style="--x:6%;--y:77%"><b>Brief</b><span>Week 1</span></li>
+            <li style="--x:24%;--y:37%"><b>Survey</b><span>Week 2</span></li>
+            <li style="--x:38%;--y:31%"><b>Concept</b><span>Week 4</span></li>
+            <li class="stop-mark" style="--x:50%;--y:34%"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path transform="rotate(90)" d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path transform="rotate(180)" d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path transform="rotate(270)" d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path d="M-6 -6L-9 -9M6 -6L9 -9M-6 6L-9 9M6 6L9 9"/></g></svg></li>
+            <li style="--x:63%;--y:47%"><b>Drawings</b><span>Week 7</span></li>
+            <li style="--x:75%;--y:33%"><b>Build</b><span>Week 12</span></li>
+            <li style="--x:93%;--y:31%"><b>Handover</b><span>Week 16</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- shared shapes for the blossom section -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <path id="wave-path" pathLength="1" d="M20 135 C120 120 200 100 245 82 C262 74 236 62 260 60 C330 56 360 58 385 62 C400 66 380 78 410 76 C470 72 520 66 560 72 C575 76 560 88 590 86 C650 84 700 82 745 68 C780 58 800 80 840 102 C870 118 880 112 890 90 C905 60 930 62 960 64 C985 66 995 70 1000 72"/>
+      </defs>
+    </svg>
+
+    <div class="hud d-none d-md-flex">
+      <span class="hud-bar" aria-hidden="true"><i id="rail-fill"></i></span>
+    </div>
+  </main>
+
+  <!-- Scroll length that drives the 3D timeline -->
+  <div id="scroll-track" aria-hidden="true"></div>
+
+  <!-- ============ FOOTER (single screen, slides up over the blossom scene) ============ -->
+  <footer class="site-footer" id="contact">
+    <div class="ft-glow" aria-hidden="true"></div>
+    <div class="container-fluid px-3 px-md-5 ft-inner">
+      <div class="row g-5 ft-top">
+        <div class="col-lg-6">
+          <p class="label">Newsletter</p>
+          <h2 class="ft-title">Stories from the studio, <span class="ft-script">gently</span> delivered.</h2>
+          <p class="ft-lede">One letter a month — new projects, materials we love and the odd floor plan. No noise.</p>
+          <form class="ft-form" id="newsletter" novalidate>
+            <label class="visually-hidden" for="nl-email">Email address</label>
+            <input id="nl-email" type="email" name="email" placeholder="Your email address" autocomplete="email" required>
+            <button type="submit" aria-label="Subscribe"><span>Subscribe</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </form>
+          <p class="ft-note" id="nl-note" aria-live="polite">By subscribing you agree to our privacy policy.</p>
+        </div>
+        <div class="col-lg-5 offset-lg-1">
+          <div class="row g-4">
+            <div class="col-6 col-md-4">
+              <p class="label">Menu</p>
+              <ul class="ft-list">
+                <li><a href="#" data-goto="0">Home</a></li>
+                <li><a href="#" data-goto="6">Works</a></li>
+                <li><a href="#" data-goto="5">Services</a></li>
+                <li><a href="#" data-goto="7">Process</a></li>
+                <li><a href="#">About</a></li>
+              </ul>
+            </div>
+            <div class="col-6 col-md-4">
+              <p class="label">Studio</p>
+              <address class="ft-address">14 Linden Row<br>Design District<br>London EC2A 4BX</address>
+              <p class="ft-hours">Mon – Fri<br>9:00 – 18:00</p>
+            </div>
+            <div class="col-12 col-md-4">
+              <p class="label">Contact</p>
+              <ul class="ft-list">
+                <li><a href="mailto:hello@interio.studio">hello@interio.studio</a></li>
+                <li><a href="tel:+000000000000">+00 000 000 000</a></li>
+              </ul>
+              <p class="label mt-4">Follow</p>
+              <ul class="ft-list ft-social">
+                <li><a href="#">Instagram</a></li>
+                <li><a href="#">Pinterest</a></li>
+                <li><a href="#">Behance</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ft-mark" aria-hidden="true">Interio<svg class="ft-flower" viewBox="-20 -20 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path transform="rotate(90)" d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path transform="rotate(180)" d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/><path transform="rotate(270)" d="M0 -2C5 -6 6 -13 0 -18C-6 -13 -5 -6 0 -2Z"/></g></svg></div>
+
+      <div class="ft-bottom">
+        <span>© 2026 Interio Studio</span>
+        <span class="ft-legal"><a href="#">Privacy</a><a href="#">Terms</a></span>
+        <a href="#" class="ft-up" id="to-top">Back to top
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="assets/vendor/lenis.min.js"></script>
+  <script src="assets/embedded-assets.js"></script>
+  <script src="assets/js/app.js"></script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

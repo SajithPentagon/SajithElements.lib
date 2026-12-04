@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D Text Follow Cursor</title>
+<style>
+  :root {
+    --bg-1: #0b1d5a;
+    --bg-2: #050d2e;
+    --ink: #eef1ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(ellipse at 50% 35%, var(--bg-1) 0%, var(--bg-2) 75%);
+    cursor: crosshair;
+  }
+  /* text stays in the HTML (SEO / screen readers) but is drawn by the 3D canvas */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .ui {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 32px 40px; pointer-events: none;
+  }
+  .tagline { font-size: 15px; line-height: 1.5; font-weight: 600; letter-spacing: .01em; }
+  .tagline span { display: block; font-weight: 400; opacity: .6; }
+  .cta {
+    pointer-events: auto; text-decoration: none; color: var(--ink);
+    border: 1.5px solid rgba(238,241,255,.8); border-radius: 999px;
+    padding: 12px 22px; font-size: 14px; font-weight: 600;
+    display: inline-flex; gap: 10px; align-items: center;
+    transition: background .25s, color .25s;
+  }
+  .cta:hover { background: var(--ink); color: var(--bg-2); }
+  .loading {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    font-size: 13px; letter-spacing: .2em; text-transform: uppercase; opacity: .6;
+    transition: opacity .6s;
+  }
+  .loading.hide { opacity: 0; pointer-events: none; }
+  @media (max-width: 600px) {
+    .ui { padding: 20px; flex-direction: column; align-items: flex-start; gap: 16px; }
+  }
+</style>
+</head>
+<body>
+  <!--
+    3D TEXT SOURCE — edit the words here.
+    Each <span> is one line. data-size = letter size of that line (optional, default 3).
+  -->
+  <h1 id="text3d" class="sr-only">
+    <span data-size="3">WE SEE</span>
+    <span data-size="4.2">YOU</span>
+  </h1>
+
+  <canvas id="scene"></canvas>
+  <div class="loading" id="loading">Loading</div>
+
+  <div class="ui">
+    <p class="tagline">Brands people can't stop looking at.<span>Move your cursor around.</span></p>
+    <a class="cta" href="#">Start a project <span aria-hidden="true">&rarr;</span></a>
+  </div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+/* ---------- Config ---------- */
+// Read the lines from the HTML (#text3d > span). Falls back to the whole text as one line.
+const source = document.getElementById('text3d');
+const spans = source.querySelectorAll('span');
+const LINES = (spans.length ? [...spans] : [source])
+  .map(el => ({
+    text: el.textContent.trim().replace(/\s+/g, ' ').toUpperCase(),
+    size: parseFloat(el.dataset.size) || 3.0,
+  }))
+  .filter(l => l.text.length);
+const LETTER_GAP   = 0.6;    // space between letters
+const LINE_GAP     = 0.9;    // space between lines
+const ITALIC_SHEAR = 0.16;   // forward slant
+const FALLOFF      = 6.0;    // how far the cursor's influence reaches (world units)
+// Heavy rounded font (Nunito Black). Any .ttf URL works here.
+const FONT_URL = 'https://cdn.jsdelivr.net/fontsource/fonts/nunito@latest/latin-900-normal.ttf';
+const DEPTH      = 0.62;  // extrusion depth (× letter size) — chunkiness
+const ROUNDNESS  = 0.075; // rounded edge size (× letter size)
+
+/* ---------- Renderer / scene ---------- */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 0, 34);
+
+/* ---------- Lights ---------- */
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x1a2a6c, 1.1));
+
+const key = new THREE.DirectionalLight(0xffffff, 2.4);
+key.position.set(-12, 16, 22);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -30; key.shadow.camera.right = 30;
+key.shadow.camera.top = 30;   key.shadow.camera.bottom = -30;
+key.shadow.camera.near = 1;   key.shadow.camera.far = 80;
+key.shadow.radius = 6;
+key.shadow.bias = -0.0005;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x6f8cff, 1.2);
+rim.position.set(14, -6, 10);
+scene.add(rim);
+
+/* ---------- Shadow catcher (transparent plane, shows only shadows) ---------- */
+const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(300, 300),
+  new THREE.ShadowMaterial({ color: 0x000822, opacity: 0.45 })
+);
+shadowPlane.position.z = -2.2;
+shadowPlane.receiveShadow = true;
+scene.add(shadowPlane);
+
+/* ---------- Text ---------- */
+const group = new THREE.Group();
+scene.add(group);
+
+const material = new THREE.MeshStandardMaterial({
+  color: 0xf3f1ec, roughness: 0.42, metalness: 0.0,
+});
+
+const letters = []; // { mesh, base: Vector3, rot/pos springs, params }
+let layoutW = 1, layoutH = 1;
+
+function buildText(font) {
+  const shear = new THREE.Matrix4().makeShear(0, 0, ITALIC_SHEAR, 0, 0, 0);
+  const lineData = [];
+
+  for (const line of LINES) {
+    const items = [];
+    let x = 0;
+    for (const ch of line.text) {
+      if (ch === ' ') { x += line.size * 0.55; continue; }
+      const geo = new TextGeometry(ch, {
+        font, size: line.size,
+        height: line.size * DEPTH, depth: line.size * DEPTH, // r160 uses height; newer uses depth
+        curveSegments: 18,
+        bevelEnabled: true,
+        bevelThickness: line.size * ROUNDNESS * 1.4,
+        bevelSize: line.size * ROUNDNESS,
+        bevelSegments: 10, // more segments = smoother, rounder edges
+      });
+      geo.applyMatrix4(shear);
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      const w = bb.max.x - bb.min.x;
+      // centre the geometry so each letter rotates around its own middle
+      geo.translate(-(bb.min.x + w / 2), -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);
+      geo.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      items.push({ mesh, cx: x + w / 2 });
+      x += w + LETTER_GAP * line.size / 3;
+    }
+    lineData.push({ items, width: x - LETTER_GAP * line.size / 3, size: line.size });
+  }
+
+  // vertical layout
+  const totalH = lineData.reduce((s, l) => s + l.size, 0) + LINE_GAP * (lineData.length - 1);
+  let y = totalH / 2;
+  layoutW = Math.max(...lineData.map(l => l.width));
+  layoutH = totalH;
+
+  for (const l of lineData) {
+    const cy = y - l.size / 2;
+    for (const it of l.items) {
+      const base = new THREE.Vector3(it.cx - l.width / 2, cy, 0);
+      it.mesh.position.copy(base);
+      group.add(it.mesh);
+      letters.push({
+        mesh: it.mesh,
+        base,
+        // spring state: rotX, rotY, rotZ, posZ, scale
+        s:  { rx: 0, ry: 0, rz: 0, z: 0, sc: 1 },
+        v:  { rx: 0, ry: 0, rz: 0, z: 0, sc: 0 },
+        // every letter gets its own personality
+        k:       THREE.MathUtils.randFloat(0.008, 0.02),  // stiffness (lower = slower)
+        damp:    THREE.MathUtils.randFloat(0.17, 0.24),   // damping (higher vs k = smoother, no bounce)
+        gain:    THREE.MathUtils.randFloat(0.8, 1.25),    // rotation amount
+        twist:   THREE.MathUtils.randFloat(-0.25, 0.25),  // extra Z roll
+        phase:   Math.random() * Math.PI * 2,
+      });
+    }
+    y -= l.size + LINE_GAP;
+  }
+  fit();
+}
+
+/* ---------- Fit the text to the viewport ---------- */
+function fit() {
+  const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+  const visW = visH * camera.aspect;
+  const TEXT_SCALE = 0.375; // overall text size (1 = fill the screen)
+  const s = Math.min((visW * 0.82) / layoutW, (visH * 0.62) / layoutH) * TEXT_SCALE;
+  group.scale.setScalar(s);
+  group.position.y = visH * 0.04;
+}
+
+/* ---------- Pointer ---------- */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const pointerWorld = new THREE.Vector3();
+const pointerLocal = new THREE.Vector3();
+let hasPointer = false;
+let lastMove = 0;
+
+function onPointer(clientX, clientY) {
+  ndc.x = (clientX / window.innerWidth) * 2 - 1;
+  ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  raycaster.ray.intersectPlane(plane, pointerWorld);
+  hasPointer = true;
+  lastMove = performance.now();
+}
+window.addEventListener('pointermove', e => onPointer(e.clientX, e.clientY));
+window.addEventListener('touchmove', e => {
+  const t = e.touches[0]; if (t) onPointer(t.clientX, t.clientY);
+}, { passive: true });
+document.addEventListener('pointerleave', () => { hasPointer = false; });
+
+/* ---------- Animation ---------- */
+const clock = new THREE.Clock();
+
+function spring(L, key, target, f) {
+  const a = (target - L.s[key]) * L.k - L.v[key] * L.damp;
+  L.v[key] += a * f;
+  L.s[key] += L.v[key] * f;
+}
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  const f = dt * 60; // normalise to 60fps
+
+  // pointer in the group's local space
+  pointerLocal.copy(pointerWorld);
+  group.worldToLocal(pointerLocal);
+  const idle = !hasPointer || performance.now() - lastMove > 4000;
+
+  for (const L of letters) {
+    let trx, try_, trz, tz, tsc;
+
+    if (idle) {
+      // gentle breathing when the cursor is away
+      trx = Math.sin(t * 0.4 + L.phase) * 0.12;
+      try_ = Math.cos(t * 0.35 + L.phase) * 0.18;
+      trz = 0; tz = 0; tsc = 1;
+    } else {
+      const dx = pointerLocal.x - L.base.x;
+      const dy = pointerLocal.y - L.base.y;
+      const dist = Math.hypot(dx, dy);
+      // 1 when the cursor is on the letter, fading out with distance
+      const influence = Math.exp(-(dist * dist) / (2 * FALLOFF * FALLOFF));
+      // letters near the cursor turn hard toward it, far ones only a little
+      const depth = 4 + dist * 0.35;
+      const amount = (0.35 + 0.95 * influence) * L.gain;
+      try_ = Math.atan2(dx, depth) * amount;
+      trx = -Math.atan2(dy, depth) * amount;
+      trz = -dx / (dist + 1) * L.twist * influence;
+      tz  = influence * 1.6;               // nearby letters pop forward
+      tsc = 1 + influence * 0.08;
+    }
+
+    spring(L, 'rx', trx, f);
+    spring(L, 'ry', try_, f);
+    spring(L, 'rz', trz, f);
+    spring(L, 'z',  tz,  f);
+    spring(L, 'sc', tsc, f);
+
+    const m = L.mesh;
+    m.rotation.set(L.s.rx, L.s.ry, L.s.rz);
+    m.position.set(L.base.x, L.base.y + Math.sin(t * 0.6 + L.phase) * 0.04, L.s.z);
+    m.scale.setScalar(L.s.sc);
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Resize ---------- */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (letters.length) fit();
+});
+
+/* ---------- Go ---------- */
+new TTFLoader().load(FONT_URL, json => {
+  buildText(new Font(json));
+  document.getElementById('loading').classList.add('hide');
+  tick();
+}, undefined, () => {
+  document.getElementById('loading').textContent = 'Could not load font (needs internet)';
+});
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

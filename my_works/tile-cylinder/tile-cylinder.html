@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tile Cylinder</title>
+<meta name="description" content="A 3D cylinder of story tiles, bent to the curve with even gaps, that turns as you scroll and can be dragged.">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root{
+  --bg:#f5f4f0; --ink:#111214; --muted:#6b6b6b; --black:#121212;
+  --sans:"Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  --radius:7px;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,p,figure{margin:0}
+a{color:inherit}
+
+/* ---------- pinned section: the cylinder turns while this scrolls past ---------- */
+.shelf{position:relative;height:460vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.stage.is-dragging{cursor:grabbing}
+.head{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding:28px clamp(16px,3vw,40px) 0;pointer-events:none}
+.head h2{font-weight:500;font-size:clamp(36px,5vw,68px);letter-spacing:-.035em;line-height:1}
+.head a{pointer-events:auto;font-size:16px;font-weight:500;text-decoration:none;padding-bottom:4px;border-bottom:2px solid currentColor}
+.hint{position:absolute;z-index:5;left:50%;bottom:22px;translate:-50% 0;padding:8px 14px;border-radius:999px;font-family:var(--mono);font-size:12px;
+  letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(17,18,20,.82);backdrop-filter:blur(6px);transition:opacity .6s;pointer-events:none}
+.hint.is-gone{opacity:0}
+
+.scene{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 46%}
+.cyl{position:absolute;left:50%;top:58%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+
+/* A column sits on the cylinder's axis and is only rotated; its tiles are pushed out to the surface. */
+/* the box is centred ON the axis (left: -w/2), so rotateY pivots about the axis itself */
+.col{position:absolute;left:calc(var(--w) * -.5);top:0;width:var(--w);transform-style:preserve-3d;display:flex;flex-direction:column;gap:var(--g)}
+
+/* A tile is a box of the right height; what you see are its strips, each placed on the curve,
+   so the tile bends with the cylinder and every gap stays the same. */
+.tile{position:relative;width:var(--w);transform-style:preserve-3d;
+  /* --sx..--srz hold the scattered start position; they go to 0 when the shelf forms */
+  transform:translate3d(var(--sx,0px),var(--sy,0px),var(--sz,0px)) rotateX(var(--srx,0deg)) rotateY(var(--sry,0deg)) rotateZ(var(--srz,0deg))
+            translateZ(var(--lift,0px)) scale(var(--sc,1));
+  opacity:var(--op,1);
+  /* pivot on the tile's visible surface (its strips sit R out from the axis), so tumbling never swings it behind the cylinder */
+  transform-origin:50% 50% var(--R);
+  transition:transform .45s cubic-bezier(.16,1,.3,1),opacity .45s}
+.tile:hover{--lift:22px;--sc:1.02}
+.strip{position:absolute;top:0;bottom:0;left:calc(50% - var(--sw) / 2);width:calc(var(--sw) + 2.5px);overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  transform:rotateY(calc(var(--k) * var(--sa))) translateZ(var(--R))}
+.strip:first-child{border-radius:var(--radius) 0 0 var(--radius)}
+.strip:last-child{border-radius:0 var(--radius) var(--radius) 0;width:var(--sw)}
+.face{position:absolute;top:0;bottom:0;left:0;width:var(--w);transform:translateX(calc(var(--i) * var(--sw) * -1))}
+.face::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:#000;opacity:var(--shade,0)}   /* darker as it turns away */
+/* near the edge-on sides, tiles melt into the page colour (solid strips, so no seams and no flattening) */
+.face::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--bg);opacity:var(--fade,0)}
+
+/* load: 1) tiles fade in where they are scattered, drifting  2) they fly onto the cylinder, each with its own delay */
+.cyl.is-waiting .tile{transition:none}                       /* hidden and small until the pop-in starts: no flash, no half-start */
+.cyl.is-appearing .tile{transition:opacity 1.6s cubic-bezier(.4,0,.2,1) var(--d0,0ms),transform 2s cubic-bezier(.34,1.3,.5,1) var(--d0,0ms)}
+.cyl.is-forming .tile{transition:transform 1.8s cubic-bezier(.65,0,.15,1) var(--d,0ms),opacity .6s ease}
+
+/* tile looks */
+.face img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.chip{position:absolute;left:14px;top:14px;padding:4px 8px 3px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;font-weight:600;
+  color:#fff;background:var(--c);text-transform:uppercase}
+.face--text{display:flex;flex-direction:column;justify-content:space-between;padding:20px 20px 22px;background:var(--bg-t);color:var(--fg-t)}
+.face--text .meta{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.92}
+.face--text h3{font-weight:500;font-size:calc(var(--w) * .118);line-height:1.08;letter-spacing:-.02em}
+.face--mark{display:flex;flex-direction:column;justify-content:space-between;padding:20px;background:var(--black);color:#fff}
+.face--mark .meta{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.face--mark b{font-size:calc(var(--w) * .44);line-height:.8;font-weight:700;letter-spacing:-.04em}
+
+.after{display:grid;place-items:center;min-height:60vh;color:var(--muted);font-size:15px}
+
+@media (width<=640px){
+  .face--text,.face--mark{padding:11px 11px 13px}
+  .face--text .meta,.face--mark .meta{font-size:9.5px;letter-spacing:.05em}
+  .chip{left:8px;top:8px;font-size:9.5px;padding:3px 6px 2px}
+  .hint{white-space:nowrap;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){ .tile,.cyl.is-forming .tile,.cyl.is-appearing .tile{transition:none} }
+</style>
+</head>
+<body>
+
+<section class="shelf" aria-labelledby="shelf-title">
+  <div class="stage" id="stage">
+    <div class="head">
+      <h2 id="shelf-title">New this week</h2>
+      <a href="#more">See all</a>
+    </div>
+    <div class="scene"><div class="cyl is-waiting" id="cyl" aria-label="Stories, arranged on a turning cylinder"></div></div>
+    <p class="hint" id="hint" aria-hidden="true">Scroll or drag to turn</p>
+  </div>
+</section>
+
+<section class="after" id="more"><p>End of this week's stories.</p></section>
+
+<script>
+(() => {
+  /* ======================= settings (edit here) ======================= */
+  const CONFIG = {
+    columns: 12,          // columns around the cylinder
+    tilesPerColumn: 5,
+    rowHeights: [200, 230, 200, 230, 200],   // px for a 230px-wide column; every tile in a row shares it, so edges line up
+    gap: 0.11,            // the SAME gap between columns and between tiles, as a share of the column width
+    strips: 7,            // slices per tile used to bend it to the curve (more = smoother, heavier)
+    turns: 0.9,           // full turns over the whole pinned scroll
+    tilt: { x: -7, z: -5 }, // degrees: lean back a little and roll, like a shelf seen at an angle
+    drag: 0.22,           // degrees per pixel dragged
+    ease: 0.085,          // how quickly the cylinder catches up with scroll/drag (0-1)
+    friction: 0.93,       // drag inertia decay per frame
+    // load: tiles start scattered and fly onto the cylinder; hold = how long they float first (ms)
+    // popIn = how slowly each tile fades from 0 to 1 and grows (ms); popStagger = spread of their start times (ms)
+    scatter: { spread: 1.1, depth: 900, spin: 70, maxDelay: 700, spinIn: 70, hold: 2000, popScale: 0.5, popStagger: 700 },
+    // mouse: move toward the sides to tilt and pan the cylinder
+    pointer: { yaw: 14, pitch: 7, roll: 3, pan: 60, ease: 0.06 },
+  };
+  const PERSPECTIVE = 1700;                    // matches .scene perspective in the CSS
+  const IMG = 'assets/images/';
+  // tile content, used in order around the cylinder
+  const PHOTOS = [
+    ['discover', 'Places', 'red'], ['live', 'People', 'blue'], ['intro', 'Objects', 'red'], ['build', 'Places', 'red'],
+    ['showcase', 'Music', 'blue'], ['inbox', 'Objects', 'red'], ['design', 'Places', 'red'], ['grow', 'Food', 'red'],
+    ['launch', 'Places', 'blue'], ['faq', 'Objects', 'red'], ['hero', 'Places', 'red'], ['reporting', 'Objects', 'blue'],
+    ['poster-3', 'Type', 'red'], ['poster-8', 'Music', 'blue'],
+  ];
+  const STORIES = [
+    ['Places', 8, 'Notes from a night bus', 'red'], ['Music', 7, 'My grandmother’s cassette', 'blue'],
+    ['People', 11, 'Lunch with a lighthouse keeper', 'pink'], ['Food', 5, 'A map of borrowed kitchens', 'red'],
+    ['Objects', 9, 'Letters to a parked car', 'blue'], ['Places', 6, 'Small hours at the laundrette', 'pink'],
+    ['Music', 4, 'The last record shop on the block', 'red'], ['People', 12, 'How my neighbour learned to fly', 'blue'],
+  ];
+  const COLORS = { red: ['#ff4a1c', '#fff'], blue: ['#2f3cf5', '#fff'], pink: ['#f7a6d6', '#141414'] };
+  /* ==================================================================== */
+
+  const stage = document.getElementById('stage');
+  const cyl = document.getElementById('cyl');
+  const hint = document.getElementById('hint');
+  const shelf = stage.parentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- tile faces (the full tile picture; each strip shows its own slice of it) ---------- */
+  let p = 0, s = 0;
+  const photoFace = () => {
+    const [img, tag, col] = PHOTOS[p++ % PHOTOS.length];
+    return { cls: 'face', html: `<img src="${IMG}${img}.webp" alt="" decoding="async"><span class="chip" style="--c:${COLORS[col][0]}">${esc(tag)}</span>` };
+  };
+  const textFace = () => {
+    const [tag, min, title, col] = STORIES[s++ % STORIES.length];
+    const [bg, fg] = COLORS[col];
+    return { cls: 'face face--text', style: `--bg-t:${bg};--fg-t:${fg}`, html: `<p class="meta">${esc(tag)} · ${min} min</p><h3>${esc(title)}</h3>` };
+  };
+  const markFace = () => ({ cls: 'face face--mark', html: `<p class="meta">Gutter · Nº 14</p><b>G</b>` });
+
+  // one tile = S strips, all showing the same face shifted so together they read as one bent picture
+  const S = CONFIG.strips;
+  const tileHTML = (h, face) => {
+    let strips = '';
+    for (let i = 0; i < S; i++) {
+      strips += `<div class="strip" style="--k:${(i - (S - 1) / 2).toFixed(2)}" aria-hidden="${i ? 'true' : 'false'}">` +
+                `<div class="${face.cls}" style="--i:${i};${face.style || ''}">${face.html}</div></div>`;
+    }
+    return `<div class="tile" data-h="${h}">${strips}</div>`;
+  };
+
+  const cols = [];
+  for (let c = 0; c < CONFIG.columns; c++) {
+    const col = document.createElement('div');
+    col.className = 'col';
+    const pattern = (c % 4 === 1) ? 'tpptp' : (c % 4 === 3) ? 'pmptp' : (c % 2) ? 'ptppt' : 'tpptp';
+    col.innerHTML = [...pattern.slice(0, CONFIG.tilesPerColumn)].map((k, j) => {
+      const h = CONFIG.rowHeights[j % CONFIG.rowHeights.length];   // same height across a row: edges line up
+      return tileHTML(h, k === 'p' ? photoFace() : k === 'm' ? markFace() : textFace());
+    }).join('');
+    cyl.appendChild(col);
+    cols.push(col);
+  }
+
+  /* ---------- layout: the same gap everywhere; tiles bend to the radius ---------- */
+  let R = 600, step = 360 / CONFIG.columns, edgeOn = 76;
+  function layout() {
+    const w = Math.round(Math.max(130, Math.min(240, innerWidth * 0.145, innerHeight * 0.24)));
+    const g = Math.max(8, Math.round(w * CONFIG.gap));
+    const scale = w / 230;
+    // circumference = columns × (tile width + gap) measured ALONG the curve, so gaps are equal
+    R = (CONFIG.columns * (w + g)) / (2 * Math.PI);
+    const tileAngle = (w / R) * 180 / Math.PI;           // arc a tile covers
+    const sa = tileAngle / S;                              // arc per strip
+    const sw = 2 * R * Math.sin((sa / 2) * Math.PI / 180); // strip width (chord)
+    edgeOn = Math.acos(R / (R + PERSPECTIVE)) * 180 / Math.PI;
+    Object.entries({ '--w': w + 'px', '--g': g + 'px', '--R': R.toFixed(2) + 'px', '--sa': sa.toFixed(4) + 'deg', '--sw': sw.toFixed(3) + 'px' })
+      .forEach(([k, v]) => stage.style.setProperty(k, v));
+    cols.forEach((col, i) => {
+      col.querySelectorAll('.tile').forEach(t => { t.style.height = Math.round(t.dataset.h * scale) + 'px'; });
+      col.style.transform = `rotateY(${i * step}deg) translateY(-50%)`;   // rows aligned all the way round
+    });
+  }
+
+  /* ---------- scroll + drag -> rotation ---------- */
+  let drag = 0, vel = 0, dragging = false, lastX = 0, current = null;
+  const progress = () => {
+    const r = shelf.getBoundingClientRect();
+    return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+  };
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('a')) return;
+    dragging = true; lastX = e.clientX; vel = 0;
+    stage.setPointerCapture(e.pointerId); stage.classList.add('is-dragging');
+    hint.classList.add('is-gone');
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const d = (e.clientX - lastX) * CONFIG.drag; lastX = e.clientX;
+    drag += d; vel = d;
+  });
+  const endDrag = () => { dragging = false; stage.classList.remove('is-dragging'); };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  addEventListener('scroll', () => { if (progress() > 0.02) hint.classList.add('is-gone'); }, { passive: true });
+
+  /* ---------- mouse: tilt and pan toward the side the pointer is on ---------- */
+  const look = { x: 0, y: 0, tx: 0, ty: 0 };
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduce) {
+    addEventListener('pointermove', e => {
+      look.tx = (e.clientX / innerWidth) * 2 - 1;      // -1 left … 1 right
+      look.ty = (e.clientY / innerHeight) * 2 - 1;     // -1 top … 1 bottom
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { look.tx = 0; look.ty = 0; });
+  }
+
+  /* ---------- load: scatter the tiles, then let them fly onto the cylinder ---------- */
+  const tiles = [...cyl.querySelectorAll('.tile')];
+  let introSpin = reduce ? 0 : CONFIG.scatter.spinIn;
+  const popping = [];                                       // tiles that pop in and fly to the visible front
+  if (reduce) cyl.classList.remove('is-waiting');
+  if (!reduce) {
+    layout();                                               // need R and the edge-on angle now
+    const SC = CONFIG.scatter, rnd = a => (Math.random() * 2 - 1) * a, D2R = Math.PI / 180;
+    const startTurn = -progress() * CONFIG.turns * 360 + SC.spinIn;   // the cylinder's angle while they pop in
+    tiles.forEach(t => {
+      const ci = cols.indexOf(t.parentElement);
+      const theta = ci * step + startTurn;                  // where this tile's column faces at the start
+      const a = ((theta % 360) + 540) % 360 - 180;          // -180..180, 0 = facing us
+      t.style.setProperty('--op', '0');                     // start invisible…
+      t.style.setProperty('--sc', String(SC.popScale));     // …and small
+      t.style.setProperty('--d', Math.round(Math.random() * SC.maxDelay) + 'ms');
+      if (Math.abs(a) > edgeOn - 4) return;                 // ends up round the back: never shown popping, so it can't "vanish"
+      popping.push(t);
+      // a random spot on screen, converted into the column's own (rotated) frame
+      const X = rnd(innerWidth * SC.spread * 0.5), Y = rnd(innerHeight * SC.spread * 0.5), Z = rnd(SC.depth * 0.4) + SC.depth * 0.3;
+      const c = Math.cos(theta * D2R), s = Math.sin(theta * D2R);
+      t.style.setProperty('--sx', (X * c - Z * s).toFixed(0) + 'px');
+      t.style.setProperty('--sy', Y.toFixed(0) + 'px');
+      t.style.setProperty('--sz', (X * s + Z * c).toFixed(0) + 'px');
+      // face the viewer, with a gentle random tumble
+      t.style.setProperty('--sry', (-a + rnd(SC.spin * 0.35)).toFixed(1) + 'deg');
+      t.style.setProperty('--srx', rnd(SC.spin * 0.4).toFixed(1) + 'deg');
+      t.style.setProperty('--srz', rnd(SC.spin * 0.45).toFixed(1) + 'deg');
+      t.style.setProperty('--d0', Math.round(Math.random() * SC.popStagger) + 'ms');
+    });
+    const drift = t => {                                    // a small nudge while they float
+      const n = v => parseFloat(t.style.getPropertyValue(v));
+      t.style.setProperty('--sx', (n('--sx') * 0.92).toFixed(0) + 'px');
+      t.style.setProperty('--sy', (n('--sy') * 0.92).toFixed(0) + 'px');
+      t.style.setProperty('--srz', (n('--srz') * 0.8).toFixed(1) + 'deg');
+    };
+    const form = () => {
+      cyl.classList.remove('is-appearing');
+      cyl.classList.add('is-forming');
+      requestAnimationFrame(() => popping.forEach(t => {
+        ['--sx', '--sy', '--sz', '--srx', '--sry', '--srz', '--op', '--sc'].forEach(v => t.style.removeProperty(v));
+      }));
+      setTimeout(() => {
+        cyl.classList.remove('is-forming');                 // back to quick hover transitions
+        // tiles waiting round the back become visible only now, once the flight is over
+        tiles.forEach(t => { if (!popping.includes(t)) { t.style.removeProperty('--op'); t.style.removeProperty('--sc'); } });
+      }, 1800 + SC.maxDelay + 100);
+    };
+    const appear = () => {
+      cyl.classList.remove('is-waiting');
+      cyl.classList.add('is-appearing');
+      // two frames so the hidden start is painted before the slow fade/grow begins
+      requestAnimationFrame(() => requestAnimationFrame(() =>
+        popping.forEach(t => { t.style.setProperty('--op', '1'); t.style.setProperty('--sc', '1'); drift(t); })));
+      setTimeout(form, SC.hold);
+    };
+    const imgs = [...new Set([...cyl.querySelectorAll('img')].map(i => i.src))].map(src => { const i = new Image(); i.src = src; return i; });
+    Promise.race([                                          // wait for the pictures so tiles don't fly in blank
+      Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => {}) : Promise.resolve())),
+      new Promise(r => setTimeout(r, 1500)),
+    ]).then(() => setTimeout(appear, 60));
+  }
+
+  /* ---------- every frame ---------- */
+  function frame() {
+    if (!dragging && Math.abs(vel) > 0.01 && !reduce) { drag += vel; vel *= CONFIG.friction; }
+    // hold the intro turn while tiles wait and pop in (they were aimed using it), then let it ease out as they fly
+    if (!cyl.classList.contains('is-appearing') && !cyl.classList.contains('is-waiting')) introSpin *= 0.972;
+    const target = -progress() * CONFIG.turns * 360 + drag;
+    current = current === null || reduce ? target : current + (target - current) * CONFIG.ease;
+    const P = CONFIG.pointer;
+    look.x += (look.tx - look.x) * P.ease; look.y += (look.ty - look.y) * P.ease;
+    const turned = current + introSpin + look.x * P.yaw;
+    cyl.style.transform =
+      `translateX(${(look.x * -P.pan).toFixed(1)}px) translateY(${(look.y * -P.pan * 0.4).toFixed(1)}px) ` +
+      `translateZ(${(-R).toFixed(1)}px) rotateX(${(CONFIG.tilt.x + look.y * P.pitch).toFixed(2)}deg) ` +
+      `rotateZ(${(CONFIG.tilt.z + look.x * P.roll).toFixed(2)}deg) rotateY(${turned.toFixed(2)}deg)`;
+    cols.forEach((c, i) => {
+      const a = ((i * step + turned) % 360 + 540) % 360 - 180;           // -180..180, 0 = facing us
+      // shade columns as they turn away, and fade them out before they go edge-on (no thin lines)
+      c.style.setProperty('--shade', Math.max(0, Math.min(0.45, (Math.abs(a) - 25) / 140)).toFixed(3));
+      const op = Math.max(0, Math.min(1, (edgeOn - 3 - Math.abs(a)) / 20));
+      c.style.setProperty('--fade', (1 - op).toFixed(3));
+    });
+    requestAnimationFrame(frame);
+  }
+  layout();
+  addEventListener('resize', layout);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

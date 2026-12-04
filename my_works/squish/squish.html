@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velocity Squish Cursor</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --text: #f4f4f4;
+    --muted: #b5b5b5;
+    --red: #e10600;
+    --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    gap: 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+  .kicker {
+    font: 700 1rem/1 var(--display); letter-spacing: .2em; text-transform: uppercase;
+    color: var(--red); margin: 0 0 18px;
+  }
+  h1 {
+    font: 900 italic clamp(3.2rem, 9vw, 7.5rem)/.88 var(--display);
+    text-transform: uppercase; margin: 0;
+  }
+  h1 span { color: var(--red); }
+  .lede { max-width: 480px; color: var(--muted); font-size: 1.1rem; margin: 22px 0 30px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; }
+  .btn {
+    display: inline-flex; align-items: center;
+    font: 700 1rem/1 var(--display); text-transform: uppercase; letter-spacing: .08em;
+    color: #fff; background: var(--red); padding: 14px 22px; text-decoration: none;
+    transition: background .2s, color .2s;
+  }
+  .btn:hover { background: #ff1e17; }
+  .btn.ghost { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+  .btn.ghost:hover { background: #fff; color: var(--bg); }
+  .hero img { width: 100%; height: auto; aspect-ratio: 8 / 9; object-fit: cover; display: block; }
+
+  @media (max-width: 800px) {
+    .hero { grid-template-columns: 1fr; gap: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<main class="hero">
+  <div>
+    <p class="kicker">Cursor demo</p>
+    <h1>Move fast,<br><span>squish more</span></h1>
+    <p class="lede">The dot follows your pointer and stretches along its direction of travel. Move quickly to see it squish, and hover the buttons to watch it grow.</p>
+    <div class="actions">
+      <a class="btn" href="#">Primary action</a>
+      <a class="btn ghost" href="#">Secondary</a>
+    </div>
+  </div>
+  <img src="assets/hero.svg" alt="Abstract red artwork with concentric rings">
+</main>
+
+<script src="assets/squish-cursor.js"></script>
+<script>SquishCursor.auto();</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

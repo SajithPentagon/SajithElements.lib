@@ -1,0 +1,6 @@
+# Not part of the site: the original model (the page uses assets/statue.js) and editor settings
+3d statue.glb
+.vscode
+node_modules
+.DS_Store
+Thumbs.db

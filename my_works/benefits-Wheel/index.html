@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rio International - Working with Rio</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<!-- motion flag: elements start hidden only when GSAP can animate them in; falls back to visible if scripts fail -->
+<script>(function(d){d.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('has-motion');setTimeout(function(){if(!window.gsap)d.classList.remove('has-motion')},3000)}})(document.documentElement);</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></symbol></svg>
+
+<main>
+<!-- demo only: room to scroll into the section -->
+<div class="demo-spacer">Scroll down</div>
+
+<section class="home-benefits section" aria-labelledby="benefits-title" data-journey>
+  <div class="jx" style="--steps:4" data-jx>
+    <div class="jx__pin">
+      <div class="jx__stage">
+        <div class="jx__copy">
+          <div class="jx__intro">
+            <p class="eyebrow" data-reveal>Working with Rio</p>
+            <h2 id="benefits-title" class="editorial-heading editorial-heading--lg" data-split>From first question <em>to final quote.</em></h2>
+          </div>
+          <div class="jx__detail">
+            <div class="jx__steps">
+              <article class="jx__step is-on" data-jx-step>
+                <h3 class="jx__title">Browse &amp; compare</h3>
+                <p class="jx__text">602 products with model numbers and technical specifications, organised in 13 categories.</p>
+                <a class="jx__cta" href="#">Explore products <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"/></svg></a>
+              </article><article class="jx__step" data-jx-step>
+                <h3 class="jx__title">Download brochures</h3>
+                <p class="jx__text">227 manufacturer brochures available as PDF for planning and approvals.</p>
+                <a class="jx__cta" href="#">Downloads <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"/></svg></a>
+              </article><article class="jx__step" data-jx-step>
+                <h3 class="jx__title">Request a quotation</h3>
+                <p class="jx__text">Prices are provided on request - tell us the models and quantities you need.</p>
+                <a class="jx__cta" href="#">Request a quote <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"/></svg></a>
+              </article><article class="jx__step" data-jx-step>
+                <h3 class="jx__title">Visit or call</h3>
+                <p class="jx__text">Al Garhoud Center, Ground floor, Dubai - open Monday – Saturday.</p>
+                <a class="jx__cta" href="https://goo.gl/maps/DLoTUSkiGmx" target="_blank" rel="noopener">Get directions <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up-right"/></svg></a>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <div class="jx__scene" aria-hidden="true">
+          <div class="jx__wheel" data-jx-wheel style="--n:16">
+            <span class="jx__ticks"></span>
+            <figure class="jx__card" style="--i:0"><img src="images/fp-prokitchen-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:1"><img src="images/espresso-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:2"><img src="images/fp-blue-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:3"><img src="images/dough-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:4"><img src="images/fp-food-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:5"><img src="images/fp-coffee-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:6"><img src="images/bread-oven-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:7"><img src="images/fp-elegant-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:8"><img src="images/home-steel-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:9"><img src="images/fp-counter-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:10"><img src="images/oven-open-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:11"><img src="images/fp-interior-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:12"><img src="images/home-hob-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:13"><img src="images/fp-coffee-counter-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:14"><img src="images/bread-cut-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure><figure class="jx__card" style="--i:15"><img src="images/fp-steel-p.webp" alt="" loading="lazy" decoding="async" width="540" height="720"></figure>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- demo only: room to scroll past the pinned section -->
+<div class="demo-spacer">End of section</div>
+</main>
+
+<script src="js/gsap.min.js" defer></script>
+<script src="js/ScrollTrigger.min.js" defer></script>
+<script src="js/benefits.js" defer></script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

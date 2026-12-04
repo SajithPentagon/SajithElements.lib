@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Maison Lune — The Silk Edit</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css" />
+<style>
+  :root {
+    --blush: #f3e2dc;
+    --blush-2: #ecd3cb;
+    --wine: #4a1526;
+    --wine-soft: #7a2e44;
+    --rose: #b5576f;
+    --sage: #9fb0a0;
+    --ink: #3a1420;
+    --scale: 1;
+    --radius: 0px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { background: #2a0d17; }
+
+  body {
+    font-family: "Jost", system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Scroll stage ---------- */
+  .stage {
+    height: 320vh;               /* first part: shrink, rest: fabric stays on screen */
+    position: relative;
+  }
+
+  /* WebGL fabric layer (same spot as the card) */
+  #cloth {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;        /* clicks still reach the real buttons underneath */
+    display: none;
+    z-index: 2;
+  }
+  .hero.is-cloth .frame { opacity: 0; } /* hidden but still clickable */
+  .hero.is-cloth .frame,
+  .hero.is-cloth .frame * { cursor: grab; }
+  .hero.is-cloth .frame a, .hero.is-cloth .frame button { cursor: pointer; }
+  .hero.is-dragging, .hero.is-dragging * { cursor: grabbing !important; user-select: none; }
+  .arch img { -webkit-user-drag: none; user-select: none; }
+
+  .hero {
+    position: sticky;
+    top: 0;                      /* stays pinned at the very top */
+    height: 100vh;
+    width: 100%;
+    display: flex;
+    justify-content: center;     /* equal gap left & right */
+    align-items: flex-start;     /* top edge always at 0 */
+  }
+
+  /* The visible card: shrinks to leave 100px left, right and bottom */
+  .frame {
+    position: relative;
+    width: var(--frame-w, 100%);
+    height: var(--frame-h, 100vh);
+    border-radius: 0 0 var(--radius) var(--radius); /* no rounding on top */
+    overflow: hidden;
+    background:
+      radial-gradient(120% 80% at 10% 0%, #f8ece7 0%, transparent 60%),
+      linear-gradient(160deg, var(--blush) 0%, var(--blush-2) 100%);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, calc(0.6 * (1 - var(--scale)) * 2.5));
+  }
+
+  /* The design itself: scaled uniformly so nothing gets squashed */
+  .inner {
+    position: absolute;
+    top: 0; left: 0;
+    width: var(--inner-w, 100%);
+    height: var(--inner-h, 100vh);
+    transform: scale(var(--scale));
+    transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+  }
+
+  /* ---------- Nav ---------- */
+  nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 26px 5vw;
+    font-size: 14px;
+    letter-spacing: .02em;
+  }
+  nav .links, nav .actions { display: flex; gap: 28px; }
+  nav .actions { justify-content: flex-end; }
+  nav a { color: var(--ink); text-decoration: none; transition: color .2s; }
+  nav a:hover { color: var(--rose); }
+  .logo {
+    font-family: "Bodoni Moda", serif;
+    font-size: 26px;
+    letter-spacing: .35em;
+    font-weight: 400;
+    color: var(--wine);
+  }
+
+  /* ---------- Hero layout ---------- */
+  .hero-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4vw;
+    padding: 2vh 5vw 0;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-bottom: 8vh;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 28px;
+  }
+
+  h1 {
+    font-family: "Bodoni Moda", serif;
+    font-weight: 400;
+    font-size: clamp(56px, 8.2vw, 132px);
+    line-height: .98;
+    color: var(--wine);
+    letter-spacing: -.01em;
+  }
+  h1 em {
+    display: block;
+    font-style: italic;
+    color: var(--wine-soft);
+  }
+
+  .lede {
+    margin-top: 32px;
+    max-width: 340px;
+    font-size: 17px;
+    line-height: 1.55;
+    color: #5a2a37;
+  }
+
+  .ctas {
+    margin-top: 36px;
+    display: flex;
+    align-items: center;
+    gap: 34px;
+  }
+  .btn {
+    background: var(--wine);
+    color: #fbeee9;
+    padding: 18px 34px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+    transition: transform .25s, background .25s;
+  }
+  .btn:hover { background: var(--wine-soft); transform: translateY(-2px); }
+  .link {
+    color: var(--wine);
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 1.5px solid currentColor;
+    padding-bottom: 2px;
+  }
+  .link span { display: inline-block; transition: transform .25s; }
+  .link:hover span { transform: translateX(5px); }
+
+  .swatches {
+    margin-top: auto;
+    display: flex;
+    gap: 12px;
+    padding-top: 40px;
+  }
+  .swatch {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform .2s;
+  }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.active { outline: 1.5px solid var(--wine); outline-offset: 3px; }
+  .product { margin-top: 18px; font-size: 14px; }
+  .product strong { display: block; color: var(--wine); font-weight: 600; }
+  .product small { color: #8a5a66; font-size: 13px; }
+
+  /* ---------- Arch image ---------- */
+  .visual {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+  }
+  .arch {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px 999px 0 0;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(180deg, #c9d1b7 0%, #e9c9c4 60%, #d6a3a7 100%);
+  }
+  .arch img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scale(1.06);
+    transition: transform .1s linear;
+  }
+  .arch::after { /* soft wash to match the palette */
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(243,226,220,.05), rgba(181,87,111,.18));
+    pointer-events: none;
+  }
+
+  .badge {
+    position: absolute;
+    left: -60px;
+    bottom: 70px;
+    width: 128px; height: 128px;
+    border-radius: 50%;
+    background: var(--wine);
+    color: #fbeee9;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    z-index: 2;
+    box-shadow: 0 10px 30px rgba(74,21,38,.35);
+    animation: float 5s ease-in-out infinite;
+  }
+  .badge b {
+    font-family: "Bodoni Moda", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1;
+    display: block;
+  }
+  .badge span {
+    font-size: 10px;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 6px;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50%      { transform: translateY(-8px) rotate(-2deg); }
+  }
+
+  /* ---------- Following content ---------- */
+  .after {
+    position: relative;
+    z-index: 1;
+    background: #2a0d17;
+    color: #f3e2dc;
+    padding: 14vh 5vw 20vh;
+    text-align: center;
+  }
+  .after h2 {
+    font-family: "Bodoni Moda", serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: clamp(36px, 5vw, 72px);
+  }
+  .after p { margin: 20px auto 0; max-width: 520px; line-height: 1.6; opacity: .75; }
+
+  /* ---------- Responsive ---------- */
+  /* Phones / small tablets: one column that always fits the screen height.
+     Text sits on top, the photo arch takes whatever space is left. */
+  @media (max-width: 860px) {
+    nav { grid-template-columns: auto 1fr; padding: 16px 6vw; font-size: 13px; }
+    nav .links { display: none; }
+    nav .actions { gap: 16px; }
+    .logo { font-size: 17px; letter-spacing: .28em; white-space: nowrap; }
+
+    .hero-body {
+      display: flex;
+      flex-direction: column;
+      gap: min(2.4vh, 18px);
+      padding: 0 6vw 6vw;
+    }
+    .copy { padding-bottom: 0; justify-content: flex-start; flex: none; }
+    .eyebrow { font-size: 10px; margin-bottom: min(1.6vh, 12px); }
+    h1 { font-size: min(13vw, 7.4vh); }
+    .lede { margin-top: min(1.6vh, 12px); font-size: min(15px, 2.1vh); max-width: 300px; }
+    .ctas { margin-top: min(2vh, 16px); gap: 22px; }
+    .btn { padding: min(1.7vh, 14px) 24px; font-size: 14px; }
+    .link { font-size: 14px; }
+
+    /* colours + product name on one line */
+    .swatches { margin-top: 0; padding-top: min(2vh, 16px); gap: 9px; align-items: center; }
+    .swatch { width: 24px; height: 24px; }
+    .product { margin-top: 8px; font-size: 13px; }
+    .product strong { display: inline; margin-right: 6px; }
+
+    .visual { flex: 1; min-height: 120px; }
+    .arch { border-radius: 999px 999px 0 0; }
+    .badge { left: auto; right: 10px; bottom: 12px; width: min(84px, 11vh); height: min(84px, 11vh); }
+    .badge b { font-size: min(20px, 2.6vh); }
+    .badge span { font-size: 8px; letter-spacing: .24em; }
+  }
+
+  /* very short screens (landscape phones) */
+  @media (max-width: 860px) and (max-height: 520px) {
+    .lede, .product { display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <section class="stage">
+    <div class="hero" id="hero">
+     <div class="frame">
+      <div class="inner">
+      <nav>
+        <div class="links">
+          <a href="#">Shop</a>
+          <a href="#">Atelier</a>
+          <a href="#">Journal</a>
+        </div>
+        <div class="logo">MAISON LUNE</div>
+        <div class="actions">
+          <a href="#">Search</a>
+          <a href="#">Bag (2)</a>
+        </div>
+      </nav>
+
+      <div class="hero-body">
+        <div class="copy">
+          <p class="eyebrow">Spring 27 — The Silk Edit</p>
+          <h1>Soft as <em>moonlight.</em></h1>
+          <p class="lede">Bias-cut slips in washed silk, cut to move when you do.</p>
+
+          <div class="ctas">
+            <a href="#" class="btn">Shop the edit</a>
+            <a href="#" class="link">Lookbook <span>→</span></a>
+          </div>
+
+          <div class="swatches">
+            <button class="swatch active" style="background:#e8c3c3" data-name="Blush" aria-label="Blush"></button>
+            <button class="swatch" style="background:#f6ece4" data-name="Pearl" aria-label="Pearl"></button>
+            <button class="swatch" style="background:#5a1a2e" data-name="Bordeaux" aria-label="Bordeaux"></button>
+            <button class="swatch" style="background:#9fb0a0" data-name="Sage" aria-label="Sage"></button>
+          </div>
+          <div class="product">
+            <strong>Slip dress N°3</strong>
+            <small><span id="colorName">Blush</span> · €290</small>
+          </div>
+        </div>
+
+        <div class="visual">
+          <div class="arch">
+            <img id="photo"
+              src="assets/img/photo.jpg"
+              alt="Woman in a silk slip dress opening sheer curtains"
+              onerror="this.style.display='none'" />
+          </div>
+          <div class="badge"><div><b>New</b><span>Season</span></div></div>
+        </div>
+      </div>
+      </div>
+     </div>
+     <canvas id="cloth"></canvas>
+    </div>
+  </section>
+
+  <section class="after">
+    <h2>Made to move.</h2>
+    <p>Each piece is cut on the bias from washed mulberry silk, so it drapes, flows and catches the light the way fabric is meant to.</p>
+  </section>
+
+<script src="assets/js/three.min.js"></script>
+<script src="assets/img/photo-data.js"></script>
+<script>
+(() => {
+  // Opened straight from disk? Use the embedded copy of the photo so WebGL may read it.
+  if (location.protocol === 'file:' && window.PHOTO_DATA) document.getElementById('photo').src = window.PHOTO_DATA;
+
+  const hero  = document.getElementById('hero');
+  const stage = document.querySelector('.stage');
+  const frame = hero.querySelector('.frame');
+  const inner = hero.querySelector('.inner');
+  const canvas = document.getElementById('cloth');
+
+  // final space: desktop 100px left/right/bottom. Phones: 5% at the sides and the same
+  // proportion at the bottom, so the card shrinks evenly and nothing gets cut off.
+  const gapsFor = (W, H) => W <= 860
+    ? { side: Math.round(W * 0.05), bottom: Math.round(H * 0.10) }
+    : { side: 100, bottom: 100 };
+  const MAX_RADIUS = 36;    // bottom-corner rounding when shrunk
+  const SHRINK_PART = 0.45; // share of the stage scroll used for shrinking; the rest shows the fabric
+
+  /* =========================================================
+     1. Scroll: shrink the card
+     ========================================================= */
+  function update() {
+    const W = document.documentElement.clientWidth; // excludes scrollbar
+    const H = window.innerHeight;
+    const scrollable = stage.offsetHeight - H;
+    const p = Math.min(Math.max(window.scrollY / (scrollable * SHRINK_PART), 0), 1);
+    const eased = 1 - Math.pow(1 - p, 2);              // ease-out
+
+    const G = gapsFor(W, H);
+    const frameW = W - G.side * 2 * eased;                // shrinks from both sides
+    const frameH = H - G.bottom * eased;                    // shrinks from the bottom only
+    const scale = frameW / W;                          // uniform scale for the design
+    const Hd = (H - G.bottom) / ((W - G.side * 2) / W);        // design height (fixed, so the layout never jumps)
+
+    hero.style.setProperty('--frame-w', frameW + 'px');
+    hero.style.setProperty('--frame-h', frameH + 'px');
+    hero.style.setProperty('--inner-w', W + 'px');
+    hero.style.setProperty('--inner-h', Hd + 'px');
+    hero.style.setProperty('--scale', scale.toFixed(4));
+    hero.style.setProperty('--radius', (MAX_RADIUS * eased).toFixed(1) + 'px');
+
+    // what the fabric needs to match the card right now
+    view.s = scale;
+    view.left = G.side * eased;
+    view.visH = frameH / scale;                        // visible design height
+    view.rad = (MAX_RADIUS * eased) / scale;
+    view.k = Math.pow(eased, 1.6);                     // fabric intensity: ~0 at start → 1 when fully shrunk
+
+    // soft shadow behind the fabric: follows its real shape (folds included), grows as it shrinks
+    canvas.style.filter =
+      `drop-shadow(0 ${(4 + 10 * eased).toFixed(1)}px ${(6 + 10 * eased).toFixed(1)}px rgba(14, 3, 7, ${(0.18 + 0.22 * eased).toFixed(3)})) ` +
+      `drop-shadow(0 ${(10 + 30 * eased).toFixed(1)}px ${(20 + 40 * eased).toFixed(1)}px rgba(14, 3, 7, ${(0.12 + 0.28 * eased).toFixed(3)}))`;
+
+    if (p > 0) { enterCloth(); applyView(); } else exitCloth();
+  }
+  const view = { s: 1, left: 0, visH: 0, rad: 0, k: 0 };
+
+  /* =========================================================
+     2. Paint the card (as it looks now) into a 2D canvas
+        - reads real positions from the DOM, so it matches exactly
+     ========================================================= */
+  let skipPhoto = false;
+  const texCanvas = document.createElement('canvas');
+  const tctx = texCanvas.getContext('2d');
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Array.isArray(r) ? r : [r, r, r, r];      // tl tr br bl
+    ctx.beginPath();
+    ctx.moveTo(x + rr[0], y);
+    ctx.lineTo(x + w - rr[1], y);  ctx.arcTo(x + w, y, x + w, y + rr[1], rr[1]);
+    ctx.lineTo(x + w, y + h - rr[2]); ctx.arcTo(x + w, y + h, x + w - rr[2], y + h, rr[2]);
+    ctx.lineTo(x + rr[3], y + h);  ctx.arcTo(x, y + h, x, y + h - rr[3], rr[3]);
+    ctx.lineTo(x, y + rr[0]);      ctx.arcTo(x, y, x + rr[0], y, rr[0]);
+    ctx.closePath();
+  }
+
+  function paintCard() {
+    const fr = inner.getBoundingClientRect();                // whole design, as currently scaled
+    const W = inner.offsetWidth, Hh = inner.offsetHeight;   // design (unscaled) size
+    const s = fr.width / W;                                  // current scale
+    const dpr = Math.min(Math.min(window.devicePixelRatio || 1, 2) * 1.1, 4096 / W, 4096 / Hh);
+
+    texCanvas.width  = Math.round(W * dpr);
+    texCanvas.height = Math.round(Hh * dpr);
+    const ctx = tctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);                 // draw in design coords
+    ctx.clearRect(0, 0, W, Hh);
+
+    const box = r => ({ x: (r.left - fr.left) / s, y: (r.top - fr.top) / s, w: r.width / s, h: r.height / s });
+
+    // (the card's outline / rounded bottom is cut in the shader, so it can change while scrolling)
+    ctx.save();
+
+    // background (same gradients as the CSS)
+    const a = 160 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
+    const len = Math.abs(W * dx) + Math.abs(Hh * dy);
+    const lg = ctx.createLinearGradient(W / 2 - dx * len / 2, Hh / 2 - dy * len / 2, W / 2 + dx * len / 2, Hh / 2 + dy * len / 2);
+    lg.addColorStop(0, '#f3e2dc'); lg.addColorStop(1, '#ecd3cb');
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, Hh);
+    ctx.save();
+    ctx.translate(W * 0.1, 0); ctx.scale(1, (0.8 * Hh) / (1.2 * W));
+    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.2 * W);
+    rg.addColorStop(0, 'rgba(248,236,231,1)'); rg.addColorStop(0.6, 'rgba(248,236,231,0)');
+    ctx.fillStyle = rg; ctx.fillRect(-W, -Hh * 3, W * 4, Hh * 8);
+    ctx.restore();
+
+    // arch + photo
+    const arch = inner.querySelector('.arch');
+    if (arch) {
+      const b = box(arch.getBoundingClientRect());
+      ctx.save();
+      roundRect(ctx, b.x, b.y, b.w, b.h, [b.w / 2, b.w / 2, 0, 0]);
+      ctx.clip();
+      let g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+      g.addColorStop(0, '#c9d1b7'); g.addColorStop(.6, '#e9c9c4'); g.addColorStop(1, '#d6a3a7');
+      ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h);
+      const img = arch.querySelector('img');
+      if (!skipPhoto && img && img.complete && img.naturalWidth && img.style.display !== 'none') {
+        const ib = box(img.getBoundingClientRect());
+        const k = Math.max(ib.w / img.naturalWidth, ib.h / img.naturalHeight); // object-fit: cover
+        const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+        ctx.drawImage(img, ib.x + (ib.w - dw) / 2, ib.y + (ib.h - dh) / 2, dw, dh);
+      }
+      g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+      g.addColorStop(0, 'rgba(243,226,220,.05)'); g.addColorStop(1, 'rgba(181,87,111,.18)');
+      ctx.fillStyle = g; ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.restore();
+    }
+
+    // filled shapes: buttons, swatches, badge
+    inner.querySelectorAll('*').forEach(el => {
+      const cs = getComputedStyle(el);
+      if (el.classList.contains('arch') || el.tagName === 'IMG') return;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const bg = cs.backgroundColor;
+      const hasBg = bg && bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg);
+      const w = el.offsetWidth, h = el.offsetHeight;          // layout size (ignores rotation)
+      const b = box(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const rawR = cs.borderTopLeftRadius;
+      const radius = Math.min(rawR.endsWith('%') ? parseFloat(rawR) / 100 * w : (parseFloat(rawR) || 0), h / 2, w / 2);
+      if (hasBg) {
+        ctx.save();
+        if (cs.boxShadow !== 'none') {
+          ctx.shadowColor = 'rgba(74,21,38,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+        }
+        ctx.fillStyle = bg;
+        roundRect(ctx, cx - w / 2, cy - h / 2, w, h, radius);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) {
+        const o = parseFloat(cs.outlineOffset) || 0, ow = parseFloat(cs.outlineWidth);
+        ctx.strokeStyle = cs.outlineColor; ctx.lineWidth = ow;
+        roundRect(ctx, cx - w / 2 - o - ow / 2, cy - h / 2 - o - ow / 2, w + 2 * o + ow, h + 2 * o + ow, radius + o + ow / 2);
+        ctx.stroke();
+      }
+      if (parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none') {
+        ctx.fillStyle = cs.borderBottomColor;
+        const bw = parseFloat(cs.borderBottomWidth);
+        ctx.fillRect(b.x, b.y + b.h - bw, b.w, bw);
+      }
+    });
+
+    // text: every word at its real position
+    const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let node;
+    while ((node = walker.nextNode())) {
+      const el = node.parentElement;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden') continue;
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      ctx.fillStyle = cs.color;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      ctx.textBaseline = 'alphabetic';
+      const re = /\S+/g; let m;
+      while ((m = re.exec(node.data))) {
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const r = range.getBoundingClientRect();
+        if (!r.width) continue;
+        const word = cs.textTransform === 'uppercase' ? m[0].toUpperCase() : m[0];
+        const b = box(r);
+        const asc = ctx.measureText(word).fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.8;
+        ctx.fillText(word, b.x, b.y + asc);
+      }
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     3. Three.js scene: a cloth plane at the card's position
+     ========================================================= */
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
+  const texture = new THREE.CanvasTexture(texCanvas);
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      map:   { value: texture },
+      uSize: { value: new THREE.Vector2(1, 1) },   // design size (px)
+      uVisH: { value: 1 },                         // visible design height
+      uRad:  { value: 0 },                         // bottom corner radius (design px)
+    },
+    side: THREE.DoubleSide,
+    transparent: true,
+    vertexShader: `
+      varying vec2 vUv; varying vec3 vN; varying vec3 vView;
+      void main() {
+        vUv = uv;
+        vN = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vView = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform vec2 uSize; uniform float uVisH; uniform float uRad;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vView;
+      void main() {
+        // cut the card shape: visible height + rounded bottom corners (soft 1px edge)
+        vec2 p = vec2(vUv.x * uSize.x, (1.0 - vUv.y) * uSize.y);
+        float a = clamp(uVisH - p.y + 0.5, 0.0, 1.0);
+        if (uRad > 0.5 && p.y > uVisH - uRad) {
+          vec2 c = vec2(clamp(p.x, uRad, uSize.x - uRad), uVisH - uRad);
+          a *= clamp(uRad - distance(p, c) + 0.5, 0.0, 1.0);
+        }
+        if (a < 0.01) discard;
+        vec4 t = texture2D(map, vUv);
+        t.a *= a;
+        if (t.a < 0.01) discard;
+        vec3 n = normalize(vN);
+        if (!gl_FrontFacing) n = -n;
+        vec3 L = normalize(vec3(-0.35, 0.45, 1.0));
+        float flatL = dot(vec3(0.0, 0.0, 1.0), L);
+        float lit = clamp(dot(n, L) / flatL, 0.0, 1.06);
+        // soft, warm shadows: folds tint toward dusty rose instead of black
+        vec3 shadeCol = mix(vec3(0.68, 0.50, 0.55), vec3(1.0), smoothstep(0.05, 1.0, lit)) * max(lit, 1.0); // deeper blush-rose in the folds
+        vec3 V = normalize(vView);
+        float sheen = pow(max(dot(reflect(-L, n), V), 0.0), 12.0);
+        float sheen0 = pow(max(dot(reflect(-L, vec3(0.,0.,1.)), V), 0.0), 12.0);
+        vec3 col = t.rgb * shadeCol + vec3(1.0, 0.95, 0.93) * max(sheen - sheen0, 0.0) * 0.16; // silky highlight on folds
+        if (!gl_FrontFacing) col *= 0.9;
+        gl_FragColor = vec4(col, t.a);
+      }`
+  });
+
+  let mesh = null, geo = null;
+  let cols = 0, rows = 0, pos, prev, rest, pinned, cons;  // cloth data
+  let built = { w: 0, h: 0, vw: 0, vh: 0 };
+
+  function buildCloth() {
+    const vw = hero.clientWidth, vh = hero.clientHeight;
+    const fr = { width: inner.offsetWidth, height: inner.offsetHeight };   // cloth lives in design coords
+    renderer.setSize(vw, vh, false);
+    camera.aspect = vw / vh;
+    camera.fov = 30;
+    camera.position.set(0, 0, (vh / 2) / Math.tan(THREE.MathUtils.degToRad(15))); // 1 unit = 1 css px
+    camera.updateProjectionMatrix();
+
+    if (mesh) { scene.remove(mesh); geo.dispose(); }
+    cols = vw < 768 ? 32 : 60;                     // finer mesh = rounder curves (lighter on phones)
+    rows = Math.min(56, Math.max(10, Math.round(cols * fr.height / fr.width)));
+    geo = new THREE.PlaneGeometry(fr.width, fr.height, cols, rows);
+    mesh = new THREE.Mesh(geo, material);
+    scene.add(mesh);
+    material.uniforms.uSize.value.set(fr.width, fr.height);
+
+    pos  = geo.attributes.position.array;          // simulate directly in the geometry
+    prev = new Float32Array(pos);
+    rest = new Float32Array(pos);
+    const n = (cols + 1) * (rows + 1);
+    pinned = new Uint8Array(n);
+    for (let c = 0; c <= cols; c++) pinned[c] = 1;  // whole top edge hangs from the rail
+
+    const list = [];
+    const id = (c, r) => r * (cols + 1) + c;
+    const add = (i, j) => {
+      const dx = rest[i*3]-rest[j*3], dy = rest[i*3+1]-rest[j*3+1];
+      list.push(i, j, Math.hypot(dx, dy));
+    };
+    for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+      if (c < cols) add(id(c, r), id(c + 1, r));                 // structure
+      if (r < rows) add(id(c, r), id(c, r + 1));
+      if (c < cols && r < rows) { add(id(c, r), id(c + 1, r + 1)); add(id(c + 1, r), id(c, r + 1)); } // shear
+      if (c < cols - 1) add(id(c, r), id(c + 2, r));             // bending (keeps folds soft)
+      if (r < rows - 1) add(id(c, r), id(c, r + 2));
+    }
+    cons = new Float32Array(list);
+    smoothBuf = new Float32Array(pos.length);
+    drag.i = -1; hero.classList.remove("is-dragging");
+    built = { w: fr.width, h: fr.height, vw, vh };
+  }
+
+  // place/scale the cloth exactly over the card for the current scroll position
+  function applyView() {
+    if (!mesh) return;
+    const s = view.s;
+    mesh.scale.setScalar(s);
+    mesh.position.set(view.left + s * built.w / 2 - built.vw / 2, built.vh / 2 - s * built.h / 2, 0);
+    material.uniforms.uVisH.value = view.visH;
+    material.uniforms.uRad.value = view.rad;
+  }
+  // screen-space world coords → cloth (design) coords
+  const toLocal = (wx, wy) => ({ x: (wx - mesh.position.x) / view.s, y: (wy - mesh.position.y) / view.s });
+
+  /* =========================================================
+     4. Mouse → push the fabric
+     ========================================================= */
+  const mouse = { x: -1e5, y: -1e5, vx: 0, vy: 0, lastX: null, lastY: null };
+
+  function toWorld(clientX, clientY) {                 // screen → world coords (y up)
+    const hr = hero.getBoundingClientRect();
+    return { x: clientX - hr.left - built.vw / 2, y: built.vh / 2 - (clientY - hr.top) };
+  }
+  function feedMove(clientX, clientY) {                // movement makes ripples
+    const { x, y } = toWorld(clientX, clientY);
+    if (mouse.lastX !== null) { mouse.vx += x - mouse.lastX; mouse.vy += y - mouse.lastY; }
+    mouse.x = x; mouse.y = y; mouse.lastX = x; mouse.lastY = y;
+  }
+
+  /* ---- Drag: grab the fabric and pull it ---- */
+  const DRAG_LIFT = 70;
+  const drag = { i: -1, vx: 0, vy: 0 };
+
+  function tryGrab(clientX, clientY, range) {
+    if (!clothOn || !mesh) return false;
+    const w = toWorld(clientX, clientY);
+    const { x: lx, y: ly } = toLocal(w.x, w.y);
+    let best = -1, bestD = range / view.s;
+    for (let i = cols + 1; i < pinned.length; i++) {    // skip the top rail
+      const d = Math.hypot(pos[i*3] - lx, pos[i*3+1] - ly);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0) return false;
+    mouse.x = w.x; mouse.y = w.y;
+    drag.i = best;
+    pinned[best] = 2;                                   // held by the finger / cursor
+    hero.classList.add('is-dragging');
+    return true;
+  }
+
+  function releaseDrag() {
+    if (drag.i < 0) return;
+    const k = drag.i * 3;
+    pinned[drag.i] = 0;
+    prev[k]   = pos[k]   - drag.vx * 0.8;               // fling with the last motion
+    prev[k+1] = pos[k+1] - drag.vy * 0.8;
+    prev[k+2] = pos[k+2];
+    drag.i = -1;
+    hero.classList.remove('is-dragging');
+  }
+
+  // ---- Mouse / pen ----
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'touch') feedMove(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerleave', () => { mouse.lastX = null; });
+  window.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    if (tryGrab(e.clientX, e.clientY, 90)) e.preventDefault(); // no text selection / ghost-drag
+  });
+  window.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') releaseDrag(); });
+  window.addEventListener('blur', releaseDrag);
+
+  // ---- Touch ----
+  //  • swipe sideways, or touch & hold briefly  → drag the fabric
+  //  • swipe up/down                            → page scrolls, fabric still ripples under the finger
+  const touch = { state: null, sx: 0, sy: 0, timer: 0 };
+
+  window.addEventListener('touchstart', e => {
+    if (!clothOn || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touch.state = 'pending'; touch.sx = t.clientX; touch.sy = t.clientY;
+    mouse.lastX = null;
+    feedMove(t.clientX, t.clientY);
+    clearTimeout(touch.timer);
+    touch.timer = setTimeout(() => {
+      if (touch.state === 'pending' && tryGrab(touch.sx, touch.sy, 120)) touch.state = 'drag';
+    }, 160);
+  }, { passive: true });
+
+  window.addEventListener('touchmove', e => {
+    if (!touch.state) return;
+    const t = e.touches[0];
+    if (touch.state === 'pending') {
+      const dx = t.clientX - touch.sx, dy = t.clientY - touch.sy;
+      if (Math.hypot(dx, dy) > 6) {
+        clearTimeout(touch.timer);
+        touch.state = (Math.abs(dx) > Math.abs(dy) && tryGrab(touch.sx, touch.sy, 120)) ? 'drag' : 'scroll';
+      }
+    }
+    if (touch.state === 'drag' && e.cancelable) e.preventDefault();   // hold the page still while dragging
+    feedMove(t.clientX, t.clientY);
+  }, { passive: false });
+
+  function endTouch() {
+    clearTimeout(touch.timer);
+    touch.state = null;
+    releaseDrag();
+    mouse.lastX = null;
+  }
+  window.addEventListener('touchend', endTouch);
+  window.addEventListener('touchcancel', endTouch);
+
+  /* =========================================================
+     5. Verlet cloth simulation
+     ========================================================= */
+  // light silk: little gravity, floats longer, reacts strongly to small movements
+  const DAMP = 0.978, RETURN = 0.007, GRAVITY = 0.012, ITER = 12;
+  const RADIUS = () => built.vw < 768 ? 150 : 240;      // wide, soft area of influence
+  const SMOOTH = 0.32, SMOOTH_PASSES = 2;                 // irons out small creases
+  let smoothBuf = null;
+  let t = 0;
+
+  // Laplacian smoothing of the displacement (pos - rest): each point eases toward the
+  // average of its neighbours, so the cloth bends in broad curves instead of sharp creases.
+  function smoothCloth() {
+    const C = cols + 1;
+    for (let pass = 0; pass < SMOOTH_PASSES; pass++) {
+      smoothBuf.set(pos);
+      for (let r = 1; r <= rows; r++) {
+        for (let c = 0; c <= cols; c++) {
+          const i = r * C + c;
+          if (pinned[i]) continue;
+          const up = i - C, dn = r < rows ? i + C : i, lf = c > 0 ? i - 1 : i, rt = c < cols ? i + 1 : i;
+          const k = i * 3;
+          for (let a = 0; a < 3; a++) {
+            const d  = smoothBuf[k+a] - rest[k+a];
+            const avg = ((smoothBuf[up*3+a] - rest[up*3+a]) + (smoothBuf[dn*3+a] - rest[dn*3+a]) +
+                         (smoothBuf[lf*3+a] - rest[lf*3+a]) + (smoothBuf[rt*3+a] - rest[rt*3+a])) * 0.25;
+            pos[k+a] += (avg - d) * SMOOTH;
+          }
+        }
+      }
+    }
+  }
+
+  function step() {
+    t += 1;
+    const n = pos.length / 3;
+    const { x: mx, y: my } = toLocal(mouse.x, mouse.y);
+    const K = view.k;                                         // intensity (grows while the card shrinks)
+    const ret = RETURN + (1 - K) * 0.08;                       // stiffer near the start → barely moves
+    let vx = mouse.vx / view.s, vy = mouse.vy / view.s;
+    const sp = Math.hypot(vx, vy);
+    if (sp > 45) { vx *= 45 / sp; vy *= 45 / sp; }
+    const speed = Math.min(sp, 45);
+    const R = RADIUS() / view.s;
+    mouse.vx = mouse.vy = 0;
+
+    for (let i = 0; i < n; i++) {
+      if (pinned[i]) continue;
+      const k = i * 3;
+      const row = Math.floor(i / (cols + 1)) / rows;           // 0 top → 1 bottom
+      for (let a = 0; a < 3; a++) {
+        const v = (pos[k+a] - prev[k+a]) * DAMP;
+        prev[k+a] = pos[k+a];
+        pos[k+a] += v + (rest[k+a] - pos[k+a]) * ret;          // slowly settles back flat
+      }
+      pos[k+1] -= GRAVITY * row;                             // barely any weight
+      pos[k+2] += Math.sin(t * 0.02 + rest[k] * 0.004) * 0.09 * row * K; // gentle idle flutter
+
+      if (speed > 0.5 && drag.i < 0) {
+        const dx = pos[k] - mx, dy = pos[k+1] - my;
+        const d = Math.hypot(dx, dy);
+        if (d < R) {
+          const f = (0.5 + 0.5 * Math.cos(Math.PI * d / R)) * (0.5 + row * 0.55); // smooth bell-shaped falloff
+          pos[k]   += vx * f * 0.32 * K;
+          pos[k+1] += vy * f * 0.32 * K;
+          pos[k+2] += speed * f * 0.65 * K;                         // billows toward the viewer
+        }
+      }
+    }
+
+    // dragged point follows the cursor (lifted a bit toward the viewer)
+    if (drag.i >= 0) {
+      const k = drag.i * 3;
+      const tx = rest[k] + (mx - rest[k]) * K, ty = rest[k+1] + (my - rest[k+1]) * K; // weaker pull early on
+      drag.vx = tx - pos[k]; drag.vy = ty - pos[k+1];
+      pos[k] = tx; pos[k+1] = ty; pos[k+2] = DRAG_LIFT * K;
+    }
+
+    for (let it = 0; it < ITER; it++) {
+      for (let c = 0; c < cons.length; c += 3) {
+        const i = cons[c] * 3, j = cons[c+1] * 3, L = cons[c+2];
+        const dx = pos[j]-pos[i], dy = pos[j+1]-pos[i+1], dz = pos[j+2]-pos[i+2];
+        const d = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1e-6;
+        const diff = (d - L) / d * 0.5;
+        const pi = pinned[cons[c]], pj = pinned[cons[c+1]];
+        if (pi && pj) continue;
+        const wi = pi ? 0 : (pj ? 1 : 0.5) * 2, wj = pj ? 0 : (pi ? 1 : 0.5) * 2;
+        pos[i]   += dx * diff * wi; pos[i+1] += dy * diff * wi; pos[i+2] += dz * diff * wi;
+        pos[j]   -= dx * diff * wj; pos[j+1] -= dy * diff * wj; pos[j+2] -= dz * diff * wj;
+      }
+    }
+    smoothCloth();
+    for (let i = 0; i < n; i++) if (pinned[i] === 1) {    // keep the top rail fixed
+      const k = i * 3; pos[k] = rest[k]; pos[k+1] = rest[k+1]; pos[k+2] = rest[k+2];
+    }
+
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  /* =========================================================
+     6. Switching between the real card and the fabric
+     ========================================================= */
+  let clothOn = false, raf = 0;
+
+  function loop() {
+    step();
+    renderer.render(scene, camera);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function refreshTexture() {
+    try {
+      paintCard();
+      try { tctx.getImageData(0, 0, 1, 1); }          // photo blocked by the browser? paint without it
+      catch (e) { skipPhoto = true; paintCard(); }
+      texture.dispose(); texture.needsUpdate = true;
+    }
+    catch (err) { console.warn('Could not paint card', err); }
+  }
+
+  let needsBuild = true, texDirty = true;
+
+  function enterCloth() {
+    if (clothOn) return;
+    clothOn = true;
+    mouse.vx = mouse.vy = 0;
+    if (needsBuild || !mesh || built.w !== inner.offsetWidth || built.h !== inner.offsetHeight) {
+      buildCloth(); needsBuild = false;
+    }
+    if (texDirty) { refreshTexture(); texDirty = false; }
+    applyView();
+    canvas.style.display = 'block';
+    step(); renderer.render(scene, camera);   // draw the fabric before hiding the card → no flicker
+    hero.classList.add('is-cloth');
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function exitCloth() {
+    if (!clothOn) return;
+    clothOn = false;
+    cancelAnimationFrame(raf);
+    hero.classList.remove('is-cloth');
+    canvas.style.display = 'none';
+  }
+
+  /* =========================================================
+     7. Events
+     ========================================================= */
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => { update(); ticking = false; });
+      ticking = true;
+    }
+  }, { passive: true });
+  let lastW = window.innerWidth;
+  window.addEventListener('resize', () => {
+    // phones resize the height when the address bar hides/shows: don't rebuild for that
+    if (window.innerWidth === lastW && clothOn) { update(); return; }
+    lastW = window.innerWidth;
+    exitCloth(); needsBuild = true; texDirty = true; update();
+  });
+
+  const repaint = () => { if (clothOn) refreshTexture(); else texDirty = true; };
+  document.fonts.ready.then(() => { update(); repaint(); });
+  const photo = inner.querySelector('.arch img');
+  if (photo) photo.addEventListener('load', repaint);
+  update();
+
+  // colour swatches (also repaint the fabric)
+  document.querySelectorAll('.swatch').forEach(s => {
+    s.addEventListener('click', () => {
+      document.querySelector('.swatch.active').classList.remove('active');
+      s.classList.add('active');
+      document.getElementById('colorName').textContent = s.dataset.name;
+      repaint();
+    });
+  });
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

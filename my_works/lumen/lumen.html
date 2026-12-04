@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen — Customer Platform</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+  :root {
+    --ink: #111418;
+    --ink-2: #3b4047;
+    --muted: #7b828b;
+    --line: #e6e8eb;
+    --paper: #ffffff;
+    --soft: #f5f6f7;
+    --night: #0d1117;
+    --night-2: #161b22;
+    --accent: #3ddc84;
+    --radius: 18px;
+    --max: 1240px;
+  }
+  * { box-sizing: border-box; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { font-weight: 400; letter-spacing: -0.025em; line-height: 1.08; }
+  svg { display: block; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 760px) { .wrap { padding: 0 32px; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .label { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .line-mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+  .line-mask > span { display: block; }
+  .scene { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .section-photo { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); background: var(--soft); }
+
+  /* ---------- buttons ---------- */
+  .avail { display: inline-flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; background: rgba(0,0,0,.35); color: #fff; padding: 5px 10px; border-radius: 4px; backdrop-filter: blur(6px); }
+  .avail::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(61,220,132,.6); animation: ping 2s infinite; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 8px rgba(61,220,132,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,132,0); } }
+  .explore { display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 99px; background: rgba(20,24,30,.55); border: 1px solid rgba(255,255,255,.15); color: #fff; backdrop-filter: blur(10px); transition: background .3s ease, transform .4s cubic-bezier(.2,.8,.2,1); }
+  .explore:hover { background: rgba(20,24,30,.8); transform: translateY(-2px); }
+  .explore .circ { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 15px; transition: transform .4s ease; }
+  .explore:hover .circ { transform: translateY(3px); }
+  .explore b { display: block; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  .explore small { display: block; font-size: 11px; opacity: .7; }
+  .pill-btn { display: inline-flex; align-items: center; justify-content: center; font: 600 11px inherit; font-family: inherit; letter-spacing: .1em; text-transform: uppercase; border: 0; border-radius: 99px; padding: 10px 20px; background: var(--ink); color: #fff; cursor: pointer; transition: transform .3s ease, background .3s ease; }
+  .pill-btn:hover { transform: translateY(-1px); background: #000; }
+
+  /* ---------- nav ---------- */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; color: #fff; transition: background .4s ease, color .4s ease, box-shadow .4s ease; }
+  .nav.solid { background: rgba(255,255,255,.85); color: var(--ink); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--line); }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+  .logo i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; position: relative; }
+  .logo i::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: currentColor; }
+  .nav-links { display: none; gap: 30px; font-size: 14px; opacity: .9; }
+  @media (min-width: 860px) { .nav-links { display: flex; } }
+  .nav .pill-btn { background: #fff; color: var(--ink); }
+  .nav.solid .pill-btn { background: var(--ink); color: #fff; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; height: 100vh; min-height: 620px; overflow: hidden; color: #fff; }
+  .hero-bg { position: absolute; inset: -4% 0 0 0; background: var(--night); }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%); }
+  .hero-content { position: absolute; left: 0; right: 0; bottom: 56px; z-index: 2; }
+  .hero-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .hero h1 { font-size: clamp(40px, 6.2vw, 84px); max-width: 860px; margin-top: 16px; }
+
+  /* ---------- logos ---------- */
+  .logos { position: relative; padding: 34px 0; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .logos-photo { position: absolute; inset: 0; opacity: .52; }
+  .logo-track { position: relative; display: flex; gap: 90px; width: max-content; animation: slide 32s linear infinite; }
+  .logo-track span { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 500; color: #606970; white-space: nowrap; }
+  .logo-track span i { width: 16px; height: 16px; border-radius: 4px; background: currentColor; opacity: .7; }
+  .logo-track span:nth-child(2n) i { border-radius: 50%; }
+  .logo-track span:nth-child(3n) i { transform: rotate(45deg); }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  /* ---------- intro + carousel ---------- */
+  .intro { padding: 110px 0 60px; }
+  .intro-grid { display: grid; gap: 24px; }
+  .intro-photo { aspect-ratio: 2 / 1; }
+  @media (min-width: 900px) {
+    .intro-grid { grid-template-columns: 1fr 2.6fr; }
+    .intro-photo { grid-column: 2; }
+  }
+  .intro p.big { font-size: clamp(26px, 3.2vw, 44px); line-height: 1.2; letter-spacing: -0.02em; font-weight: 400; max-width: 820px; }
+  .intro p.big .w { display: inline-block; }
+  .carousel { padding: 20px 0 110px; }
+  .track { --track-gutter: 16px; display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--track-gutter); scrollbar-width: none; padding: 0 var(--track-gutter) 4px; cursor: grab; }
+  @media (min-width: 760px) { .track { --track-gutter: max(32px, calc((100vw - var(--max)) / 2 + 32px)); } }
+  .track::-webkit-scrollbar { display: none; }
+  .track.grabbing { cursor: grabbing; scroll-snap-type: none; }
+  .card { flex: 0 0 min(400px, 80vw); aspect-ratio: 1 / 1; border-radius: var(--radius); overflow: hidden; position: relative; scroll-snap-align: start; user-select: none; background: var(--night); }
+  .card .scene { transition: transform 1s cubic-bezier(.2,.8,.2,1); }
+  .card:hover .scene { transform: scale(1.05); }
+  .cap { position: absolute; left: 14px; right: 14px; bottom: 14px; max-width: 280px; padding: 12px 14px; border-radius: 10px; background: rgba(20,24,30,.45); backdrop-filter: blur(10px); color: #fff; }
+  .cap b { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+  .cap p { font-size: 12px; opacity: .85; margin-top: 4px; line-height: 1.4; }
+  .car-nav { display: flex; gap: 8px; margin-top: 22px; }
+  .car-nav button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; color: var(--ink); transition: background .3s ease, transform .3s ease; }
+  .car-nav button:hover { background: var(--soft); transform: scale(1.06); }
+
+  /* ---------- award / odometer ---------- */
+  .award { position: relative; padding: 140px 0 160px; text-align: center; overflow: hidden; }
+  .award .label { max-width: 120px; margin: 0 auto 18px; line-height: 1.5; }
+  .big-num { font-size: clamp(70px, 13vw, 190px); font-weight: 300; letter-spacing: -0.04em; line-height: 1; display: inline-flex; align-items: flex-start; }
+  .odo-digit { display: inline-block; height: 1em; overflow: hidden; }
+  .odo-strip { display: flex; flex-direction: column; will-change: transform; }
+  .odo-strip span { height: 1em; line-height: 1; }
+  .big-num .sep { display: inline-block; height: 1em; line-height: 1; }
+  .award .sub { max-width: 420px; margin: 28px auto 0; font-size: 13px; color: var(--muted); }
+  .avatar { position: absolute; border-radius: 50%; object-fit: cover; background: var(--soft); box-shadow: 0 10px 30px rgba(0,0,0,.12); border: 3px solid #fff; }
+  .award .avatar:nth-of-type(1) { left: 6%; top: 18%; width: 56px; height: 56px; }
+  .award .avatar:nth-of-type(2) { left: 12%; top: 62%; width: 66px; height: 66px; }
+  .award .avatar:nth-of-type(3) { left: 24%; top: 82%; width: 44px; height: 44px; }
+  .award .avatar:nth-of-type(4) { right: 8%; top: 14%; width: 62px; height: 62px; }
+  .award .avatar:nth-of-type(5) { right: 14%; top: 70%; width: 70px; height: 70px; }
+  .award .avatar:nth-of-type(6) { right: 30%; top: 88%; width: 42px; height: 42px; }
+  @media (max-width: 640px) {
+    .hero-bg .scene { object-position: 59% center; }
+    .award .avatar:nth-of-type(2) { top: auto; bottom: 62px; left: 4%; }
+    .award .avatar:nth-of-type(3) { top: auto; bottom: 26px; left: 26%; }
+    .award .avatar:nth-of-type(5) { top: auto; bottom: 60px; right: 4%; }
+    .award .avatar:nth-of-type(6) { top: auto; bottom: 22px; right: 28%; }
+  }
+
+  /* ---------- showcase card ---------- */
+  .showcase { padding: 0 0 120px; }
+  .show-card { position: relative; border-radius: 24px; overflow: hidden; height: min(78vh, 640px); color: #fff; transform-origin: center top; background: var(--night); }
+  .show-card .scene-wrap { position: absolute; inset: -8% 0; }
+  .show-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.6)); }
+  .show-content { position: absolute; left: 0; right: 0; bottom: 0; padding: 32px; z-index: 2; }
+  .show-content h2 { font-size: clamp(32px, 5vw, 68px); max-width: 760px; margin-top: 14px; }
+
+  /* ---------- features ---------- */
+  .features { padding: 40px 0 120px; }
+  .feat-head { text-align: center; max-width: 640px; margin: 0 auto 80px; }
+  .feat-head h2 { font-size: clamp(30px, 3.8vw, 46px); margin: 12px 0 14px; }
+  .feat-head p { color: var(--muted); font-size: 14px; }
+  .feat { display: grid; gap: 32px; align-items: center; margin-bottom: 90px; }
+  @media (min-width: 860px) { .feat { grid-template-columns: 1fr 1fr; gap: 80px; } .feat.flip .feat-media { order: -1; } }
+  .feat .ico { width: 18px; height: 18px; color: var(--ink-2); }
+  .feat h3 { font-size: 22px; font-weight: 500; letter-spacing: -0.015em; margin: 12px 0 10px; max-width: 380px; line-height: 1.25; }
+  .feat p { color: var(--muted); font-size: 14px; max-width: 400px; }
+  .checks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 10px; font-size: 13px; color: var(--ink-2); }
+  .checks li { display: flex; gap: 10px; align-items: center; }
+  .checks li::before { content: "✓"; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center; font-size: 10px; flex: none; }
+  .feat-media { position: relative; border-radius: var(--radius); overflow: hidden; aspect-ratio: 1 / 1; max-width: 520px; width: 100%; justify-self: center; background: var(--night); }
+  .feat-media .num { position: absolute; top: 14px; left: 14px; z-index: 2; font-size: 11px; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 99px; padding: 2px 8px; backdrop-filter: blur(4px); }
+  .feat-media .scene-wrap { position: absolute; inset: 0; }
+
+  /* ---------- newsletter ---------- */
+  .newsletter { padding: 0 0 120px; }
+  .nl-card { position: relative; border-radius: 24px; overflow: hidden; padding: 110px 20px; text-align: center; color: #fff; background: var(--night); }
+  .nl-card .scene-wrap { position: absolute; inset: -12% 0; }
+  .nl-card::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse at 50% 50%, rgba(10,14,20,.45), rgba(10,14,20,.15) 70%); pointer-events: none; }
+  .nl-card h2, .nl-form, .nl-note { z-index: 2; }
+  .nl-card h2 { position: relative; font-size: clamp(36px, 5.4vw, 72px); margin-bottom: 28px; text-shadow: 0 2px 30px rgba(0,0,0,.15); }
+  .nl-form { position: relative; display: flex; gap: 0; max-width: 420px; margin: 0 auto; background: #fff; border-radius: 99px; padding: 4px; }
+  .nl-form input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 16px; font: inherit; font-size: 12px; letter-spacing: .06em; color: var(--ink); }
+  .nl-form input:focus { outline: none; }
+  .nl-form:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+  .nl-note { position: relative; margin-top: 14px; font-size: 12px; min-height: 1.2em; }
+
+  /* ---------- faq ---------- */
+  .faq { padding: 20px 0 140px; }
+  .faq-head { text-align: center; margin-bottom: 60px; }
+  .faq-head h2 { font-size: clamp(32px, 4vw, 50px); max-width: 520px; margin: 12px auto 0; }
+  .faq-layout { display: grid; align-items: center; gap: 28px; }
+  @media (min-width: 860px) { .faq-layout { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 60px; } }
+  .qa { border-bottom: 1px solid var(--line); }
+  .qa button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 20px; text-align: left; background: none; border: 0; padding: 24px 0; font: 500 17px inherit; font-family: inherit; color: var(--ink); cursor: pointer; }
+  .qa .plus { width: 22px; height: 22px; border-radius: 50%; background: var(--soft); flex: none; position: relative; transition: transform .5s cubic-bezier(.2,.8,.2,1), background .3s ease; }
+  .qa .plus::before, .qa .plus::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 1.5px; background: var(--ink); transform: translate(-50%, -50%); }
+  .qa .plus::after { transform: translate(-50%, -50%) rotate(90deg); }
+  .qa button[aria-expanded="true"] .plus { transform: rotate(135deg); background: #e9f9f0; }
+  .qa .ans { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .55s cubic-bezier(.2,.8,.2,1); }
+  .qa .ans > div { overflow: hidden; }
+  .qa .ans p { padding: 0 40px 24px 0; color: var(--muted); font-size: 14px; }
+  .qa.open .ans { grid-template-rows: 1fr; }
+
+  /* ---------- footer ---------- */
+  footer { position: relative; background: var(--night); color: #e8ebef; padding: 100px 0 30px; overflow: hidden; }
+  .footer-photo { position: absolute; inset: 0; object-position: center 60%; opacity: .38; }
+  footer > .wrap { position: relative; }
+  .foot-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; padding-bottom: 90px; }
+  .foot-top h2 { font-size: clamp(36px, 5.4vw, 72px); max-width: 760px; margin-top: 16px; color: #fff; }
+  .foot-grid { display: grid; gap: 36px; }
+  @media (min-width: 860px) { .foot-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } }
+  .foot-grid h4 { margin: 0 0 16px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: #fff; }
+  .foot-grid p { font-size: 13px; color: #9aa3ad; max-width: 320px; }
+  .foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13px; color: #b8c0c9; }
+  .foot-grid a:hover { color: #fff; }
+  .socials { display: flex; gap: 16px; margin-top: 22px; font-size: 13px; }
+  .foot-bottom { margin-top: 70px; padding-top: 22px; border-top: 1px solid #222a33; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; color: #7e8792; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo-track, .avail::before { animation: none; }
+    .logo-track { flex-wrap: wrap; justify-content: center; width: auto; gap: 30px 60px; }
+    .qa .ans, .qa .plus, .card .scene, .explore, .explore .circ { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a href="#top" class="logo" aria-label="Lumen home"><i aria-hidden="true"></i>Lumen</a>
+    <nav class="nav-links" aria-label="Main"><a href="#about">About</a><a href="#features">Features</a><a href="#faq">FAQ</a><a href="#newsletter">Newsletter</a></nav>
+    <a href="#newsletter" class="pill-btn">Get in touch</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-bg" id="hero-bg"><img class="scene" src="assets/images/hero.webp" alt="" fetchpriority="high" decoding="async"></div>
+    <div class="hero-content wrap">
+      <div class="hero-row">
+        <div>
+          <span class="avail" data-hero>Now taking new projects</span>
+          <h1 id="hero-title">
+            <span class="line-mask"><span data-line>A clearer way to</span></span>
+            <span class="line-mask"><span data-line>connect with every</span></span>
+            <span class="line-mask"><span data-line>customer you serve</span></span>
+          </h1>
+        </div>
+        <a href="#features" class="explore" data-hero><span class="circ" aria-hidden="true">↓</span><span><b>Explore the features</b><small>See what Lumen can do</small></span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGOS -->
+  <div class="logos" aria-label="Teams using Lumen">
+    <img class="scene logos-photo" src="assets/images/logos.webp" alt="" loading="lazy" decoding="async">
+    <div class="logo-track" id="logo-track">
+      <span><i></i>Northwind</span><span><i></i>Vela</span><span><i></i>Harbor</span><span><i></i>Fieldnote</span>
+      <span><i></i>Cobalt</span><span><i></i>Juniper</span><span><i></i>Pinecrest</span><span><i></i>Atlas</span>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <section class="intro" id="about">
+    <div class="wrap intro-grid">
+      <span class="label" data-up>Work that<br>feels personal</span>
+      <p class="big" id="intro-text">Our designers and engineers are here to turn the way you talk to customers into something people actually look forward to.</p>
+      <img class="section-photo intro-photo" src="assets/images/intro.webp" alt="" loading="lazy" decoding="async">
+    </div>
+  </section>
+
+  <!-- CAROUSEL -->
+  <section class="carousel" aria-label="How we work">
+    <div class="track" id="track" tabindex="0" aria-label="How we work, scrollable">
+      <article class="card"><img class="scene" src="assets/images/discover.webp" alt="" loading="lazy" decoding="async" draggable="false"><div class="cap"><b>Discover</b><p>We start by learning your goals, your customers and what success looks like.</p></div></article>
+      <article class="card"><img class="scene" src="assets/images/design.webp" alt="" loading="lazy" decoding="async" draggable="false"><div class="cap"><b>Design</b><p>Ideas become clear flows and interfaces your customers can follow without thinking.</p></div></article>
+      <article class="card"><img class="scene" src="assets/images/build.webp" alt="" loading="lazy" decoding="async" draggable="false"><div class="cap"><b>Build</b><p>Our engineers ship fast, reliable features and keep them running smoothly.</p></div></article>
+      <article class="card"><img class="scene" src="assets/images/launch.webp" alt="" loading="lazy" decoding="async" draggable="false"><div class="cap"><b>Launch</b><p>We roll out with care, watch the numbers and tune what needs tuning.</p></div></article>
+      <article class="card"><img class="scene" src="assets/images/grow.webp" alt="" loading="lazy" decoding="async" draggable="false"><div class="cap"><b>Grow</b><p>Ongoing support and fresh ideas as your team and customer base expand.</p></div></article>
+    </div>
+    <div class="wrap car-nav">
+      <button type="button" id="prev" aria-label="Previous card">←</button>
+      <button type="button" id="next" aria-label="Next card">→</button>
+    </div>
+  </section>
+
+  <!-- AWARD / NUMBER -->
+  <section class="award" id="award" aria-labelledby="award-label">
+    <img class="avatar" src="assets/images/portrait-1.webp" alt="" loading="lazy" decoding="async" data-speed="-60">
+    <img class="avatar" src="assets/images/portrait-2.webp" alt="" loading="lazy" decoding="async" data-speed="40">
+    <img class="avatar" src="assets/images/portrait-3.webp" alt="" loading="lazy" decoding="async" data-speed="-30">
+    <img class="avatar" src="assets/images/portrait-4.webp" alt="" loading="lazy" decoding="async" data-speed="70">
+    <img class="avatar" src="assets/images/portrait-5.webp" alt="" loading="lazy" decoding="async" data-speed="-50">
+    <img class="avatar" src="assets/images/portrait-6.webp" alt="" loading="lazy" decoding="async" data-speed="30">
+    <div class="wrap">
+      <p class="label" id="award-label" data-up>Trusted by teams everywhere</p>
+      <div class="big-num" id="big-num" data-value="2.600.000" aria-label="2,600,000">2.600.000</div>
+      <p class="sub" data-up>Conversations handled through Lumen every month, across support, sales and success teams.</p>
+    </div>
+  </section>
+
+  <!-- SHOWCASE -->
+  <section class="showcase" aria-labelledby="show-title">
+    <div class="wrap">
+      <div class="show-card" id="show-card">
+        <div class="scene-wrap" id="show-scene"><img class="scene" src="assets/images/showcase.webp" alt="" loading="lazy" decoding="async"></div>
+        <div class="show-content">
+          <span class="avail">Built for busy teams</span>
+          <h2 id="show-title"><span class="line-mask"><span data-show-line>Every customer, every</span></span><span class="line-mask"><span data-show-line>channel, one calm inbox</span></span></h2>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features" id="features">
+    <div class="wrap">
+      <div class="feat-head">
+        <span class="label" data-up>Features</span>
+        <h2 data-up>Insight that feels a step ahead</h2>
+        <p data-up>Lumen gives you clear, self-serve reporting so you understand what customers need and where your team can help next.</p>
+      </div>
+
+      <div class="feat">
+        <div data-feat-text>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <h3>Bring every conversation into one shared inbox</h3>
+          <p>Whether your team is three people or three hundred, everyone sees the same thread and nobody steps on each other's replies.</p>
+          <ul class="checks"><li>Automations that route work instantly</li><li>A real person is always one click away</li><li>Close requests and leads faster</li></ul>
+        </div>
+        <div class="feat-media" data-reveal><span class="num">01</span><div class="scene-wrap" data-parallax><img class="scene" src="assets/images/inbox.webp" alt="" loading="lazy" decoding="async"></div></div>
+      </div>
+
+      <div class="feat flip">
+        <div data-feat-text>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+          <h3>Answer questions the moment they come in</h3>
+          <p>One place for live chat, help articles and replies, so customers get what they need without waiting.</p>
+          <ul class="checks"><li>Keep customers updated with live chat</li><li>Show help articles right inside your site</li><li>Answers without leaving the page</li></ul>
+        </div>
+        <div class="feat-media" data-reveal><span class="num">02</span><div class="scene-wrap" data-parallax><img class="scene" src="assets/images/live.webp" alt="" loading="lazy" decoding="async"></div></div>
+      </div>
+
+      <div class="feat">
+        <div data-feat-text>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+          <h3>See how your team is doing at a glance</h3>
+          <p>Simple reports show response times, satisfaction and workload, so you can plan ahead instead of catching up.</p>
+          <ul class="checks"><li>Weekly summaries sent automatically</li><li>Spot busy hours before they happen</li><li>Share reports with one link</li></ul>
+        </div>
+        <div class="feat-media" data-reveal><span class="num">03</span><div class="scene-wrap" data-parallax><img class="scene" src="assets/images/reporting.webp" alt="" loading="lazy" decoding="async"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEWSLETTER -->
+  <section class="newsletter" id="newsletter">
+    <div class="wrap">
+      <div class="nl-card" id="nl-card">
+        <div class="scene-wrap" id="nl-scene"><img class="scene" src="assets/images/newsletter.webp" alt="" loading="lazy" decoding="async"></div>
+        <h2><span class="line-mask"><span data-nl-line>Get our monthly</span></span><span class="line-mask"><span data-nl-line>notes in your inbox</span></span></h2>
+        <form class="nl-form" id="nl-form" data-up>
+          <label for="nl-email" class="sr-only">Email address</label>
+          <input id="nl-email" type="email" placeholder="EMAIL ADDRESS" required autocomplete="email">
+          <button class="pill-btn" type="submit">Subscribe</button>
+        </form>
+        <p class="nl-note" id="nl-note" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq" id="faq">
+    <div class="wrap">
+      <div class="faq-head">
+        <span class="label" data-up>FAQ</span>
+        <h2 data-up>Questions people ask before they start</h2>
+      </div>
+      <div class="faq-layout">
+        <img class="section-photo" src="assets/images/faq.webp" alt="" loading="lazy" decoding="async">
+        <div class="faq-grid" data-stagger>
+          <div class="qa"><button type="button" aria-expanded="false" aria-controls="a1" id="q1">How quickly can my team get started?<span class="plus" aria-hidden="true"></span></button><div class="ans" id="a1" role="region" aria-labelledby="q1"><div><p>Most teams are set up in an afternoon. Connect your email and chat, invite your teammates and you're ready to reply.</p></div></div></div>
+          <div class="qa"><button type="button" aria-expanded="false" aria-controls="a2" id="q2">Is it easy to manage day to day?<span class="plus" aria-hidden="true"></span></button><div class="ans" id="a2" role="region" aria-labelledby="q2"><div><p>Yes. Rules, assignments and reports are set up once in plain language, and you can change them any time.</p></div></div></div>
+          <div class="qa"><button type="button" aria-expanded="false" aria-controls="a3" id="q3">Does it work on phones and tablets?<span class="plus" aria-hidden="true"></span></button><div class="ans" id="a3" role="region" aria-labelledby="q3"><div><p>Everything works in a mobile browser, and our apps let your team reply on the go.</p></div></div></div>
+          <div class="qa"><button type="button" aria-expanded="false" aria-controls="a4" id="q4">Can I match it to my brand?<span class="plus" aria-hidden="true"></span></button><div class="ans" id="a4" role="region" aria-labelledby="q4"><div><p>Colours, logo, fonts and the tone of automatic replies can all be set to match your brand.</p></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <img class="scene footer-photo" src="assets/images/footer.webp" alt="" loading="lazy" decoding="async">
+  <div class="wrap">
+    <div class="foot-top">
+      <div>
+        <span class="avail" data-up>Now taking new projects</span>
+        <h2><span class="line-mask"><span data-foot-line>A clearer way to connect</span></span><span class="line-mask"><span data-foot-line>with every customer</span></span></h2>
+      </div>
+      <a href="#features" class="explore" data-up><span class="circ" aria-hidden="true">↓</span><span><b>Explore the features</b><small>See what Lumen can do</small></span></a>
+    </div>
+    <div class="foot-grid">
+      <div data-up><h4>Lumen</h4><p>One calm place for every customer conversation, built for support, sales and success teams of any size.</p>
+        <div class="socials"><a href="#">LinkedIn</a><a href="#">X</a><a href="#">Instagram</a><a href="#">GitHub</a></div></div>
+      <div data-up><h4>Product</h4><ul><li><a href="#features">Features</a></li><li><a href="#">Pricing</a></li><li><a href="#">Integrations</a></li><li><a href="#">Changelog</a></li></ul></div>
+      <div data-up><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="#">Careers</a></li><li><a href="#">Blog</a></li><li><a href="#faq">Help Center</a></li></ul></div>
+      <div data-up><h4>Contact</h4><ul><li><a href="#">Sales</a></li><li><a href="#">Support</a></li><li><a href="#">Press</a></li><li><a href="#">Privacy</a></li></ul></div>
+    </div>
+    <div class="foot-bottom"><span>© <span id="year"></span> Lumen. All rights reserved.</span><span>Made with care</span></div>
+  </div>
+</footer>
+
+<!-- Libraries (animation only; the page still works if they don't load):
+     GSAP 3.12.5 + ScrollTrigger — entrance and scroll-linked animations
+     Lenis 1.1.13 — smooth, inertial scrolling -->
+<script src="assets/gsap.min.js"></script>
+<script src="assets/ScrollTrigger.min.js"></script>
+<script src="assets/lenis.min.js"></script>
+
+<script>
+(() => {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animate = !!(window.gsap && window.ScrollTrigger) && !reduce;
+
+  /* ---------- library-free basics ---------- */
+  document.getElementById("year").textContent = new Date().getFullYear();
+  const logoTrack = document.getElementById("logo-track");
+  if (!reduce) logoTrack.innerHTML += logoTrack.innerHTML.replace(/<span>/g, '<span aria-hidden="true">');
+
+  const nav = document.getElementById("nav");
+  const navSolid = () => nav.classList.toggle("solid", window.scrollY > window.innerHeight - 80);
+  window.addEventListener("scroll", navSolid, { passive: true }); navSolid();
+
+  document.getElementById("nl-form").addEventListener("submit", e => {
+    e.preventDefault();
+    document.getElementById("nl-note").textContent = "Thanks! You're subscribed.";
+    e.target.reset();
+  });
+
+  /* FAQ accordion (height animates with CSS grid rows) */
+  document.querySelectorAll(".qa button").forEach(btn => btn.addEventListener("click", () => {
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    btn.setAttribute("aria-expanded", String(open));
+    btn.closest(".qa").classList.toggle("open", open);
+  }));
+
+  /* Carousel: arrows, mouse drag (touch scrolls natively) */
+  const track = document.getElementById("track");
+  const stepBy = dir => {
+    const card = track.querySelector(".card");
+    track.scrollBy({ left: dir * (card.offsetWidth + 16), behavior: reduce ? "auto" : "smooth" });
+  };
+  document.getElementById("prev").addEventListener("click", () => stepBy(-1));
+  document.getElementById("next").addEventListener("click", () => stepBy(1));
+  track.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") { stepBy(1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { stepBy(-1); e.preventDefault(); }
+  });
+  let down = null;
+  track.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; down = { x: e.clientX, left: track.scrollLeft }; track.classList.add("grabbing"); });
+  window.addEventListener("pointermove", e => { if (down) track.scrollLeft = down.left - (e.clientX - down.x); });
+  window.addEventListener("pointerup", () => { if (!down) return; down = null; track.classList.remove("grabbing"); });
+
+  if (!animate) return;
+  gsap.registerPlugin(ScrollTrigger);
+  const EASE = "power3.out";
+
+  /* Smooth scrolling */
+  let lenis = null;
+  if (window.Lenis) {
+    lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
+    const id = a.getAttribute("href");
+    const target = id === "#top" ? 0 : (id.length > 1 && document.querySelector(id));
+    if (target === false || target === null || !lenis) return;
+    e.preventDefault();
+    lenis.scrollTo(target, { offset: id === "#top" ? 0 : -68, duration: 1.4 });
+  }));
+
+  /* Hero: image settles from a zoom, headline lines rise from masks */
+  gsap.timeline({ defaults: { ease: EASE } })
+    .from("#hero-bg", { scale: 1.18, duration: 2.2, ease: "power2.out" })
+    .from("[data-line]", { yPercent: 110, duration: 1.2, stagger: 0.12, ease: "power4.out" }, 0.2)
+    .from("[data-hero]", { y: 20, opacity: 0, duration: 0.9, stagger: 0.12 }, 0.6)
+    .from(".nav", { y: -30, opacity: 0, duration: 0.9 }, 0.4);
+  // Hero parallax: background drifts slower than the page, content lifts and fades
+  gsap.to("#hero-bg", { yPercent: 18, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+  gsap.to(".hero-content", { y: -80, opacity: 0, ease: "none", scrollTrigger: { trigger: ".hero", start: "center top", end: "bottom top", scrub: true } });
+
+  /* Generic fade-up */
+  gsap.utils.toArray("[data-up]").forEach(el => gsap.from(el, { y: 40, opacity: 0, duration: 1.1, ease: EASE, scrollTrigger: { trigger: el, start: "top 90%" } }));
+  gsap.utils.toArray("[data-stagger]").forEach(g => gsap.from(g.children, { y: 50, opacity: 0, duration: 1, stagger: 0.1, ease: EASE, scrollTrigger: { trigger: g, start: "top 85%" } }));
+
+  /* Intro paragraph: words fade in as you scroll */
+  const intro = document.getElementById("intro-text");
+  intro.innerHTML = intro.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(" ");
+  gsap.fromTo(intro.querySelectorAll(".w"), { opacity: 0.12 }, { opacity: 1, stagger: 0.05, ease: "none",
+    scrollTrigger: { trigger: intro, start: "top 80%", end: "bottom 50%", scrub: 0.6 } });
+
+  /* Carousel cards slide in from the right */
+  gsap.from(".card", { x: 160, opacity: 0, duration: 1.3, stagger: 0.1, ease: "power4.out", scrollTrigger: { trigger: "#track", start: "top 85%" } });
+
+  /* Big number: odometer digits roll, separators stay */
+  const num = document.getElementById("big-num");
+  const value = num.dataset.value;
+  num.innerHTML = [...value].map(ch => /\d/.test(ch)
+    ? `<span class="odo-digit" aria-hidden="true"><span class="odo-strip" data-target="${ch}">${Array.from({ length: 30 }, (_, i) => `<span>${i % 10}</span>`).join("")}</span></span>`
+    : `<span class="sep" aria-hidden="true">${ch}</span>`).join("");
+  ScrollTrigger.create({ trigger: num, start: "top 80%", once: true, onEnter: () => {
+    num.querySelectorAll(".odo-strip").forEach((s, i) => {
+      const target = 20 + +s.dataset.target;                 // two full turns, then land
+      gsap.to(s, { yPercent: -(target / 30) * 100, duration: 2.4 + i * 0.12, ease: "power4.out" });
+    });
+  }});
+  /* Avatars float at different speeds */
+  gsap.utils.toArray(".avatar").forEach(a => {
+    gsap.from(a, { scale: 0, opacity: 0, duration: 0.9, ease: "back.out(1.6)", scrollTrigger: { trigger: "#award", start: "top 70%" }, delay: Math.random() * 0.4 });
+    gsap.to(a, { y: +a.dataset.speed, ease: "none", scrollTrigger: { trigger: "#award", start: "top bottom", end: "bottom top", scrub: true } });
+  });
+
+  /* Showcase card grows to full width, image drifts, headline rises */
+  gsap.fromTo("#show-card", { scale: 0.86, borderRadius: 40 }, { scale: 1, borderRadius: 24, ease: "none",
+    scrollTrigger: { trigger: "#show-card", start: "top bottom", end: "top 25%", scrub: 0.8 } });
+  gsap.fromTo("#show-scene", { yPercent: -6 }, { yPercent: 6, ease: "none", scrollTrigger: { trigger: "#show-card", start: "top bottom", end: "bottom top", scrub: true } });
+  gsap.from("[data-show-line]", { yPercent: 110, duration: 1.2, stagger: 0.12, ease: "power4.out", scrollTrigger: { trigger: "#show-card", start: "top 45%" } });
+
+  /* Features: images wipe open, inner image settles; text staggers up */
+  gsap.utils.toArray("[data-reveal]").forEach(m => {
+    gsap.fromTo(m, { clipPath: "inset(18% 18% 18% 18% round 18px)" }, { clipPath: "inset(0% 0% 0% 0% round 18px)", ease: "none",
+      scrollTrigger: { trigger: m, start: "top 95%", end: "top 40%", scrub: 0.8 } });
+    gsap.fromTo(m.querySelector("[data-parallax]"), { scale: 1.3, yPercent: -6 }, { scale: 1.05, yPercent: 6, ease: "none",
+      scrollTrigger: { trigger: m, start: "top bottom", end: "bottom top", scrub: true } });
+  });
+  gsap.utils.toArray("[data-feat-text]").forEach(t => gsap.from(t.children, { y: 40, opacity: 0, duration: 1, stagger: 0.08, ease: EASE, scrollTrigger: { trigger: t, start: "top 85%" } }));
+
+  /* Newsletter: background drifts, headline rises */
+  gsap.fromTo("#nl-scene", { yPercent: -8 }, { yPercent: 8, ease: "none", scrollTrigger: { trigger: "#nl-card", start: "top bottom", end: "bottom top", scrub: true } });
+  gsap.from("[data-nl-line]", { yPercent: 110, duration: 1.2, stagger: 0.12, ease: "power4.out", scrollTrigger: { trigger: "#nl-card", start: "top 70%" } });
+
+  /* Footer headline */
+  gsap.from("[data-foot-line]", { yPercent: 110, duration: 1.2, stagger: 0.12, ease: "power4.out", scrollTrigger: { trigger: "footer", start: "top 75%" } });
+
+  window.addEventListener("load", () => ScrollTrigger.refresh());
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

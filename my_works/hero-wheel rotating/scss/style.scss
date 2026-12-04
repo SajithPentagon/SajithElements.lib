@@ -1,0 +1,76 @@
+// =====================================================================
+// Rio hero - standalone stylesheet
+// Compile (from the project root):
+//   npx sass hero-standalone/scss/style.scss hero-standalone/css/style.css --style=expanded --no-source-map
+// The partials are copies of the site's own SCSS, so the hero looks identical.
+// =====================================================================
+
+@import "variables";
+@import "mixins";
+
+// ---------------------------------------------------------------- base (subset of _base.scss)
+:root {
+  --rio-blue: #{$rio-blue};
+  --ink: #{$ink};
+  --header-h: 74px;          // same top spacing as on the site (room for the fixed header)
+  color-scheme: light;
+}
+@include down($bp-md) { :root { --header-h: 68px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: $font-sans;
+  font-size: $fs-base;
+  line-height: $lh-body;
+  color: $ink;
+  background: $white;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+  overflow-x: clip;
+}
+
+img, video, svg { max-width: 100%; display: block; }
+img { height: auto; }
+picture { display: block; }
+a { color: inherit; text-decoration: none; transition: color $dur-fast $ease-out; }
+h1, h2, p, figure { margin: 0; }
+:focus-visible { @include focus-ring; border-radius: 6px; }
+::selection { background: $rio-blue; color: $white; }
+
+.container-rio { @include container; }
+
+.icon { width: 1em; height: 1em; }
+
+// ---------------------------------------------------------------- site partials
+@import "typography";
+@import "buttons";
+@import "hero";
+@import "animations";
+
+// ---------------------------------------------------------------- from _homepage.scss / _responsive.scss
+.home-hero__copy > .eyebrow { margin-bottom: 0; }
+
+@include down($bp-md) {
+  .home-hero__content { padding-bottom: 116px; }
+  .home-hero__ctas { width: 100%; > * { flex: 1 1 auto; } }
+}
+@include down(380px) { .editorial-heading--xl { font-size: 2.45rem; } }
+@media (min-width: 2200px) { html { font-size: 18px; } }
+
+// ---------------------------------------------------------------- demo only: room to scroll after the pinned hero
+.demo-after {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 4rem 1.5rem;
+  color: $muted;
+  font-size: $fs-sm;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}

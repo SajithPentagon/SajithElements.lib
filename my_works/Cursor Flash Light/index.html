@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ember Woods — Night Tours</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="page">
+  <svg class="trees" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
+    <g fill="#0a0806">
+      <path d="M80 600 L140 180 L200 600Z"/><path d="M60 600 L140 300 L220 600Z"/>
+      <path d="M300 600 L350 240 L400 600Z"/>
+      <path d="M1060 600 L1130 120 L1200 600Z"/><path d="M1040 600 L1130 260 L1220 600Z"/>
+      <path d="M1250 600 L1310 200 L1370 600Z"/><path d="M1340 600 L1400 280 L1460 600Z"/>
+      <rect x="860" y="60" width="26" height="540"/><rect x="930" y="0" width="18" height="600"/>
+    </g>
+  </svg>
+
+  <nav>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#f0a43a" stroke-width="1.6"><path d="M9 3h6l-1 3h-4z"/><rect x="7" y="6" width="10" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5" fill="#f0a43a"/></svg>
+      EMBER WOODS
+    </div>
+    <div class="links">
+      <a href="#">Tours</a><a href="#">Stories</a><a href="#">Gift a night</a>
+    </div>
+    <a class="btn-ghost" href="#">Book</a>
+  </nav>
+
+  <section class="hero">
+    <p class="eyebrow">Night tours · since 2019</p>
+    <h1>Come find us<br><em>after dark.</em></h1>
+    <p class="lead">Lantern walks through the old pine woods. Fridays and Saturdays, 9 pm till late.</p>
+    <div class="ctas">
+      <a class="btn" href="#">Reserve a lantern</a>
+      <a class="play" href="#"><span>▶</span> Watch the trail</a>
+    </div>
+  </section>
+
+  <p class="secret">psst… you found the owl 🦉</p>
+
+  <section class="cards">
+    <div class="card"><div class="n">01</div><h3>The Lantern Walk</h3><p>Ninety minutes along the creek trail, guided only by firelight and the stars.</p></div>
+    <div class="card"><div class="n">02</div><h3>Owl Hour</h3><p>Sit silently in the clearing and listen. Our guides know every call by name.</p></div>
+    <div class="card"><div class="n">03</div><h3>Campfire Tales</h3><p>Local legends, hot cider, and a fire that burns until the last story ends.</p></div>
+  </section>
+
+  <footer>© 2026 Ember Woods · A sample page for the flashlight cursor effect</footer>
+</div>
+
+<div class="darkness"></div>
+<div class="glow"></div>
+<div class="cursor-dot"></div>
+
+<script src="js/script.js"></script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

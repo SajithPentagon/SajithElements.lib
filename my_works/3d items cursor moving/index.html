@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Everything Moves — Interactive Physics Scene</title>
+<meta name="description" content="Interactive 3D physics scene: floating cross-shaped objects pushed by an invisible cursor collider (Three.js + Rapier)." />
+
+<style>
+  /* ------------------------------------------------------------------ */
+  /*  Base                                                               */
+  /* ------------------------------------------------------------------ */
+  :root {
+    --bg: #24291C;
+    --lime: #C4F000;
+    --ink: #F1F4E6;
+    --muted: rgba(241, 244, 230, 0.62);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Helvetica Neue", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Interactive physics section (reusable)                             */
+  /* ------------------------------------------------------------------ */
+  .interactive-physics-section {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100svh;          /* custom heights: override per instance */
+    min-height: 420px;
+    overflow: hidden;
+    background: var(--bg);
+    isolation: isolate;
+  }
+  .physics-scene-container {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+  .physics-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;              /* faded in by the entrance animation */
+    outline: none;
+    touch-action: pan-y;     /* horizontal drags -> collider, vertical -> page scroll */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* soft photographic vignette, purely decorative */
+  .physics-scene-container::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(10, 12, 6, 0.45) 100%);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Optional text overlay — independent from the canvas                */
+  /* ------------------------------------------------------------------ */
+  .scene-content {
+    position: absolute;
+    z-index: 2;
+    left: clamp(20px, 5vw, 80px);
+    bottom: clamp(28px, 7vh, 88px);
+    max-width: min(620px, 86vw);
+    pointer-events: none;    /* never blocks the scene... */
+  }
+  .scene-content a,
+  .scene-content button { pointer-events: auto; }  /* ...but links still work */
+  .scene-content .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 18px;
+  }
+  .scene-content h2 {
+    font-size: clamp(44px, 8vw, 120px);
+    line-height: 0.92;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    text-shadow: 0 6px 40px rgba(0, 0, 0, 0.35);
+  }
+  .scene-content h2 span { color: var(--lime); }
+  .scene-content p {
+    margin-top: 18px;
+    font-size: clamp(15px, 1.3vw, 18px);
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 34ch;
+  }
+  .scene-hint {
+    position: absolute;
+    z-index: 2;
+    right: clamp(20px, 5vw, 80px);
+    bottom: clamp(28px, 7vh, 88px);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  WebGL fallback                                                     */
+  /* ------------------------------------------------------------------ */
+  .scene-fallback {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    background:
+      radial-gradient(40% 50% at 30% 40%, rgba(196, 240, 0, 0.18), transparent 70%),
+      radial-gradient(45% 55% at 70% 60%, rgba(216, 216, 216, 0.10), transparent 70%),
+      var(--bg);
+  }
+  .no-webgl .scene-fallback { display: flex; }
+  .no-webgl .physics-canvas { display: none; }
+
+  /* ------------------------------------------------------------------ */
+  /*  Demo content below the hero (shows pause-on-scroll)                */
+  /* ------------------------------------------------------------------ */
+  .next-section {
+    min-height: 70vh;
+    display: grid;
+    place-items: center;
+    padding: 10vh 6vw;
+    background: #1b1f15;
+  }
+  .next-section p {
+    max-width: 52ch;
+    font-size: clamp(18px, 2vw, 26px);
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .next-section strong { color: var(--ink); font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .scene-hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .physics-canvas { opacity: 1; }
+  }
+</style>
+
+<!-- Dependencies (latest stable at time of writing), resolved from CDN -->
+<script src="assets/three-importmap.js"></script>
+</head>
+
+<body>
+
+<!-- ==================================================================== -->
+<!--  Reusable section. Per-instance options can be passed as JSON in     -->
+<!--  data-config, e.g. data-config='{"objectCount":40,"debug":true}'     -->
+<!-- ==================================================================== -->
+<section class="interactive-physics-section" data-config='{}'>
+  <div class="physics-scene-container">
+    <canvas class="physics-canvas" role="img" aria-label="Floating cross-shaped 3D objects that react physically to the cursor"></canvas>
+  </div>
+
+  <div class="scene-fallback">
+    <p>Your browser does not support WebGL, so the interactive 3D scene can’t be shown.</p>
+  </div>
+</section>
+
+
+
+<script type="module">
+/* ==================================================================== */
+/*  Imports                                                              */
+/* ==================================================================== */
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as RAPIER_NS from '@dimforge/rapier3d-compat';
+import * as GSAP_NS from 'gsap';
+
+const RAPIER = RAPIER_NS.default ?? RAPIER_NS;
+const gsap = GSAP_NS.gsap ?? GSAP_NS.default;
+
+/* ==================================================================== */
+/*  Config — all important settings in one place                         */
+/* ==================================================================== */
+const config = {
+  objectCount: 50,
+
+  colors: ['#C4F000', '#111111', '#D8D8D8'],
+  backgroundColor: '#24291C',
+
+  objectScale: { min: 0.65, max: 1.15 },
+  objectSize: 1.45,          // global size multiplier (denser composition like the reference)
+
+  physics: {
+    gravity: { x: 0, y: 0, z: 0 },
+    restitution: 0.35,
+    friction: 0.4,
+    linearDamping: 0.8,
+    angularDamping: 0.9,
+    mass: 1,                 // density multiplier — bigger pieces are heavier
+    fixedTimeStep: 1 / 60,
+    maxSubsteps: 3,
+    maxVelocity: 28          // safety clamp against tunnelling / explosions
+  },
+
+  cursor: {
+    radius: 1.1,
+    smoothing: 0.15,         // lerp factor per 60 Hz frame
+    interactionDepth: 2.5,   // half-length of the invisible capsule along the view ray
+    planeZ: 0.5,             // z of the interaction plane the mouse ray hits
+    maxSpeed: 22,            // world units / second
+    forceMultiplier: 1.5,    // >1 adds extra momentum on contact (scaled by cursor speed)
+    enabled: true,
+    visible: false           // dev only — never shown in production
+  },
+
+  floating: {
+    enabled: true,
+    force: 0.12,
+    rotationForce: 0.08,
+    returnStrength: 0.15
+  },
+
+  // Green pieces change colour when they hit another piece after cursor interaction
+  colorShift: {
+    enabled: true,
+    sourceColors: ['#C4F000'],      // which pieces can change colour
+    palette: ['#FF5A1F', '#2F6BFF', '#FF4FA3', '#8B5CF6', '#FFC72C', '#19D3B0'],
+    minImpactSpeed: 0.8,            // relative speed (units/s) needed to count as a hit
+    cooldown: 0.45,                 // seconds between two changes of the same piece
+    cursorWindow: 2.5,              // only within N seconds of cursor movement (chain reactions count)
+    transition: 0.35,               // colour fade duration (s)
+    keepShifting: true              // a piece that already changed keeps changing on later hits
+  },
+
+  camera: { fov: 40, distance: 18 },
+
+  bounds: { front: 4.6, back: -6.6, margin: 1.4 },
+
+  lighting: { intensity: 1, environment: 0.55, exposure: 1.0 },
+
+  rendering: {
+    maxPixelRatio: 1.75,
+    minPixelRatio: 0.75,
+    adaptivePixelRatio: true,
+    shadows: true,
+    antialias: true,
+    ambientOcclusion: true
+  },
+
+  mobile: { enabled: true, objectCount: 25, maxPixelRatio: 1.5 },
+
+  // Swap the procedural geometry for your own model:
+  //   model: { url: './assets/models/piece.glb', collider: 'convexHull' | 'cross' }
+  model: { url: null, collider: 'convexHull', fitRadius: 1.2 },
+
+  seed: 7,
+  debug: false
+};
+
+/* ==================================================================== */
+/*  Helpers                                                              */
+/* ==================================================================== */
+function deepMerge(target, src) {
+  for (const key in src) {
+    const v = src[key];
+    if (v && typeof v === 'object' && !Array.isArray(v)) target[key] = deepMerge(target[key] ?? {}, v);
+    else target[key] = v;
+  }
+  return target;
+}
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
+  } catch { return false; }
+}
+/** Inverse of THREE.NeutralToneMapping for dark colours (linear in/out). */
+function inverseNeutralToneMap(col, exposure = 1) {
+  const y = Math.min(col.r, col.g, col.b);
+  const x = y < 0.04 ? Math.sqrt(y / 6.25) : y + 0.04;   // invert the toe
+  const offset = x - y;
+  col.r = (col.r + offset) / exposure;
+  col.g = (col.g + offset) / exposure;
+  col.b = (col.b + offset) / exposure;
+  return col;
+}
+let rapierReady = null;
+function initRapierOnce() {
+  if (!rapierReady) rapierReady = RAPIER.init();
+  return rapierReady;
+}
+
+/* ==================================================================== */
+/*  Object factory — procedural cross-shaped connector                   */
+/* ==================================================================== */
+// Unit-scale dimensions of the default piece (world units at scale 1)
+const DIM = {
+  hubR: 0.46, hubBore: 0.17, hubHalf: 0.46,
+  armR: 0.32, armBore: 0.15, armStart: 0.22, armEnd: 1.15,
+  bevel: 0.07
+};
+const ARM_DIRS = {
+  px: [1, 0, 0], nx: [-1, 0, 0], pz: [0, 0, 1], nz: [0, 0, -1]
+};
+const VARIANT_DEFS = [
+  { name: 'cross', arms: ['px', 'nx', 'pz', 'nz'], weight: 0.75 },
+  { name: 'tee',   arms: ['px', 'nx', 'pz'],       weight: 0.25 }
+];
+const MATERIAL_PRESETS = {
+  '#c4f000': { roughness: 0.36, clearcoat: 0.35, clearcoatRoughness: 0.35 },  // satin lime
+  '#111111': { roughness: 0.48, clearcoat: 0.40, clearcoatRoughness: 0.30 },  // semi-gloss black
+  '#d8d8d8': { roughness: 0.58, clearcoat: 0.12, clearcoatRoughness: 0.60 }   // ceramic grey
+};
+
+/** Closed, rounded profile of a hollow tube (CCW loop, outward normals for Lathe). */
+function tubeProfile(rIn, rOut, y0, y1, bevel, seg) {
+  const pts = [];
+  const arc = (cx, cy, a0, a1) => {
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + (a1 - a0) * (i / seg);
+      pts.push(new THREE.Vector2(cx + Math.cos(a) * bevel, cy + Math.sin(a) * bevel));
+    }
+  };
+  arc(rOut - bevel, y0 + bevel, -Math.PI / 2, 0);            // outer bottom
+  arc(rOut - bevel, y1 - bevel, 0, Math.PI / 2);             // outer top
+  arc(rIn + bevel,  y1 - bevel, Math.PI / 2, Math.PI);       // inner top
+  arc(rIn + bevel,  y0 + bevel, Math.PI, Math.PI * 1.5);     // inner bottom
+  pts.push(pts[0].clone());
+  return pts;
+}
+
+function orientFromY(geometry, dir) {
+  if (dir[0] === 1) geometry.rotateZ(-Math.PI / 2);
+  else if (dir[0] === -1) geometry.rotateZ(Math.PI / 2);
+  else if (dir[2] === 1) geometry.rotateX(Math.PI / 2);
+  else if (dir[2] === -1) geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+function quatFromY(dir) {
+  const s = Math.SQRT1_2;
+  if (dir[0] === 1) return { x: 0, y: 0, z: -s, w: s };
+  if (dir[0] === -1) return { x: 0, y: 0, z: s, w: s };
+  if (dir[2] === 1) return { x: s, y: 0, z: 0, w: s };
+  if (dir[2] === -1) return { x: -s, y: 0, z: 0, w: s };
+  return { x: 0, y: 0, z: 0, w: 1 };
+}
+
+const ObjectFactory = {
+  /** Render geometry: central hollow hub + hollow arms, bevelled, smooth normals. */
+  buildGeometry(def, lowDetail) {
+    const radial = lowDetail ? 24 : 40;
+    const radialArm = lowDetail ? 20 : 32;
+    const seg = lowDetail ? 3 : 5;
+    const parts = [];
+    parts.push(new THREE.LatheGeometry(
+      tubeProfile(DIM.hubBore, DIM.hubR, -DIM.hubHalf, DIM.hubHalf, DIM.bevel, seg), radial));
+    for (const a of def.arms) {
+      const g = new THREE.LatheGeometry(
+        tubeProfile(DIM.armBore, DIM.armR, DIM.armStart, DIM.armEnd, DIM.bevel, seg), radialArm);
+      parts.push(orientFromY(g, ARM_DIRS[a]));
+    }
+    const merged = mergeGeometries(parts, false);
+    parts.forEach(p => p.dispose());
+    merged.computeBoundingSphere();
+    return merged;
+  },
+
+  /** Physics colliders (separate from render geometry): rounded cylinders, unit scale. */
+  buildColliderShapes(def) {
+    const shapes = [{ hh: DIM.hubHalf, r: DIM.hubR, pos: [0, 0, 0], rot: { x: 0, y: 0, z: 0, w: 1 } }];
+    const a0 = 0.3, a1 = DIM.armEnd;
+    const hh = (a1 - a0) / 2, c = (a0 + a1) / 2;
+    for (const a of def.arms) {
+      const d = ARM_DIRS[a];
+      shapes.push({ hh, r: DIM.armR, pos: [d[0] * c, d[1] * c, d[2] * c], rot: quatFromY(d) });
+    }
+    return shapes;
+  },
+
+  volume(shapes) {
+    return shapes.reduce((v, s) => v + Math.PI * s.r * s.r * s.hh * 2, 0);
+  },
+
+  createMaterial(hex) {
+    const preset = MATERIAL_PRESETS[hex.toLowerCase()] ?? { roughness: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.4 };
+    // colour comes from per-instance colours (white base) so single pieces can be recoloured
+    return new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, ...preset });
+  },
+
+  /** Load an external GLB/GLTF, merge its meshes and normalise it to the default piece size. */
+  async loadModel(url, fitRadius) {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    gltf.scene.updateMatrixWorld(true);
+    let parts = [];
+    gltf.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      parts.push(g);
+    });
+    if (!parts.length) throw new Error('Model contains no meshes: ' + url);
+    if (parts.some(p => !p.index)) parts = parts.map(p => (p.index ? p.toNonIndexed() : p));
+    const geo = mergeGeometries(parts, false);
+    geo.computeBoundingSphere();
+    const bs = geo.boundingSphere;
+    geo.translate(-bs.center.x, -bs.center.y, -bs.center.z);
+    geo.scale(fitRadius / bs.radius, fitRadius / bs.radius, fitRadius / bs.radius);
+    geo.computeBoundingSphere();
+    // decimated point cloud for a convex hull collider
+    const pos = geo.attributes.position.array;
+    const stride = Math.max(1, Math.floor(pos.length / 3 / 600));
+    const hull = [];
+    for (let i = 0; i < pos.length / 3; i += stride) hull.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    return { geometry: geo, hullPoints: new Float32Array(hull) };
+  }
+};
+
+/* ==================================================================== */
+/*  InteractivePhysicsScene                                              */
+/* ==================================================================== */
+class InteractivePhysicsScene {
+  constructor(section, options = {}) {
+    this.section = section;
+    this.container = section.querySelector('.physics-scene-container');
+    this.canvas = section.querySelector('.physics-canvas');
+    this.config = deepMerge(structuredClone(config), options);
+
+    this.isMobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.isMobile && this.config.mobile.enabled) {
+      this.config.objectCount = this.config.mobile.objectCount;
+      this.config.rendering.maxPixelRatio = this.config.mobile.maxPixelRatio;
+      this.config.rendering.ambientOcclusion = false;   // no expensive post on mobile
+    }
+    if (new URLSearchParams(location.search).has('debug')) this.config.debug = true;
+
+    this.objects = [];
+    this.meshes = [];
+    this.colliderToObject = new Map();
+    this.running = false;
+    this.inView = false;
+    this.pageVisible = !document.hidden;
+    this.ready = false;
+    this.entered = false;
+    this.accumulator = 0;
+    this.time = 0;
+    this.stepCount = 0;
+    this.lastFrame = 0;
+    this.showColliders = false;
+
+    // Cursor state
+    this.pointer = { ndcX: 0, ndcY: 0, active: false, snap: false };
+    this.cursorPos = new THREE.Vector3();
+    this.cursorTarget = new THREE.Vector3();
+    this.cursorVel = new THREE.Vector3();
+    this.cursorQuat = new THREE.Quaternion();
+
+    // Pre-allocated temporaries (no allocation inside the frame loop)
+    this._v = new THREE.Vector3();
+    this._v2 = new THREE.Vector3();
+    this._p = new THREE.Vector3();
+    this._s = new THREE.Vector3();
+    this._qa = new THREE.Quaternion();
+    this._qb = new THREE.Quaternion();
+    this._m = new THREE.Matrix4();
+    this._up = new THREE.Vector3(0, 1, 0);
+    this._imp = { x: 0, y: 0, z: 0 };
+    this._raycaster = new THREE.Raycaster();
+    this._ndc = new THREE.Vector2();
+    this._plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    this._touching = false;
+
+    // Adaptive pixel ratio
+    this.pixelRatio = Math.min(devicePixelRatio || 1, this.config.rendering.maxPixelRatio);
+    this.frameEma = 16.7;
+    this.perfTimer = 0;
+    this.goodSeconds = 0;
+
+    // Bound callbacks (created once)
+    this.loop = this.loop.bind(this);
+    this._onCursorPair = this._onCursorPair.bind(this);
+    this._onManifold = (m) => { if (m.numContacts() > 0) this._touching = true; };
+  }
+
+  /* ------------------------------------------------------------------ */
+  async init() {
+    if (!hasWebGL()) {
+      this.section.classList.add('no-webgl');
+      return false;
+    }
+    await initRapierOnce();
+    this.initThree();
+    this.initPhysics();
+    await this.createVariants();
+    this.measure();
+    this.createBoundaries();
+    this.createObjects();
+    this.createCursorCollider();
+    this.bindEvents();
+    this.observe();
+    if (this.config.debug) await this.initDebug();
+    this.syncMeshes(1);
+    this.renderFrame();
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Three.js                                                           */
+  /* ------------------------------------------------------------------ */
+  initThree() {
+    const c = this.config, r = c.rendering;
+    const renderer = this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: r.antialias,
+      powerPreference: 'high-performance',
+      stencil: false
+    });
+    renderer.setPixelRatio(this.pixelRatio);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;    // keeps brand colours faithful
+    renderer.toneMappingExposure = c.lighting.exposure;
+    renderer.shadowMap.enabled = r.shadows;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = this.scene = new THREE.Scene();
+    const bg = new THREE.Color(c.backgroundColor);
+    scene.background = bg;
+    scene.fog = new THREE.Fog(bg.clone(), c.camera.distance - 2, c.camera.distance + 16);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    this.envMap = pmrem.fromScene(room, 0.04).texture;
+    room.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+    pmrem.dispose();
+    scene.environment = this.envMap;
+    scene.environmentIntensity = c.lighting.environment;
+
+    const camera = this.camera = new THREE.PerspectiveCamera(c.camera.fov, 1, 0.1, 100);
+    camera.position.set(0, 0, c.camera.distance);
+    camera.lookAt(0, 0, 0);
+
+    // Studio lighting
+    this.lights = [];
+    const hemi = new THREE.HemisphereLight(0xf2f6e4, 0x161a0f, 0.55);
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(-7, 10, 12);
+    key.castShadow = r.shadows;
+    key.shadow.mapSize.set(this.isMobile ? 1024 : 2048, this.isMobile ? 1024 : 2048);
+    Object.assign(key.shadow.camera, { left: -17, right: 17, top: 12, bottom: -12, near: 1, far: 50 });
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.025;
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55);
+    fill.position.set(9, -3, 8);
+    const rim = new THREE.DirectionalLight(0xf4ffd6, 1.6);
+    rim.position.set(4, 7, -10);
+    for (const l of [hemi, key, fill, rim]) {
+      l.userData.base = l.intensity;
+      scene.add(l);
+      this.lights.push(l);
+    }
+    this.setLightIntensity(c.lighting.intensity);
+
+    // Ambient occlusion (desktop only, falls back silently)
+    this.composer = null;
+    if (r.ambientOcclusion) {
+      try {
+        const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: r.antialias ? 4 : 0 });
+        const composer = new EffectComposer(renderer, rt);
+        composer.addPass(new RenderPass(scene, camera));
+        const gtao = new GTAOPass(scene, camera, 1, 1);
+        gtao.output = GTAOPass.OUTPUT.Default;
+        gtao.blendIntensity = 0.85;
+        gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
+        gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+        composer.addPass(gtao);
+        composer.addPass(new OutputPass());
+        this.composer = composer;
+        this.gtaoPass = gtao;
+      } catch (err) {
+        console.warn('[InteractivePhysicsScene] AO disabled:', err);
+      }
+    }
+    this.setBackground(c.backgroundColor);
+  }
+
+  setLightIntensity(mult) {
+    for (const l of this.lights) l.intensity = l.userData.base * mult;
+  }
+  setBackground(hex) {
+    const col = new THREE.Color(hex);
+    // With post-processing the background passes through tone mapping: pre-compensate so the
+    // final pixel is exactly the configured colour.
+    if (this.composer) inverseNeutralToneMap(col, this.renderer.toneMappingExposure);
+    this.scene.background.copy(col);
+    this.scene.fog.color.copy(col);
+    this.section.style.background = hex;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Rapier                                                             */
+  /* ------------------------------------------------------------------ */
+  initPhysics() {
+    const p = this.config.physics;
+    this.world = new RAPIER.World(p.gravity);
+    this.world.timestep = p.fixedTimeStep;
+    this.eventQueue = new RAPIER.EventQueue(true);
+    this.lastCursorMove = -Infinity;
+    this._colorRand = mulberry32(this.config.seed + 101);
+    this._onCollision = this._onCollision.bind(this);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Colour shift: green pieces change colour when they hit other pieces */
+  /* ------------------------------------------------------------------ */
+  _onCollision(h1, h2, started) {
+    const cs = this.config.colorShift;
+    if (!started || !cs.enabled) return;
+    if (this.time - this.lastCursorMove > cs.cursorWindow) return;   // only after cursor interaction
+    const a = this.colliderToObject.get(h1), b = this.colliderToObject.get(h2);
+    if (!a || !b || a === b) return;                                  // walls / cursor don't count
+    const va = a.body.linvel(), vb = b.body.linvel();
+    const rel = Math.hypot(va.x - vb.x, va.y - vb.y, va.z - vb.z);
+    if (rel < cs.minImpactSpeed) return;
+    this.shiftColor(a);
+    this.shiftColor(b);
+  }
+
+  shiftColor(o) {
+    const cs = this.config.colorShift;
+    if (!o.shifter || (o.shifted && !cs.keepShifting)) return;
+    if (this.time - o.lastShift < cs.cooldown) return;
+    o.lastShift = this.time;
+    o.shifted = true;
+    const n = cs.palette.length;
+    o.paletteIdx = o.paletteIdx < 0
+      ? Math.floor(this._colorRand() * n)
+      : (o.paletteIdx + 1 + Math.floor(this._colorRand() * (n - 1))) % n;   // never the same colour twice
+    const target = new THREE.Color(cs.palette[o.paletteIdx]);
+    gsap.killTweensOf(o.color);
+    gsap.to(o.color, {
+      r: target.r, g: target.g, b: target.b,
+      duration: this.reducedMotion ? 0 : cs.transition, ease: 'power2.out',
+      onUpdate: () => { o.colorDirty = true; }
+    });
+  }
+
+  /** Back to the original colours (debug panel). */
+  restoreColors() {
+    for (const o of this.objects) {
+      gsap.killTweensOf(o.color);
+      o.color.set(o.baseHex);
+      o.shifted = false; o.paletteIdx = -1; o.colorDirty = true;
+    }
+  }
+
+  async createVariants() {
+    const c = this.config;
+    this.variants = [];
+    if (c.model.url) {
+      try {
+        const m = await ObjectFactory.loadModel(c.model.url, c.model.fitRadius);
+        const crossShapes = ObjectFactory.buildColliderShapes(VARIANT_DEFS[0]);
+        this.variants.push({
+          name: 'model', weight: 1, geometry: m.geometry,
+          shapes: c.model.collider === 'cross' ? crossShapes : null,
+          hullPoints: m.hullPoints,
+          volume: (4 / 3) * Math.PI * Math.pow(c.model.fitRadius * 0.55, 3),
+          radius: c.model.fitRadius
+        });
+        return;
+      } catch (err) {
+        console.warn('[InteractivePhysicsScene] Model failed to load, using procedural geometry.', err);
+      }
+    }
+    for (const def of VARIANT_DEFS) {
+      const shapes = ObjectFactory.buildColliderShapes(def);
+      this.variants.push({
+        name: def.name, weight: def.weight,
+        geometry: ObjectFactory.buildGeometry(def, this.isMobile),
+        shapes, volume: ObjectFactory.volume(shapes),
+        radius: Math.hypot(DIM.armEnd, DIM.armR)
+      });
+    }
+    this.materials = null;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Layout / measurements                                              */
+  /* ------------------------------------------------------------------ */
+  measure() {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    this.width = w; this.height = h; this.aspect = w / h;
+    this.tanHalf = Math.tan(THREE.MathUtils.degToRad(this.config.camera.fov) / 2);
+    this.renderer.setSize(w, h, false);
+    this.composer?.setPixelRatio(this.pixelRatio);
+    this.composer?.setSize(w, h);
+    this.camera.aspect = this.aspect;
+    this.camera.fov = this.config.camera.fov;
+    this.camera.position.z = this.config.camera.distance;
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+  }
+  halfH(z) { return this.tanHalf * (this.config.camera.distance - z); }
+  halfW(z) { return this.halfH(z) * this.aspect; }
+
+  /** Scale objects down on narrow (portrait) viewports so the composition still reads. */
+  worldScale() { return THREE.MathUtils.clamp(this.halfW(0) / 9, 0.62, 1); }
+
+  homeToWorld(u, v, z, out) {
+    const spread = 0.96;
+    out.x = u * this.halfW(z) * spread;
+    out.y = v * this.halfH(z) * spread;
+    out.z = z;
+    return out;
+  }
+
+  /** Best-candidate sampling: an even, intentionally-arranged composition across depth layers. */
+  computeLayout(n, radii, rand) {
+    const b = this.config.bounds;
+    const zMin = b.back + 1.6, zMax = b.front - 1.6;
+    const norm = new Float32Array(n * 3);
+    const world = [];
+    const tmp = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < n; i++) {
+      let best = null, bestScore = -Infinity;
+      for (let k = 0; k < 40; k++) {
+        const u = rand() * 2 - 1, v = rand() * 2 - 1, z = zMin + rand() * (zMax - zMin);
+        this.homeToWorld(u, v, z, tmp);
+        let score = Infinity;
+        for (let j = 0; j < world.length; j++) {
+          const o = world[j];
+          const d = Math.hypot(tmp.x - o.x, tmp.y - o.y, tmp.z - o.z) - (radii[i] + radii[j]);
+          if (d < score) score = d;
+        }
+        if (score > bestScore) { bestScore = score; best = { u, v, z, x: tmp.x, y: tmp.y }; }
+      }
+      norm[i * 3] = best.u; norm[i * 3 + 1] = best.v; norm[i * 3 + 2] = best.z;
+      world.push({ x: best.x, y: best.y, z: best.z });
+    }
+    return norm;
+  }
+
+  updateHomes() {
+    if (!this.homesNorm) return;
+    const t = { x: 0, y: 0, z: 0 };
+    for (let i = 0; i < this.objects.length; i++) {
+      this.homeToWorld(this.homesNorm[i * 3], this.homesNorm[i * 3 + 1], this.homesNorm[i * 3 + 2], t);
+      this.homes[i * 3] = t.x; this.homes[i * 3 + 1] = t.y; this.homes[i * 3 + 2] = t.z;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Invisible boundaries — frustum-shaped, slightly larger than view   */
+  /* ------------------------------------------------------------------ */
+  createBoundaries() {
+    if (this.wallBody) this.world.removeRigidBody(this.wallBody);
+    const D = this.config.camera.distance;
+    const { front: zF, back: zB, margin: m } = this.config.bounds;
+    const T = 1;                                  // half thickness
+    const zc = (zF + zB) / 2;
+    const ky = this.tanHalf * 1.04, kx = this.tanHalf * this.aspect * 1.04;
+    const body = this.wallBody = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    const p = this.config.physics;
+    const add = (desc) => this.world.createCollider(desc.setFriction(0.1).setRestitution(p.restitution), body);
+    const bigX = kx * (D - zB) + m + 6, bigY = ky * (D - zB) + m + 6;
+
+    // left / right
+    {
+      const s = Math.sqrt(1 + kx * kx), nx = 1 / s, nz = kx / s;
+      const xc = kx * (D - zc) + m;
+      const halfLen = ((zF - zB) / 2) * s + 3;
+      for (const sign of [1, -1]) {
+        const phi = -sign * Math.atan(kx);
+        add(RAPIER.ColliderDesc.cuboid(T, bigY, halfLen)
+          .setTranslation(sign * (xc + nx * T), 0, zc + nz * T)
+          .setRotation({ x: 0, y: Math.sin(phi / 2), z: 0, w: Math.cos(phi / 2) }));
+      }
+    }
+    // top / bottom
+    {
+      const s = Math.sqrt(1 + ky * ky), ny = 1 / s, nz = ky / s;
+      const yc = ky * (D - zc) + m;
+      const halfLen = ((zF - zB) / 2) * s + 3;
+      for (const sign of [1, -1]) {
+        const a = sign * Math.atan(ky);
+        add(RAPIER.ColliderDesc.cuboid(bigX, T, halfLen)
+          .setTranslation(0, sign * (yc + ny * T), zc + nz * T)
+          .setRotation({ x: Math.sin(a / 2), y: 0, z: 0, w: Math.cos(a / 2) }));
+      }
+    }
+    // front / back
+    add(RAPIER.ColliderDesc.cuboid(bigX, bigY, T).setTranslation(0, 0, zF + T));
+    add(RAPIER.ColliderDesc.cuboid(bigX, bigY, T).setTranslation(0, 0, zB - T));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Objects                                                            */
+  /* ------------------------------------------------------------------ */
+  createObjects() {
+    const c = this.config, p = c.physics;
+    const rand = mulberry32(c.seed);
+    const n = c.objectCount;
+    const ws = this.worldScale();
+    this.builtPortrait = this.aspect < 1;
+
+    if (!this.materials) this.materials = c.colors.map(hex => ObjectFactory.createMaterial(hex));
+
+    // balanced colour distribution, shuffled
+    const colorIdx = Array.from({ length: n }, (_, i) => i % c.colors.length);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [colorIdx[i], colorIdx[j]] = [colorIdx[j], colorIdx[i]]; }
+
+    // variant + scale per object
+    const specs = [];
+    for (let i = 0; i < n; i++) {
+      let r = rand(), vi = 0;
+      for (; vi < this.variants.length - 1; vi++) { if (r < this.variants[vi].weight) break; r -= this.variants[vi].weight; }
+      const scale = THREE.MathUtils.lerp(c.objectScale.min, c.objectScale.max, Math.pow(rand(), 0.9)) * ws * c.objectSize;
+      specs.push({ variant: vi, color: colorIdx[i], scale });
+    }
+    const radii = specs.map(s => this.variants[s.variant].radius * s.scale);
+    this.homesNorm = this.computeLayout(n, radii, rand);
+    this.homes = new Float32Array(n * 3);
+    this.prev = new Float32Array(n * 3);
+    this.curr = new Float32Array(n * 3);
+    this.prevQ = new Float32Array(n * 4);
+    this.currQ = new Float32Array(n * 4);
+
+    // instanced meshes: one per (variant, colour)
+    const counts = new Map();
+    for (const s of specs) { const k = s.variant + ':' + s.color; counts.set(k, (counts.get(k) || 0) + 1); }
+    const meshByKey = new Map();
+    for (const [k, count] of counts) {
+      const [vi, ci] = k.split(':').map(Number);
+      const mesh = new THREE.InstancedMesh(this.variants[vi].geometry, this.materials[ci], count);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.castShadow = mesh.receiveShadow = c.rendering.shadows;
+      mesh.frustumCulled = false;
+      mesh.userData.next = 0;
+      this.scene.add(mesh);
+      this.meshes.push(mesh);
+      meshByKey.set(k, mesh);
+    }
+
+    const q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let i = 0; i < n; i++) {
+      const s = specs[i];
+      const variant = this.variants[s.variant];
+      this.homeToWorld(this.homesNorm[i * 3], this.homesNorm[i * 3 + 1], this.homesNorm[i * 3 + 2], this._p);
+      this.homes.set([this._p.x, this._p.y, this._p.z], i * 3);
+      e.set(rand() * Math.PI * 2, rand() * Math.PI * 2, rand() * Math.PI * 2);
+      q.setFromEuler(e);
+
+      const body = this.createBody(this._p, q, variant, s.scale);
+      body.setAngvel({ x: (rand() - 0.5) * 0.6, y: (rand() - 0.5) * 0.6, z: (rand() - 0.5) * 0.6 }, true);
+
+      const mesh = meshByKey.get(s.variant + ':' + s.color);
+      const mass = variant.volume * s.scale ** 3 * p.mass;
+      const hex = c.colors[s.color];
+      const shifter = c.colorShift.sourceColors.some(h => h.toLowerCase() === hex.toLowerCase());
+      const obj = {
+        index: i, body, mesh, instance: mesh.userData.next++,
+        color: new THREE.Color(hex), baseHex: hex, colorDirty: true,
+        shifter, shifted: false, paletteIdx: -1, lastShift: -Infinity,
+        scale: s.scale, mass, inertia: mass * (0.6 * s.scale) ** 2,
+        appear: 0, boostStamp: -1,
+        // per-object floating rhythm
+        f: [0.21 + rand() * 0.25, 0.17 + rand() * 0.25, 0.19 + rand() * 0.25],
+        ph: [rand() * 6.28, rand() * 6.28, rand() * 6.28],
+        spin: [(rand() - 0.5) * 0.6, (rand() - 0.5) * 0.6, (rand() - 0.5) * 0.6]
+      };
+      for (let k = 0; k < body.numColliders(); k++) {
+        const col = body.collider(k);
+        this.colliderToObject.set(col.handle, obj);
+        if (shifter) col.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);   // only green pieces report hits
+      }
+      this.objects.push(obj);
+
+      this.curr.set([this._p.x, this._p.y, this._p.z], i * 3);
+      this.prev.set([this._p.x, this._p.y, this._p.z], i * 3);
+      this.currQ.set([q.x, q.y, q.z, q.w], i * 4);
+      this.prevQ.set([q.x, q.y, q.z, q.w], i * 4);
+    }
+    for (const mesh of this.meshes) mesh.count = mesh.userData.next;
+  }
+
+  /** Rigid body + compound collider (render and physics geometry kept separate). */
+  createBody(pos, quat, variant, scale) {
+    const p = this.config.physics;
+    const body = this.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(pos.x, pos.y, pos.z)
+        .setRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w })
+        .setLinearDamping(p.linearDamping)
+        .setAngularDamping(p.angularDamping)
+        .setCcdEnabled(true)
+        .setCanSleep(false)
+    );
+    const finish = (d) => d.setDensity(p.mass).setFriction(p.friction).setRestitution(p.restitution);
+    if (variant.shapes) {
+      const b = 0.05;
+      for (const sh of variant.shapes) {
+        this.world.createCollider(finish(
+          RAPIER.ColliderDesc.roundCylinder((sh.hh - b) * scale, (sh.r - b) * scale, b * scale)
+            .setTranslation(sh.pos[0] * scale, sh.pos[1] * scale, sh.pos[2] * scale)
+            .setRotation(sh.rot)
+        ), body);
+      }
+    } else {
+      const pts = variant.hullPoints.map(v => v * scale);
+      const desc = RAPIER.ColliderDesc.convexHull(pts) ?? RAPIER.ColliderDesc.ball(variant.radius * 0.8 * scale);
+      this.world.createCollider(finish(desc), body);
+    }
+    return body;
+  }
+
+  removeObjects() {
+    for (const o of this.objects) { gsap.killTweensOf(o); gsap.killTweensOf(o.color); this.world.removeRigidBody(o.body); }
+    this.objects.length = 0;
+    this.colliderToObject.clear();
+    for (const m of this.meshes) { this.scene.remove(m); m.dispose(); }
+    this.meshes.length = 0;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Cursor collider — invisible kinematic capsule along the view ray   */
+  /* ------------------------------------------------------------------ */
+  createCursorCollider() {
+    const c = this.config.cursor;
+    if (!this.cursorBody) {
+      this.cursorBody = this.world.createRigidBody(
+        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 0, -100));
+    }
+    if (this.cursorCollider) this.world.removeCollider(this.cursorCollider, false);
+    this.cursorCollider = this.world.createCollider(
+      RAPIER.ColliderDesc.capsule(c.interactionDepth, c.radius).setFriction(0.3).setRestitution(0.2),
+      this.cursorBody);
+    this.cursorCollider.setEnabled(false);
+
+    // optional dev visual — never in production (config.cursor.visible = false)
+    if (this.cursorHelper) { this.scene.remove(this.cursorHelper); this.cursorHelper.geometry.dispose(); }
+    this.cursorHelper = null;
+    if (c.visible && this.config.debug) {
+      this.cursorHelper = new THREE.Mesh(
+        new THREE.CapsuleGeometry(c.radius, c.interactionDepth * 2, 6, 16),
+        new THREE.MeshBasicMaterial({ color: 0xff3355, wireframe: true, transparent: true, opacity: 0.35 }));
+      this.scene.add(this.cursorHelper);
+    }
+  }
+
+  bindEvents() {
+    const s = this.section;
+    this._onMove = (e) => this.handlePointer(e);
+    this._onDown = (e) => { if (e.pointerType !== 'mouse') this.handlePointer(e); };
+    this._onEnd = (e) => { if (e.type !== 'pointerup' || e.pointerType !== 'mouse') this.pointer.active = false; };
+    s.addEventListener('pointermove', this._onMove, { passive: true });
+    s.addEventListener('pointerdown', this._onDown, { passive: true });
+    s.addEventListener('pointerleave', this._onEnd, { passive: true });
+    s.addEventListener('pointercancel', this._onEnd, { passive: true });   // vertical scroll on touch
+    s.addEventListener('pointerup', this._onEnd, { passive: true });
+  }
+
+  handlePointer(e) {
+    const r = this.canvas.getBoundingClientRect();
+    this.pointer.ndcX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    this.pointer.ndcY = -((e.clientY - r.top) / r.height) * 2 + 1;
+    if (!this.pointer.active) { this.pointer.active = true; this.pointer.snap = true; }
+  }
+
+  /** 2D pointer -> 3D point on the interaction plane (once per frame). */
+  updateCursorTarget() {
+    this._ndc.set(this.pointer.ndcX, this.pointer.ndcY);
+    this._raycaster.setFromCamera(this._ndc, this.camera);
+    this._plane.constant = -this.config.cursor.planeZ;
+    this._raycaster.ray.intersectPlane(this._plane, this.cursorTarget);
+  }
+
+  /** Position-based kinematic movement: Rapier derives contact velocities from it. */
+  updateCursor(dt) {
+    const c = this.config.cursor;
+    const col = this.cursorCollider;
+    if (!c.enabled || !this.ready || !this.pointer.active) {
+      if (col.isEnabled()) col.setEnabled(false);
+      this.cursorVel.set(0, 0, 0);
+      return;
+    }
+    if (this.pointer.snap) {
+      this.cursorPos.copy(this.cursorTarget);
+      this.orientCursor();
+      this.cursorBody.setTranslation(this.cursorPos, true);
+      this.cursorBody.setRotation(this.cursorQuat, true);
+      this.cursorBody.setNextKinematicTranslation(this.cursorPos);
+      this.cursorBody.setNextKinematicRotation(this.cursorQuat);
+      col.setEnabled(true);
+      this.pointer.snap = false;
+      this.cursorVel.set(0, 0, 0);
+      return;
+    }
+    const a = 1 - Math.pow(1 - c.smoothing, dt * 60);
+    const d = this._v.subVectors(this.cursorTarget, this.cursorPos).multiplyScalar(a);
+    const maxStep = c.maxSpeed * dt, len = d.length();
+    if (len > maxStep) d.multiplyScalar(maxStep / len);
+    this.cursorPos.add(d);
+    this.cursorVel.copy(d).divideScalar(dt);
+    if (len > 0.002) this.lastCursorMove = this.time;
+    this.orientCursor();
+    this.cursorBody.setNextKinematicTranslation(this.cursorPos);
+    this.cursorBody.setNextKinematicRotation(this.cursorQuat);
+  }
+  orientCursor() {
+    this._v2.subVectors(this.cursorPos, this.camera.position).normalize();
+    this.cursorQuat.setFromUnitVectors(this._up, this._v2);
+  }
+
+  /** Optional extra momentum for fast swipes — only for bodies in actual contact. */
+  applyCursorBoost() {
+    if (!this.cursorCollider.isEnabled()) return;
+    if (this.config.cursor.forceMultiplier === 1 || this.cursorVel.lengthSq() < 0.01) return;
+    this.world.contactPairsWith(this.cursorCollider, this._onCursorPair);
+  }
+  _onCursorPair(other) {
+    const obj = this.colliderToObject.get(other.handle);
+    if (!obj || obj.boostStamp === this.stepCount) return;
+    this._touching = false;
+    this.world.contactPair(this.cursorCollider, other, this._onManifold);
+    if (!this._touching) return;
+    obj.boostStamp = this.stepCount;
+    const k = (this.config.cursor.forceMultiplier - 1) * 0.12 * obj.mass;
+    const v = this.cursorVel, imp = this._imp, i = obj.index * 3;
+    imp.x = v.x * k; imp.y = v.y * k; imp.z = v.z * k;
+    obj.body.applyImpulse(imp, true);
+    // off-centre hits spin the piece: torque = r × impulse
+    const rx = this.curr[i] - this.cursorPos.x, ry = this.curr[i + 1] - this.cursorPos.y, rz = this.curr[i + 2] - this.cursorPos.z;
+    const tx = ry * imp.z - rz * imp.y, ty = rz * imp.x - rx * imp.z, tz = rx * imp.y - ry * imp.x;
+    imp.x = tx * 0.5; imp.y = ty * 0.5; imp.z = tz * 0.5;
+    obj.body.applyTorqueImpulse(imp, true);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Physics update                                                     */
+  /* ------------------------------------------------------------------ */
+  applyFloatingForces(dt) {
+    const fl = this.config.floating;
+    const t = this.time, imp = this._imp;
+    const calm = this.reducedMotion ? 0.25 : 1;
+    for (let n = 0; n < this.objects.length; n++) {
+      const o = this.objects[n], i = n * 3;
+      let fx = 0, fy = 0, fz = 0;
+      // weak spring back towards the original composition (never teleports)
+      const k = fl.returnStrength * o.mass;
+      fx += (this.homes[i] - this.curr[i]) * k;
+      fy += (this.homes[i + 1] - this.curr[i + 1]) * k;
+      fz += (this.homes[i + 2] - this.curr[i + 2]) * k * 0.8;
+      if (fl.enabled) {
+        const a = fl.force * o.mass * calm;
+        fx += Math.sin(t * o.f[0] + o.ph[0]) * a;
+        fy += Math.sin(t * o.f[1] + o.ph[1]) * a;
+        fz += Math.sin(t * o.f[2] + o.ph[2]) * a * 0.6;
+      }
+      imp.x = fx * dt; imp.y = fy * dt; imp.z = fz * dt;
+      o.body.applyImpulse(imp, true);
+
+      if (fl.enabled) {
+        const tq = fl.rotationForce * o.inertia * calm * dt;
+        imp.x = (Math.sin(t * o.f[1] * 0.7 + o.ph[2]) + o.spin[0]) * tq;
+        imp.y = (Math.sin(t * o.f[2] * 0.7 + o.ph[0]) + o.spin[1]) * tq;
+        imp.z = (Math.sin(t * o.f[0] * 0.7 + o.ph[1]) + o.spin[2]) * tq;
+        o.body.applyTorqueImpulse(imp, true);
+      }
+    }
+  }
+
+  readState() {
+    const maxV = this.config.physics.maxVelocity, maxV2 = maxV * maxV;
+    for (let n = 0; n < this.objects.length; n++) {
+      const b = this.objects[n].body, i = n * 3, j = n * 4;
+      const t = b.translation(), r = b.rotation();
+      this.curr[i] = t.x; this.curr[i + 1] = t.y; this.curr[i + 2] = t.z;
+      this.currQ[j] = r.x; this.currQ[j + 1] = r.y; this.currQ[j + 2] = r.z; this.currQ[j + 3] = r.w;
+      const v = b.linvel(), sp = v.x * v.x + v.y * v.y + v.z * v.z;
+      if (sp > maxV2) { const s = maxV / Math.sqrt(sp); v.x *= s; v.y *= s; v.z *= s; b.setLinvel(v, true); }
+    }
+  }
+
+  updatePhysics(frameDt) {
+    const p = this.config.physics, dt = p.fixedTimeStep;
+    this.accumulator += Math.min(frameDt, 0.1);
+    let steps = 0;
+    while (this.accumulator >= dt && steps < p.maxSubsteps) {
+      this.prev.set(this.curr);
+      this.prevQ.set(this.currQ);
+      this.applyFloatingForces(dt);
+      this.updateCursor(dt);
+      this.world.step(this.eventQueue);
+      this.eventQueue.drainCollisionEvents(this._onCollision);
+      this.stepCount++;
+      this.time += dt;
+      this.readState();
+      this.applyCursorBoost();
+      this.accumulator -= dt;
+      steps++;
+    }
+    if (steps === p.maxSubsteps) this.accumulator = Math.min(this.accumulator, dt);
+    return this.accumulator / dt;
+  }
+
+  /** Interpolated transforms -> instance matrices. */
+  syncMeshes(alpha) {
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    for (let n = 0; n < this.objects.length; n++) {
+      const o = this.objects[n], i = n * 3, j = n * 4;
+      this._p.set(
+        this.prev[i] + (this.curr[i] - this.prev[i]) * alpha,
+        this.prev[i + 1] + (this.curr[i + 1] - this.prev[i + 1]) * alpha,
+        this.prev[i + 2] + (this.curr[i + 2] - this.prev[i + 2]) * alpha);
+      this._qa.set(this.prevQ[j], this.prevQ[j + 1], this.prevQ[j + 2], this.prevQ[j + 3]);
+      this._qb.set(this.currQ[j], this.currQ[j + 1], this.currQ[j + 2], this.currQ[j + 3]);
+      this._qa.slerp(this._qb, alpha);
+      const s = o.scale * ease(o.appear);
+      this._s.set(s, s, s);
+      this._m.compose(this._p, this._qa, this._s);
+      o.mesh.setMatrixAt(o.instance, this._m);
+      if (o.colorDirty) {
+        o.mesh.setColorAt(o.instance, o.color);
+        o.mesh.instanceColor.needsUpdate = true;
+        o.colorDirty = false;
+      }
+    }
+    for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
+    if (this.cursorHelper) {
+      this.cursorHelper.visible = this.cursorCollider.isEnabled();
+      this.cursorHelper.position.copy(this.cursorPos);
+      this.cursorHelper.quaternion.copy(this.cursorQuat);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Entrance                                                           */
+  /* ------------------------------------------------------------------ */
+  playEntrance() {
+    this.entered = true;
+    this.ready = false;
+    if (this.reducedMotion || !gsap) {
+      this.objects.forEach(o => (o.appear = 1));
+      this.canvas.style.opacity = 1;
+      this.ready = true;
+      return;
+    }
+    gsap.to(this.canvas, { opacity: 1, duration: 1.2, ease: 'power2.out' });
+    // back-to-front, roughly centre-out: feels intentionally composed
+    const order = [...this.objects].sort((a, b) => {
+      const ia = a.index * 3, ib = b.index * 3;
+      const da = this.homes[ia + 2] * -0.6 + Math.hypot(this.homesNorm[ia], this.homesNorm[ia + 1]);
+      const db = this.homes[ib + 2] * -0.6 + Math.hypot(this.homesNorm[ib], this.homesNorm[ib + 1]);
+      return da - db;
+    });
+    const stagger = Math.min(0.035, 1.4 / order.length);
+    order.forEach((o, k) => {
+      gsap.to(o, { appear: 1, duration: 1.1, delay: 0.15 + k * stagger, ease: 'power2.out' });
+    });
+    gsap.delayedCall(0.15 + order.length * stagger * 0.6 + 0.4, () => { this.ready = true; });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Loop / render                                                      */
+  /* ------------------------------------------------------------------ */
+  loop(now) {
+    if (!this.running) return;
+    this.raf = requestAnimationFrame(this.loop);
+    const frameDt = this.lastFrame ? (now - this.lastFrame) / 1000 : 1 / 60;
+    this.lastFrame = now;
+    if (this.pointer.active) this.updateCursorTarget();
+    const alpha = this.updatePhysics(frameDt);
+    this.syncMeshes(alpha);
+    this.renderFrame();
+    this.adaptPixelRatio(frameDt);
+  }
+
+  renderFrame() {
+    if (this.showColliders) this.updateDebugLines();
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
+  }
+
+  adaptPixelRatio(frameDt) {
+    const r = this.config.rendering;
+    if (!r.adaptivePixelRatio) return;
+    this.frameEma += (frameDt * 1000 - this.frameEma) * 0.05;
+    this.perfTimer += frameDt;
+    if (this.perfTimer < 1) return;
+    this.perfTimer = 0;
+    const max = Math.min(devicePixelRatio || 1, r.maxPixelRatio);
+    let next = this.pixelRatio;
+    if (this.frameEma > 24 && this.pixelRatio > r.minPixelRatio) { next = Math.max(r.minPixelRatio, this.pixelRatio - 0.25); this.goodSeconds = 0; }
+    else if (this.frameEma < 18) { if (++this.goodSeconds >= 4 && this.pixelRatio < max) { next = Math.min(max, this.pixelRatio + 0.25); this.goodSeconds = 0; } }
+    else this.goodSeconds = 0;
+    if (next !== this.pixelRatio) {
+      this.pixelRatio = next;
+      this.renderer.setPixelRatio(next);
+      this.composer?.setPixelRatio(next);
+      this.measure();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Resize / visibility                                                */
+  /* ------------------------------------------------------------------ */
+  resize() {
+    this.measure();
+    this.updateHomes();
+    this.createBoundaries();
+    // orientation flip: rebuild so object sizes suit the new composition
+    if (this.objects.length && (this.aspect < 1) !== this.builtPortrait) {
+      clearTimeout(this._resetTimer);
+      this._resetTimer = setTimeout(() => this.reset(), 350);
+    }
+    if (!this.running) this.renderFrame();
+  }
+
+  observe() {
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(this.container);
+    this.intersectionObserver = new IntersectionObserver((entries) => {
+      this.inView = entries[0].isIntersecting;
+      if (this.inView && !this.entered) this.playEntrance();
+      this.updateRunning();
+    }, { threshold: 0.01 });
+    this.intersectionObserver.observe(this.section);
+    this._onVisibility = () => { this.pageVisible = !document.hidden; this.updateRunning(); };
+    document.addEventListener('visibilitychange', this._onVisibility);
+  }
+
+  updateRunning() {
+    if (this.inView && this.pageVisible) this.resume();
+    else this.pause();
+  }
+  pause() {
+    if (!this.running) return;
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+  }
+  resume() {
+    if (this.running || this.destroyed) return;
+    this.running = true;
+    this.lastFrame = 0;
+    this.accumulator = 0;
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Reset / destroy                                                    */
+  /* ------------------------------------------------------------------ */
+  reset() {
+    this.removeObjects();
+    this.measure();
+    this.createBoundaries();
+    this.createObjects();
+    this.pointer.active = false;
+    this.cursorCollider.setEnabled(false);
+    this.entered = false;
+    this.syncMeshes(1);
+    if (this.inView) this.playEntrance();
+    if (!this.running) this.renderFrame();
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.pause();
+    clearTimeout(this._resetTimer);
+    this.resizeObserver?.disconnect();
+    this.intersectionObserver?.disconnect();
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    const s = this.section;
+    s.removeEventListener('pointermove', this._onMove);
+    s.removeEventListener('pointerdown', this._onDown);
+    s.removeEventListener('pointerleave', this._onEnd);
+    s.removeEventListener('pointercancel', this._onEnd);
+    s.removeEventListener('pointerup', this._onEnd);
+    gsap?.killTweensOf(this.canvas);
+    this.removeObjects();
+    this.variants?.forEach(v => v.geometry.dispose());
+    this.materials?.forEach(m => m.dispose());
+    this.envMap?.dispose();
+    if (this.debugLines) { this.debugLines.geometry.dispose(); this.debugLines.material.dispose(); }
+    if (this.cursorHelper) { this.cursorHelper.geometry.dispose(); this.cursorHelper.material.dispose(); }
+    this.composer?.dispose?.();
+    this.gtaoPass?.dispose?.();
+    this.renderer.dispose();
+    this.gui?.destroy();
+    this.world.free();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Debug (lil-gui) — only with ?debug or config.debug                 */
+  /* ------------------------------------------------------------------ */
+  updateDebugLines() {
+    const { vertices, colors } = this.world.debugRender();
+    if (!this.debugLines) {
+      this.debugLines = new THREE.LineSegments(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, fog: false, depthTest: false }));
+      this.debugLines.frustumCulled = false;
+      this.debugLines.renderOrder = 999;
+      this.scene.add(this.debugLines);
+    }
+    const g = this.debugLines.geometry;
+    g.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+    this.debugLines.visible = true;
+  }
+
+  async initDebug() {
+    let GUI;
+    try { ({ GUI } = await import('lil-gui')); } catch (e) { console.warn('lil-gui unavailable', e); return; }
+    const c = this.config, gui = this.gui = new GUI({ title: 'Physics scene' });
+    const reset = () => this.reset();
+
+    const fs = gui.addFolder('Objects');
+    fs.add(c, 'objectCount', 5, 120, 1).name('count').onFinishChange(reset);
+    fs.add(c.objectScale, 'min', 0.3, 2, 0.01).name('size min').onFinishChange(reset);
+    fs.add(c.objectScale, 'max', 0.3, 2, 0.01).name('size max').onFinishChange(reset);
+    fs.add(c, 'objectSize', 0.5, 2.5, 0.01).name('size (global)').onFinishChange(reset);
+    fs.addColor(c, 'backgroundColor').name('background').onChange(v => this.setBackground(v));
+
+    const fc = gui.addFolder('Cursor');
+    fc.add(c.cursor, 'enabled');
+    fc.add(c.cursor, 'radius', 0.2, 3, 0.05).onFinishChange(() => this.createCursorCollider());
+    fc.add(c.cursor, 'interactionDepth', 0.1, 8, 0.1).name('depth').onFinishChange(() => this.createCursorCollider());
+    fc.add(c.cursor, 'forceMultiplier', 1, 5, 0.05).name('strength');
+    fc.add(c.cursor, 'maxSpeed', 2, 60, 1);
+    fc.add(c.cursor, 'smoothing', 0.02, 1, 0.01);
+
+    const fp = gui.addFolder('Physics');
+    fp.add(c.physics.gravity, 'y', -10, 10, 0.1).name('gravity').onChange(() => { this.world.gravity = { ...c.physics.gravity }; });
+    const eachCollider = (fn) => this.objects.forEach(o => { for (let k = 0; k < o.body.numColliders(); k++) fn(o.body.collider(k)); });
+    fp.add(c.physics, 'friction', 0, 2, 0.01).onChange(v => eachCollider(col => col.setFriction(v)));
+    fp.add(c.physics, 'restitution', 0, 1, 0.01).onChange(v => eachCollider(col => col.setRestitution(v)));
+    fp.add(c.physics, 'linearDamping', 0, 5, 0.01).onChange(v => this.objects.forEach(o => o.body.setLinearDamping(v)));
+    fp.add(c.physics, 'angularDamping', 0, 5, 0.01).onChange(v => this.objects.forEach(o => o.body.setAngularDamping(v)));
+
+    const ff = gui.addFolder('Floating');
+    ff.add(c.floating, 'enabled');
+    ff.add(c.floating, 'force', 0, 1, 0.01);
+    ff.add(c.floating, 'rotationForce', 0, 1, 0.01);
+    ff.add(c.floating, 'returnStrength', 0, 2, 0.01).name('return force');
+
+    const fx = gui.addFolder('Colour shift');
+    fx.add(c.colorShift, 'enabled');
+    fx.add(c.colorShift, 'minImpactSpeed', 0, 5, 0.05).name('min impact speed');
+    fx.add(c.colorShift, 'cooldown', 0, 3, 0.05);
+    fx.add(c.colorShift, 'keepShifting').name('keep shifting');
+    fx.add({ restore: () => this.restoreColors() }, 'restore').name('restore colours');
+
+    const fv = gui.addFolder('Camera & light');
+    fv.add(c.camera, 'distance', 10, 30, 0.1).name('camera distance').onChange(() => this.resize());
+    fv.add(c.lighting, 'intensity', 0, 3, 0.01).name('light intensity').onChange(v => this.setLightIntensity(v));
+    fv.add(c.lighting, 'environment', 0, 2, 0.01).name('env reflections').onChange(v => (this.scene.environmentIntensity = v));
+    fv.add(c.lighting, 'exposure', 0.3, 2, 0.01).onChange(v => (this.renderer.toneMappingExposure = v));
+
+    const fd = gui.addFolder('Debug');
+    fd.add(this, 'showColliders').name('show colliders').onChange(v => { if (!v && this.debugLines) this.debugLines.visible = false; });
+    fd.add({ reset }, 'reset').name('reset scene');
+    gui.close();
+  }
+}
+
+/* ==================================================================== */
+/*  Boot every section on the page                                       */
+/* ==================================================================== */
+window.physicsScenes = [];
+for (const section of document.querySelectorAll('.interactive-physics-section')) {
+  let opts = {};
+  try { opts = JSON.parse(section.dataset.config || '{}'); } catch { console.warn('Invalid data-config JSON', section); }
+  const scene = new InteractivePhysicsScene(section, opts);
+  window.physicsScenes.push(scene);
+  scene.init().catch(err => {
+    console.error('[InteractivePhysicsScene] init failed', err);
+    section.classList.add('no-webgl');
+  });
+}
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

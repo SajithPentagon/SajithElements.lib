@@ -1,0 +1,104 @@
+// =====================================================================
+// Buttons & links
+// =====================================================================
+
+.btn-rio {
+  --btn-bg: #{$rio-blue};
+  --btn-fg: #{$white};
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  min-height: 52px;
+  padding: .85rem 1.15rem .85rem 1.6rem;
+  border-radius: $r-pill;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: 600;
+  font-size: .95rem;
+  letter-spacing: -.005em;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform $dur $ease-glass, box-shadow $dur $ease-out, background $dur;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 24px -14px rgba(42, 54, 125, .8);
+
+  // liquid fill that rises on hover - a wide wave taller than the button, so it
+  // always covers every corner whatever the button's width or height
+  &::before {
+    content: "";
+    position: absolute;
+    left: -10%;
+    top: 0;
+    width: 120%;
+    height: 180%;
+    border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+    background: $rio-blue-700;
+    transform: translate3d(0, 101%, 0);
+    transition: transform .7s $ease-glass;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .btn-rio__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, .16);
+    overflow: hidden;
+    svg { width: 15px; height: 15px; transition: transform $dur $ease-glass; }
+  }
+
+  @include hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), $shadow-blue;
+    &::before { transform: translate3d(0, -45%, 0); }
+    .btn-rio__icon svg { animation: arrow-loop .55s $ease-out; }
+  }
+
+  &:active { transform: translateY(0) scale(.98); }
+
+  &--light { --btn-bg: #{$white}; --btn-fg: #{$ink}; &::before { background: $rio-blue-100; } .btn-rio__icon { background: $rio-blue; color: $white; } }
+  &--ghost { --btn-bg: transparent; --btn-fg: #{$ink}; box-shadow: inset 0 0 0 1px $border-strong; &::before { background: $bg-soft; } .btn-rio__icon { background: $rio-blue; color: $white; } }
+  &--sm { min-height: 42px; padding: .55rem .8rem .55rem 1.15rem; font-size: .85rem; .btn-rio__icon { width: 26px; height: 26px; } }
+  &--block { width: 100%; justify-content: space-between; }
+  &--whatsapp { --btn-bg: #1f9d55; &::before { background: #188246; } }
+}
+
+@keyframes arrow-loop {
+  0% { transform: translateX(0); }
+  45% { transform: translateX(140%); }
+  46% { transform: translateX(-140%); }
+  100% { transform: translateX(0); }
+}
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  font-weight: 600;
+  font-size: .92rem;
+  color: $ink;
+  position: relative;
+  padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size $dur $ease-out, color $dur-fast;
+  svg { width: 16px; height: 16px; transition: transform $dur $ease-glass; }
+  @include hover { color: $rio-blue; background-size: 100% 1px; svg { transform: translateX(4px); } }
+  &.is-light { color: $white; }
+}
+
+// Magnetic wrapper (custom.js moves the child)
+[data-magnetic] { will-change: transform; transition: transform .5s $ease-glass; }
+
+// Plain outlined button for dark backgrounds (no glass)
+.btn-rio--outline-light {
+  --btn-bg: transparent;
+  --btn-fg: #{$white};
+  padding-inline: 1.6rem;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .85);
+  &::before { background: $white; }
+  @include hover { --btn-fg: #{$ink}; box-shadow: inset 0 0 0 1.5px $white; }
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Routes Globe</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --panel: #0e1526;
+    --border: #1f2a44;
+    --text: #e6ecf8;
+    --muted: #93a1bd;
+    --office: #ffd479;
+    --dest: #5ee7ff;
+    --focus: #ffd479;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+    display: grid;
+    gap: 24px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 880px) {
+    main { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); align-items: start; }
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; grid-column: 1 / -1; }
+  .lede { margin: 0; color: var(--muted); grid-column: 1 / -1; }
+
+  .globe-wrap { position: relative; }
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 640px;
+    margin: 0 auto;
+    touch-action: none;
+    cursor: grab;
+    border-radius: 50%;
+  }
+  canvas.dragging { cursor: grabbing; }
+  canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    align-items: center; justify-content: center; margin-top: 12px;
+  }
+  .hint { color: var(--muted); font-size: 0.85rem; margin: 0; text-align: center; }
+  button {
+    font: inherit; color: var(--text);
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  }
+  button:hover { border-color: #3a4a70; }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .note { color: var(--muted); font-size: 0.85rem; text-align: center; margin: 8px 0 0; min-height: 1.2em; }
+
+  aside {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  aside h2 { font-size: 1rem; margin: 0 0 12px; }
+  .office {
+    display: flex; gap: 10px; align-items: baseline;
+    padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; transform: translateY(1px); }
+  .swatch.office-dot { background: var(--office); box-shadow: 0 0 8px var(--office); }
+  .swatch.dest-dot { background: var(--dest); box-shadow: 0 0 6px var(--dest); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .city { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+  .city small { color: var(--muted); display: block; }
+  li button { font-size: 0.8rem; padding: 4px 10px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Where our routes go</h1>
+  <p class="lede">Routes from our office to each destination city.</p>
+
+  <section class="globe-wrap" aria-label="Globe">
+    <canvas id="globe" tabindex="0" role="img"
+            aria-roledescription="interactive globe"
+            aria-describedby="globe-help city-list-heading"></canvas>
+    <div class="controls">
+      <button type="button" id="reset">Reset view</button>
+      <button type="button" id="motion" aria-pressed="false">Pause motion</button>
+      <p class="hint" id="globe-help">Drag to rotate, or focus the globe and use the arrow keys (Shift for bigger steps). Home or R resets the view. The globe turns on its own and pauses while you interact.</p>
+    </div>
+    <p class="note" id="note" role="status"></p>
+  </section>
+
+  <aside aria-labelledby="city-list-heading">
+    <h2 id="city-list-heading">City list</h2>
+    <div class="office" id="office-row"></div>
+    <ol id="routes"></ol>
+    <noscript><p>The city list needs JavaScript. Office: Dubai. Destinations: London, Mumbai, New York, Tokyo, Singapore, Sydney, Johannesburg, Nairobi, São Paulo, Los Angeles.</p></noscript>
+  </aside>
+</main>
+
+<!-- Libraries: only used to build the dotted continents. If they fail to load,
+     the globe still draws its markers and arcs and the city list still works. -->
+<script src="assets/d3.min.js"></script>
+<script src="assets/topojson-client.min.js"></script>
+
+
+<!-- The globe, the route list and all its settings live in globe.js -->
+<script src="assets/land-110m.js"></script>
+<script src="assets/globe.js"></script>
+<script>
+(() => {
+  const globe = RouteGlobe.mount(document.getElementById("globe"), {
+    note: document.getElementById("note"),
+    resetBtn: document.getElementById("reset"),
+    motionBtn: document.getElementById("motion"),
+  });
+
+  /* City list: built from the same ROUTES list, works even without the globe */
+  const { office, routes } = RouteGlobe;
+  const fmt = n => n.toLocaleString("en-US");
+  document.getElementById("office-row").innerHTML =
+    `<span class="swatch office-dot" aria-hidden="true"></span>
+     <div class="city"><div><strong>${office.name}</strong> (office)<small>${office.country}</small></div></div>`;
+  const list = document.getElementById("routes");
+  routes.forEach(r => {
+    const li = document.createElement("li");
+    li.innerHTML =
+      `<div class="city"><span class="swatch dest-dot" aria-hidden="true"></span>
+         <div><strong>${office.name} → ${r.name}</strong>
+         <small>${r.country} · about ${fmt(r.km)} km</small></div></div>`;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Show on globe";
+    btn.setAttribute("aria-label", `Show ${r.name} on the globe`);
+    btn.addEventListener("click", () => globe.goTo({ lon: r.lon, lat: r.lat }, `Showing ${r.name}.`));
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

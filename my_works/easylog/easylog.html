@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>easylog — Every layer tells a story.</title>
+<meta name="description" content="EASYLOG transforms historical data into structured decisions — without losing the story behind it.">
+<link rel="icon" href="data:,">
+<!-- everything is local: assets/ (fonts, log images, logo, gsap) -->
+<script>
+  // preload the two log images for fetch() — only when served over http (opened as a file, Chrome blocks fetch)
+  if (location.protocol.startsWith('http')) {
+    ['log-bare', 'log-moss'].forEach((n) => {
+      const l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = `assets/${n}.webp`;
+      document.head.appendChild(l);
+    });
+  }
+</script>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+/* ============ tokens ============ */
+:root {
+  /* 1 design px: desktop designed at 1440 × 900, shrinks to fit screens shorter than 760 */
+  --u: min(100vw / 1440, 100svh / 760);
+
+  --sky-0: #C8E6FF;
+  --sky-1: #A3CAE6;
+  --sky-2: #7EADCD;
+  --sky-3: #5799CF;
+  --sky-4: #3085D2;
+  --white: #FFFFFF;
+  --lime: #D0F24B;
+  --ink: #17242B;
+  --black: #000000;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.15);
+  --edge: rgba(255, 255, 255, 0.75);
+  --edge-soft: rgba(255, 255, 255, 0.12);
+  --cursor: rgba(255, 255, 255, 0.5);
+
+  --bg: radial-gradient(ellipse 100% 100% at 50% 100%,
+        var(--sky-0) 0%, var(--sky-1) 27.5%, var(--sky-2) 55%, var(--sky-3) 77.5%, var(--sky-4) 100%);
+
+  --serif: "Instrument Serif", Georgia, serif;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+
+  --display-serif: calc(184 * var(--u));
+  --display-sans: calc(170 * var(--u));
+  --body-size: calc(20 * var(--u));
+  --body-leading: calc(22 * var(--u));
+  --small-size: calc(18 * var(--u));
+  --nav-size: calc(14 * var(--u));
+  --btn-size: calc(18 * var(--u));
+
+  --edge-x: calc(28 * var(--u));
+  --pill: 99px;
+  --nav-h: calc(50 * var(--u));
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 1023px) {
+  :root {
+    --u: min(100vw / 415, 100svh / 760);
+    --bg: radial-gradient(ellipse 263% 100% at 50% 100%,
+          var(--sky-0) 0%, var(--sky-1) 15.9%, var(--sky-2) 31.8%, var(--sky-3) 58.4%, var(--sky-4) 85%);
+    --display-serif: calc(79.3 * var(--u));
+    --display-sans: calc(73.2 * var(--u));
+    --body-size: calc(16 * var(--u));
+    --body-leading: calc(20 * var(--u));
+    --small-size: calc(16 * var(--u));
+    --nav-size: calc(16 * var(--u));
+    --edge-x: calc(20 * var(--u));
+  }
+}
+
+/* ============ base ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--sky-4); }
+body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; }
+@media (hover: hover) and (pointer: fine) { body, a, button { cursor: none; } }
+
+/* ============ hero ============ */
+.hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--bg); }
+
+/* log: one canvas over the whole hero; three invisible boxes tell it where to draw */
+.log-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.log-clip { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.log-img {
+  position: absolute; left: 50%; top: calc(50% + 92.5 * var(--u));
+  width: max(calc(1482 * var(--u)), 102.92vw); aspect-ratio: 2752 / 1536;
+  transform: translate(-50%, -50%);
+}
+.log-probe { position: absolute; left: 0; top: 0; width: calc(100 * var(--u)); height: 1px; visibility: hidden; }
+@media (max-width: 1023px) {
+  .log-clip {
+    inset: auto; left: 50%; top: calc(50% + 31.5 * var(--u));
+    width: max(calc(826 * var(--u)), 110vw); aspect-ratio: 826 / 345;
+    transform: translate(-50%, -50%);
+  }
+  .log-img { left: 0; top: -22.9%; width: 100%; transform: none; }
+}
+
+/* ============ nav ============ */
+.nav {
+  position: absolute; top: calc(28 * var(--u)); left: var(--edge-x); right: var(--edge-x); z-index: 3;
+  display: flex; justify-content: space-between; align-items: center; opacity: 0;
+}
+.nav-logo { display: block; width: calc(89.65 * var(--u)); height: calc(30 * var(--u)); }
+.nav-logo img { display: block; width: 100%; height: 100%; }
+.glass { position: relative; background: var(--glass); backdrop-filter: blur(12px); border-radius: var(--pill); }
+.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(100deg, var(--edge) 0%, var(--edge-soft) 22%, var(--edge-soft) 78%, var(--edge) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.nav-links { display: flex; align-items: center; height: var(--nav-h); padding: 0 calc(28 * var(--u)); gap: calc(31 * var(--u)); list-style: none; }
+.nav-links a, .nav-menu {
+  font-size: var(--nav-size); font-weight: 500; letter-spacing: -0.02em; line-height: 1;
+  transition: opacity 200ms var(--ease-ui), background-color 200ms var(--ease-ui);
+}
+.nav-links a:hover { opacity: 0.6; }
+.nav-menu { height: var(--nav-h); padding: 0 calc(24 * var(--u)); display: flex; align-items: center; }
+.nav-menu:hover { background-color: var(--glass-strong); }
+@media (max-width: 1023px) {
+  .nav { top: calc(47 * var(--u)); }
+  .nav-links { display: none; }
+  .nav-menu { height: calc(43 * var(--u)); padding: 0 calc(20 * var(--u)); background: var(--glass-strong); }
+}
+
+/* ============ headline + lead ============ */
+.top { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.headline {
+  position: absolute; left: var(--edge-x); top: calc(114.5 * var(--u));
+  display: flex; flex-direction: column; gap: calc(8 * var(--u)); font-weight: 400;
+}
+.hl { display: block; white-space: nowrap; line-height: 1; text-box: trim-both cap alphabetic; opacity: 0; }
+.hl-serif { font-family: var(--serif); font-style: italic; font-size: var(--display-serif); letter-spacing: -0.06em; }
+.hl-sans { font-family: var(--sans); font-size: var(--display-sans); letter-spacing: -0.06em; }
+.hl .ch { display: inline-block; white-space: pre; }
+.body {
+  font-size: var(--body-size); line-height: var(--body-leading); font-weight: 500; letter-spacing: -0.02em;
+  text-box: trim-both cap alphabetic;
+}
+.lead { position: absolute; top: calc(162 * var(--u)); right: calc(34 * var(--u)); width: calc(319 * var(--u)); opacity: 0; }
+@media (max-width: 1023px) {
+  .top {
+    inset: auto; left: var(--edge-x); right: var(--edge-x); top: calc(126.7 * var(--u));
+    display: flex; flex-direction: column; gap: calc(28 * var(--u));
+  }
+  .headline, .lead { position: static; width: auto; }
+}
+
+/* ============ action block ============ */
+.action {
+  position: absolute; right: calc(28 * var(--u)); bottom: calc(89 * var(--u)); width: calc(325 * var(--u)); z-index: 2;
+  display: flex; flex-direction: column; align-items: flex-start; gap: calc(28 * var(--u));
+}
+.action-text { opacity: 0; }
+.cta {
+  display: flex; align-items: center; justify-content: center;
+  width: calc(207 * var(--u)); height: calc(61 * var(--u)); border-radius: var(--pill);
+  background: var(--lime); color: var(--ink);
+  font-size: var(--btn-size); font-weight: 400; letter-spacing: -0.04em; line-height: 1;
+  transition: transform 200ms var(--ease-ui); opacity: 0;
+}
+.cta:hover { transform: scale(1.03); }
+@media (max-width: 1023px) {
+  .action { left: var(--edge-x); right: var(--edge-x); bottom: calc(98 * var(--u)); width: auto; }
+  .cta { width: 100%; }
+}
+
+/* ============ bottom bar ============ */
+.bar {
+  position: absolute; left: var(--edge-x); right: var(--edge-x); bottom: calc(28 * var(--u)); z-index: 2;
+  display: flex; justify-content: space-between; align-items: center; opacity: 0;
+  font-size: var(--small-size); font-weight: 400; letter-spacing: -0.03em; line-height: 1;
+}
+.bar-scroll { display: flex; align-items: center; gap: calc(12 * var(--u)); }
+.bar-arrow {
+  display: grid; place-items: center; width: calc(33 * var(--u)); height: calc(33 * var(--u));
+  border-radius: 50%; background: var(--white); color: var(--black);
+  font-size: calc(18 * var(--u)); letter-spacing: 0; line-height: 1;
+}
+@media (max-width: 1023px) { .bar { bottom: calc(20 * var(--u)); } }
+
+/* ============ preloader counter ============ */
+.counter {
+  position: absolute; right: calc(40 * var(--u)); bottom: calc(38 * var(--u)); z-index: 4;
+  display: block; white-space: nowrap; font-family: var(--sans); font-weight: 400;
+  font-size: var(--display-sans); letter-spacing: -0.06em; line-height: 1;
+  font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic;
+}
+.counter .pct { font-size: 0.25em; margin-left: 0.04em; letter-spacing: 0; }
+@media (max-width: 1023px) { .counter { right: calc(20 * var(--u)); bottom: calc(24 * var(--u)); } }
+
+/* browsers without text-box: the same trimmed edges as negative margins (cap height 0.72em) */
+@supports not (text-box: trim-both cap alphabetic) {
+  .hl-serif { margin: -0.12em 0 -0.16em; }
+  .hl-sans, .counter { margin: -0.14em 0; }
+  .body { margin-block: calc(var(--body-size) * 0.36 - var(--body-leading) / 2); }
+  .counter { margin: 0; bottom: calc(38 * var(--u) - 0.14em); }
+}
+@media (max-width: 1023px) {
+  @supports not (text-box: trim-both cap alphabetic) { .counter { bottom: calc(24 * var(--u) - 0.14em); } }
+}
+
+/* ============ cursor ============ */
+.cursor {
+  position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none;
+  width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: 50%;
+  background: var(--cursor); backdrop-filter: blur(4px);
+  opacity: 0; transition: opacity 200ms linear; will-change: transform;
+}
+.cursor.on { opacity: 1; }
+@media not ((hover: hover) and (pointer: fine)) { .cursor { display: none; } }
+@media (prefers-reduced-motion: reduce) { .counter { display: none; } }
+</style>
+</head>
+<body>
+<main class="hero" id="hero">
+  <canvas class="log-canvas" id="logCanvas" aria-hidden="true"></canvas>
+  <div class="log-clip" id="logClip"><div class="log-img" id="logImg"></div></div>
+  <div class="log-probe" id="logProbe"></div>
+
+  <header class="nav" id="nav">
+    <a class="nav-logo" href="#" aria-label="easylog home"><img src="assets/logo.svg" alt="easylog"></a>
+    <nav aria-label="Main">
+      <ul class="nav-links glass">
+        <li><a href="#">Main</a></li>
+        <li><a href="#">Platform</a></li>
+        <li><a href="#">Use</a></li>
+        <li><a href="#">Cases</a></li>
+        <li><a href="#">Integrations</a></li>
+        <li><a href="#">Journal</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </nav>
+    <button class="nav-menu glass" type="button">menu</button>
+  </header>
+
+  <div class="top">
+    <h1 class="headline" aria-label="Every layer tells a story.">
+      <span class="hl hl-serif" aria-hidden="true">Every layer</span>
+      <span class="hl hl-sans" aria-hidden="true">tells a story.</span>
+    </h1>
+    <p class="body lead" id="lead">Turn forgotten records, scattered logs, and silent activity into something readable.</p>
+  </div>
+
+  <div class="action">
+    <p class="body action-text" id="actionText">EASYLOG transforms historical data into structured decisions — without losing the story behind it.</p>
+    <a class="cta" id="cta" href="#">Start uncovering</a>
+  </div>
+
+  <div class="bar" id="bar">
+    <span class="bar-scroll"><span class="bar-arrow" aria-hidden="true">↓</span>Scroll down for more</span>
+    <span>20–26</span>
+  </div>
+
+  <p class="counter" id="counter" aria-hidden="true"><span id="counterNum">00</span><span class="pct">%</span></p>
+</main>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+
+<script src="assets/gsap.min.js"></script>
+<script>
+(() => {
+  /* ---------- motion constants ---------- */
+  const ZOOM_FROM = 2.6;            // preloader zoom
+  const PIXEL_FROM = 6;             // log2 of the starting block size (64 px)
+  const BRUSH_RADIUS = 240;         // design px
+  const BRUSH_FADE = 1.1;           // s, stamp decay time constant
+  const STAMP_SPACING = 0.12;       // × radius of travel between stamps
+  const STAMP_MOVING = 0.5, STAMP_RESTING = 0.25, REST_EVERY = 0.05;
+  const STAMP_MIN = 0.004;
+  const CURSOR_FOLLOW = 0.3;        // share of the remaining distance per 60 fps frame
+  const IMAGES = ['assets/log-bare.webp', 'assets/log-moss.webp'];
+
+  const hero = document.getElementById('hero');
+  const canvas = document.getElementById('logCanvas');
+  const ctx = canvas.getContext('2d');
+  const clipBox = document.getElementById('logClip');
+  const imgBox = document.getElementById('logImg');
+  const probe = document.getElementById('logProbe');
+  const counter = document.getElementById('counter');
+  const counterNum = document.getElementById('counterNum');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch = matchMedia('(hover: none)');
+
+  /* ---------- split the headline into characters ---------- */
+  document.querySelectorAll('.hl').forEach((line) => {
+    const text = line.textContent;
+    line.textContent = '';
+    for (const c of text) {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = c;
+      line.appendChild(s);
+    }
+  });
+
+  /* ---------- shared intro state (GSAP tweens it, the canvas reads it every frame) ---------- */
+  const intro = { zoom: reduce ? 1 : ZOOM_FROM, pixel: reduce ? 0 : PIXEL_FROM };
+  let bare = null, moss = null;
+
+  /* ---------- geometry (read on resize) ---------- */
+  let W = 0, H = 0, dpr = 1, unit = 1, clip = null, box = null;
+  const scene = document.createElement('canvas'), sctx = scene.getContext('2d');
+  const layer = document.createElement('canvas'), lctx = layer.getContext('2d');
+  const small = document.createElement('canvas'), smctx = small.getContext('2d');
+  const mask = document.createElement('canvas'), mctx = mask.getContext('2d');
+  const brush = document.createElement('canvas');
+  let brushR = 1;
+
+  function measure() {
+    const hr = hero.getBoundingClientRect();
+    W = hr.width; H = hr.height;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    unit = probe.getBoundingClientRect().width / 100;
+    const cr = clipBox.getBoundingClientRect(), ir = imgBox.getBoundingClientRect();
+    clip = { x: cr.left - hr.left, y: cr.top - hr.top, w: cr.width, h: cr.height };
+    box = { x: ir.left - hr.left, y: ir.top - hr.top, w: ir.width, h: ir.height };
+    const dw = Math.round(W * dpr), dh = Math.round(H * dpr);
+    [canvas, scene, layer].forEach((c) => { c.width = dw; c.height = dh; });
+    mask.width = Math.max(1, Math.round(W / 2)); mask.height = Math.max(1, Math.round(H / 2));
+    // brush sprite: radial gradient, radius in mask px
+    brushR = Math.max(1, Math.round(BRUSH_RADIUS * unit * 0.5));
+    brush.width = brush.height = brushR * 2;
+    const b = brush.getContext('2d');
+    const g = b.createRadialGradient(brushR, brushR, 0, brushR, brushR, brushR);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.45, 'rgba(0,0,0,0.85)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    b.fillStyle = g;
+    b.fillRect(0, 0, brushR * 2, brushR * 2);
+  }
+  new ResizeObserver(measure).observe(hero);
+  measure();
+
+  /* ---------- pointer → brush stamps ---------- */
+  let stamps = [];
+  let px = 0, py = 0, inside = false, moved = false, lastX = null, lastY = null, travel = 0;
+  let lastMoveAt = 0, lastRestAt = 0;
+  const now = () => performance.now() / 1000;
+  addEventListener('mousemove', (e) => {
+    const hr = hero.getBoundingClientRect();
+    px = e.clientX - hr.left; py = e.clientY - hr.top;
+    inside = true; moved = true; lastMoveAt = now();
+  }, { passive: true });
+  document.addEventListener('mouseout', (e) => {
+    if (!e.relatedTarget) { inside = false; lastX = lastY = null; travel = 0; }   // left the window
+  });
+
+  function addStamps(t) {
+    if (!inside) return;
+    const R = BRUSH_RADIUS * unit;
+    if (moved) {
+      moved = false;
+      if (lastX === null) {                                   // a new path starts where the cursor enters
+        lastX = px; lastY = py; travel = 0;
+        stamps.push({ x: px, y: py, strength: STAMP_MOVING, born: t });
+      } else {
+        const step = R * STAMP_SPACING;
+        const dx = px - lastX, dy = py - lastY, dist = Math.hypot(dx, dy);
+        if (dist > 0) {
+          for (let d = step - travel; d <= dist; d += step) {
+            stamps.push({ x: lastX + (dx * d) / dist, y: lastY + (dy * d) / dist, strength: STAMP_MOVING, born: t });
+          }
+          travel = (travel + dist) % step;
+        }
+        lastX = px; lastY = py;
+      }
+    } else if (t - lastMoveAt >= REST_EVERY && t - lastRestAt >= REST_EVERY) {   // resting cursor keeps its moss
+      lastRestAt = t;
+      stamps.push({ x: px, y: py, strength: STAMP_RESTING, born: t });
+    }
+  }
+
+  /* ---------- render loop ---------- */
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!W || !H || !canvas.width || !canvas.height) return;     // hidden / not laid out
+    const t = now();
+    addStamps(t);
+
+    // mask: redrawn from the stamp list every frame (no in-place fading → no ghost trail)
+    mctx.clearRect(0, 0, mask.width, mask.height);
+    stamps = stamps.filter((s) => {
+      const a = s.strength * Math.exp(-(t - s.born) / BRUSH_FADE);
+      if (a < STAMP_MIN) return false;
+      mctx.globalAlpha = a;
+      mctx.drawImage(brush, s.x * 0.5 - brushR, s.y * 0.5 - brushR);
+      return true;
+    });
+    mctx.globalAlpha = 1;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!bare || !moss) return;                                  // only the gradient + counter before t = 0
+
+    // the log rectangle, zoomed around the image box centre
+    const z = intro.zoom;
+    const w = box.w * z, h = box.h * z;
+    const x0 = box.x + box.w / 2 - w / 2, y0 = box.y + box.h / 2 - h / 2;
+
+    // compose the scene: bare log, then the mossy log through the mask (full moss on touch screens)
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, scene.width, scene.height);
+    sctx.save();
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.beginPath(); sctx.rect(clip.x, clip.y, clip.w, clip.h); sctx.clip();
+    sctx.drawImage(bare, x0, y0, w, h);
+    if (touch.matches) {
+      sctx.drawImage(moss, x0, y0, w, h);
+    } else if (stamps.length) {
+      lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lctx.clearRect(0, 0, W, H);
+      lctx.drawImage(moss, x0, y0, w, h);
+      lctx.globalCompositeOperation = 'destination-in';
+      lctx.drawImage(mask, 0, 0, W, H);
+      lctx.globalCompositeOperation = 'source-over';
+      sctx.setTransform(1, 0, 0, 1, 0, 0);                         // the layer is already at device size
+      sctx.drawImage(layer, 0, 0);
+    }
+    sctx.restore();
+
+    // pixelate the whole composed scene: square blocks in CSS px, grid from the top left
+    const block = Math.pow(2, intro.pixel);
+    if (block > 1.01) {
+      const sw = Math.max(1, Math.ceil(W / block)), sh = Math.max(1, Math.ceil(H / block));
+      if (small.width !== sw || small.height !== sh) { small.width = sw; small.height = sh; }
+      smctx.imageSmoothingEnabled = true;
+      smctx.clearRect(0, 0, sw, sh);
+      smctx.drawImage(scene, 0, 0, (sw * block) * dpr, (sh * block) * dpr, 0, 0, sw, sh);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(small, 0, 0, sw, sh, 0, 0, sw * block * dpr, sh * block * dpr);
+      ctx.imageSmoothingEnabled = true;
+    } else {
+      ctx.drawImage(scene, 0, 0);
+    }
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- custom cursor (M4) ---------- */
+  const cursor = document.getElementById('cursor');
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let cx = 0, cy = 0, tx = 0, ty = 0, seen = false, last = performance.now();
+    addEventListener('mousemove', (e) => {
+      tx = e.clientX; ty = e.clientY;
+      if (!seen) { seen = true; cx = tx; cy = ty; }
+      cursor.classList.add('on');
+    }, { passive: true });
+    document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) cursor.classList.remove('on'); });
+    const follow = (ts) => {
+      const dt = Math.min(100, ts - last); last = ts;
+      const k = 1 - Math.pow(1 - CURSOR_FOLLOW, dt / 16.67);
+      cx += (tx - cx) * k; cy += (ty - cy) * k;
+      const half = cursor.offsetWidth / 2;
+      cursor.style.transform = `translate3d(${cx - half}px, ${cy - half}px, 0)`;
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
+  }
+
+  /* ---------- loading with progress (M1, before t = 0) ---------- */
+  const shown = { v: 0 };
+  const renderCounter = () => { counterNum.textContent = String(Math.round(shown.v * 100)).padStart(2, '0'); };
+  const toCounter = gsap.quickTo(shown, 'v', { duration: 0.4, ease: 'power1.out', onUpdate: renderCounter });
+  let best = 0;
+  const report = (p) => { if (p > best) { best = p; toCounter(best * 0.9); } };
+
+  // fetch with a byte count (works over http); opened as a file, fetch is blocked → plain image loading
+  async function loadAll() {
+    const loaded = new Array(IMAGES.length).fill(0), totals = new Array(IMAGES.length).fill(0);
+    let done = 0;
+    const progress = () => {
+      if (totals.every((x) => x > 0)) report(loaded.reduce((a, b) => a + b, 0) / totals.reduce((a, b) => a + b, 0));
+      else report(done / IMAGES.length);
+    };
+    const one = async (url, i) => {
+      try {
+        if (!location.protocol.startsWith('http')) throw new Error('file: no fetch');
+        const res = await fetch(url);
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        totals[i] = +res.headers.get('Content-Length') || 0;
+        const reader = res.body.getReader(), parts = [];
+        for (;;) {
+          const { done: end, value } = await reader.read();
+          if (end) break;
+          parts.push(value); loaded[i] += value.length; progress();
+        }
+        const bmp = await createImageBitmap(new Blob(parts));
+        done++; progress();
+        return bmp;
+      } catch (fetchErr) {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        let out = img;
+        try { out = await createImageBitmap(img); } catch (e) { /* draw the image element itself */ }
+        totals[i] = 0; done++; progress();
+        return out;
+      }
+    };
+    return Promise.all(IMAGES.map(one));
+  }
+
+  const fontsReady = Promise.all([
+    document.fonts.load('italic 400 1em "Instrument Serif"'),
+    document.fonts.load('400 1em "Instrument Sans"'),
+    document.fonts.load('500 1em "Instrument Sans"'),
+  ]).catch(() => {});
+
+  Promise.all([loadAll().catch((err) => { console.error('easylog: log images failed to load', err); return null; }), fontsReady])
+    .then(([imgs]) => {
+      if (imgs) { bare = imgs[0]; moss = imgs[1]; }
+      start();
+    });
+
+  /* ---------- t = 0: intro timeline (M1 + M2) ---------- */
+  function start() {
+    const blurIn = { opacity: 0, filter: 'blur(10px)' };
+    const blurTo = { opacity: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power2.out', clearProps: 'filter' };
+    const tl = gsap.timeline();
+    if (reduce) {
+      intro.zoom = 1; intro.pixel = 0;
+      tl.to(['#nav', '.hl', '#lead', '#bar', '#actionText', '#cta'], { opacity: 1, duration: 0.4, ease: 'power1.out' }, 0);
+      return;
+    }
+    // M1: counter to 100, zoom out, un-pixelate, counter fades
+    tl.to(shown, { v: 1, duration: 0.8, ease: 'power1.out', onUpdate: renderCounter, overwrite: true }, 0)
+      .to(intro, { zoom: 1, duration: 0.9, ease: 'expo.out' }, 0)
+      .to(intro, { pixel: 0, duration: 1.0, ease: 'none' }, 0)
+      .to(counter, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 0.85);
+    // M2: reveals
+    tl.fromTo('#nav', { opacity: 0, filter: 'blur(8px)' },
+      { opacity: 1, filter: 'blur(0px)', duration: 0.5, ease: 'power2.out', clearProps: 'filter' }, 1.0);
+    document.querySelectorAll('.hl').forEach((line) => {
+      tl.set(line, { opacity: 1 }, 1.3);
+      tl.fromTo(line.querySelectorAll('.ch'), { opacity: 0, filter: 'blur(18px)', xPercent: -30 },
+        { opacity: 1, filter: 'blur(0px)', xPercent: 0, duration: 0.8, ease: 'power2.out', stagger: 0.035,
+          clearProps: 'filter,transform' }, 1.3);
+    });
+    tl.fromTo('#lead', blurIn, blurTo, 2.1)
+      .fromTo('#bar', blurIn, blurTo, 2.5)
+      .fromTo('#actionText', blurIn, blurTo, 2.7)
+      .fromTo('#cta', blurIn, blurTo, 2.85);
+  }
+})();
+</script>
+<script>
+/* SajElements.lib preview: only when this page is shown inside the library index (an iframe),
+   scroll slowly to the bottom, pause, jump back to the top and repeat. Scrolling, clicking or
+   typing inside pauses it for a few seconds. Does nothing when the page is opened on its own. */
+(function () {
+  if (window.top === window) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SPEED_MIN = 70, SPEED_MAX = 420, LOOP_SECONDS = 28;   // px/s bounds; aim to cover a page in ~28 s
+  var START_DELAY = 1500, BOTTOM_PAUSE = 1400, TOP_PAUSE = 1200, USER_PAUSE = 4000;
+  var se = document.scrollingElement || document.documentElement;
+  var pos = 0, last = 0, holdUntil = performance.now() + START_DELAY, atBottom = false;
+  var userPause = function () { holdUntil = performance.now() + USER_PAUSE; pos = se.scrollTop; };
+  ['wheel', 'pointerdown', 'touchstart', 'keydown'].forEach(function (t) {
+    addEventListener(t, userPause, { passive: true, capture: true });
+  });
+  function frame(now) {
+    var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    var max = se.scrollHeight - innerHeight;
+    if (max > 4 && now >= holdUntil) {
+      if (atBottom) {                                   // back to the top, then start again
+        atBottom = false; pos = 0; se.scrollTop = 0; window.scrollTo(0, 0);
+        holdUntil = now + TOP_PAUSE;
+      } else {
+        if (Math.abs(se.scrollTop - pos) > 40) pos = se.scrollTop;   // page moved itself: follow it
+        var speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, max / LOOP_SECONDS));
+        pos = Math.min(max, pos + speed * dt);
+        window.scrollTo(0, pos);
+        if (pos >= max - 1) { atBottom = true; holdUntil = now + BOTTOM_PAUSE; }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

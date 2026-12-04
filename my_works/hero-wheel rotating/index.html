@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rio International - Hero</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<!-- motion flags: hides the heading until GSAP plays the intro; falls back to visible if scripts fail -->
+<script>(function(d){d.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('has-motion');d.classList.add('intro-hold');setTimeout(function(){d.classList.remove('intro-hold')},6000);setTimeout(function(){if(!window.gsap)d.classList.remove('has-motion')},3000)}})(document.documentElement);</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol></svg>
+
+<main>
+<section class="home-hero" aria-label="Introduction" data-hero>
+  <div class="home-hero__shade" aria-hidden="true"></div>
+
+  <!-- 3D image wheel (positions set every frame by js/hero.js) -->
+  <div class="dome-ring" data-dome-ring>
+    <figure class="dome-ring__card"><img src="images/fp-coffee-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/fp-prokitchen-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/home-steel-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/fp-food-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/espresso-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/bread-oven-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/home-counter-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/home-hob-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/home-refrigeration-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+    <figure class="dome-ring__card"><img src="images/home-elegant-p.webp" alt="" decoding="async" width="540" height="720"></figure>
+  </div>
+
+  <div class="home-hero__content container-rio">
+    <div class="home-hero__copy">
+      <p class="eyebrow is-light" data-hero-in>Rio International · Since 1979</p>
+      <h1 class="editorial-heading editorial-heading--xl is-light home-hero__title">
+        <span class="line-mask"><span class="line-inner" data-hero-line>Designed <span class="hero-dot" data-hero-dot aria-hidden="true"><span class="hero-dot__img"><video src="videos/clip-toss.mp4" poster="videos/clip-toss.jpg" muted loop playsinline autoplay preload="metadata" width="400" height="224"></video></span></span>for the</span></span>
+        <span class="line-mask"><span class="line-inner" data-hero-line><em>Art</em> <span class="hero-dot" data-hero-dot aria-hidden="true"><span class="hero-dot__img"><picture>
+          <source type="image/webp" srcset="images/fp-pan-p.webp">
+          <img src="images/fp-pan-p.jpg" alt="" width="720" height="960" loading="lazy" decoding="async">
+        </picture></span></span><em>of Cooking.</em></span></span>
+      </h1>
+      <div class="home-hero__ctas" data-hero-in>
+        <a class="btn-rio btn-rio--light" href="#">Explore products <span class="btn-rio__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></span></a>
+        <a class="btn-rio btn-rio--outline-light" href="#">Discover Rio</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- demo only: gives the page room to scroll so the pinned hero animation can play -->
+<section class="demo-after">Scroll up to replay the hero</section>
+</main>
+
+<script src="js/gsap.min.js" defer></script>
+<script src="js/ScrollTrigger.min.js" defer></script>
+<script src="js/hero.js" defer></script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>
