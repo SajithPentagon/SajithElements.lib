@@ -1,0 +1,21 @@
+/* Bootstrap Icons - SUBSET: only the icons this site uses. Full set: bootstrap-icons.min.css
+   To use a new icon, either regenerate this subset or link bootstrap-icons.min.css instead. */
+@font-face{font-display:swap;font-family:bootstrap-icons;src:url("fonts/bootstrap-icons-subset.woff2") format("woff2")}
+.bi::before,[class*=" bi-"]::before,[class^=bi-]::before{display:inline-block;font-family:bootstrap-icons!important;font-style:normal;font-weight:400!important;font-variant:normal;text-transform:none;line-height:1;vertical-align:-.125em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.bi-arrow-left::before{content:"\f12f"}
+.bi-arrow-right::before{content:"\f138"}
+.bi-arrow-up::before{content:"\f148"}
+.bi-arrow-up-right::before{content:"\f144"}
+.bi-buildings::before{content:"\f87d"}
+.bi-check-circle::before{content:"\f26b"}
+.bi-geo-alt::before{content:"\f3e8"}
+.bi-grid-1x2::before{content:"\f3f4"}
+.bi-telephone::before{content:"\f5c1"}
+.bi-trophy::before{content:"\f5e7"}
+.bi-whatsapp::before{content:"\f618"}
+.bi-x-lg::before{content:"\f659"}
+.bi-window-stack::before{content:"\f6d2"}
+.bi-graph-up-arrow::before{content:"\f673"}
+.bi-envelope-at::before{content:"\f84c"}
+.bi-shield-lock::before{content:"\f538"}
+.bi-diagram-3::before{content:"\f2ee"}

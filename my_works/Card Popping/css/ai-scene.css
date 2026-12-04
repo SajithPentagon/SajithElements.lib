@@ -1,0 +1,90 @@
+/* ==========================================================
+   3D card scene — page base + sticky Three.js water scene (js/ai-cards-3d.js)
+   ========================================================== */
+:root {
+  --bg: #0d0c1e;
+  --fg: #f1f0ff;
+  --muted: #9894c2;
+  --accent: #36cfff;
+  --font-display: "Inter", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --ease: cubic-bezier(0.77, 0, 0.175, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-weight: 300;
+  overflow-x: clip;          /* clip (not hidden) keeps position:sticky working */
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; transition: color .3s; }
+button { font: inherit; cursor: pointer; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); font-weight: 600; }
+.list-unstyled { list-style: none; padding-left: 0; }
+.eyebrow { display: inline-block; color: #d7d7d7; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1rem; }
+
+/* placeholder blocks before / after the scene (replace with real page content) */
+.demo-block { min-height: 70vh; display: grid; place-items: center; text-align: center; padding: 4rem 1.5rem; color: var(--muted); }
+.demo-block h1 { color: var(--fg); font-weight: 500; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.03em; margin: 0 0 1rem; }
+
+/* ==========================================================
+   AI Design & Development — Three.js water scene (js/ai3d.js)
+   ========================================================== */
+.ai-scene {
+  position: relative;
+  height: 100vh; min-height: 640px;
+  overflow: hidden;
+  background: linear-gradient(#030712 0%, #141a4a 45%, #5a4cb0 50%, #070c26 52%, #02050d 100%);
+  color: #fff;
+}
+.ai-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ai-ui {
+  position: relative; z-index: 2; height: 100%;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto;
+  padding-top: clamp(5.5rem, 12vh, 8rem); padding-bottom: clamp(6rem, 13vh, 8.5rem);
+  pointer-events: none;                       /* the water + card underneath stay interactive */
+}
+.ai-list {
+  grid-column: 1; grid-row: 1; margin: 0;
+  font-family: "Inter", sans-serif;
+  font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; line-height: 2;
+  color: rgba(255, 255, 255, .62);
+}
+.ai-lead {
+  grid-column: 2; grid-row: 1; justify-self: end; margin: 0;
+  max-width: 32ch; text-align: right;
+  font-size: clamp(.95rem, 1.15vw, 1.1rem); line-height: 1.45; color: rgba(255, 255, 255, .88);
+}
+.ai-bottom { grid-column: 1 / -1; grid-row: 3; display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; }
+.ai-title {
+  margin: 0; font-family: var(--font-display); font-weight: 500;
+  font-size: clamp(2.8rem, 6.6vw, 6.4rem); line-height: .95; letter-spacing: -.045em;
+  text-shadow: 0 10px 50px rgba(40, 0, 90, .5);
+}
+.ai-scene.on-card { cursor: pointer; }
+@media (max-width: 767px) {
+  .ai-ui { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; padding-bottom: 6rem; }
+  .ai-lead { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; margin-top: 1rem; }
+  .ai-bottom { grid-row: 4; flex-direction: column; align-items: flex-start; }
+}
+
+/* sticky while scrolling through the 4 cards (one step ≈ 65vh of scroll) */
+.ai-stage { position: relative; z-index: 1; background: var(--bg); }
+.ai-stage > .ai-scene { position: sticky; top: 0; }
+.ai-spacer { height: 680vh; }   /* empty water, the 4 cards, 1 extra step on card 4, then the finale (cards sink, big g pops up) held for 1 step */
+.ai-list[hidden] { display: none !important; }
+.ai-list { pointer-events: auto; }
+.ai-list li { cursor: pointer; transition: color .35s, padding .45s var(--ease); }
+.ai-list li:hover { color: rgba(255, 255, 255, .9); }
+.ai-list li.on { color: #fff; padding-left: .6rem; }
+@media (max-width: 767px) { .ai-spacer { height: 585vh; } }   /* phones: same step length, no hold once the g pops up */
+@media (prefers-reduced-motion: reduce) { .ai-spacer { height: 160vh; } }
+
+/* AI section: the small title sits over bright purple water, so lift it a little */
+.ai-copy .eyebrow { color: rgba(225, 215, 255, .85); }
+@media (max-width: 767px) { .ai-title { font-weight: 400; } }
+.ai-ui { padding-left: 1.5rem; padding-right: 1.5rem; }
+@media (min-width: 992px) { .ai-ui { padding-left: 3rem; padding-right: 3rem; } }

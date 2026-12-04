@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>3D Card Popup | Sample Demo</title>
+  <meta name="description" content="Sample page: scroll-driven 3D glass cards in water, each opening a full-screen popup.">
+  <link rel="icon" href="favicon.ico">
+  <meta name="theme-color" content="#0d0c1e">
+
+  <link rel="preload" href="vendor/fonts/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/fonts/inter.css">
+  <link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.subset.css">
+  <link rel="stylesheet" href="css/ai-scene.css">   <!-- 3D card scene -->
+  <link rel="stylesheet" href="css/ai-popup.css">   <!-- card popup -->
+</head>
+
+<body>
+  <main>
+    <!-- placeholder content before the scene -->
+    <section class="demo-block">
+      <div>
+        <h1>Lorem ipsum dolor</h1>
+        <p>Scroll down to see the 3D cards.</p>
+      </div>
+    </section>
+
+    <!-- 3D card scene (js/ai-cards-3d.js) + popup (js/ai-popup.js).
+         The sticky stage pins the scene while scrolling steps through the cards.
+         Card + popup content comes from the data-* attributes on each <li> below:
+           data-title / data-text : text on the 3D card (and the popup's card label)
+           data-a / data-b        : popup headline, line 1 (top-left) and line 2 (bottom-right)
+           data-mark              : huge faint word behind the popup -->
+    <div class="ai-stage">
+      <section class="ai-scene" id="cards" aria-label="Sample cards">
+        <canvas class="ai-canvas" aria-hidden="true"></canvas>
+        <div class="ai-ui">
+          <ul class="ai-list list-unstyled" hidden>
+            <li data-i="0" data-a="Lorem" data-b="Ipsum Dolor" data-mark="ONE"
+              data-title="Sample card one"
+              data-text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.">
+              / Sample card one</li>
+            <li data-i="1" data-a="Consectetur" data-b="&amp; Adipiscing" data-mark="TWO"
+              data-title="Sample card two"
+              data-text="Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.">
+              / Sample card two</li>
+            <li data-i="2" data-a="Sed Do" data-b="Eiusmod Tempor" data-mark="THREE"
+              data-title="Sample card three"
+              data-text="Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.">
+              / Sample card three</li>
+            <li data-i="3" data-a="Magna" data-b="Aliqua" data-mark="FOUR"
+              data-title="Sample card four"
+              data-text="Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.">
+              / Sample card four</li>
+          </ul>
+          <p class="ai-lead">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+            incididunt ut labore et dolore magna aliqua.</p>
+          <div class="ai-bottom">
+            <div class="ai-copy">
+              <span class="eyebrow">Sample · Section Label</span>
+              <h2 class="ai-title">Lorem Ipsum.<br>Dolor Sit Amet.</h2>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="ai-spacer" aria-hidden="true"></div>
+    </div>
+
+    <!-- placeholder content after the scene -->
+    <section class="demo-block">
+      <div>
+        <h1>Ut enim ad minim</h1>
+        <p>End of the sample section.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // run fn after the page's load event (also when it has already fired) - used by js/ai-cards-3d.js
+    window.onPageLoad = function (fn) {
+      if (document.readyState === 'complete') setTimeout(fn, 0); else addEventListener('load', fn, { once: true });
+    };
+  </script>
+  <script defer src="vendor/three/three.custom.min.js"></script>
+  <script defer src="vendor/three/SVGLoader.min.js"></script>
+  <script defer src="vendor/three/BufferGeometryUtils.min.js"></script>
+  <script defer src="js/penta-logo.js"></script>   <!-- 3D "g" shared by the cards -->
+  <script defer src="js/ai-popup.js"></script>     <!-- card popup (window.AIDetail) -->
+  <script defer src="js/ai-cards-3d.js"></script>  <!-- 3D card scene -->
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+
+</html>

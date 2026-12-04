@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Image Sphere | Sample Demo</title>
+  <meta name="description" content="Sample page: a ribbon of work images sweeps through space, then forms a spinning sphere.">
+  <link rel="icon" href="favicon.ico">
+  <meta name="theme-color" content="#0d0c1e">
+
+  <link rel="preload" href="vendor/fonts/inter/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/fonts/inter.css">
+  <link rel="stylesheet" href="css/image-sphere.css">
+</head>
+
+<body>
+  <main>
+    <!-- placeholder content before the scene -->
+    <section class="demo-block">
+      <div>
+        <h1>Image Sphere</h1>
+        <p>Scroll down to see the images form a sphere.</p>
+      </div>
+    </section>
+
+    <!-- Pinned scroll scene (js/image-sphere.js): the heading recedes, the four steps run across the screen while
+         a WebGL ribbon of work images (images/works/) sweeps through space, then the tiles fly in and form a
+         spinning globe (drag to turn it). Ribbon stills + globe images are embedded in js/image-sphere-textures.js;
+         over http the videos play live. -->
+    <section class="process-rb" id="process">
+      <div class="prb-track">
+        <div class="prb-stage">
+          <div class="prb-intro">
+            <span class="eyebrow">Process</span>
+            <h2 class="section-title">How our design &amp; development <em class="outline">process</em> works</h2>
+            <p class="body-copy">A clear, collaborative journey from your first brief to a live, high‑performing website
+              or app - and the growth that follows.</p>
+          </div>
+          <canvas class="prb-gl prb-gl-back" aria-hidden="true"></canvas>
+          <ol class="prb-steps list-unstyled">
+            <li class="prb-step prb-s1"><span class="prb-num">01</span><span class="prb-t">Discovery &amp; Planning</span>
+              <span class="prb-d">We learn your goals and audience, then map the sitemap and page structure.</span>
+            </li>
+            <li class="prb-step prb-s2"><span class="prb-num">02</span><span class="prb-t">UI/UX Design</span>
+              <span class="prb-d">Wireframes and mockups, refined with your feedback until every screen is approved.</span>
+            </li>
+            <li class="prb-step prb-s3"><span class="prb-num">03</span><span class="prb-t">Responsive Development</span>
+              <span class="prb-d">A fast, SEO‑friendly build that works beautifully on desktop, tablet and mobile.</span>
+            </li>
+            <li class="prb-step prb-s4"><span class="prb-num">04</span><span class="prb-t">Launch &amp; Support</span>
+              <span class="prb-d">Testing, a smooth launch, then hosting, SEO and ongoing updates to keep it growing.</span>
+            </li>
+          </ol>
+          <canvas class="prb-gl prb-gl-front" aria-hidden="true"></canvas>
+          <div class="prb-bot" aria-hidden="true">Discover<s>/</s>Design<s>/</s>Develop<s>/</s>Launch</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- placeholder content after the scene -->
+    <section class="demo-block">
+      <div>
+        <h1>The end</h1>
+        <p>End of the sample section.</p>
+      </div>
+    </section>
+  </main>
+
+  <script defer src="vendor/three/three.custom.min.js"></script>
+  <script defer src="js/image-sphere-textures.js"></script>  <!-- embedded stills + globe atlas (window.PROCESS_TEX) -->
+  <script defer src="js/image-sphere.js"></script>           <!-- the scene -->
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+
+</html>

@@ -1,5 +1,36 @@
 [
   {
+    "slug": "image-sphere",
+    "href": "my_works/Image Sphere/index.html",
+    "title": "Image Ribbon to Sphere",
+    "desc": "A pinned scroll scene: process steps race across the screen while a ribbon of work images sweeps through space, then the tiles fly in to build a spinning, draggable globe and the camera dives inside",
+    "category": "Three.js / Scroll",
+    "tags": [
+      "3d",
+      "scroll",
+      "landing"
+    ],
+    "isNew": true,
+    "element": "Scroll-driven image ribbon that forms a draggable sphere of tiles",
+    "prompt": "Build a pinned, scroll-driven \"process\" section in one HTML page with Three.js (global build, no other libraries) on a deep navy background (#0d0c1e), Inter for type. Placeholder blocks before and after it.\n\nStructure\n- A tall track (600vh) with a sticky 100vh stage. Scrolling through the track gives one progress value p (0 → 1) that drives everything; nothing moves on its own except easing.\n- Inside the stage: a centred heading block (eyebrow \"Process\", big title \"How our design & development process works\" with one outlined word, a short paragraph), four step lines (number, big title, one-line description), a small footer line \"Discover / Design / Develop / Launch\", and two full-size transparent WebGL canvases, one behind the step text and one in front of it.\n\nTimeline\n- Heading (p 0.015–0.11): shrinks to half size, blurs to 14px and fades into the distance.\n- Steps: one at a time, each within its own window of p. It slides in from its side to the centre (01 and 03 from the left, 02 and 04 from the right), holds, then glides on to the other side while shrinking to half, blurring and fading.\n- Ribbon (p 0.06–0.48): about 28×3 rounded-corner image cards (2.1 × 1.32 units, tiny gaps) laid edge to edge along a 3D CatmullRom curve: long runs far behind the camera, then a shallow arc sweeping in close. The cards slide along the curve with scroll and leave off the far end. The part of the ribbon before the close sweep is drawn in the back canvas (faded by CSS behind the text); the rest goes in the front canvas. Cards use a cover-fit shader with an SDF rounded mask; videos play live as textures over http, with embedded stills as a fallback when opened from disk.\n- Globe (p 0.44 → 1): 8 rows of tiles, each filling its own latitude × longitude patch of a sphere with an equal gap all round (the longitude gap computed per vertex so it stays even toward the poles). The tiles start spread wide across the screen close to the viewer, facing the camera and flat, then fly in staggered, bending onto the sphere. The ball turns exactly half a turn while it forms, tilted slightly, then the camera dives inside and the FOV widens into an immersive wall of images; only the far wall stays visible.\n- The footer line fades out around p 0.6–0.7.\n\nInteraction\n- The mouse steers the globe (x turns it, y tilts it, smoothed).\n- Drag to spin it freely about the screen axes, with momentum after release; after a pause the drag rotation eases back to the scroll-driven angle. Inside the globe, drag directions flip. On phones: sideways turn only, and a slow continuous spin once inside.\n- Render only while the section is on screen; honour prefers-reduced-motion."
+  },
+  {
+    "slug": "card-popping",
+    "href": "my_works/Card Popping/index.html",
+    "title": "Glass Cards in Water",
+    "desc": "Glass cards rise one by one out of rippling water in front of a glowing ring as you scroll; hover lifts them, clicking grows a card into a full-screen popup, and a big 3D logo pops up at the end",
+    "category": "Three.js / Scroll",
+    "tags": [
+      "3d",
+      "scroll",
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "element": "Scroll carousel of glass cards in water that open into a full-screen popup",
+    "prompt": "Build a sticky, scroll-driven 3D card section in one HTML page with Three.js (plus SVGLoader and BufferGeometryUtils), Inter and a few Bootstrap icons. Placeholder blocks before and after it.\n\nLayout\n- A wrapper with a sticky 100vh scene and a tall spacer (about 680vh) after it. The scene has a full-size canvas, a hidden list of 4 items whose data-* attributes hold each card's title, text and popup texts, a short lead paragraph at the top right, and a bottom-left block with an eyebrow and a big two-line title (\"Lorem Ipsum. / Dolor Sit Amet.\").\n\nScene\n- Sky dome shader: dark blue overhead fading to a glowing blue-to-purple horizon (bluer on the left, more purple on the right) with a soft halo behind the ring.\n- Infinite water plane shader that reflects the sky and shows per-pixel ripples: rings spreading out from the front card, from up to 4 click points, and faint waves; it also reflects the ring and the cards as soft slabs.\n- A thin glowing neon ring (radius ~8.4) standing behind the cards, its lower part under the water. Hovering the ring draws jagged, flickering electric arcs around it, brightest at the pointer with sparks racing both ways; while a card pops up the arcs run all round the circle.\n- Four white glass cards (5.2 × 8.2, rounded, slightly thick) drawn from canvas textures: title and wrapped text at the bottom, a small polished-steel \"AI\" chip at the top right, an up-right arrow floating just in front of the bottom-right corner, and a glossy 3D logo mark built from SVG paths as rounded tapered tubes.\n\nScroll\n- The steps are: empty water, cards 1–4, one extra step on card 4, then a finale. Each card pops up out of the water with an overshoot, coming up turned and leaning against the water resistance before righting itself, then stands in front. Older cards drift back to their own pose (left or right, higher, further back, gently turned). The smoothed carousel glides between steps.\n- Finale: the cards sink one after another, then a big version of the logo rises out of the water with one full turn, throwing out a fountain of sparkles that fall with gravity and drag, drift with a wind blowing toward the pointer, and twinkle out.\n\nInteraction\n- The camera parallaxes with the pointer and the front card leans toward it. Hovering a card lifts it.\n- Clicking the water drops a ripple there. Clicking a card opens a popup: a white panel grows from the card's on-screen outline to the full screen, then animates in an editorial layout with the headline split top-left / bottom-right, a huge faint word behind, a tilted dark card with the logo and chip, the text and a button. Close shrinks it back into the card.\n- Render only while the section is visible; honour prefers-reduced-motion (short spacer, no rise animation)."
+  },
+  {
     "slug": "flower",
     "href": "my_works/flower/flowers.html",
     "title": "Cherry Blossom Colour Reveal",
