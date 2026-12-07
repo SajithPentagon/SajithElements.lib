@@ -1,500 +1,1305 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SajithElements Library</title>
-<meta name="description" content="SajithElements.lib: interactive web elements with live previews and copyable rebuild prompts. WebGL scenes, 3D, scroll stories, cursor effects and landing pages.">
-<link rel="stylesheet" href="assets/fonts.css">
-<style>
-:root{
-  --navy-950:#020617; --navy-900:#050d2b; --navy-800:#0a1747; --navy-700:#10226a;
-  --royal:#3a5cff; --royal-2:#4169e1; --royal-soft:#7f98ff; --ice:#cdd8ff;
-  --fg:#f3f6ff; --muted:#9aa7d4; --dim:#6371a3;
-  --line:rgba(140,165,255,.14); --line-2:rgba(140,165,255,.26);
-  --glass:rgba(12,24,74,.55);
-  --radius:22px; --radius-card:14px; --gutter:16px;
-  --sans:"Inter Tight", "Segoe UI", system-ui, sans-serif;
-  --mono:ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
-  --ease:cubic-bezier(.16,1,.3,1);
-  color-scheme:dark;
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;color:var(--fg);font-family:var(--sans);font-weight:400;-webkit-font-smoothing:antialiased;overflow-x:hidden;
-  background:
-    radial-gradient(1200px 700px at 85% -10%, rgba(58,92,255,.28), transparent 60%),
-    radial-gradient(900px 600px at -10% 30%, rgba(65,105,225,.18), transparent 60%),
-    linear-gradient(180deg, var(--navy-900) 0%, var(--navy-950) 55%, #01030f 100%);
-  background-color:var(--navy-950)}
-a{color:inherit;text-decoration:none}
-h1,h2,h3,p{margin:0}
-button{font:inherit;color:inherit}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sajith'sElements Library</title>
+  <meta name="description"
+    content="Sajith'sElements.lib: interactive web elements with live previews and copyable rebuild prompts. WebGL scenes, 3D, scroll stories, cursor effects and landing pages.">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <style>
+    :root {
+      --navy-950: #020617;
+      --navy-900: #050d2b;
+      --navy-800: #0a1747;
+      --navy-700: #10226a;
+      --royal: #3a5cff;
+      --royal-2: #4169e1;
+      --royal-soft: #7f98ff;
+      --ice: #cdd8ff;
+      --fg: #f3f6ff;
+      --muted: #9aa7d4;
+      --dim: #6371a3;
+      --line: rgba(140, 165, 255, .14);
+      --line-2: rgba(140, 165, 255, .26);
+      --glass: rgba(12, 24, 74, .55);
+      --radius: 22px;
+      --radius-card: 14px;
+      --gutter: 16px;
+      --sans: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+      --ease: cubic-bezier(.16, 1, .3, 1);
+      color-scheme: dark;
+    }
 
-/* ---------- nav ---------- */
-.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:14px var(--gutter);background:linear-gradient(rgba(3,8,30,.92) 35%,rgba(3,8,30,0))}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:20px;letter-spacing:-.02em;white-space:nowrap}
-.brand svg{width:26px;height:26px;flex:none}
-.brand em{font-style:normal;color:var(--royal-soft)}
-.pill-group{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;
-  background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.pill-group a,.pill-group span{padding:8px 15px;border-radius:999px;font-size:15px;color:var(--ice);transition:background .3s,color .3s;white-space:nowrap}
-.pill-group a:hover{background:rgba(58,92,255,.22);color:#fff}
-.count{font-family:var(--mono);font-size:12px!important;color:var(--muted)!important}
-@media (width<=820px){ .hide-md{display:none} }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box
+    }
 
-/* ---------- hero panel ---------- */
-.hero{position:relative;overflow:hidden;margin:4px var(--gutter) 0;border-radius:var(--radius);
-  display:grid;place-items:center;text-align:center;padding:50px 0 10px 0}
-/* 3D statue fixed in the bottom-left corner of the screen; it turns as the page scrolls and can be dragged */
-.statue-dock{position:fixed;left:clamp(4px,1.5vw,24px);bottom:0;z-index:45;height:clamp(62px,9.4vw,117px);aspect-ratio:3/4;
-  cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity 1.2s var(--ease,ease)}
-.statue-dock.ready{opacity:1}
-.statue-dock.dragging{cursor:grabbing}
-.statue-dock canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(transparent 0 calc(100% - 1px), rgba(255,255,255,.05) 0) 0 0/100% 48px,
-             linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(255,255,255,.05) 0) 0 0/48px 100%;
-  mask-image:radial-gradient(70% 70% at 50% 50%, #000, transparent);-webkit-mask-image:radial-gradient(70% 70% at 50% 50%, #000, transparent)}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.hero > *{position:relative;z-index:1}
-.hero__inner{display:flex;flex-direction:column;align-items:center;gap:18px;max-width:820px}
-.hero__text{display:flex;flex-direction:column;align-items:center;gap:18px}
-.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--line-2);border-radius:999px;
-  font-size:14px;color:var(--ice);background:rgba(3,8,30,.35)}
-.badge i{width:7px;height:7px;border-radius:50%;background:#7ef0c1;box-shadow:0 0 10px #7ef0c1}
-.hero h1{font-weight:400;font-size:clamp(40px,5.6vw,70px);line-height:1.02;letter-spacing:-.035em}
-.hero h1 span{color:var(--ice);opacity:.72}
-.hero__ctas{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth
+    }
 
-.cta{display:inline-flex;align-items:center;gap:14px;padding:6px 6px 6px 22px;border-radius:999px;
-  border:1px solid rgba(255,255,255,.25);background:rgba(3,8,30,.45);font-size:16px;transition:background .3s,border-color .3s}
-.cta i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--navy-800);font-style:normal;transition:transform .5s var(--ease)}
-.cta:hover{background:rgba(3,8,30,.7);border-color:rgba(255,255,255,.45)}
-.cta:hover i{transform:rotate(90deg)}
-.cta--ghost{padding:12px 22px;background:transparent}
+    body {
+      margin: 0;
+      color: var(--fg);
+      font-family: var(--sans);
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      background:
+        radial-gradient(1200px 700px at 85% -10%, rgba(58, 92, 255, .28), transparent 60%),
+        radial-gradient(900px 600px at -10% 30%, rgba(65, 105, 225, .18), transparent 60%),
+        linear-gradient(180deg, var(--navy-900) 0%, var(--navy-950) 55%, #01030f 100%);
+      background-color: var(--navy-950)
+    }
 
-/* ---------- section ---------- */
-.section{padding:46px 0 40px}
-.section__head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin:0 var(--gutter) 24px}
-.section__head .badge{margin-bottom:14px}
-.section h2{font-weight:400;font-size:clamp(36px,4.6vw,60px);line-height:1;letter-spacing:-.035em}
-.section h2 span{color:var(--royal-soft)}
-.filters{display:flex;flex-wrap:wrap;gap:6px}
-.filters button{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(10,23,71,.45);color:var(--ice);
-  font-size:14px;cursor:pointer;transition:background .3s,border-color .3s,color .3s}
-.filters button:hover{border-color:var(--line-2);color:#fff}
-.filters button[aria-pressed="true"]{background:var(--royal);border-color:var(--royal);color:#fff;box-shadow:0 8px 24px -10px rgba(58,92,255,.9)}
-.filters .num{display:inline-grid;place-items:center;min-width:22px;height:20px;margin-left:4px;padding:0 6px;border-radius:999px;
-  font-family:var(--mono);font-size:11.5px;line-height:1;background:rgba(127,152,255,.18);color:var(--ice);vertical-align:1px}
-.filters button[aria-pressed="true"] .num{background:rgba(255,255,255,.22);color:#fff}
-.filters .num:empty{display:none}
-.filters button:focus-visible{outline:2px solid var(--royal-soft);outline-offset:2px}
+    a {
+      color: inherit;
+      text-decoration: none
+    }
 
-/* ---------- grid: two full-width columns ---------- */
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(18px,1.6vw,28px);margin:0 var(--gutter)}
-@media (width<=1180px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gutter)} }
-@media (width<=760px){ .grid{grid-template-columns:1fr} }
-.card{display:flex;flex-direction:column;gap:14px;min-width:0}
-.card[hidden]{display:none}
-.thumb{position:relative;display:block;aspect-ratio:16/10;border-radius:var(--radius-card);overflow:hidden;isolation:isolate;
-  background:linear-gradient(135deg,#0d1d63,#050d2b);border:1px solid var(--line);
-  box-shadow:0 30px 80px -50px rgba(58,92,255,.6);transition:border-color .4s,box-shadow .5s,transform .6s var(--ease)}
-.thumb img,.thumb iframe{position:absolute;top:0;left:0;border:0;display:block}
-.thumb img{width:100%;height:100%;object-fit:cover;object-position:top center}
-.thumb iframe{width:1440px;height:900px;transform-origin:0 0;transform:scale(var(--s,.5));pointer-events:none;opacity:0;transition:opacity .8s var(--ease);background:transparent}
-.thumb.is-live iframe{opacity:1}
-/* small "live" hint: a dot that pulses while the hovered page loads */
-.thumb.has-live::before{content:"Live on hover";position:absolute;z-index:3;right:14px;top:14px;padding:4px 10px 4px 22px;border-radius:999px;
-  font-size:12px;color:var(--ice);background:rgba(5,13,43,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  opacity:0;transition:opacity .3s}
-.thumb.has-live:hover::before{opacity:1}
-.thumb.is-waiting::before{content:"Live preview soon"}
-.thumb.is-loading::before{content:"Loading live preview…"}
-/* hover-intent bar: fills across the bottom of the card during the 2 s wait */
-.wait{position:absolute;z-index:4;left:0;bottom:0;height:3px;width:100%;transform:scaleX(0);transform-origin:0 50%;
-  background:linear-gradient(90deg,var(--royal),#7ef0c1);box-shadow:0 0 12px rgba(58,92,255,.8);opacity:0;pointer-events:none}
-.thumb.is-waiting .wait{opacity:1;transform:scaleX(1);transition:transform var(--wait,2s) linear}
-.thumb.is-loading .wait{opacity:1;transform:scaleX(1);animation:wait-pulse 1s ease-in-out infinite}
-@keyframes wait-pulse{50%{opacity:.35}}
-.thumb.is-live::before{content:"Live · auto-scroll";opacity:1}
-.thumb.has-live::before{background-image:radial-gradient(circle at 11px 50%, #7ef0c1 3px, transparent 3.5px)}
-.thumb::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
-  box-shadow:inset 0 0 0 1px rgba(160,180,255,.06);background:linear-gradient(transparent 65%,rgba(2,6,23,.45))}
-.tag{position:absolute;z-index:3;top:14px;left:14px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--royal);color:#fff;box-shadow:0 6px 18px -6px rgba(58,92,255,.9)}
-/* The only way to open a page: this button (bottom-right). The rest of the card is for looking,
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0
+    }
+
+    button {
+      font: inherit;
+      color: inherit
+    }
+
+    /* ---------- nav ---------- */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px var(--gutter);
+      background: linear-gradient(rgba(3, 8, 30, .92) 35%, rgba(3, 8, 30, 0))
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+      font-size: 20px;
+      letter-spacing: -.02em;
+      white-space: nowrap
+    }
+
+    .brand svg {
+      width: 26px;
+      height: 26px;
+      flex: none
+    }
+
+    .brand em {
+      font-style: normal;
+      color: var(--royal-soft)
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px)
+    }
+
+    .pill-group a,
+    .pill-group span {
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 15px;
+      color: var(--ice);
+      transition: background .3s, color .3s;
+      white-space: nowrap
+    }
+
+    .pill-group a:hover {
+      background: rgba(58, 92, 255, .22);
+      color: #fff
+    }
+
+    .count {
+      font-family: var(--mono);
+      font-size: 12px !important;
+      color: var(--muted) !important
+    }
+
+    @media (width<=820px) {
+      .hide-md {
+        display: none
+      }
+    }
+
+    /* ---------- hero panel ---------- */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      margin: 4px var(--gutter) 0;
+      border-radius: var(--radius);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 50px 0 10px 0
+    }
+
+    /* 3D statue fixed in the bottom-left corner of the screen; it turns as the page scrolls and can be dragged */
+    .statue-dock {
+      position: fixed;
+      left: clamp(4px, 1.5vw, 24px);
+      bottom: 0;
+      z-index: 45;
+      height: clamp(62px, 9.4vw, 117px);
+      aspect-ratio: 3/4;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      opacity: 0;
+      transition: opacity 1.2s var(--ease, ease), height 1.4s cubic-bezier(.65, 0, .35, 1)
+    }
+
+    .statue-dock.ready {
+      opacity: 1
+    }
+
+    .statue-dock.big {
+      height: min(600px, calc(100vh - 16px));
+      transition: opacity 1.2s var(--ease, ease), height 3s cubic-bezier(.65, 0, .35, 1)
+    }
+
+    /* click: grows to 600px tall and spins once; shrinks 1s after the mouse leaves, or on another click */
+    .statue-dock.dragging {
+      cursor: grabbing
+    }
+
+    .statue-dock canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(transparent 0 calc(100% - 1px), rgba(255, 255, 255, .05) 0) 0 0/100% 48px,
+        linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(255, 255, 255, .05) 0) 0 0/48px 100%;
+      mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent);
+      -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent)
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .2;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")
+    }
+
+    .hero>* {
+      position: relative;
+      z-index: 1
+    }
+
+    .hero__inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      max-width: 820px
+    }
+
+    .hero__text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border: 1px solid var(--line-2);
+      border-radius: 999px;
+      font-size: 14px;
+      color: var(--ice);
+      background: rgba(3, 8, 30, .35)
+    }
+
+    .badge i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7ef0c1;
+      box-shadow: 0 0 10px #7ef0c1
+    }
+
+    .hero h1 {
+      font-weight: 400;
+      font-size: clamp(40px, 5.6vw, 70px);
+      line-height: 1.02;
+      letter-spacing: -.035em
+    }
+
+    .hero h1 span {
+      color: var(--ice);
+      opacity: .72
+    }
+
+    .hero__ctas {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 6px 6px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      background: rgba(3, 8, 30, .45);
+      font-size: 16px;
+      transition: background .3s, border-color .3s
+    }
+
+    .cta i {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--navy-800);
+      font-style: normal;
+      transition: transform .5s var(--ease)
+    }
+
+    .cta:hover {
+      background: rgba(3, 8, 30, .7);
+      border-color: rgba(255, 255, 255, .45)
+    }
+
+    .cta:hover i {
+      transform: rotate(90deg)
+    }
+
+    .cta--ghost {
+      padding: 12px 22px;
+      background: transparent
+    }
+
+    /* ---------- section ---------- */
+    .section {
+      padding: 46px 0 40px
+    }
+
+    .section__head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      flex-wrap: wrap;
+      margin: 0 var(--gutter) 24px
+    }
+
+    .section__head .badge {
+      margin-bottom: 14px
+    }
+
+    .section h2 {
+      font-weight: 400;
+      font-size: clamp(36px, 4.6vw, 60px);
+      line-height: 1;
+      letter-spacing: -.035em
+    }
+
+    .section h2 span {
+      color: var(--royal-soft)
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px
+    }
+
+    .filters button {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(10, 23, 71, .45);
+      color: var(--ice);
+      font-size: 14px;
+      cursor: pointer;
+      transition: background .3s, border-color .3s, color .3s
+    }
+
+    .filters button:hover {
+      border-color: var(--line-2);
+      color: #fff
+    }
+
+    .filters button[aria-pressed="true"] {
+      background: var(--royal);
+      border-color: var(--royal);
+      color: #fff;
+      box-shadow: 0 8px 24px -10px rgba(58, 92, 255, .9)
+    }
+
+    .filters .num {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 20px;
+      margin-left: 4px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1;
+      background: rgba(127, 152, 255, .18);
+      color: var(--ice);
+      vertical-align: 1px
+    }
+
+    .filters button[aria-pressed="true"] .num {
+      background: rgba(255, 255, 255, .22);
+      color: #fff
+    }
+
+    .filters .num:empty {
+      display: none
+    }
+
+    .filters button:focus-visible {
+      outline: 2px solid var(--royal-soft);
+      outline-offset: 2px
+    }
+
+    /* ---------- grid: two full-width columns ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 34px clamp(18px, 1.6vw, 28px);
+      margin: 0 var(--gutter)
+    }
+
+    @media (width<=1180px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--gutter)
+      }
+    }
+
+    @media (width<=760px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0
+    }
+
+    .card[hidden] {
+      display: none
+    }
+
+    .thumb {
+      position: relative;
+      display: block;
+      aspect-ratio: 16/10;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      isolation: isolate;
+      background: linear-gradient(135deg, #0d1d63, #050d2b);
+      border: 1px solid var(--line);
+      box-shadow: 0 30px 80px -50px rgba(58, 92, 255, .6);
+      transition: border-color .4s, box-shadow .5s, transform .6s var(--ease)
+    }
+
+    .thumb img,
+    .thumb iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: 0;
+      display: block
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center
+    }
+
+    .thumb iframe {
+      width: 1440px;
+      height: 900px;
+      transform-origin: 0 0;
+      transform: scale(var(--s, .5));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .8s var(--ease);
+      background: transparent
+    }
+
+    .thumb.is-live iframe {
+      opacity: 1
+    }
+
+    /* small "live" hint: a dot that pulses while the hovered page loads */
+    .thumb.has-live::before {
+      content: "Live on hover";
+      position: absolute;
+      z-index: 3;
+      right: 14px;
+      top: 14px;
+      padding: 4px 10px 4px 22px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--ice);
+      background: rgba(5, 13, 43, .6);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity .3s
+    }
+
+    .thumb.has-live:hover::before {
+      opacity: 1
+    }
+
+    .thumb.is-waiting::before {
+      content: "Live preview soon"
+    }
+
+    .thumb.is-loading::before {
+      content: "Loading live preview…"
+    }
+
+    /* hover-intent bar: fills across the bottom of the card during the 2 s wait */
+    .wait {
+      position: absolute;
+      z-index: 4;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      background: linear-gradient(90deg, var(--royal), #7ef0c1);
+      box-shadow: 0 0 12px rgba(58, 92, 255, .8);
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .thumb.is-waiting .wait {
+      opacity: 1;
+      transform: scaleX(1);
+      transition: transform var(--wait, 2s) linear
+    }
+
+    .thumb.is-loading .wait {
+      opacity: 1;
+      transform: scaleX(1);
+      animation: wait-pulse 1s ease-in-out infinite
+    }
+
+    @keyframes wait-pulse {
+      50% {
+        opacity: .35
+      }
+    }
+
+    .thumb.is-live::before {
+      content: "Live · auto-scroll";
+      opacity: 1
+    }
+
+    .thumb.has-live::before {
+      background-image: radial-gradient(circle at 11px 50%, #7ef0c1 3px, transparent 3.5px)
+    }
+
+    .thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(160, 180, 255, .06);
+      background: linear-gradient(transparent 65%, rgba(2, 6, 23, .45))
+    }
+
+    .tag {
+      position: absolute;
+      z-index: 3;
+      top: 14px;
+      left: 14px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--royal);
+      color: #fff;
+      box-shadow: 0 6px 18px -6px rgba(58, 92, 255, .9)
+    }
+
+    /* The only way to open a page: this button (bottom-right). The rest of the card is for looking,
    and once the live preview is showing you can scroll and interact inside it. */
-.open{position:absolute;z-index:5;right:14px;bottom:16px;translate:0 6px;opacity:0;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
-  padding:10px 18px;border-radius:999px;font-size:15px;border:1px solid rgba(255,255,255,.28);background:rgba(5,13,43,.78);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;
-  transition:opacity .35s var(--ease),translate .5s var(--ease),background .3s,border-color .3s}
-.open:hover{background:var(--royal);border-color:var(--royal)}
-.open:focus-visible{opacity:1;translate:0 0;outline:2px solid var(--royal-soft);outline-offset:3px}
-.thumb:hover,.thumb:focus-within{border-color:rgba(127,152,255,.55);box-shadow:0 30px 90px -40px rgba(58,92,255,.85)}
-.thumb:hover .open,.thumb:focus-within .open{opacity:1;translate:0 0}
-@media (hover:none){ .open{opacity:1;translate:0 0} }
-/* live page: sits above the screenshot (which is hidden) and takes the mouse */
-.thumb iframe{z-index:1}
-.thumb img{transition:opacity .5s var(--ease)}
-.thumb.is-live img{opacity:0;visibility:hidden}
-.thumb.is-live iframe{pointer-events:auto}
-.thumb.is-live::after{display:none}
+    .open {
+      position: absolute;
+      z-index: 5;
+      right: 14px;
+      bottom: 16px;
+      translate: 0 6px;
+      opacity: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      border: 1px solid rgba(255, 255, 255, .28);
+      background: rgba(5, 13, 43, .78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: opacity .35s var(--ease), translate .5s var(--ease), background .3s, border-color .3s
+    }
 
-.meta{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:0 2px}
-.meta__text{min-width:0}
-.meta h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
-.meta p{font-size:14.5px;color:var(--muted);margin-top:5px;line-height:1.45}
-.meta__side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
-.meta small{font-family:var(--mono);font-size:12.5px;color:var(--royal-soft);white-space:nowrap}
-/* 3 per row: narrower cards, so the title row gets a touch smaller and the description stays at 2 lines */
-@media (width>1180px){
-  .meta h3{font-size:17px}
-  .meta p{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .meta small{font-size:11.5px}
-}
-.copy{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;
-  border:1px solid var(--line-2);background:rgba(58,92,255,.14);font-size:14px;color:var(--ice);
-  transition:background .3s,border-color .3s,color .3s}
-.copy svg{width:15px;height:15px}
-.copy:hover{background:var(--royal);border-color:var(--royal);color:#fff}
-.copy:focus-visible{outline:2px solid var(--royal-soft);outline-offset:2px}
-.copy.is-done{background:#1f8f63;border-color:#1f8f63;color:#fff}
-.empty{margin:0 var(--gutter);color:var(--muted)}
+    .open:hover {
+      background: var(--royal);
+      border-color: var(--royal)
+    }
 
-footer{margin:80px var(--gutter) 0;padding:28px 0 36px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--dim)}
-footer b{color:var(--ice);font-weight:600}
-footer em{font-style:normal;color:var(--royal-soft)}
+    .open:focus-visible {
+      opacity: 1;
+      translate: 0 0;
+      outline: 2px solid var(--royal-soft);
+      outline-offset: 3px
+    }
 
-.toast{position:fixed;left:50%;bottom:28px;z-index:80;translate:-50% 20px;opacity:0;padding:12px 20px;border-radius:999px;
-  background:var(--royal);color:#fff;font-size:15px;box-shadow:0 20px 50px -15px rgba(58,92,255,.9);pointer-events:none;transition:opacity .3s,translate .4s var(--ease)}
-.toast.is-on{opacity:1;translate:-50% 0}
-@media (prefers-reduced-motion:reduce){ *{transition:none!important;scroll-behavior:auto!important} }
-</style>
+    .thumb:hover,
+    .thumb:focus-within {
+      border-color: rgba(127, 152, 255, .55);
+      box-shadow: 0 30px 90px -40px rgba(58, 92, 255, .85)
+    }
+
+    .thumb:hover .open,
+    .thumb:focus-within .open {
+      opacity: 1;
+      translate: 0 0
+    }
+
+    @media (hover:none) {
+      .open {
+        opacity: 1;
+        translate: 0 0
+      }
+    }
+
+    /* live page: sits above the screenshot (which is hidden) and takes the mouse */
+    .thumb iframe {
+      z-index: 1
+    }
+
+    .thumb img {
+      transition: opacity .5s var(--ease)
+    }
+
+    .thumb.is-live img {
+      opacity: 0;
+      visibility: hidden
+    }
+
+    .thumb.is-live iframe {
+      pointer-events: auto
+    }
+
+    .thumb.is-live::after {
+      display: none
+    }
+
+    /* title + category share the first row; the description (and the phone copy button) run the full width below */
+    .meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      column-gap: 16px;
+      padding: 0 2px
+    }
+
+    .meta__text {
+      display: contents
+    }
+
+    .meta h3 {
+      grid-column: 1;
+      grid-row: 1;
+      min-width: 0
+    }
+
+    .meta p,
+    .meta .copy--meta {
+      grid-column: 1 / -1
+    }
+
+    .meta .copy--meta {
+      justify-self: start
+    }
+
+    .meta h3 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -.01em
+    }
+
+    .meta p {
+      font-size: 14.5px;
+      color: var(--muted);
+      opacity: .7;
+      margin-top: 5px;
+      line-height: 1.45
+    }
+
+    .meta__side {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      flex: none
+    }
+
+    .meta small {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--royal-soft);
+      white-space: nowrap
+    }
+
+    /* 3 per row: narrower cards, so the title row gets a touch smaller and the description stays at 2 lines */
+    @media (width>1180px) {
+      .meta h3 {
+        font-size: 17px
+      }
+
+      .meta p {
+        font-size: 13.5px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden
+      }
+
+      .meta small {
+        font-size: 11.5px
+      }
+    }
+
+    .copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid var(--line-2);
+      background: rgba(58, 92, 255, .14);
+      font-size: 14px;
+      color: var(--ice);
+      transition: background .3s, border-color .3s, color .3s
+    }
+
+    .copy svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .copy:hover {
+      background: var(--royal);
+      border-color: var(--royal);
+      color: #fff
+    }
+
+    .copy:focus-visible {
+      outline: 2px solid var(--royal-soft);
+      outline-offset: 2px
+    }
+
+    .copy.is-done {
+      background: #1f8f63;
+      border-color: #1f8f63;
+      color: #fff
+    }
+
+    /* Copy prompt: on the thumbnail (bottom-left, opposite "Open in new tab"), shown on hover like it;
+       on phones (one card per row) it sits below the description instead */
+    .copy--thumb {
+      position: absolute;
+      z-index: 5;
+      left: 14px;
+      bottom: 16px;
+      translate: 0 6px;
+      opacity: 0;
+      padding: 10px 18px;
+      font-size: 15px;
+      border-color: rgba(255, 255, 255, .28);
+      background: rgba(5, 13, 43, .78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity .35s var(--ease), translate .5s var(--ease), background .3s, border-color .3s, color .3s
+    }
+
+    .thumb:hover .copy--thumb,
+    .thumb:focus-within .copy--thumb,
+    .copy--thumb:focus-visible {
+      opacity: 1;
+      translate: 0 0
+    }
+
+    .copy--thumb:hover {
+      background: var(--royal);
+      border-color: var(--royal)
+    }
+
+    .copy--thumb.is-done {
+      background: #1f8f63;
+      border-color: #1f8f63
+    }
+
+    @media (hover:none) {
+      .copy--thumb {
+        opacity: 1;
+        translate: 0 0
+      }
+    }
+
+    /* the Copy prompt buttons stay hidden until Shift + P turns them on (remembered in this browser) */
+    body:not(.show-prompts) .copy--thumb,
+    body:not(.show-prompts) .copy--meta {
+      display: none !important
+    }
+
+    .copy--meta {
+      display: none;
+      margin-top: 12px
+    }
+
+    @media (width<=760px) {
+      .copy--thumb {
+        display: none
+      }
+
+      .copy--meta {
+        display: inline-flex
+      }
+    }
+
+    .empty {
+      margin: 0 var(--gutter);
+      color: var(--muted)
+    }
+
+    footer {
+      margin: 80px var(--gutter) 0;
+      padding: 28px 0 36px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--dim)
+    }
+
+    footer b {
+      color: var(--ice);
+      font-weight: 600
+    }
+
+    footer em {
+      font-style: normal;
+      color: var(--royal-soft)
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 80;
+      translate: -50% 20px;
+      opacity: 0;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: var(--royal);
+      color: #fff;
+      font-size: 15px;
+      box-shadow: 0 20px 50px -15px rgba(58, 92, 255, .9);
+      pointer-events: none;
+      transition: opacity .3s, translate .4s var(--ease)
+    }
+
+    .toast.is-on {
+      opacity: 1;
+      translate: -50% 0
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      * {
+        transition: none !important;
+        scroll-behavior: auto !important
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<header class="nav">
-  <a class="brand" href="#top" aria-label="SajithElements.lib home">
-    <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="26" y2="26"><stop offset="0" stop-color="#7f98ff"/><stop offset="1" stop-color="#3a5cff"/></linearGradient></defs>
-      <path d="M13 3 3 8.3 13 13.6l10-5.3L13 3Z" fill="url(#lg)"/>
-      <path d="m3 12.6 10 5.3 10-5.3" stroke="#7f98ff" stroke-width="1.7" stroke-linejoin="round" opacity=".75"/>
-      <path d="m3 16.9 10 5.3 10-5.3" stroke="#7f98ff" stroke-width="1.7" stroke-linejoin="round" opacity=".45"/>
-    </svg>
-    <span>SajithElements<em>.lib</em></span>
-  </a>
-  <nav class="pill-group" aria-label="Sections">
-    <a href="#library">Library</a>
-    <a class="hide-md" href="#library" data-jump="3d">3D &amp; WebGL</a>
-    <a class="hide-md" href="#library" data-jump="cursor">Cursors</a>
-    <a class="hide-md" href="#library" data-jump="landing">Landing</a>
-  </nav>
-  <div class="pill-group hide-md"><span class="count" id="navCount">— elements · offline</span></div>
-</header>
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Sajith'sElements.lib home">
+      <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="26" y2="26">
+            <stop offset="0" stop-color="#7f98ff" />
+            <stop offset="1" stop-color="#3a5cff" />
+          </linearGradient>
+        </defs>
+        <path d="M13 3 3 8.3 13 13.6l10-5.3L13 3Z" fill="url(#lg)" />
+        <path d="m3 12.6 10 5.3 10-5.3" stroke="#7f98ff" stroke-width="1.7" stroke-linejoin="round" opacity=".75" />
+        <path d="m3 16.9 10 5.3 10-5.3" stroke="#7f98ff" stroke-width="1.7" stroke-linejoin="round" opacity=".45" />
+      </svg>
+      <span>Sajith'sElements<em>.lib</em></span>
+    </a>
+    <nav class="pill-group" aria-label="Sections">
+      <a href="#library">Library</a>
+      <a class="hide-md" href="#library" data-jump="3d">3D &amp; WebGL</a>
+      <a class="hide-md" href="#library" data-jump="cursor">Cursors</a>
+      <a class="hide-md" href="#library" data-jump="landing">Landing</a>
+    </nav>
+    <div class="pill-group hide-md"><span class="count" id="navCount">— elements · offline</span></div>
+  </header>
 
-<main id="top">
-  <section class="hero" id="hero">
-    <div class="hero__inner" id="heroInner">
-      <div class="hero__text">
-        <h1>Interactive web elements, <span>made to move</span></h1>
-        <div class="hero__ctas">
-          <a class="cta" href="#library">Browse the library <i aria-hidden="true">✦</i></a>
+  <main id="top">
+    <section class="hero" id="hero">
+      <div class="hero__inner" id="heroInner">
+        <div class="hero__text">
+          <h1>Interactive web elements, <span>made to move</span></h1>
+          <div class="hero__ctas">
+            <a class="cta" href="#library">Browse the library <i aria-hidden="true">✦</i></a>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section" id="library">
-    <div class="section__head">
-      <div>
-        <span class="badge">Open in a new tab · copy the prompt</span>
-        <h2>Elements <span>library</span></h2>
+    <section class="section" id="library">
+      <div class="section__head">
+        <div>
+          <span class="badge">Open in a new tab · copy the prompt</span>
+          <h2>Elements <span>library</span></h2>
+        </div>
+        <div class="filters" role="group" aria-label="Filter elements">
+          <button type="button" data-filter="all" aria-pressed="true">All <span class="num"
+              id="allCount"></span></button>
+          <button type="button" data-filter="3d" aria-pressed="false">3D &amp; WebGL</button>
+          <button type="button" data-filter="scroll" aria-pressed="false">Scroll</button>
+          <button type="button" data-filter="cursor" aria-pressed="false">Cursor</button>
+          <button type="button" data-filter="landing" aria-pressed="false">Landing</button>
+        </div>
       </div>
-      <div class="filters" role="group" aria-label="Filter elements">
-        <button type="button" data-filter="all" aria-pressed="true">All <span class="num" id="allCount"></span></button>
-        <button type="button" data-filter="3d" aria-pressed="false">3D &amp; WebGL</button>
-        <button type="button" data-filter="scroll" aria-pressed="false">Scroll</button>
-        <button type="button" data-filter="cursor" aria-pressed="false">Cursor</button>
-        <button type="button" data-filter="landing" aria-pressed="false">Landing</button>
-      </div>
-    </div>
-    <div class="grid" id="grid"></div>
-    <p class="empty" id="empty" hidden>Nothing in this group yet.</p>
-  </section>
-</main>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="empty" hidden>Nothing in this group yet.</p>
+    </section>
+  </main>
 
-<div class="statue-dock" id="statueDock" aria-hidden="true"><canvas></canvas></div>
+  <div class="statue-dock" id="statueDock" aria-hidden="true"><canvas></canvas></div>
 
-<footer>
-  <span><b>SajithElements<em>.lib</em></b> · every element lives in its own folder: move the folder and it still works.</span>
-  <span id="footCount"></span>
-</footer>
+  <footer>
+    <span><b>Sajith'sElements<em>.lib</em></b> · every element lives in its own folder: move the folder and it still
+      works.</span>
+    <span id="footCount"></span>
+  </footer>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- The list of pages (titles, previews, prompts). Regenerate with assets/build-pages.py -->
-<script src="assets/pages.js"></script>
-<script>
-(() => {
-  const PAGES = window.SAJ_PAGES || [];
-  const grid = document.getElementById('grid');
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+  <!-- The list of pages (titles, previews, prompts). Regenerate with assets/build-pages.py -->
+  <script src="assets/pages.js"></script>
+  <script>
+    (() => {
+      const PAGES = window.SAJ_PAGES || [];
+      const grid = document.getElementById('grid');
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
 
-  grid.innerHTML = PAGES.map((p, i) => `
+      grid.innerHTML = PAGES.map((p, i) => `
     <article class="card" data-tags="${esc(p.tags.join(' '))}">
       <div class="thumb" data-src="${esc(p.href)}">
         <img src="assets/thumbs/${esc(p.slug)}.webp" alt="Screenshot of ${esc(p.title)}" loading="lazy">
         ${p.isNew ? '<span class="tag">New</span>' : ''}
         <a class="open" href="${esc(p.href)}" target="_blank" rel="noopener" aria-label="Open ${esc(p.title)} in a new tab">Open in new tab ↗</a>
+        <button type="button" class="copy copy--thumb" data-i="${i}" aria-label="Copy the prompt for ${esc(p.title)}">${copyIcon}<span>Copy prompt</span></button>
         <span class="wait" aria-hidden="true"></span>
       </div>
       <div class="meta">
         <div class="meta__text">
           <h3>${esc(p.title)}</h3>
           <p>${esc(p.desc)}</p>
+          <button type="button" class="copy copy--meta" data-i="${i}" aria-label="Copy the prompt for ${esc(p.title)}">${copyIcon}<span>Copy prompt</span></button>
         </div>
         <div class="meta__side">
           <small>${esc(p.category)}</small>
-          <button type="button" class="copy" data-i="${i}" aria-label="Copy the prompt for ${esc(p.title)}">${copyIcon}<span>Copy prompt</span></button>
         </div>
       </div>
     </article>`).join('');
 
-  const n = PAGES.length;
-  document.getElementById('navCount').textContent = `${n} elements · offline`;
-  document.getElementById('footCount').textContent = `${n} elements`;
-  document.getElementById('allCount').textContent = n;
+      const n = PAGES.length;
+      document.getElementById('navCount').textContent = `${n} elements · offline`;
+      document.getElementById('footCount').textContent = `${n} elements`;
+      document.getElementById('allCount').textContent = n;
 
-  /* ---- copy prompt ---- */
-  const toast = document.getElementById('toast');
-  let toastTimer;
-  const say = msg => { toast.textContent = msg; toast.classList.add('is-on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('is-on'), 2200); };
-  async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
-    const ta = Object.assign(document.createElement('textarea'), { value: text });
-    ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
-    document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
-    ta.remove(); return ok;
-  }
-  grid.addEventListener('click', async e => {
-    const b = e.target.closest('.copy'); if (!b) return;
-    const p = PAGES[+b.dataset.i];
-    const ok = await copyText(p.prompt);
-    const label = b.querySelector('span');
-    b.classList.toggle('is-done', ok);
-    label.textContent = ok ? 'Copied ✓' : 'Copy failed';
-    say(ok ? `Prompt for “${p.title}” copied` : 'Could not copy. Your browser blocked the clipboard.');
-    setTimeout(() => { b.classList.remove('is-done'); label.textContent = 'Copy prompt'; }, 1800);
-  });
+      /* ---- copy prompt ---- */
+      const toast = document.getElementById('toast');
+      let toastTimer;
+      const say = msg => { toast.textContent = msg; toast.classList.add('is-on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('is-on'), 2200); };
 
-  /* ---- filters ---- */
-  const buttons = [...document.querySelectorAll('.filters button')];
-  const empty = document.getElementById('empty');
-  function filter(tag) {
-    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === tag)));
-    let shown = 0;
-    grid.querySelectorAll('.card').forEach(c => {
-      const on = tag === 'all' || c.dataset.tags.split(' ').includes(tag);
-      c.hidden = !on; shown += on;
-    });
-    empty.hidden = shown > 0;
-  }
-  buttons.forEach(b => b.addEventListener('click', () => filter(b.dataset.filter)));
-  document.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', () => filter(a.dataset.jump)));
-
-  /* ---- live preview on hover ----
-     Cards show a light screenshot. Hovering a card loads that page live inside it straight away
-     (an iframe scaled from 1440×900). HOVER_DELAY adds a wait in ms if you ever want one (a bar fills
-     along the bottom while waiting). Only ONE live page exists at a time and it is removed when you
-     leave, so the index never runs several heavy WebGL pages at once. Pages marked "preview": false
-     in pages.json and touch screens keep the screenshot only. */
-  const HOVER_DELAY = 0;
-  const AUTOSCROLL_DELAY = 1200;   // ms the preview stays at the top (intro plays) before it starts scrolling
-  document.documentElement.style.setProperty('--wait', HOVER_DELAY + 'ms');
-  const thumbs = [...grid.querySelectorAll('.thumb')];
-  const ro = new ResizeObserver(es => { for (const e of es) e.target.style.setProperty('--s', e.contentRect.width / 1440); });
-  thumbs.forEach(t => ro.observe(t));
-
-  const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let live = null, intent = 0;
-  function stopLive() {
-    clearTimeout(intent);
-    if (!live) return;
-    live.classList.remove('is-live', 'is-loading');
-    live.querySelector('iframe')?.remove();
-    live = null;
-  }
-  function startLive(t) {
-    if (live === t) return;
-    stopLive();
-    live = t;
-    t.classList.add('is-loading');
-    const f = document.createElement('iframe');
-    f.title = 'Live preview (scroll and interact inside; use the Open button to open it)';
-    f.tabIndex = -1;                                // keyboard users open pages with the button
-    f.addEventListener('load', () => setTimeout(() => {
-      if (live !== t) return;
-      t.classList.remove('is-loading'); t.classList.add('is-live');
-      // pages scroll themselves slowly (script added by build-pages.py); a wheel, click or key inside stops it
-      const mode = PAGES[thumbs.indexOf(t)]?.autoscroll;   // see build-pages.py: false | "wheel" | (default) scroll
-      if (mode !== false) f.contentWindow?.postMessage({ saj: 'autoscroll', on: true, delay: AUTOSCROLL_DELAY, mode }, '*');
-    }, 600));
-    f.src = t.dataset.src;
-    t.prepend(f);
-  }
-  if (canHover && !reduce) {
-    thumbs.forEach((t, i) => {
-      if (PAGES[i].preview === false) { t.classList.add('no-live'); return; }
-      t.classList.add('has-live');
-      t.addEventListener('pointerenter', () => {
-        clearTimeout(intent);
-        if (live === t) return;
-        if (!HOVER_DELAY) { startLive(t); return; }
-        void t.offsetWidth;                       // restart the bar from empty
-        t.classList.add('is-waiting');
-        intent = setTimeout(() => { t.classList.remove('is-waiting'); startLive(t); }, HOVER_DELAY);
+      // Shift + P shows / hides the Copy prompt buttons; the choice is remembered in this browser
+      const PROMPTS_KEY = 'saj-show-prompts';
+      try { if (localStorage.getItem(PROMPTS_KEY) === '1') document.body.classList.add('show-prompts'); } catch (_) {}
+      addEventListener('keydown', e => {
+        if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.code !== 'KeyP') return;
+        if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+        const on = document.body.classList.toggle('show-prompts');
+        try { localStorage.setItem(PROMPTS_KEY, on ? '1' : '0'); } catch (_) {}
+        say(on ? 'Copy prompt buttons shown (Shift + P to hide)' : 'Copy prompt buttons hidden (Shift + P to show)');
       });
-      t.addEventListener('pointerleave', () => {
-        clearTimeout(intent);
-        t.classList.remove('is-waiting');
-        if (live === t) stopLive();
-      });
-    });
-    // leaving the tab or scrolling the card away also stops it
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stopLive(); });
-    const away = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting && e.target === live) stopLive(); }));
-    thumbs.forEach(t => away.observe(t));
-  }
-})();
-</script>
-<!-- Corner statue: three.js (local copy) + the model embedded in assets/statue.js, both loaded after the page.
-     It stays in the bottom-left corner of the screen and turns as the page scrolls; drag it to spin it. -->
-<script>
-(() => {
-  const dock = document.getElementById('statueDock');
-  if (!dock) return;
-  const load = src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
-  const start = () => load('assets/vendor/three.min.js').then(() => load('assets/statue.js')).then(init).catch(err => { console.warn('Corner statue could not load:', err); dock.remove(); });
-  if (document.readyState === 'complete') setTimeout(start, 50); else addEventListener('load', () => setTimeout(start, 50));
-
-  function init() {
-    const T = window.THREE, D = window.SAJ_STATUE;
-    if (!T || !D) return dock.remove();
-    const canvas = dock.querySelector('canvas');
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.outputColorSpace = T.SRGBColorSpace;
-    renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(30, 1, 0.01, 50);
-
-    // decode the embedded mesh: positions (uint16, bbox-quantized), uvs (uint16), normals (int16), indices
-    const bin = atob(D.bin), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const raw = bytes.buffer;
-    const nv = D.nv; let o = 0;
-    const qp = new Uint16Array(raw, o, nv * 3); o += nv * 6;
-    const quv = new Uint16Array(raw, o, nv * 2); o += nv * 4;
-    const qn = new Int16Array(raw, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
-    const idx = D.idx32 ? new Uint32Array(raw, o, D.ni) : new Uint16Array(raw, o, D.ni);
-    const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), nor = new Float32Array(nv * 3);
-    for (let i = 0; i < nv * 3; i++) {
-      const k = i % 3;
-      pos[i] = D.min[k] + qp[i] / 65535 * (D.max[k] - D.min[k]);
-      nor[i] = qn[i] / 32767;
-    }
-    for (let i = 0; i < nv * 2; i++) uv[i] = quv[i] / 65535;
-    window.SAJ_STATUE = null;   // free the embedded text
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new T.BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
-    geo.setIndex(new T.BufferAttribute(idx, 1));
-    geo.center();
-    geo.computeBoundingBox();
-    const size = geo.boundingBox.getSize(new T.Vector3());
-
-    const img = new Image();
-    const tex = new T.Texture(img);
-    tex.colorSpace = T.SRGBColorSpace; tex.flipY = false;
-    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const mat = new T.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, side: T.DoubleSide });
-    const statue = new T.Mesh(geo, mat);
-    statue.scale.setScalar(1.5 / Math.max(size.y, size.x * 1.2));
-    const pivot = new T.Group(); pivot.add(statue); scene.add(pivot);
-
-    scene.add(new T.HemisphereLight(0xe6ecff, 0x0a1747, 1.3));
-    const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(-2, 3, 3); scene.add(key);
-    const rim = new T.DirectionalLight(0x5b7bff, 2.6); rim.position.set(3, 1, -2.5); scene.add(rim);
-    const fill = new T.DirectionalLight(0x9fb4ff, 0.6); fill.position.set(2, -1, 3); scene.add(fill);
-
-    // the canvas is VIEW_H world units tall; the plinth stands on its bottom edge
-    const VIEW_H = 1.6;
-    const halfH = size.y * statue.scale.y / 2;
-    const baseY = -VIEW_H / 2 + halfH;
-    function layout() {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.position.set(0, 0, VIEW_H / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))));
-      camera.updateProjectionMatrix();
-      kick();
-    }
-
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const START_YAW = -2.2;                // resting angle: face looking forward-left, carved city side showing
-    const SCROLL_TURN = 0.004;             // rad turned per px the page scrolls
-    const DRAG_TURN = 0.012;               // rad per px dragged
-    let rot = START_YAW, last = performance.now(), raf = 0;
-    let dragYaw = 0, dragPitch = 0, yawVel = 0, dragging = false, px = 0, py = 0, lastDragT = 0;
-    function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-    layout(); addEventListener('resize', layout);
-    new ResizeObserver(layout).observe(dock);
-    addEventListener('scroll', kick, { passive: true });
-
-    // drag to rotate (left/right spins, up/down tilts), with a little momentum on release
-    dock.addEventListener('pointerdown', e => {
-      dragging = true; px = e.clientX; py = e.clientY; yawVel = 0; lastDragT = performance.now();
-      dock.setPointerCapture(e.pointerId); dock.classList.add('dragging'); kick();
-    });
-    dock.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const now = performance.now(), dx = e.clientX - px, dy = e.clientY - py;
-      px = e.clientX; py = e.clientY;
-      dragYaw += dx * DRAG_TURN;
-      dragPitch = Math.max(-0.5, Math.min(0.5, dragPitch + dy * DRAG_TURN * 0.6));
-      yawVel = dx * DRAG_TURN / Math.max(8, now - lastDragT) * 1000; lastDragT = now;
-    });
-    const endDrag = () => { dragging = false; dock.classList.remove('dragging'); if (performance.now() - lastDragT > 80) yawVel = 0; };
-    dock.addEventListener('pointerup', endDrag);
-    dock.addEventListener('pointercancel', endDrag);
-
-    function frame(now) {
-      raf = 0;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const ease = k => 1 - Math.exp(-dt * k);
-      if (!dragging) {
-        dragYaw += yawVel * dt; yawVel *= Math.exp(-dt * 3);
-        dragPitch += (0 - dragPitch) * ease(1.5);
+      async function copyText(text) {
+        try { await navigator.clipboard.writeText(text); return true; } catch (_) { }
+        const ta = Object.assign(document.createElement('textarea'), { value: text });
+        ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false; try { ok = document.execCommand('copy'); } catch (_) { }
+        ta.remove(); return ok;
       }
-      const target = START_YAW + (reduce ? 0 : scrollY * SCROLL_TURN);
-      rot += (target - rot) * ease(7);
-      pivot.position.set(0, baseY, 0);
-      pivot.rotation.set(dragPitch, rot + dragYaw, 0);
-      renderer.render(scene, camera);
-      const moving = Math.abs(target - rot) > 0.0005 || dragging || Math.abs(yawVel) > 0.001 || Math.abs(dragPitch) > 0.001;
-      if (moving) raf = requestAnimationFrame(frame);
-    }
-    img.onload = () => { tex.needsUpdate = true; dock.classList.add('ready'); kick(); };
-    img.src = D.tex;
-  }
-})();
-</script>
+      grid.addEventListener('click', async e => {
+        const b = e.target.closest('.copy'); if (!b) return;
+        const p = PAGES[+b.dataset.i];
+        const ok = await copyText(p.prompt);
+        const label = b.querySelector('span');
+        b.classList.toggle('is-done', ok);
+        label.textContent = ok ? 'Copied ✓' : 'Copy failed';
+        say(ok ? `Prompt for “${p.title}” copied` : 'Could not copy. Your browser blocked the clipboard.');
+        setTimeout(() => { b.classList.remove('is-done'); label.textContent = 'Copy prompt'; }, 1800);
+      });
+
+      /* ---- filters ---- */
+      const buttons = [...document.querySelectorAll('.filters button')];
+      const empty = document.getElementById('empty');
+      function filter(tag) {
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === tag)));
+        let shown = 0;
+        grid.querySelectorAll('.card').forEach(c => {
+          const on = tag === 'all' || c.dataset.tags.split(' ').includes(tag);
+          c.hidden = !on; shown += on;
+        });
+        empty.hidden = shown > 0;
+      }
+      buttons.forEach(b => b.addEventListener('click', () => filter(b.dataset.filter)));
+      document.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', () => filter(a.dataset.jump)));
+
+      /* ---- live preview on hover ----
+         Cards show a light screenshot. Hovering a card loads that page live inside it straight away
+         (an iframe scaled from 1440×900). HOVER_DELAY adds a wait in ms if you ever want one (a bar fills
+         along the bottom while waiting). Only ONE live page exists at a time and it is removed when you
+         leave, so the index never runs several heavy WebGL pages at once. Pages marked "preview": false
+         in pages.json and touch screens keep the screenshot only. */
+      const HOVER_DELAY = 0;
+      const AUTOSCROLL_DELAY = 1200;   // ms the preview stays at the top (intro plays) before it starts scrolling
+      document.documentElement.style.setProperty('--wait', HOVER_DELAY + 'ms');
+      const thumbs = [...grid.querySelectorAll('.thumb')];
+      const ro = new ResizeObserver(es => { for (const e of es) e.target.style.setProperty('--s', e.contentRect.width / 1440); });
+      thumbs.forEach(t => ro.observe(t));
+
+      const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let live = null, intent = 0;
+      function stopLive() {
+        clearTimeout(intent);
+        if (!live) return;
+        live.classList.remove('is-live', 'is-loading');
+        live.querySelector('iframe')?.remove();
+        live = null;
+      }
+      function startLive(t) {
+        if (live === t) return;
+        stopLive();
+        live = t;
+        t.classList.add('is-loading');
+        const f = document.createElement('iframe');
+        f.title = 'Live preview (scroll and interact inside; use the Open button to open it)';
+        f.tabIndex = -1;                                // keyboard users open pages with the button
+        f.addEventListener('load', () => setTimeout(() => {
+          if (live !== t) return;
+          t.classList.remove('is-loading'); t.classList.add('is-live');
+          // pages scroll themselves slowly (script added by build-pages.py); a wheel, click or key inside stops it
+          const mode = PAGES[thumbs.indexOf(t)]?.autoscroll;   // see build-pages.py: false | "wheel" | (default) scroll
+          if (mode !== false) f.contentWindow?.postMessage({ saj: 'autoscroll', on: true, delay: AUTOSCROLL_DELAY, mode }, '*');
+        }, 600));
+        f.src = t.dataset.src;
+        t.prepend(f);
+      }
+      if (canHover && !reduce) {
+        thumbs.forEach((t, i) => {
+          if (PAGES[i].preview === false) { t.classList.add('no-live'); return; }
+          t.classList.add('has-live');
+          t.addEventListener('pointerenter', () => {
+            clearTimeout(intent);
+            if (live === t) return;
+            if (!HOVER_DELAY) { startLive(t); return; }
+            void t.offsetWidth;                       // restart the bar from empty
+            t.classList.add('is-waiting');
+            intent = setTimeout(() => { t.classList.remove('is-waiting'); startLive(t); }, HOVER_DELAY);
+          });
+          t.addEventListener('pointerleave', () => {
+            clearTimeout(intent);
+            t.classList.remove('is-waiting');
+            if (live === t) stopLive();
+          });
+        });
+        // leaving the tab or scrolling the card away also stops it
+        document.addEventListener('visibilitychange', () => { if (document.hidden) stopLive(); });
+        const away = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting && e.target === live) stopLive(); }));
+        thumbs.forEach(t => away.observe(t));
+      }
+    })();
+  </script>
+  <!-- Corner statue: three.js (local copy) + the model embedded in assets/statue.js, both loaded after the page.
+     It stays in the bottom-left corner of the screen and turns as the page scrolls; drag it to spin it. -->
+  <script>
+    (() => {
+      const dock = document.getElementById('statueDock');
+      if (!dock) return;
+      const load = src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
+      const start = () => load('assets/vendor/three.min.js').then(() => load('assets/statue.js')).then(init).catch(err => { console.warn('Corner statue could not load:', err); dock.remove(); });
+      if (document.readyState === 'complete') setTimeout(start, 50); else addEventListener('load', () => setTimeout(start, 50));
+
+      function init() {
+        const T = window.THREE, D = window.SAJ_STATUE;
+        if (!T || !D) return dock.remove();
+        const canvas = dock.querySelector('canvas');
+        const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.outputColorSpace = T.SRGBColorSpace;
+        renderer.toneMapping = T.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        const scene = new T.Scene();
+        const camera = new T.PerspectiveCamera(30, 1, 0.01, 50);
+
+        // decode an embedded mesh: positions (uint16, bbox-quantized), uvs (uint16), normals (int16), indices
+        function decode(D) {
+          const bin = atob(D.bin), bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const raw = bytes.buffer;
+          const nv = D.nv; let o = 0;
+          const qp = new Uint16Array(raw, o, nv * 3); o += nv * 6;
+          const quv = new Uint16Array(raw, o, nv * 2); o += nv * 4;
+          const qn = new Int16Array(raw, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
+          const idx = D.idx32 ? new Uint32Array(raw, o, D.ni) : new Uint16Array(raw, o, D.ni);
+          const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), nor = new Float32Array(nv * 3);
+          for (let i = 0; i < nv * 3; i++) {
+            const k = i % 3;
+            pos[i] = D.min[k] + qp[i] / 65535 * (D.max[k] - D.min[k]);
+            nor[i] = qn[i] / 32767;
+          }
+          for (let i = 0; i < nv * 2; i++) uv[i] = quv[i] / 65535;
+          const g = new T.BufferGeometry();
+          g.setAttribute('position', new T.BufferAttribute(pos, 3));
+          g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+          g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+          g.setIndex(new T.BufferAttribute(idx, 1));
+          return g;
+        }
+        const geo = decode(D);
+        window.SAJ_STATUE = null;   // free the embedded text
+        geo.computeBoundingBox();
+        const centre = geo.boundingBox.getCenter(new T.Vector3());
+        geo.translate(-centre.x, -centre.y, -centre.z);   // the HD mesh gets the same shift, so the swap doesn't jump
+        geo.computeBoundingBox();
+        const size = geo.boundingBox.getSize(new T.Vector3());
+
+        const img = new Image();
+        const tex = new T.Texture(img);
+        tex.colorSpace = T.SRGBColorSpace; tex.flipY = false;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        const mat = new T.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, side: T.DoubleSide });
+        const statue = new T.Mesh(geo, mat);
+        statue.scale.setScalar(1.5 / Math.max(size.y, size.x * 1.2));
+        const pivot = new T.Group(); pivot.add(statue); scene.add(pivot);
+
+        scene.add(new T.HemisphereLight(0xe6ecff, 0x0a1747, 1.3));
+        const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(-2, 3, 3); scene.add(key);
+        const rim = new T.DirectionalLight(0x5b7bff, 2.6); rim.position.set(3, 1, -2.5); scene.add(rim);
+        const fill = new T.DirectionalLight(0x9fb4ff, 0.6); fill.position.set(2, -1, 3); scene.add(fill);
+
+        // the canvas is VIEW_H world units tall; the plinth stands on its bottom edge
+        const VIEW_H = 1.6;
+        const halfH = size.y * statue.scale.y / 2;
+        const baseY = -VIEW_H / 2 + halfH;
+        function layout() {
+          const w = canvas.clientWidth, h = canvas.clientHeight;
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.position.set(0, 0, VIEW_H / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))));
+          camera.updateProjectionMatrix();
+          renderer.render(scene, camera);   // draw right away: resizing clears the canvas, so it would blink while growing
+          kick();
+        }
+
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const START_YAW = -2.2;                // resting angle: face looking forward-left, carved city side showing
+        const SCROLL_TURN = 0.004;             // rad turned per px the page scrolls
+        const DRAG_TURN = 0.012;               // rad per px dragged
+        let rot = START_YAW, last = performance.now(), raf = 0;
+        let dragYaw = 0, dragPitch = 0, yawVel = 0, dragging = false, px = 0, py = 0, lastDragT = 0;
+        let downX = 0, downY = 0, spin = 0, spinStart = -1;
+        const AUTO_TURN = 0.35;                // rad per second it keeps turning by itself (paused while dragged)
+        let autoYaw = 0;
+        const SPIN_TIME = 3;                   // seconds for the one full turn after a click
+        function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+        layout(); addEventListener('resize', layout);
+        new ResizeObserver(layout).observe(dock);
+        addEventListener('scroll', kick, { passive: true });
+
+        // drag to rotate (left/right spins, up/down tilts), with a little momentum on release
+        dock.addEventListener('pointerdown', e => {
+          dragging = true; px = downX = e.clientX; py = downY = e.clientY; yawVel = 0; lastDragT = performance.now();
+          dock.setPointerCapture(e.pointerId); dock.classList.add('dragging'); kick();
+        });
+        dock.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const now = performance.now(), dx = e.clientX - px, dy = e.clientY - py;
+          px = e.clientX; py = e.clientY;
+          dragYaw += dx * DRAG_TURN;
+          dragPitch = Math.max(-0.5, Math.min(0.5, dragPitch + dy * DRAG_TURN * 0.6));
+          yawVel = dx * DRAG_TURN / Math.max(8, now - lastDragT) * 1000; lastDragT = now;
+        });
+        const endDrag = () => { dragging = false; dock.classList.remove('dragging'); if (performance.now() - lastDragT > 80) yawVel = 0; };
+        // a click (not a drag): grow to 600px tall and turn once by itself; click again to shrink back
+        dock.addEventListener('pointerup', e => {
+          endDrag();
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+          const grow = !dock.classList.contains('big');
+          dock.classList.toggle('big', grow);
+          clearTimeout(shrinkTimer); clearTimeout(grownTimer); grown = false;
+          if (grow) grownTimer = setTimeout(onGrown, reduce ? 0 : SPIN_TIME * 1000);
+          if (grow && !reduce) { spinStart = performance.now(); kick(); }
+          if (grow) setTimeout(loadHD, reduce ? 0 : SPIN_TIME * 1000 + 100);   // after the animation, so loading never stutters it
+        });
+        // zoom out: only once it has finished growing, and only after 2 seconds with the mouse off it
+        // (coming back over it cancels the countdown). The click itself never starts the countdown.
+        const SHRINK_AFTER = 2000;
+        let shrinkTimer = 0, grownTimer = 0, grown = false, mouseX = -1, mouseY = -1;
+        addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouseX = e.clientX; mouseY = e.clientY; } }, { passive: true });
+        const mouseOver = () => { const r = dock.getBoundingClientRect(); return mouseX >= r.left && mouseX <= r.right && mouseY >= r.top && mouseY <= r.bottom; };
+        function countdown() {
+          clearTimeout(shrinkTimer);
+          shrinkTimer = setTimeout(() => {
+            if (grown && !dragging && !mouseOver()) { dock.classList.remove('big'); grown = false; }
+          }, SHRINK_AFTER);
+        }
+        function onGrown() { grown = true; if (!mouseOver()) countdown(); }
+        dock.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && grown) countdown(); });
+        dock.addEventListener('pointerenter', () => clearTimeout(shrinkTimer));
+
+        // the corner copy is a light version; the first time it grows, the detailed version (more triangles,
+        // 4096px texture: assets/statue-hd.js) loads and replaces it
+        let hdState = 0;
+        function loadHD() {
+          if (hdState) return; hdState = 1;
+          load('assets/statue-hd.js').then(() => {
+            const H = window.SAJ_STATUE; window.SAJ_STATUE = null;
+            if (!H) return;
+            const hdImg = new Image();
+            hdImg.onload = () => {
+              const g = decode(H);
+              g.translate(-centre.x, -centre.y, -centre.z);
+              const hdTex = new T.Texture(hdImg);
+              hdTex.colorSpace = T.SRGBColorSpace; hdTex.flipY = false; hdTex.anisotropy = tex.anisotropy;
+              hdTex.needsUpdate = true;
+              statue.geometry.dispose(); tex.dispose();
+              statue.geometry = g; mat.map = hdTex; mat.needsUpdate = true;
+              hdState = 2; kick();
+            };
+            hdImg.src = H.tex;
+          }).catch(err => console.warn('HD statue could not load:', err));
+        }
+        dock.addEventListener('pointercancel', endDrag);
+
+        function frame(now) {
+          raf = 0;
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          const ease = k => 1 - Math.exp(-dt * k);
+          if (!dragging) {
+            dragYaw += yawVel * dt; yawVel *= Math.exp(-dt * 3);
+            dragPitch += (0 - dragPitch) * ease(1.5);
+          }
+          const target = START_YAW + (reduce ? 0 : scrollY * SCROLL_TURN);
+          rot += (target - rot) * ease(7);
+          if (!dragging && !reduce) autoYaw = (autoYaw + AUTO_TURN * dt) % (Math.PI * 2);
+          if (spinStart >= 0) {
+            const t = Math.min(1, (now - spinStart) / 1000 / SPIN_TIME);
+            spin = Math.PI * 2 * (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);   // ease in-out
+            if (t >= 1) { spin = 0; spinStart = -1; }   // a full turn ends where it started
+          }
+          pivot.position.set(0, baseY, 0);
+          pivot.rotation.set(dragPitch, rot + dragYaw + spin + autoYaw, 0);
+          renderer.render(scene, camera);
+          const moving = Math.abs(target - rot) > 0.0005 || dragging || Math.abs(yawVel) > 0.001 || Math.abs(dragPitch) > 0.001 || spinStart >= 0 || !reduce;   // auto-rotation keeps it going (the browser pauses it in background tabs)
+          if (moving) raf = requestAnimationFrame(frame);
+        }
+        img.onload = () => { tex.needsUpdate = true; dock.classList.add('ready'); kick(); };
+        img.src = D.tex;
+      }
+    })();
+  </script>
 </body>
+
 </html>
