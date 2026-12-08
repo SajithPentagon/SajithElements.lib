@@ -1,5 +1,67 @@
 [
   {
+    "slug": "gradient-discs",
+    "href": "my_works/gradient_discs/index.html",
+    "title": "Stepped Gradient Discs",
+    "desc": "Paper discs ripple outward over an electric gradient; they dome up under the pointer and a tap sends a wave through",
+    "category": "WebGL2 / Shader",
+    "tags": [
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Stepped paper-disc ripple over a gradient field",
+    "prompt": "Build a full-screen WebGL2 background of stacked paper discs rippling outward over an off-centre electric gradient, in one HTML file with no libraries.\n\nColour field: a 1200x800 composition contained in the frame, coloured by 13 Gaussian anchors blended with normalised log-sum-exp weights (x, y, sigma in composition heights from the centre, plus a log weight): navy #0B4A90 down the left, a deep corner #0E448F top left, violet #1000FF across the lower half and right, #3314B2 outer, magenta #F909FF and pink #FF67FE through the middle, a pale lavender wash #FFE7F9 running up to a cyan corner #50FFF8 top right, a pink edge along the right, a glow #FF95F0 top left, and a small red-orange core #FF891D at 44% / 55% with a soft peach skirt below it that breathes slowly. Past the frame corner the field eases out radially so it never ends in seams. Render the field at quarter resolution into a half-float texture and upsample it bilinearly.\n\nDiscs: concentric bands centred on the frame, one gap (0.05 of the poster width) each, travelling outward one gap every 2.4s. Each band is a sawtooth: darkest against the edge of the disc above and brightening to its own outer edge, shaded as colour^(1 + 1.012h) so shadows deepen saturation rather than greying, with a thin pale rim on each disc edge, antialiased with fwidth. New discs fade in at the centre.\n\nInteraction: the ring centre leans a little toward the pointer, the stack domes up under it (the scene is magnified about the pointer so discs there spread apart, shadows deepen and rims brighten), with a faint glow; presence eases in and out. A tap sends a wave out through the stack: each disc is shoved outward and settles back as the wavefront passes. Optional static clumped film grain locked to CSS pixels.\n\nPerformance: draw at about 60fps whatever the refresh rate, sleep when nothing moves, pause when hidden or off screen, cap device pixels, upload uniforms only when they change, and handle context loss. Honour prefers-reduced-motion (quarter speed)."
+  },
+  {
+    "slug": "terra-dusk",
+    "href": "my_works/globe_earth/index.html",
+    "title": "Terra Dusk",
+    "desc": "The Earth from orbit: NASA imagery, city lights on the night side, drifting clouds; the sunlight follows the cursor",
+    "category": "WebGL / Shader",
+    "tags": [
+      "3d",
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Per-pixel Earth globe with cursor sunlight",
+    "prompt": "Build a full-screen Earth globe as one WebGL1 full-frame fragment shader (no meshes, no libraries). For each pixel inside a circle of radius R (default 520px diameter, centred), reconstruct the sphere normal, rotate it into globe space with a mat3 (yaw from a slow auto-turn plus drag, pitch from drag, 23.44deg axial tilt, and a hover orbit), and sample equirectangular maps with a seam-free lookup (Tarini: pick whichever of two u parameterisations half a turn apart is continuous by fwidth). Maps: NASA Blue Marble day colour, Black Marble city lights (kept at 4096 wide), and one packed aux texture of ocean mask (r), elevation (g) and cloud cover (b), each faded in as it loads.\n\nShading: day albedo in linear light, lit by a sun that reddens near the terminator; relief from elevation finite differences bending the normal on land; sun glint on water (pow 240 core + pow 24 sheen); clouds that drift slowly against the ground and cast offset shadows toward the sun; faint cold moonlight on the night side; city lights read from the night map's red channel as brightness, sodium orange in sparse towns and whitening in dense cores, plus a blurred mip for haze, dimmed under cloud and near the limb. Atmosphere (#4F9BFF): haze thickening toward the limb, a bright limb line on the lit side, an orange band where the terminator meets the edge, and a thin halo outside the disc on the sunward side. ACES tone curve, then gamma. Behind it, a hashed star field (7px cells) that twinkles and shifts with parallax as the view turns.\n\nInteraction: drag spins the globe 1:1 (one radius = one radian) and flings with momentum that decays (0.9s), pitch easing back to level; hover turns the camera toward the pointer on a damped spring (stiffness 60, damping 11) and lifts the globe 2.5%; the sun sits in view space under the cursor (0.55 in front), smoothed, so sweeping the pointer drags daylight across the planet and the cities light up behind it. Off the canvas the sun comes from the left (sun angle 181deg, 87% daylight). One turn per ~32s. Honour prefers-reduced-motion. Embed the maps as data URLs so it runs from disk."
+  },
+  {
+    "slug": "flower-mountain",
+    "href": "my_works/flower_mountain/index.html",
+    "title": "Glimmer Vale",
+    "desc": "Night hills woven from iridescent glitter behind a field of out-of-focus daisies; the pointer moves the camera",
+    "category": "WebGL2 / Shader",
+    "tags": [
+      "3d",
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Glitter hills and bokeh daisy meadow",
+    "prompt": "Build a full-screen night meadow in plain WebGL2 (no libraries, one HTML file that works from disk), rendered in HDR (RGBA16F, falling back to RGBA8) and bloomed.\n\nSky: a full-screen pass, deep periwinkle at the top (#3A3F8E) through #4A5290 to a soft horizon (#62649A), paler and greener towards a light source behind the hills at about 65% across, plus a faint warm horizon glow (#F6E8E2).\n\nHills: a perspective camera 2.2 units up, pitched down 0.25 rad, looking over a heightfield of two ridges whose crest lines are given as screen fractions per column (a near ridge high on the left sweeping down into a central valley, a far ridge folding behind it and rising on the right) and solved back into world heights, each a rounded dome across depth, joined with a smooth max. The same height function lives in GLSL and JS. A slow looping wave (8s) rolls over the far hills. A dark terrain mesh (log-spaced rows 1.6 to 90 units) writes depth: faces turned to the camera stay in shadow (#2A2138), the lit shoulder of each crest gets a violet sheen, the meadow floor in front goes black, and the distance fogs into the sky.\n\nGlitter: ~120k points depth-tested against the terrain. Most are laid in rows parallel to each crest line (34 in front, 6 behind, 0.05 units apart) so they pile into striped ribbons, brightest on the crest row and fading down the shoulder; the rest are a sparse scatter. Colour is a thin-film rainbow: warm peach/orange on the crest turning magenta and violet down the ribbon, about one in five cool cyan or green. Each point twinkles on its own phase; near points are defocused (bigger, ring-shaped, fainter). A few become four-ray star glints that flare briefly on lit crests. Small daisy heads (squashed discs with petal lobes and an orange centre) dot the slopes.\n\nMeadow (screen-space sprites, drawn last): 14 large defocused daisies at fixed positions, each with 11-15 overlapping broad petals drawn analytically in a shader (tilted cup, far petals longer, blush-pink bases, lavender tips, backlit edges, a dark-red-to-orange floret centre), magenta lens fringing from per-channel petal masks, and warm hot specks on the upper petals; the ones low on the right sit in blue shade. About 110 mid daisies on stems gathered in drifts along the foot of the hills, coloured bokeh discs with rainbow edges, hundreds of tiny iridescent points, and 320 three-blade grass tufts, near ones dark silhouettes.\n\nPost: 6-level dual-filter (Kawase) bloom with a soft threshold, a composite with a soft shoulder tone curve that keeps hue, a faint chromatic fringe growing to the corners, plus a grain overlay and a light vignette.\n\nInteraction: the pointer (eased) slides and tilts the camera so near ridges cross far ones and the daisies parallax; pressing makes the glitter flare and the bloom swell. Flowers sway gently. Honour prefers-reduced-motion by freezing time."
+  },
+  {
+    "slug": "card-orbit",
+    "href": "my_works/card animation new/index.html",
+    "title": "Card Orbit",
+    "desc": "Cards flip up from below into a half ring while a counter loads, then scrolling turns the ring over a sunset sky",
+    "category": "CSS 3D / Scroll",
+    "tags": [
+      "3d",
+      "scroll",
+      "landing"
+    ],
+    "isNew": true,
+    "element": "Half-ring card orbit loader with scroll rotation",
+    "prompt": "Build a single-file HTML page (vanilla JS, CSS 3D transforms, no WebGL or libraries, works opened from disk) with a pinned scroll scene: a ring of image cards whose centre sits on the bottom edge of the screen, so only its top half is visible.\n\nStructure: a .track 620vh tall containing a sticky 100vh .stage (overflow hidden). Layers inside the stage, back to front: a sunset sky div, a back clouds canvas, the ring (perspective 1400px), a front clouds canvas, drifting paper bits, a rolling loading counter top right, a centred headline and a 'Scroll' hint at the bottom. Paper background #f3f1ec, ink #111214, Inter / mono fonts.\n\nCards: 24 cards (images/card-01.webp ... card-24.webp), each a div with an <img> (object-fit cover), 10px radius, soft shadow and a subtle diagonal sheen overlay, 3:4 ratio. Ring radius R = W > H ? min(W*.42, H*.8) : W*.62; card height max(70, R*.34). Each card has a slot angle from the top, clockwise: -180 + STEP/2 + i*STEP. Position: x = W/2 + sin(a)*R, y = H - cos(a)*R, rotate(a) so cards follow the ring, plus rotateY(-sin(a)*18deg) and translateZ((cos(a)-1)*60px) for depth.\n\nIntro (1.3s, scroll locked with an is-loading class and scrollRestoration manual): a counter of three rolling digit columns runs 000 to 100 with in-out cubic easing. Meanwhile the cards with |slot| < 105deg fly in, ordered from the top outward in left/right pairs, 0.06s apart, each flight 0.38s: they start below the screen near the centre, rise with a back-ease overshoot, flip from edge-on (rotateY 90deg) to face-on, rotate from -25deg toward their slot angle and scale from 0.55 to 1. Cards in the hidden bottom half are simply already in place. When the intro ends, show the top bar and the scroll hint.\n\nScroll: progress p through the track, smoothed with exponential easing (1 - exp(-dt*6)). The ring turns 1.15 full turns over the whole scroll, always half on screen. The counter fades and lifts out over p .02-.16. The sunset sky (blue to peach linear gradient with a warm radial glow at the bottom) and both cloud canvases fade in over p .15-.45, the clouds also rising into place (front layer moves more). Clouds are soft radial-gradient puffs painted once per resize: a far bank near the horizon and wisps in the upper corners behind the ring, big warm puffs along the bottom in front of it. 28 small coloured paper bits drift and spin down the sky (CSS keyframes) fading in over p .35-.55. The headline 'Every project, one orbit.' with a small mono kicker fades and rises in over p .5-.7. The top bar turns white once the sky is mostly in. After the track, a plain closing section.\n\nUse a seeded sine hash for all randomness, one requestAnimationFrame loop, clamp dt to 50ms, and honour prefers-reduced-motion (skip the intro animation, no drifting bits, instant digits)."
+  },
+  {
     "slug": "image-sphere",
     "href": "my_works/Image Sphere/index.html",
     "title": "Image Ribbon to Sphere",

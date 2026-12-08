@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Card Orbit | Sample Demo</title>
+  <meta name="description" content="Sample page: while the page loads, cards flip up from below into a ring, landing left and right; half the ring shows above the bottom edge and scrolling turns it over a sunset sky.">
+  <style>
+    :root {
+      --paper: #f3f1ec;
+      --ink: #111214;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0 }
+    html { background: var(--paper) }
+    html.is-loading { overflow: hidden }
+    body { font-family: var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased }
+
+    /* ---------- top bar ---------- */
+    .top {
+      position: fixed; z-index: 30; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center;
+      padding: 22px clamp(18px, 3vw, 40px); font-size: 14px; pointer-events: none;
+      opacity: 0; transition: opacity 1s, color .6s
+    }
+    .top.is-on { opacity: 1 }
+    .top b { font-weight: 700; letter-spacing: -.02em; font-size: 18px }
+    .top nav { display: flex; gap: 22px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase }
+    .top.is-sky { color: #fff }
+
+    /* ---------- pinned stage ---------- */
+    .track { position: relative; height: 620vh }
+    .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate }
+
+    /* sunset sky, faded in by scroll */
+    .sky {
+      position: absolute; inset: 0; z-index: 0; opacity: 0;
+      background:
+        radial-gradient(120% 70% at 50% 100%, #ffd2a8 0%, rgba(255, 210, 168, 0) 55%),
+        linear-gradient(180deg, #4f74c9 0%, #7f9ddc 30%, #bfc3e6 58%, #f3c6b4 80%, #ffd6ae 100%)
+    }
+    .clouds { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0 }
+    .clouds--back { z-index: 1 }
+    .clouds--front { z-index: 4 }
+
+    /* the ring of cards */
+    .ring { position: absolute; inset: 0; z-index: 3; perspective: 1400px; pointer-events: none }
+    .card {
+      position: absolute; left: 0; top: 0; width: var(--cw, 120px); height: var(--ch, 160px);
+      border-radius: 10px; overflow: hidden; background: #222; will-change: transform, opacity;
+      box-shadow: 0 14px 30px -12px rgba(20, 20, 40, .45), 0 0 0 1px rgba(255, 255, 255, .25) inset;
+      backface-visibility: hidden; opacity: 0
+    }
+    .card img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none }
+    .card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255, 255, 255, .22), transparent 40%, rgba(0, 0, 0, .18)) }
+
+    /* drifting paper bits in the sky */
+    .bits { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0 }
+    .bit {
+      position: absolute; width: 7px; height: 11px; border-radius: 2px; opacity: .85;
+      animation: drift var(--d, 14s) linear infinite; animation-delay: var(--delay, 0s)
+    }
+    @keyframes drift {
+      0% { transform: translate3d(0, 0, 0) rotate(0deg) }
+      50% { transform: translate3d(var(--dx, 40px), 45vh, 0) rotate(260deg) }
+      100% { transform: translate3d(calc(var(--dx, 40px) * -0.4), 100vh, 0) rotate(520deg) }
+    }
+
+    /* loading counter: rolling digits, top right */
+    .counter {
+      position: absolute; z-index: 6; right: clamp(18px, 4vw, 64px); top: clamp(70px, 10vh, 110px);
+      display: flex; align-items: flex-start; font-family: var(--mono); font-weight: 300; line-height: 1;
+      font-size: clamp(64px, 11vw, 168px); letter-spacing: -.04em; will-change: transform, opacity
+    }
+    .digit { height: 1em; overflow: hidden }
+    .digit span { display: flex; flex-direction: column; transition: transform .45s cubic-bezier(.2, .8, .2, 1) }
+    .digit span i { font-style: normal; height: 1em; display: block }
+    .counter sup { font-size: .22em; margin: .25em 0 0 .25em; letter-spacing: 0 }
+    .counter small {
+      position: absolute; right: 0; top: calc(100% + 10px); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; white-space: nowrap
+    }
+
+    /* headline over the sky */
+    .headline {
+      position: absolute; z-index: 6; left: 50%; top: 60vh; translate: -50% 0; text-align: center; color: #fff; width: min(92vw, 900px);
+      opacity: 0; text-shadow: 0 2px 30px rgba(40, 50, 110, .35)
+    }
+    .headline span { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; margin-bottom: 18px }
+    .headline h1 { font-size: clamp(32px, 4.6vw, 72px); line-height: .95; letter-spacing: -.05em; font-weight: 700 }
+
+    .hint {
+      position: absolute; z-index: 6; left: 50%; bottom: 26px; translate: -50% 0; font-family: var(--mono); font-size: 11px;
+      letter-spacing: .3em; text-transform: uppercase; opacity: 0; transition: opacity .8s
+    }
+    .hint.is-on { opacity: .7 }
+    .hint::after { content: ""; display: block; width: 1px; height: 28px; margin: 10px auto 0; background: currentColor; animation: hint 1.6s ease-in-out infinite; transform-origin: top }
+    @keyframes hint { 0% { transform: scaleY(0) } 50% { transform: scaleY(1) } 100% { transform: scaleY(1); opacity: 0 } }
+
+    /* placeholder content after the scene */
+    .after { min-height: 80vh; display: grid; place-items: center; text-align: center; padding: 4rem 1.5rem; background: #ffd6ae; color: #3a2a2a }
+    .after h2 { font-size: clamp(32px, 5vw, 64px); letter-spacing: -.04em }
+    .after p { margin-top: 12px; opacity: .7 }
+
+    /* tall screens: the half ring is low and small, so the headline sits above it */
+    @media (orientation: portrait) { .headline { top: 34vh } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bit { animation: none }
+      .digit span { transition: none }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="top" id="top">
+    <b>Orbit</b>
+    <nav><span>Work</span><span>Studio</span><span>Contact</span></nav>
+  </header>
+
+  <main>
+    <!-- Pinned scroll scene. The ring's centre sits on the bottom edge of the screen, so only its top half shows.
+         While the page loads, the counter runs 000 → 100 and the cards of that top half fly up from below the screen,
+         each flipping from edge-on to face-on, landing in pairs on the left and right (top first, then down to the sides).
+         Scrolling turns the ring in place (always half on screen) while the sky and clouds fade in.
+         The cards are plain <img> elements moved with CSS 3D transforms (no WebGL), so it also works from disk. -->
+    <section class="track" id="track">
+      <div class="stage" id="stage">
+        <div class="sky" id="sky"></div>
+        <canvas class="clouds clouds--back" id="cloudsBack" aria-hidden="true"></canvas>
+        <div class="ring" id="ring" aria-hidden="true"></div>
+        <canvas class="clouds clouds--front" id="cloudsFront" aria-hidden="true"></canvas>
+        <div class="bits" id="bits" aria-hidden="true"></div>
+
+        <div class="counter" id="counter" aria-label="Loading">
+          <div class="digit"><span></span></div><div class="digit"><span></span></div><div class="digit"><span></span></div>
+          <sup>%</sup>
+          <small>Loading world</small>
+        </div>
+
+        <div class="headline" id="headline">
+          <span>Selected work · 2026</span>
+          <h1>Every project,<br>one orbit.</h1>
+        </div>
+        <div class="hint" id="hint">Scroll</div>
+      </div>
+    </section>
+
+    <section class="after">
+      <div>
+        <h2>The end</h2>
+        <p>End of the sample section.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const N = 24;                                    // cards (images/card-01.webp … card-24.webp)
+      const INTRO = 1.3;                               // seconds: counter 000 → 100 while the cards build the ring
+      const POP_GAP = .06, POP_TIME = .38;               // the cards of the visible top half (and those just under the edge)             // seconds between cards / for one card's flight
+      const TURNS = 1.15;                              // full turns of the ring over the whole scroll
+
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const $ = (id) => document.getElementById(id);
+      const track = $('track'), ring = $('ring'), sky = $('sky'), bits = $('bits'), top = $('top');
+      const counter = $('counter'), headline = $('headline'), hint = $('hint');
+      const cloudsBack = $('cloudsBack'), cloudsFront = $('cloudsFront');
+
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const mix = (a, b, t) => a + (b - a) * t;
+      const span = (x, a, b) => clamp((x - a) / (b - a));
+      const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // in-out cubic
+      const out = (t) => 1 - Math.pow(1 - t, 3);
+      const back = (t) => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };   // pop with overshoot
+      const rnd = (s) => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+      /* ---------- start at the top, scroll locked during the intro ---------- */
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      scrollTo(0, 0);
+      document.documentElement.classList.add('is-loading');
+
+      /* ---------- cards ---------- */
+      // each card has a slot on the ring (angle from the top, clockwise). The ring's centre sits on the bottom edge
+      // of the screen, so only its top half shows. Those cards pop up in pairs, one on the left and one on the right,
+      // from the top down to the sides; the hidden bottom half is simply in place (it comes round as the ring turns).
+      const STEP = 360 / N;
+      const cards = Array.from({ length: N }, (_, i) => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        const img = new Image(); img.src = `images/card-${String(i + 1).padStart(2, '0')}.webp`; img.alt = ''; img.decoding = 'async';
+        el.appendChild(img); ring.appendChild(el);
+        return { el, i, rank: 0, slot: -180 + STEP / 2 + i * STEP };
+      });
+      cards.filter((c) => Math.abs(c.slot) < 105).sort((a, b) => Math.abs(a.slot) - Math.abs(b.slot) || a.slot - b.slot).forEach((c, k) => { c.rank = k; });
+      cards.forEach((c) => { c.hidden = Math.abs(c.slot) >= 105; });   // fully below the screen: already in place
+
+      /* ---------- counter: three rolling digit columns ---------- */
+      const cols = Array.from(counter.querySelectorAll('.digit span'));
+      cols.forEach((s) => { s.innerHTML = Array.from({ length: 10 }, (_, d) => `<i>${d}</i>`).join(''); });
+      let shown = -1;
+      function setCount(v) {
+        v = Math.round(v); if (v === shown) return; shown = v;
+        const str = String(v).padStart(3, '0');
+        cols.forEach((s, k) => { s.style.transform = `translateY(${-Number(str[k])}em)`; });
+      }
+      setCount(0);
+
+      /* ---------- paper bits drifting in the sky ---------- */
+      const BIT_COLORS = ['#ff8fa3', '#ffc56e', '#7fd6c8', '#ffffff', '#ff9a6c', '#b9a5ff'];
+      for (let k = 0; k < 28; k++) {
+        const b = document.createElement('i');
+        b.className = 'bit';
+        b.style.left = (rnd(k + 40) * 100).toFixed(1) + '%';
+        b.style.top = (-10 - rnd(k + 80) * 30).toFixed(1) + 'vh';
+        b.style.background = BIT_COLORS[k % BIT_COLORS.length];
+        b.style.setProperty('--d', (10 + rnd(k + 9) * 12).toFixed(1) + 's');
+        b.style.setProperty('--delay', (-rnd(k + 3) * 20).toFixed(1) + 's');
+        b.style.setProperty('--dx', ((rnd(k + 5) - .5) * 160).toFixed(0) + 'px');
+        bits.appendChild(b);
+      }
+
+      /* ---------- clouds: soft puffs painted once per resize ---------- */
+      function paintClouds() {
+        const W = innerWidth, H = innerHeight;
+        [[cloudsBack, 1], [cloudsFront, 2]].forEach(([cv, layer]) => {
+          cv.width = Math.round(W); cv.height = Math.round(H);
+          const g = cv.getContext('2d');
+          g.clearRect(0, 0, W, H);
+          const puff = (x, y, r, warm) => {
+            const gr = g.createRadialGradient(x, y - r * .25, r * .1, x, y, r);
+            gr.addColorStop(0, 'rgba(255,255,255,.95)');
+            gr.addColorStop(.55, warm ? 'rgba(255,236,224,.85)' : 'rgba(250,247,255,.8)');
+            gr.addColorStop(1, 'rgba(255,240,235,0)');
+            g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+          };
+          if (layer === 1) {
+            // far clouds: a soft bank near the horizon and wisps in the upper corners
+            for (let k = 0; k < 70; k++) puff(rnd(k + 200) * W, H * (.62 + rnd(k + 300) * .2), (40 + rnd(k + 400) * 90) * (W / 1440 + .4), true);
+            for (let k = 0; k < 22; k++) puff(rnd(k + 500) * W * .3, H * (.05 + rnd(k + 600) * .2), 30 + rnd(k + 700) * 60, false);
+            for (let k = 0; k < 22; k++) puff(W - rnd(k + 800) * W * .3, H * (.08 + rnd(k + 900) * .18), 30 + rnd(k + 1000) * 60, false);
+          } else {
+            // near clouds: big puffs along the bottom edge, in front of the ring
+            for (let k = 0; k < 60; k++) {
+              const x = rnd(k + 1100) * W, y = H * (.9 + rnd(k + 1200) * .16);
+              puff(x, y, (70 + rnd(k + 1300) * 130) * (W / 1440 + .5), true);
+            }
+          }
+        });
+      }
+
+      /* ---------- layout ---------- */
+      let W = 0, H = 0, R0 = 0, cw = 0, ch = 0;
+      function layout() {
+        W = innerWidth; H = innerHeight;
+        R0 = W > H ? Math.min(W * .42, H * .8) : W * .62;   // ring radius (centre on the bottom edge)
+        ch = Math.max(70, R0 * .34); cw = ch * .75;
+        ring.style.setProperty('--cw', cw.toFixed(1) + 'px');
+        ring.style.setProperty('--ch', ch.toFixed(1) + 'px');
+        paintClouds();
+      }
+      layout();
+      addEventListener('resize', layout);
+
+      /* ---------- scroll ---------- */
+      let p = 0, sp = 0;                               // progress through the pinned track, raw and smoothed
+      function readScroll() {
+        const r = track.getBoundingClientRect();
+        p = clamp(-r.top / (r.height - innerHeight));
+      }
+      addEventListener('scroll', readScroll, { passive: true });
+
+      /* ---------- frame ---------- */
+      const t0 = performance.now();
+      let introDone = false, last = t0;
+      function frame(now) {
+        const dt = Math.min(.05, (now - last) / 1000); last = now;
+        const t = reduce ? INTRO : (now - t0) / 1000;
+        if (!introDone && t >= INTRO) {
+          introDone = true;
+          document.documentElement.classList.remove('is-loading');
+          top.classList.add('is-on'); hint.classList.add('is-on');
+        }
+        sp += (p - sp) * (1 - Math.exp(-dt * (reduce ? 60 : 6)));
+
+        // intro: the counter runs while the cards fly in and build the ring by themselves
+        setCount(100 * ease(span(t, 0, INTRO)));
+
+        // scroll: the ring turns in place (half of it always on screen) while the sky fades in
+        const skyK = ease(span(sp, .15, .45));
+        const rot = 360 * TURNS * sp;
+        const R = R0, cx = W / 2, cy = H;
+
+        for (const c of cards) {
+          const a = c.slot + rot;
+          const rad = a * Math.PI / 180;
+          const tx = cx + Math.sin(rad) * R, ty = cy - Math.cos(rad) * R;
+          // cards toward the sides turn a little toward the middle, for depth
+          const ryArch = -Math.sin(rad) * 18;
+          const z = (Math.cos(rad) - 1) * 60;
+
+          // flight: rises from below the screen, flips from edge-on to face-on, overshoots its slot a touch and settles
+          const k = reduce || c.hidden ? 1 : clamp((t - .05 - c.rank * POP_GAP) / POP_TIME);
+          const m = out(k), side = Math.sin(c.slot * Math.PI / 180) < 0 ? -1 : 1;
+          const sx = mix(cx, tx, .55) + side * cw * .6, sy = H + ch * 1.2;
+          const x = mix(sx, tx, m), y = mix(sy, ty, back(k));
+          const flip = (1 - out(span(k, 0, .8))) * 90 * side;     // 90° = seen from the side, 0° = facing us
+          const ang = mix(side * -25, a, m);
+          const sc = mix(.55, 1, out(k));
+
+          c.el.style.opacity = k > 0 ? '1' : '0';
+          c.el.style.transform =
+            `translate3d(${(x - cw / 2).toFixed(1)}px,${(y - ch / 2).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(ryArch + flip).toFixed(2)}deg) rotate(${ang.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+        }
+
+        // counter leaves as the ring closes; sky, clouds, bits and headline arrive
+        const leave = ease(span(sp, .02, .16));
+        counter.style.opacity = (1 - leave).toFixed(3);
+        counter.style.transform = `translateY(${(-leave * 60).toFixed(1)}px)`;
+        sky.style.opacity = skyK.toFixed(3);
+        cloudsBack.style.opacity = skyK.toFixed(3);
+        cloudsBack.style.transform = `translateY(${((1 - skyK) * 8).toFixed(2)}%)`;
+        cloudsFront.style.opacity = skyK.toFixed(3);
+        cloudsFront.style.transform = `translateY(${((1 - skyK) * 25).toFixed(2)}%)`;
+        bits.style.opacity = ease(span(sp, .35, .55)).toFixed(3);
+        const hl = ease(span(sp, .5, .7));
+        headline.style.opacity = hl.toFixed(3);
+        headline.style.transform = `translateY(${((1 - hl) * 30).toFixed(1)}px)`;
+        top.classList.toggle('is-sky', skyK > .5);
+        hint.style.opacity = introDone ? (1 - span(sp, 0, .05)) * .7 : 0;
+
+        requestAnimationFrame(frame);
+      }
+      readScroll();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+
+</html>
