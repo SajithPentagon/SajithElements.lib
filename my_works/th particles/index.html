@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TH Particles</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; }
+  body { font-family: "Inter Tight", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .ui { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 20px; }
+  .ui .top, .ui .bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .ui a, .ui .hint {
+    pointer-events: auto; font-size: 13px; letter-spacing: .02em; color: rgba(255,255,255,.78); text-decoration: none;
+    padding: 8px 14px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: rgba(0,0,0,.45);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .ui a:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+  .ui .hint { pointer-events: none; }
+  .ui .mark { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 11px; color: rgba(255,255,255,.4); }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="The letters TH made of dark grey particles that blow away in a breeze that always blows away from the pointer, and re-form; particles near the pointer move aside"></canvas>
+<div class="ui">
+  <div class="top">
+    <a href="../../index.html">All elements</a>
+    <span class="mark">TH / particles</span>
+  </div>
+  <div class="bottom">
+    <span class="hint">Move across the letters to stir them</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /*  Settings                                                           */
+  /* ------------------------------------------------------------------ */
+  const CFG = {
+    text: 'TH',
+    font: '900 {size}px "Arial Black", "Segoe UI Black", "Inter Tight", Impact, sans-serif',
+    textHeight: 0.62,    // glyph size as a share of the screen height (capped by width)
+    spacing: 1.35,       // css px between sampled dots
+    keep: 0.95,          // share of sampled dots kept (lower = grainier, more gaps)
+    dot: 1,              // dot size in css px
+    colors: ['#3a3a3e', '#55555b', '#74747a'], // dots get a random blend of these (dark greys)
+
+    detachRate: 0.08,    // chance per second that a resting dot lets go
+    gust: 10,            // how much more often dots inside a passing "gust" patch let go
+    flyLife: [2.6, 5.2], // seconds a loose dot flies before it is gone
+    wind: 90,            // acceleration (css px / s^2) the wind gives loose dots: low = a slow breeze
+    launch: [25, 80],    // css px / s a dot has when it lets go, along the wind
+    windDir: 1,          // with no pointer on the page: 1 = blows right, -1 = blows left
+    looseShare: 0.4,     // share of loose dots that stray a little off the wind line
+    looseAngle: 12,      // degrees: the most a stray dot leaves the wind direction
+    windTurn: 2.5,       // how quickly the wind swings round to blow away from the pointer
+    regrow: 0.6,         // seconds for an emptied spot to fade back in at home
+    regrowDelay: 0.45,   // seconds after a dot leaves before its spot starts to refill
+
+    cursorRadius: 90,    // css px: only dots this close to the pointer move
+    cursorPush: 28,      // css px: how far the closest dots are pushed aside
+
+  };
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d', { alpha: false });
+
+  let W = 0, H = 0, dpr = 1, image = null, pix = null;
+  let N = 0, hx, hy, px, py, vx, vy, state, life, maxLife, reg, cr, cg, cb, phase, devC, devS;
+  let windX = CFG.windDir < 0 ? -1 : 1, windY = 0;   // current wind direction (unit vector)
+  const pointer = { x: -1e4, y: -1e4, lastX: null, lastY: null, active: false };
+  const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+
+  /* ------------------------------------------------------------------ */
+  /*  Sample the text into home positions                                */
+  /* ------------------------------------------------------------------ */
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(2, Math.round(innerWidth * dpr));
+    H = Math.max(2, Math.round(innerHeight * dpr));
+    cv.width = W; cv.height = H;
+    image = ctx.createImageData(W, H);
+    pix = new Uint32Array(image.data.buffer);
+
+    const oc = document.createElement('canvas');
+    oc.width = W; oc.height = H;
+    const o = oc.getContext('2d');
+    let size = H * CFG.textHeight;
+    o.font = CFG.font.replace('{size}', size);
+    const wide = o.measureText(CFG.text).width;
+    if (wide > W * 0.86) size *= (W * 0.86) / wide;
+    o.font = CFG.font.replace('{size}', size);
+    o.textAlign = 'center';
+    o.textBaseline = 'alphabetic';
+    const m = o.measureText(CFG.text);
+    const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+    o.fillStyle = '#fff';
+    o.fillText(CFG.text, W / 2, H / 2 + (asc - desc) / 2);
+    const data = o.getImageData(0, 0, W, H).data;
+
+    const step = Math.max(1, CFG.spacing * dpr);
+    const xs = [], ys = [];
+    for (let y = 0; y < H; y += step) {
+      for (let x = 0; x < W; x += step) {
+        const jx = x + (Math.random() - 0.5) * step * 0.9, jy = y + (Math.random() - 0.5) * step * 0.9;
+        const ix = Math.min(W - 1, Math.max(0, jx | 0)), iy = Math.min(H - 1, Math.max(0, jy | 0));
+        if (data[(iy * W + ix) * 4 + 3] > 128 && Math.random() < CFG.keep) { xs.push(jx); ys.push(jy); }
+      }
+    }
+    N = xs.length;
+    hx = new Float32Array(xs); hy = new Float32Array(ys);
+    px = new Float32Array(xs); py = new Float32Array(ys);
+    vx = new Float32Array(N); vy = new Float32Array(N);
+    state = new Uint8Array(N);          // 0 resting, 1 flying, 2 regrowing
+    reg = new Float32Array(N);          // 0..1: how far a flying dot's home spot has refilled
+    life = new Float32Array(N); maxLife = new Float32Array(N);
+    phase = new Float32Array(N);
+    devC = new Float32Array(N).fill(1); devS = new Float32Array(N);   // per-dot turn away from the wind line
+    cr = new Uint8Array(N); cg = new Uint8Array(N); cb = new Uint8Array(N);
+    const pal = CFG.colors.map(hex);
+    for (let i = 0; i < N; i++) {
+      // a random point along the palette, a little brightness jitter on top
+      const t = Math.random() * (pal.length - 1), k = Math.min(pal.length - 2, t | 0), f = t - k;
+      const lit = 0.85 + Math.random() * 0.15;
+      cr[i] = (pal[k][0] + (pal[k + 1][0] - pal[k][0]) * f) * lit;
+      cg[i] = (pal[k][1] + (pal[k + 1][1] - pal[k][1]) * f) * lit;
+      cb[i] = (pal[k][2] + (pal[k + 1][2] - pal[k][2]) * f) * lit;
+      phase[i] = Math.random() * 6.283;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Pointer: only the dots around it move                              */
+  /* ------------------------------------------------------------------ */
+  const leave = () => { pointer.active = false; pointer.x = pointer.y = -1e4; };
+  addEventListener('pointermove', (e) => { pointer.x = e.clientX * dpr; pointer.y = e.clientY * dpr; pointer.active = true; }, { passive: true });
+  document.addEventListener('pointerleave', leave);
+  addEventListener('blur', leave);
+
+  /* ------------------------------------------------------------------ */
+  /*  Simulation                                                         */
+  /* ------------------------------------------------------------------ */
+  let time = 0;
+  function update(dt) {
+    time += dt;
+    const s = dpr;
+
+    const cr2r = CFG.cursorRadius * s, cr2 = cr2r * cr2r, cpush = CFG.cursorPush * s;
+    const kSpring = 1 - Math.exp(-14 * dt), damp = Math.exp(-9 * dt);
+
+    const detach = reduced ? 0 : CFG.detachRate * dt;
+    const gx = 0.0021 / s, gy = 0.0027 / s;              // gust patch scale
+    const flyDamp = Math.exp(-0.6 * dt);
+    const wind = CFG.wind * s;
+
+    // the wind blows away from the pointer: from it, through the middle of the text
+    let aimX = CFG.windDir < 0 ? -1 : 1, aimY = 0;
+    if (pointer.active) {
+      const dx = W / 2 - pointer.x, dy = H / 2 - pointer.y, d = Math.hypot(dx, dy);
+      if (d > 1) { aimX = dx / d; aimY = dy / d; }
+    }
+    const turn = 1 - Math.exp(-CFG.windTurn * dt);
+    windX += (aimX - windX) * turn; windY += (aimY - windY) * turn;
+    const wl = Math.hypot(windX, windY) || 1;
+    windX /= wl; windY /= wl;
+    const wx = windX * wind, wy = windY * wind;
+
+    for (let i = 0; i < N; i++) {
+      const st = state[i];
+      if (st === 1) {                                   // carried along by the wind
+        // straight along the wind: no swirl or sideways drift, only the speed varies a little
+        const gustK = 0.7 + 0.3 * Math.sin((time + phase[i]) * 1.7);
+        const ax = wx * devC[i] - wy * devS[i], ay = wx * devS[i] + wy * devC[i];   // the wind, turned for strays
+        vx[i] = (vx[i] + ax * gustK * dt) * flyDamp;
+        vy[i] = (vy[i] + ay * gustK * dt) * flyDamp;
+        px[i] += vx[i] * dt; py[i] += vy[i] * dt;
+        life[i] -= dt;
+        if (maxLife[i] - life[i] > CFG.regrowDelay) reg[i] = Math.min(1, reg[i] + dt / CFG.regrow);  // the gap refills meanwhile
+        if (life[i] <= 0 || px[i] < -20 || px[i] > W + 20 || py[i] < -20 || py[i] > H + 20) {   // gone: start to regrow at home
+          // the flyer is gone; the refilled spot becomes the dot again
+          if (reg[i] >= 1) { state[i] = 0; life[i] = 0; } else { state[i] = 2; life[i] = reg[i]; }
+          px[i] = hx[i]; py[i] = hy[i]; vx[i] = vy[i] = 0;
+        }
+        continue;
+      }
+      if (st === 2) {                                   // fading back in
+        life[i] += dt / CFG.regrow;
+        if (life[i] >= 1) { state[i] = 0; life[i] = 0; }
+      }
+
+      // resting (or regrowing): dots near the pointer are pushed aside, then spring home
+      let tx = hx[i], ty = hy[i];
+      if (pointer.active) {
+        const dx = hx[i] - pointer.x, dy = hy[i] - pointer.y, d2 = dx * dx + dy * dy;
+        if (d2 < cr2) {
+          const d = Math.sqrt(d2) + 1e-3, k = 1 - d / cr2r, f = k * k * cpush;
+          tx += dx / d * f; ty += dy / d * f;
+        }
+      }
+      vx[i] = (vx[i] + (tx - px[i]) * kSpring) * damp;
+      vy[i] = (vy[i] + (ty - py[i]) * kSpring) * damp;
+      px[i] += vx[i]; py[i] += vy[i];
+
+      if (st !== 0) continue;
+      // let go: a slow drifting "gust" pattern makes whole patches erode together
+      const g = Math.sin(hx[i] * gx - windX * time * 0.55) * Math.sin(hy[i] * gy - windY * time * 0.55 - time * 0.4) + Math.sin((hx[i] + hy[i]) * gx * 0.6 - time * 0.3) * 0.5;
+      let chance = detach * (1 + CFG.gust * Math.max(0, g - 0.55));
+      if (Math.random() < chance) {
+        state[i] = 1; reg[i] = 0;
+        maxLife[i] = life[i] = CFG.flyLife[0] + Math.random() * (CFG.flyLife[1] - CFG.flyLife[0]);
+        const v0 = (CFG.launch[0] + Math.random() * (CFG.launch[1] - CFG.launch[0])) * s;
+        // most dots go straight along the wind; a few stray off it by a small angle
+        const a = Math.random() < CFG.looseShare ? (Math.random() * 2 - 1) * CFG.looseAngle * Math.PI / 180 : 0;
+        devC[i] = Math.cos(a); devS[i] = Math.sin(a);
+        vx[i] = (windX * devC[i] - windY * devS[i]) * v0;
+        vy[i] = (windX * devS[i] + windY * devC[i]) * v0;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Draw: straight into a pixel buffer                                 */
+  /* ------------------------------------------------------------------ */
+  const BLACK = 0xff000000;
+  function draw() {
+    pix.fill(BLACK);
+    const size = Math.max(1, Math.round(CFG.dot * dpr));
+    for (let i = 0; i < N; i++) {
+      let a;
+      const st = state[i];
+      if (st === 0) a = 1;
+      else if (st === 1) {
+        const k = life[i] / maxLife[i]; a = Math.min(1, k * 1.6) * (0.7 + 0.3 * k);
+        if (reg[i] > 0) plot(i, hx[i], hy[i], reg[i] * reg[i], size);   // its home spot refilling
+      }
+      else a = life[i] * life[i];
+      plot(i, px[i], py[i], a, size);
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+  /** Write one dot (dot i's colour at brightness a) into the pixel buffer, keeping the brighter pixel. */
+  function plot(i, x, y, a, size) {
+    const b = (cb[i] * a) | 0;
+    if (b < 8) return;
+    const x0 = x | 0, y0 = y | 0;
+    if (x0 < 0 || y0 < 0 || x0 + size > W || y0 + size > H) return;
+    const c = BLACK | (b << 16) | (((cg[i] * a) | 0) << 8) | ((cr[i] * a) | 0);
+    for (let yy = 0; yy < size; yy++) {
+      let o = (y0 + yy) * W + x0;
+      for (let xx = 0; xx < size; xx++, o++) if (((pix[o] >>> 16) & 0xff) < b) pix[o] = c;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Loop                                                               */
+  /* ------------------------------------------------------------------ */
+  let last = performance.now(), raf = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function stop() { cancelAnimationFrame(raf); raf = 0; }
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+
+  let resizeTimer = 0;
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 120); });
+
+  const go = () => { build(); start(); };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go);
+
+  window.thParticles = { CFG, rebuild: build };
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

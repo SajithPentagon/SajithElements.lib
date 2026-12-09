@@ -77,13 +77,12 @@
 
     /* ---------- background "P": fine drifting lines inside the letter, a stroke tracing its outline ---------- */
     .bg-p {
-      position: fixed;
-      top: 32%;
-      left: 50%;
+      position: absolute;
+      top: 66px;
+      left: var(--gutter);
       z-index: -1;
-      width: min(40vh, 32vw);
+      width: 120px;
       aspect-ratio: 1;
-      transform: translate(-50%, -50%);
       pointer-events: none;
       opacity: 0;
       animation: bgp-in 2.4s var(--ease) .3s forwards;
@@ -116,8 +115,8 @@
     }
 
     @keyframes bgp-in {
-      from { opacity: 0; transform: translate(-50%, -46%) }
-      to { opacity: .3; transform: translate(-50%, -50%) }
+      from { opacity: 0; transform: translateY(8px) }
+      to { opacity: .3; transform: none }
     }
 
     /* one pattern period along the lines' normal, so the loop is seamless */

@@ -1,5 +1,20 @@
 [
   {
+    "slug": "th-particles",
+    "href": "my_works/th particles/index.html",
+    "title": "TH Particles",
+    "desc": "The letters TH in fine dark-grey particles that a slow breeze carries off in straight lines, always away from the pointer, and that re-form; particles near the pointer move aside",
+    "category": "Canvas / Particles",
+    "tags": [
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "particle text that erodes in a breeze blowing away from the pointer, and regenerates",
+    "prompt": "Build a full-screen particle text in plain Canvas 2D, no libraries, as one HTML file. Black background; the word \"TH\" in a heavy sans (about 62% of the screen height, capped by width) sampled into ~60-70k fine dots so the letters read thick and filled: sample the rendered glyph every ~1.35 css px with random jitter and keep ~95% of samples, each dot 1 css px. Colour each dot with a random blend along a dark-grey palette (#3a3a3e, #55555b, #74747a) with slight brightness jitter. Draw straight into an ImageData pixel buffer each frame (keep the brighter pixel) and store everything in typed arrays.\n\nWind erosion: resting dots let go at random (~0.08/s), far more often inside a slowly drifting 'gust' pattern (a product of sines over home position and time that travels downwind), so whole patches erode together. Loose dots are carried by a slow breeze in straight lines, with no swirl: about 60% go exactly along the wind and ~40% stray off it by a small random angle (at most ~12 degrees), so a few loose specks sit just outside the streaks; each launches along the wind at 25-80 px/s and accelerates at ~90 px/s^2 (a little per-dot pulsing in speed only), with mild drag. It lives 2.6-5.2 s, fading out. Its home spot does not wait for it: ~0.45 s after a dot leaves, a copy fades back in at home over ~0.6 s (drawn alongside the flyer), and when the flyer is gone that copy simply becomes the dot, so the letters stay solid while a steady stream leaves them.\n\nWind direction: it always blows away from the pointer, i.e. along the unit vector from the pointer to the centre of the text, turning smoothly toward it (rate ~2.5/s); with no pointer on the page it blows to the right.\n\nPointer: only the dots within ~90 px of the pointer move; each is pushed straight away from it by (1 - d/90)^2 * 28 px and springs back home (frame-rate independent spring and damping) when the pointer moves on.\n\nPolish: devicePixelRatio up to 2, rebuild on resize, pause when the tab is hidden, no erosion under prefers-reduced-motion, an \"All elements\" link and a hint pill. Keep the settings in one config object."
+  },
+  {
     "slug": "nebula-drift",
     "href": "my_works/nebula drift/index.html",
     "title": "Nebula Drift",
