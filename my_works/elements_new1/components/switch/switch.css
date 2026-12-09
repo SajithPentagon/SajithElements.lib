@@ -1,0 +1,81 @@
+/* ---------- Switch ----------
+   An on/off setting that takes effect straight away. It is a real checkbox underneath,
+   so it works with the keyboard, with forms, and without the script. */
+.ui-switch {
+  --ui-sw-h: 32px;                                   /* track height */
+  --ui-sw-w: calc(var(--ui-sw-h) * 1.75);            /* track width */
+  --ui-sw-pad: 3px;
+  --ui-sw-thumb: calc(var(--ui-sw-h) - var(--ui-sw-pad) * 2);
+  --ui-sw-travel: calc(var(--ui-sw-w) - var(--ui-sw-pad) * 2 - var(--ui-sw-thumb));
+  --ui-sw-a: 0px;                                    /* how far the thumb's back edge has moved */
+  --ui-sw-b: 0px;                                    /* how far its front edge has moved */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: max(44px, var(--ui-h-md, 44px));   /* never smaller than a comfortable touch target */
+  color: var(--ui-ink);
+  font: 500 15px/1.3 var(--ui-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+}
+.ui-switch[data-size="sm"] { --ui-sw-h: 26px; font-size: 14px; }
+.ui-switch[data-size="lg"] { --ui-sw-h: 38px; font-size: 16px; }
+.ui-switch[data-block] { display: flex; justify-content: space-between; width: 100%; }
+.ui-switch[data-block] .ui-switch__track { order: 2; }
+.ui-switch:not([data-block]) { justify-self: start; align-self: start; }
+
+/* The real control. Invisible, but it takes focus, clicks and the Space key. */
+.ui-switch__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+
+.ui-switch__track {
+  position: relative;
+  flex: none;
+  width: var(--ui-sw-w);
+  height: var(--ui-sw-h);
+  border-radius: min(var(--ui-r), calc(var(--ui-sw-h) / 2));
+  transition: background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease);
+  pointer-events: none;
+}
+.ui-switch__thumb {
+  position: absolute;
+  top: var(--ui-sw-pad);
+  left: calc(var(--ui-sw-pad) + var(--ui-sw-a));
+  width: calc(var(--ui-sw-thumb) + var(--ui-sw-b) - var(--ui-sw-a));
+  height: var(--ui-sw-thumb);
+  border-radius: min(var(--ui-r), calc(var(--ui-sw-thumb) / 2));
+  translate: var(--ui-sw-lean, 0px) 0;
+  transition: left var(--ui-base) var(--ui-ease), width var(--ui-base) var(--ui-ease), background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease);
+}
+[data-shape="rounded"] .ui-switch__thumb, .ui-switch[data-shape="rounded"] .ui-switch__thumb { border-radius: 7px; }
+[data-shape="rounded"] .ui-switch__track, .ui-switch[data-shape="rounded"] .ui-switch__track { border-radius: 10px; }
+.ui-switch__input:checked ~ .ui-switch__track { --ui-sw-a: var(--ui-sw-travel); --ui-sw-b: var(--ui-sw-travel); }
+/* With the script running, it moves the thumb itself, frame by frame. */
+.ui-switch[data-live] .ui-switch__thumb { transition: background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease); }
+
+/* Filled: a solid track that fills with the accent colour when on. */
+.ui-switch[data-variant="filled"] .ui-switch__track { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+/* Off, the thumb is a quiet grey so it shows on the white track. */
+.ui-switch[data-variant="filled"] .ui-switch__thumb { background: var(--ui-line); }
+.ui-switch[data-variant="filled"] .ui-switch__input:checked ~ .ui-switch__track { background: var(--ui-accent); }
+.ui-switch[data-variant="filled"] .ui-switch__input:checked ~ .ui-switch__track .ui-switch__thumb { background: var(--ui-on-accent); }
+
+/* Bordered: an outlined track. The thumb is a ring when off and solid when on. */
+.ui-switch[data-variant="bordered"] .ui-switch__track { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-switch[data-variant="bordered"] .ui-switch__thumb { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-switch[data-variant="bordered"] .ui-switch__input:checked ~ .ui-switch__track { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink); }
+.ui-switch[data-variant="bordered"] .ui-switch__input:checked ~ .ui-switch__track .ui-switch__thumb { background: var(--ui-accent); box-shadow: none; }
+
+.ui-switch__input:focus-visible ~ .ui-switch__track { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.ui-switch:has(.ui-switch__input:disabled) { opacity: .4; cursor: not-allowed; }
+.ui-switch[data-dragging] { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) { .ui-switch__thumb, .ui-switch__track { transition: none; translate: none; } }
+[data-motion="reduce"] .ui-switch__thumb, [data-motion="reduce"] .ui-switch__track { transition: none; translate: none; }
+
+/* ---------- ASCII ----------
+   The track and thumb are characters, so the solid ones go. */
+.ui-switch[data-ascii][data-variant] .ui-switch__input ~ .ui-switch__track { background: none; box-shadow: none; isolation: isolate; }
+.ui-switch[data-ascii] .ui-switch__thumb { opacity: 0; }
+.ui-switch[data-ascii] .ui-liquid { color: var(--ui-accent); }

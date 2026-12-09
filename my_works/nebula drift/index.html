@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula Drift · GPU fluid particles</title>
+<style>
+  :root { --ink: #f4f4f6; --ink2: #9a9aa3; --line: rgb(255 255 255 / .12); --panel: rgb(14 14 18 / .72); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--ink); font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  .ui { position: fixed; z-index: 2; }
+  .glass { background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
+  .title { left: 24px; bottom: 24px; padding: 16px 20px; border-radius: 18px; max-width: 380px; pointer-events: none; }
+  .title h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.02em; line-height: 1.1; }
+  .title p { margin: 0; color: var(--ink2); font-size: 13px; }
+  .top { top: 20px; left: 24px; right: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .btn { font: inherit; color: var(--ink); text-decoration: none; padding: 8px 16px; border-radius: 99px; cursor: pointer; }
+  .btn:hover { background: rgb(40 40 48 / .85); }
+  .presets { display: flex; gap: 6px; padding: 5px; border-radius: 99px; }
+  .presets button { font: inherit; font-size: 13px; color: var(--ink2); background: none; border: 0; padding: 6px 12px 6px 8px; border-radius: 99px; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+  .presets button i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+  .presets button[aria-pressed="true"] { background: rgb(255 255 255 / .12); color: var(--ink); }
+  .panel { top: 72px; right: 24px; width: 270px; max-height: calc(100% - 96px); overflow: auto; border-radius: 18px; padding: 12px 16px 16px; }
+  .panel.hide { display: none; }
+  .panel h3 { margin: 14px 0 6px; font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); }
+  .panel h3:first-child { margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 84px 1fr 34px; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+  .row output { text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row input[type=range] { width: 100%; accent-color: #fff; }
+  .row input[type=color] { grid-column: 2 / 4; width: 100%; height: 28px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: rgb(255 255 255 / .06); }
+  .row input[type=checkbox] { grid-column: 2 / 4; justify-self: start; accent-color: #fff; width: 16px; height: 16px; }
+  @media (max-width: 720px) {
+    .presets button span { display: none; }
+    .panel { left: 16px; right: 16px; width: auto; top: auto; bottom: 16px; max-height: 45%; }
+    .title { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Fluid simulation: move the pointer across it to push the particles"></div>
+
+<div class="ui top">
+  <a class="btn glass" href="../../index.html">All elements</a>
+  <div class="presets glass" role="group" aria-label="Colour preset" id="presets"></div>
+  <button class="btn glass" id="toggle" type="button" aria-expanded="true" aria-controls="panel">Controls</button>
+</div>
+<div class="ui panel glass" id="panel"></div>
+<div class="ui title glass">
+  <h1>Nebula Drift</h1>
+  <p>Hundreds of thousands of particles riding a live fluid. Move across it to stir; it stirs itself when you stop.</p>
+</div>
+
+<script src="nebula.js"></script>
+<script>
+(function () {
+  "use strict";
+  const PRESETS = [
+    { name: "Cobalt", colors: { slow: "#22001D", fast: "#017AFF", glint: "#A1ECFF" }, background: "#000000" },   // the original palette
+    { name: "Ember", colors: { slow: "#1F0600", fast: "#FF5A1F", glint: "#FFD27A" }, background: "#050100" },
+    { name: "Aurora", colors: { slow: "#001A14", fast: "#16E0A0", glint: "#C9FFE9" }, background: "#000604" },
+    { name: "Orchid", colors: { slow: "#14001F", fast: "#B34BFF", glint: "#FFC6F5" }, background: "#030006" },
+    { name: "Mono", colors: { slow: "#121212", fast: "#B8B8B8", glint: "#FFFFFF" }, background: "#000000" },
+  ];
+  const fx = NebulaDrift.mount(document.getElementById("stage"), PRESETS[0]);
+
+  /* presets */
+  const presetsEl = document.getElementById("presets");
+  presetsEl.innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}"><i style="background:radial-gradient(circle at 35% 35%, ${p.colors.glint}, ${p.colors.fast} 55%, ${p.colors.slow})"></i><span>${p.name}</span></button>`).join("");
+  presetsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]");
+    if (!b) return;
+    const p = PRESETS[+b.dataset.i];
+    fx.set({ colors: p.colors, background: p.background });
+    presetsEl.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    buildPanel();
+  });
+
+  /* controls */
+  const C = [
+    ["Pointer"],
+    ["strength", "Strength", "range", 0, 10, 0.5],
+    ["stir", "Idle stir", "check"],
+    ["Particles"],
+    ["particles.count", "Count", "range", 0, 10, 1],
+    ["particles.size", "Size", "range", 1, 4, 0.5],
+    ["particles.inertia", "Inertia", "range", 0, 10, 0.5],
+    ["Dye"],
+    ["dye.show", "Glow", "check"],
+    ["dye.fade", "Fade", "range", 0, 10, 0.5],
+    ["Colours"],
+    ["colors.slow", "Slow", "color"],
+    ["colors.fast", "Fast", "color"],
+    ["colors.glint", "Glint", "color"],
+    ["background", "Background", "color"],
+    ["Solver"],
+    ["iterations", "Iterations", "range", 1, 40, 1],
+    ["detail", "Detail", "range", 0, 10, 1],
+  ];
+  const get = (key) => key.split(".").reduce((o, k) => o && o[k], fx.props);
+  const patch = (key, v) => { const [a, b] = key.split("."); return b ? { [a]: { [b]: v } } : { [a]: v }; };
+  const panel = document.getElementById("panel");
+  function buildPanel() {
+    panel.innerHTML = C.map(([key, label, type, min, max, step]) => {
+      if (!label) return `<h3>${key}</h3>`;
+      const v = get(key);
+      if (type === "range") return `<label class="row"><span>${label}</span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${v}</output></label>`;
+      if (type === "check") return `<label class="row"><span>${label}</span><input type="checkbox" data-k="${key}"${v ? " checked" : ""}></label>`;
+      return `<label class="row"><span>${label}</span><input type="color" data-k="${key}" value="${String(v).toLowerCase()}"></label>`;
+    }).join("");
+  }
+  panel.addEventListener("input", (e) => {
+    const t = e.target, key = t.dataset.k;
+    if (!key) return;
+    const v = t.type === "range" ? +t.value : t.type === "checkbox" ? t.checked : t.value;
+    if (t.type === "range") t.nextElementSibling.textContent = v;
+    fx.set(patch(key, v));
+    if (key.startsWith("colors.") || key === "background") presetsEl.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+  });
+  buildPanel();
+
+  const toggle = document.getElementById("toggle");
+  const setPanel = (open) => { panel.classList.toggle("hide", !open); toggle.setAttribute("aria-expanded", open); };
+  if (matchMedia("(max-width: 720px)").matches) setPanel(false);
+  toggle.addEventListener("click", () => setPanel(panel.classList.contains("hide")));
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

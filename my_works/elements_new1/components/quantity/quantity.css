@@ -1,0 +1,70 @@
+/* ---------- Quantity Stepper ----------
+   One "Add" button. Press it and it splits like a drop of liquid into three:
+   minus, the count, and plus. Take the count back to zero and it joins up again.
+   It stays the same size the whole time, so nothing around it moves. */
+.ui-qty {
+  --ui-qty-h: var(--ui-h-md);
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: var(--ui-qty-h) minmax(0, 1fr) var(--ui-qty-h);
+  align-items: center;
+  width: 168px;
+  max-width: 100%;
+  height: var(--ui-qty-h);
+  border-radius: var(--ui-r);
+  color: var(--ui-ink);
+  font: 600 15px/1 var(--ui-font);
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+.ui-qty[data-size="sm"] { --ui-qty-h: var(--ui-h-sm); width: 140px; font-size: 14px; }
+.ui-qty[data-size="lg"] { --ui-qty-h: var(--ui-h-lg); width: 196px; font-size: 16px; }
+.ui-qty[data-block] { display: grid; width: 100%; }
+.ui-qty:not([data-block]) { justify-self: start; align-self: start; }
+
+/* The liquid shape behind everything, drawn by the script. */
+svg.ui-qty__shape { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ui-qty[data-variant="filled"] .ui-qty__shape { color: var(--ui-accent); }
+.ui-qty[data-variant="bordered"] .ui-qty__shape { color: var(--ui-ink); caret-color: var(--ui-surface); }
+.ui-qty[data-variant="filled"] { color: var(--ui-on-accent); }
+/* Before the script starts, a plain background stands in for the liquid. */
+.ui-qty:not([data-live])[data-variant="filled"] { background: var(--ui-accent); }
+.ui-qty:not([data-live])[data-variant="bordered"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+
+.ui-qty button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-r);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-qty[data-size="sm"] button::after { content: ""; position: absolute; inset: -4px; }   /* 44px tap area */
+.ui-qty button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.ui-qty__step { translate: var(--ui-qty-pull-x, 0px) var(--ui-qty-pull-y, 0px); transition: scale var(--ui-fast) var(--ui-ease), opacity var(--ui-base) var(--ui-ease); }
+.ui-qty__step:active { scale: .88; }
+.ui-qty__step[aria-disabled="true"] { opacity: .35; cursor: default; scale: 1; }
+.ui-qty__step svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* "Add" covers the whole control when the count is zero. */
+.ui-qty__add { position: absolute !important; inset: 0; z-index: 1; white-space: nowrap; transition: opacity var(--ui-base) var(--ui-ease); }
+.ui-qty__count { display: grid; place-items: center; height: 100%; overflow: hidden; font-variant-numeric: tabular-nums; }
+.ui-qty__num { grid-area: 1 / 1; }
+
+/* Which parts show. */
+.ui-qty[data-open] .ui-qty__add { opacity: 0; pointer-events: none; }
+.ui-qty:not([data-open]) .ui-qty__step, .ui-qty:not([data-open]) .ui-qty__count { opacity: 0; pointer-events: none; }
+.ui-qty .ui-qty__count { transition: opacity var(--ui-base) var(--ui-ease); }
+
+@media (prefers-reduced-motion: reduce) { .ui-qty__step { translate: none; transition: none; } .ui-qty__step:active { scale: 1; } }
+[data-motion="reduce"] .ui-qty__step { translate: none; transition: none; }
+[data-motion="reduce"] .ui-qty__step:active { scale: 1; }

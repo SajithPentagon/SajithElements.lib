@@ -1,0 +1,26 @@
+<div class="ui-tabs" data-variant="filled">
+  <div class="ui-tabs__list" role="tablist" aria-label="Project">
+    <button role="tab" type="button" aria-selected="true">Overview</button>
+    <button role="tab" type="button" aria-selected="false">Activity</button>
+    <button role="tab" type="button" aria-selected="false">Files</button>
+  </div>
+  <div class="ui-tabs__panels">
+    <div role="tabpanel" data-active>Overview content</div>
+    <div role="tabpanel">Activity content</div>
+    <div role="tabpanel">Files content</div>
+  </div>
+</div>
+
+<!-- For a bar along a baseline instead of a pill: data-variant="bordered" -->
+<!-- The panels are matched to the tabs by their order. -->
+
+<script type="module">
+  import { tabs } from "./tabs.js";
+
+  const view = tabs(document.querySelector(".ui-tabs"), {
+    onChange: (index, tab) => console.log("Now showing", tab.textContent),
+  });
+
+  // Switch from your own code:
+  // view.select(2);
+</script>

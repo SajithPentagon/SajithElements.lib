@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Action Button | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Action Button" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/action-button/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/action-button/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Action Button" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Action Button","url":"https://uipeak.github.io/ui/components/action-button/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="action-button">Action Button</h1>
+
+<p>A button that shows the wait, stops double submits and confirms the result in place.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add action-button
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">ActionButton</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/action-button/ActionButton</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">ActionButton</span> <span class="na">variant</span><span class="p">=</span><span class="s">"filled"</span> <span class="na">onAction</span><span class="p">=</span><span class="si">{</span><span class="p">()</span> <span class="o">=&gt;</span> <span class="nx">saveProfile</span><span class="p">()</span><span class="si">}</span><span class="p">&gt;</span>Save changes<span class="p">&lt;/</span><span class="nc">ActionButton</span><span class="p">&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code> in this folder. Link <code class="language-plaintext highlighter-rouge">tokens.css</code> and <code class="language-plaintext highlighter-rouge">action-button.css</code>, then import <code class="language-plaintext highlighter-rouge">action-button.js</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code> or <code class="language-plaintext highlighter-rouge">bordered</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td><code class="language-plaintext highlighter-rouge">sm</code>, <code class="language-plaintext highlighter-rouge">md</code> or <code class="language-plaintext highlighter-rouge">lg</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">shape</code></td>
+      <td><code class="language-plaintext highlighter-rouge">pill</code></td>
+      <td><code class="language-plaintext highlighter-rouge">pill</code> or <code class="language-plaintext highlighter-rouge">rounded</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">block</code></td>
+      <td>off</td>
+      <td>Fills the width of its container.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onAction</code></td>
+      <td>required</td>
+      <td>Your async work. Throw to show the retry state.</td>
+    </tr>
+    <tr>
+      <td>loadingLabel, successLabel, errorLabel</td>
+      <td>Saving, Saved, Try again</td>
+      <td>The words for each state.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">options.spinnerDelay</code></td>
+      <td><code class="language-plaintext highlighter-rouge">150</code></td>
+      <td>Milliseconds before loading shows.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">options.minBusy</code></td>
+      <td><code class="language-plaintext highlighter-rouge">500</code></td>
+      <td>Loading stays at least this long.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">options.hold</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1600</code></td>
+      <td>How long success shows.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">live</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>Rolling letters, progress fill and echo. <code class="language-plaintext highlighter-rouge">false</code> turns them off; <code class="language-plaintext highlighter-rouge">{ estimate, light }</code> tunes them.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Colours, corners, height and speed come from <code class="language-plaintext highlighter-rouge">tokens.css</code>. The library site has sliders for every option and writes the code for you.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/action-button/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

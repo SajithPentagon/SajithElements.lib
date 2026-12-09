@@ -1,0 +1,70 @@
+/* ---------- Hold-to-Confirm Button ----------
+   For actions that cannot be undone. You press and hold; the button fills like a
+   glass, and only acts when it is full. Let go early and it drains back.
+   No pop-up, no second screen. */
+.ui-hold {
+  --ui-hold-p: 0;            /* how full it is, from 0 to 1. Set by the script. */
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+  height: var(--ui-h-md);
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--ui-r);
+  font: 600 15px/1 var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale var(--ui-fast) var(--ui-ease);
+}
+.ui-hold[data-size="sm"] { height: var(--ui-h-sm); padding: 0 16px; font-size: 14px; }
+.ui-hold[data-size="sm"]::after { content: ""; position: absolute; inset: -4px 0; }   /* 44px tap area */
+.ui-hold[data-size="lg"] { height: var(--ui-h-lg); padding: 0 28px; font-size: 16px; }
+.ui-hold[data-block] { display: grid; width: 100%; }
+.ui-hold:not([data-block]) { justify-self: start; align-self: start; }
+.ui-hold:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.ui-hold[data-state="holding"] { scale: .985; }
+.ui-hold:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Every wording sits in the same spot, so the button never changes size. */
+.ui-hold__face { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; opacity: 0; transition: opacity var(--ui-fast) var(--ui-ease); }
+.ui-hold[data-state="idle"] [data-face="idle"],
+.ui-hold[data-state="holding"] [data-face="idle"],
+.ui-hold[data-state="hint"] [data-face="hint"],
+.ui-hold[data-state="again"] [data-face="again"],
+.ui-hold[data-state="done"] [data-face="done"] { opacity: 1; }
+.ui-hold__icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The liquid. It is a second copy of the button in the opposite colours, cut to the
+   shape of the liquid, so the words change colour exactly where the liquid has reached. */
+.ui-hold__liquid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: inherit;
+  border-radius: inherit;
+  clip-path: inset(0 calc(100% - var(--ui-hold-p) * 100%) 0 0);
+  pointer-events: none;
+}
+
+/* Filled: a solid button that fills with the surface colour. */
+.ui-hold[data-variant="filled"] { background: var(--ui-accent); color: var(--ui-on-accent); }
+.ui-hold[data-variant="filled"] .ui-hold__liquid { background: color-mix(in srgb, var(--ui-on-accent) 88%, var(--ui-accent)); color: var(--ui-accent); }
+/* Bordered: an outlined button that fills with the accent colour. */
+.ui-hold[data-variant="bordered"] { background: none; color: var(--ui-ink); box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-hold[data-variant="bordered"] .ui-hold__liquid { background: var(--ui-accent); color: var(--ui-on-accent); }
+@media (hover: hover) {
+  .ui-hold[data-variant="filled"]:not(:disabled):hover { background: color-mix(in srgb, var(--ui-accent) 86%, var(--ui-surface)); }
+  .ui-hold[data-variant="bordered"]:not(:disabled):hover { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink); }
+}
+
+@media (prefers-reduced-motion: reduce) { .ui-hold { transition: none; } .ui-hold[data-state="holding"] { scale: 1; } }
+[data-motion="reduce"] .ui-hold { transition: none; }
+[data-motion="reduce"] .ui-hold[data-state="holding"] { scale: 1; }

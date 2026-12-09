@@ -1,0 +1,169 @@
+/* ---------- Segmented control ----------
+   Real radio buttons underneath, so arrow keys, forms and screen readers
+   work with no JavaScript. Two to five options. The optional script turns
+   the marker into a liquid one that stretches, pinches, wobbles and drags. */
+.ui-seg {
+  --ui-seg-pad: 3px;
+  --ui-seg-n: 2;   /* how many options, counted below */
+  --ui-seg-i: 0;   /* which one is chosen, counted below */
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);   /* every option gets the same width */
+  padding: var(--ui-seg-pad);
+  border-radius: var(--ui-r);
+  color: var(--ui-ink-2);
+  font: 500 15px/1.2 var(--ui-font);
+}
+.ui-seg[data-block] { display: grid; width: 100%; }
+.ui-seg[data-block] label { padding-inline: 6px; }
+/* A label that is too long for its share of the width wraps; it never spills into its neighbour. */
+.ui-seg span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+.ui-seg label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--ui-h-md) - 2 * var(--ui-seg-pad));
+  padding: 4px 16px;
+  border-radius: calc(var(--ui-r) - var(--ui-seg-pad));
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--ui-base) var(--ui-ease);
+}
+.ui-seg[data-size="sm"] { font-size: 14px; }
+.ui-seg[data-size="sm"] label { min-height: calc(var(--ui-h-sm) - 2 * var(--ui-seg-pad)); padding: 4px 12px; }
+.ui-seg[data-size="lg"] { font-size: 16px; }
+.ui-seg[data-size="lg"] label { min-height: calc(var(--ui-h-lg) - 2 * var(--ui-seg-pad)); padding: 4px 22px; }
+
+/* The radio fills its label, invisible but still focusable and clickable.
+   On the small size it reaches past the edge so the tap area stays 44px. */
+.ui-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ui-seg[data-size="sm"] input { inset: -7px 0; height: calc(100% + 14px); }
+
+.ui-seg label:has(input:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.ui-seg label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) {
+  .ui-seg label:hover:not(:has(input:checked, input:disabled)) { color: var(--ui-ink); }
+}
+
+/* The marker behind the chosen option. Its left and right edges are two separate
+   numbers, counted in options: for the second of three they are 1 and 2. This is
+   the CSS-only marker; the optional script replaces it with the liquid one. */
+@property --ui-seg-a { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --ui-seg-b { syntax: "<number>"; inherits: true; initial-value: 1; }
+.ui-seg {
+  --ui-seg-a: var(--ui-seg-i);
+  --ui-seg-b: calc(var(--ui-seg-i) + 1);
+  transition:
+    --ui-seg-a 340ms var(--ui-spring, var(--ui-ease)),
+    --ui-seg-b 340ms var(--ui-spring, var(--ui-ease));
+}
+.ui-seg::before {
+  --ui-seg-w: calc((100% - 2 * var(--ui-seg-pad)) / var(--ui-seg-n));
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--ui-seg-pad);
+  bottom: var(--ui-seg-pad);
+  /* max() stops the spring from pushing the marker outside the track. */
+  left: max(var(--ui-seg-pad), calc(var(--ui-seg-pad) + var(--ui-seg-w) * var(--ui-seg-a)));
+  right: max(var(--ui-seg-pad), calc(var(--ui-seg-pad) + var(--ui-seg-w) * (var(--ui-seg-n) - var(--ui-seg-b))));
+  border-radius: calc(var(--ui-r) - var(--ui-seg-pad));
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+/* Pressing any option squeezes the marker a little, as if it is about to move. */
+.ui-seg:has(label:active)::before { transform: scale(.96); }
+
+/* Hovering an option that is not picked shows a faint place for the marker to land. */
+.ui-seg label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ui-ink) 7%, transparent);
+  opacity: 0;
+  transition: opacity var(--ui-fast) var(--ui-ease);
+}
+@media (hover: hover) {
+  .ui-seg:not([data-drag]) label:hover:not(:has(input:checked, input:disabled))::before { opacity: 1; }
+}
+
+/* ---------- Liquid marker (optional script) ----------
+   The script draws the marker as a shape it can stretch, pinch and wobble. */
+.ui-seg { touch-action: pan-y; }
+.ui-seg[data-liquid]::before { display: none; }
+.ui-seg__liquid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ui-seg[data-drag], .ui-seg[data-drag] label { cursor: grabbing; }
+
+/* A copy of the labels in the picked colour, cut to the marker's shape by the script. */
+.ui-seg__ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: var(--ui-seg-pad);
+  pointer-events: none;
+}
+.ui-seg__ink > span { display: grid; place-items: center; padding: 4px 16px; text-align: center; }
+.ui-seg[data-size="sm"] .ui-seg__ink > span { padding: 4px 12px; }
+.ui-seg[data-size="lg"] .ui-seg__ink > span { padding: 4px 22px; }
+.ui-seg[data-block] .ui-seg__ink > span { padding-inline: 6px; }
+.ui-seg__ink > span[data-off] { opacity: .45; }
+
+.ui-seg:has(> label:nth-child(3)) { --ui-seg-n: 3; }
+.ui-seg:has(> label:nth-child(4)) { --ui-seg-n: 4; }
+.ui-seg:has(> label:nth-child(5)) { --ui-seg-n: 5; }
+.ui-seg:has(> label:nth-child(2) input:checked) { --ui-seg-i: 1; }
+.ui-seg:has(> label:nth-child(3) input:checked) { --ui-seg-i: 2; }
+.ui-seg:has(> label:nth-child(4) input:checked) { --ui-seg-i: 3; }
+.ui-seg:has(> label:nth-child(5) input:checked) { --ui-seg-i: 4; }
+.ui-seg:not(:has(input:checked))::before { opacity: 0; }
+
+/* ---------- Filled ---------- */
+.ui-seg[data-variant="filled"] { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-seg[data-variant="filled"]::before { background: var(--ui-accent); }
+.ui-seg[data-variant="filled"] .ui-seg__liquid path { fill: var(--ui-accent); }
+.ui-seg[data-variant="filled"]:not([data-liquid]) label:has(input:checked) { color: var(--ui-on-accent); }
+.ui-seg[data-variant="filled"] .ui-seg__ink { color: var(--ui-on-accent); }
+
+/* ---------- Bordered ---------- */
+.ui-seg[data-variant="bordered"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-seg[data-variant="bordered"]::before { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-accent); }
+.ui-seg[data-variant="bordered"] .ui-seg__liquid path { fill: none; stroke: var(--ui-accent); stroke-width: var(--ui-border); }
+.ui-seg[data-variant="bordered"]:not([data-liquid]) label:has(input:checked) { color: var(--ui-ink); }
+.ui-seg[data-variant="bordered"] .ui-seg__ink { color: var(--ui-ink); }
+
+/* ---------- Reduced motion: the marker jumps, nothing stretches or squeezes ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-seg { transition: none; }
+  .ui-seg::before, .ui-seg:has(label:active)::before { transform: none; transition: none; }
+}
+[data-motion="reduce"] .ui-seg { transition: none; }
+[data-motion="reduce"] .ui-seg::before,
+[data-motion="reduce"] .ui-seg:has(label:active)::before { transform: none; transition: none; }
+
+/* Inside a grid or a column flex parent, keep its own width instead of stretching. data-block opts back in. */
+.ui-seg:not([data-block]) { justify-self: start; align-self: start; }
+
+/* ---------- Marker drawn on the graphics chip ----------
+   The SVG marker is hidden and these colours are handed to the drawing instead. */
+.ui-seg[data-gpu] .ui-seg__liquid { display: none; }
+/* ASCII: the track and marker are characters, so the solid track goes and the chosen word stays dark. */
+.ui-seg[data-ascii] { background: none; box-shadow: none; }
+.ui-seg[data-ascii] .ui-seg__ink { color: var(--ui-ink); text-shadow: 0 0 6px var(--ui-surface), 0 0 2px var(--ui-surface); }
+.ui-seg[data-gpu] .ui-liquid { color: var(--ui-accent); caret-color: transparent; }

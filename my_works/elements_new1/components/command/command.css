@@ -1,0 +1,113 @@
+/* ---------- Search Command Menu ----------
+   One search box to find a page or run an action. A real <dialog> of normal links and buttons,
+   so every item works without any script. The script adds filtering, the marker and the motion. */
+.ui-cmd {
+  --ui-cmd-w: 560px;
+  --ui-cmd-r: min(var(--ui-r), 22px);
+  --ui-cmd-row-r: max(0px, calc(var(--ui-cmd-r) - 8px));
+  color: var(--ui-ink);
+  font: 400 15px/1.3 var(--ui-font);
+  text-align: left;
+}
+.ui-cmd[data-size="sm"] { --ui-cmd-w: 460px; }
+.ui-cmd[data-size="lg"] { --ui-cmd-w: 640px; }
+
+/* As a dialog: a clear layer over the page, with the panel a little above the middle. */
+dialog.ui-cmd {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden;
+}
+dialog.ui-cmd::backdrop { background: color-mix(in srgb, #000 28%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+dialog.ui-cmd[data-variant="bordered"]::backdrop { background: color-mix(in srgb, var(--ui-bg, #fff) 60%, transparent); }
+dialog.ui-cmd .ui-cmd__panel { position: absolute; left: 50%; top: max(16px, 14dvh); translate: -50% 0; width: min(var(--ui-cmd-w), calc(100vw - 24px)); max-height: calc(100dvh - 32px); }
+
+.ui-cmd__panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--ui-cmd-w), 100%);
+  overflow: hidden;
+  border-radius: var(--ui-cmd-r);
+  background: var(--ui-surface);
+}
+.ui-cmd[data-variant="filled"] .ui-cmd__panel { box-shadow: 0 0 0 var(--ui-border) color-mix(in srgb, var(--ui-ink) 7%, transparent), 0 24px 60px -14px rgb(0 0 0 / .3), 0 2px 6px rgb(0 0 0 / .06); }
+.ui-cmd[data-variant="bordered"] .ui-cmd__panel { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong), 0 20px 50px -24px rgb(0 0 0 / .25); }
+
+/* The panel rises in, and sinks back when it closes. */
+dialog.ui-cmd[open] .ui-cmd__panel { animation: ui-cmd-in 320ms var(--ui-spring); }
+dialog.ui-cmd[open]::backdrop { animation: ui-cmd-fade var(--ui-base) var(--ui-ease); }
+dialog.ui-cmd[data-closing] .ui-cmd__panel { animation: ui-cmd-out 170ms var(--ui-ease) forwards; }
+dialog.ui-cmd[data-closing]::backdrop { animation: ui-cmd-fade 170ms var(--ui-ease) reverse forwards; }
+@keyframes ui-cmd-in { from { opacity: 0; transform: translateY(10px) scale(.96); filter: blur(2px); } 50% { opacity: 1; filter: blur(0); } }
+@keyframes ui-cmd-out { to { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes ui-cmd-fade { from { opacity: 0; } }
+
+/* The search bar. */
+.ui-cmd__bar { display: flex; align-items: center; gap: 10px; flex: none; min-height: 56px; padding: 0 14px 0 18px; border-bottom: var(--ui-border) solid var(--ui-line); cursor: text; }
+.ui-cmd__bar > svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--ui-ink-2); stroke-width: 1.6; stroke-linecap: round; }
+.ui-cmd__input { flex: 1; min-width: 0; height: 54px; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 400 17px/1.2 var(--ui-font); appearance: none; -webkit-appearance: none; }
+.ui-cmd__input::placeholder { color: var(--ui-ink-2); }
+.ui-cmd__input::-webkit-search-cancel-button { display: none; }
+.ui-cmd__key, .ui-cmd-trigger kbd {
+  flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box;
+  border-radius: 6px; background: color-mix(in srgb, var(--ui-ink) 6%, transparent); box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line);
+  color: var(--ui-ink-2); font: 500 11px/1 var(--ui-font); letter-spacing: .02em;
+}
+
+/* The list. */
+.ui-cmd__list { position: relative; flex: 0 1 auto; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ui-cmd[data-live] .ui-cmd__list { max-height: none; }
+.ui-cmd__rows { position: relative; padding: 6px; }
+.ui-cmd__group + .ui-cmd__group { margin-top: 4px; }
+.ui-cmd__heading { margin: 0; padding: 10px 12px 6px; color: var(--ui-ink-2); font: 500 12px/1.2 var(--ui-font); letter-spacing: .02em; }
+.ui-cmd__item {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; box-sizing: border-box;
+  border: 0; border-radius: var(--ui-cmd-row-r); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none;
+  cursor: pointer; transition: color var(--ui-fast) var(--ui-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-cmd__item[hidden], .ui-cmd__group[hidden], .ui-cmd__empty[hidden] { display: none; }
+.ui-cmd__icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.ui-cmd__label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-cmd__label mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.ui-cmd__hint { flex: none; color: var(--ui-ink-2); font-size: 13px; transition: color var(--ui-fast) var(--ui-ease); }
+.ui-cmd__item:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+
+/* Without the script: a plain highlight on hover. */
+.ui-cmd:not([data-live]) .ui-cmd__item:hover { background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
+
+/* The marker behind the active item. */
+.ui-cmd__marker { position: absolute; left: 6px; right: 6px; top: 0; height: 0; border-radius: var(--ui-cmd-row-r); opacity: 0; pointer-events: none; }
+.ui-cmd[data-variant="filled"] .ui-cmd__marker { background: var(--ui-accent); }
+.ui-cmd[data-variant="filled"] .ui-cmd__item[aria-selected="true"] { color: var(--ui-on-accent); }
+.ui-cmd[data-variant="filled"] .ui-cmd__item[aria-selected="true"] .ui-cmd__hint { color: color-mix(in srgb, var(--ui-on-accent) 70%, transparent); }
+.ui-cmd[data-variant="bordered"] .ui-cmd__marker { background: color-mix(in srgb, var(--ui-ink) 6%, transparent); box-shadow: inset 0 0 0 var(--ui-border) color-mix(in srgb, var(--ui-ink) 20%, transparent); }
+
+/* Nothing found. */
+.ui-cmd__empty { margin: 0; padding: 28px 18px 30px; color: var(--ui-ink-2); font: 400 14px/1.4 var(--ui-font); text-align: center; }
+.ui-cmd__empty .ui-cmd__query { color: var(--ui-ink); font-weight: 600; }
+.ui-cmd:not([data-live]) .ui-cmd__empty { display: none; }
+
+/* The button that opens it, looking like a search field. */
+.ui-cmd-trigger {
+  display: inline-flex; align-items: center; gap: 10px; width: 260px; max-width: 100%; height: var(--ui-h-md); padding: 0 10px 0 16px; box-sizing: border-box;
+  border: 0; border-radius: var(--ui-r); color: var(--ui-ink-2); font: 400 15px/1 var(--ui-font); text-align: left; cursor: pointer;
+  transition: background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease), scale var(--ui-fast) var(--ui-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-cmd-trigger > span { flex: 1; }
+.ui-cmd-trigger > svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ui-cmd-trigger[data-variant="filled"] { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-cmd-trigger[data-variant="bordered"] { background: none; box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-cmd-trigger:hover { color: var(--ui-ink); }
+.ui-cmd-trigger:active { scale: .985; }
+.ui-cmd-trigger:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+@media (max-width: 520px) {
+  dialog.ui-cmd .ui-cmd__panel { top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.ui-cmd[open] .ui-cmd__panel, dialog.ui-cmd[data-closing] .ui-cmd__panel { animation: ui-cmd-fade var(--ui-fast) linear; }
+  .ui-cmd__item, .ui-cmd-trigger { transition: none; }
+}

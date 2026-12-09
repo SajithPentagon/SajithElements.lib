@@ -1,0 +1,46 @@
+<div class="ui-check-form">
+  <div class="ui-check-list">
+    <!-- data-all: ticks or unticks every other checkbox in this list. -->
+    <label class="ui-check" data-variant="bordered" data-all>
+      <input class="ui-check__input" type="checkbox">
+      <span class="ui-check__box"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ui-check__tick" pathLength="1" d="M3.5 8.5l3 3 6-7"/><path class="ui-check__dash" d="M4.5 8h7"/></svg></span>
+      <span class="ui-check__label">All toppings</span>
+    </label>
+    <label class="ui-check" data-variant="bordered">
+      <input class="ui-check__input" type="checkbox" name="cheese">
+      <span class="ui-check__box"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ui-check__tick" pathLength="1" d="M3.5 8.5l3 3 6-7"/><path class="ui-check__dash" d="M4.5 8h7"/></svg></span>
+      <span class="ui-check__label">Extra cheese</span>
+    </label>
+    <label class="ui-check" data-variant="bordered">
+      <input class="ui-check__input" type="checkbox" name="olives">
+      <span class="ui-check__box"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ui-check__tick" pathLength="1" d="M3.5 8.5l3 3 6-7"/><path class="ui-check__dash" d="M4.5 8h7"/></svg></span>
+      <span class="ui-check__label">Olives</span>
+    </label>
+  </div>
+
+  <fieldset class="ui-radio-group" data-variant="bordered">
+    <legend>Delivery</legend>
+    <label class="ui-radio">
+      <input class="ui-radio__input" type="radio" name="delivery" value="standard" checked>
+      <span class="ui-radio__ring"></span>
+      <span class="ui-radio__label">Standard<span class="ui-check__hint">3 to 5 days</span></span>
+    </label>
+    <label class="ui-radio">
+      <input class="ui-radio__input" type="radio" name="delivery" value="express">
+      <span class="ui-radio__ring"></span>
+      <span class="ui-radio__label">Express<span class="ui-check__hint">Tomorrow</span></span>
+    </label>
+  </fieldset>
+</div>
+
+<!-- For white boxes that float: data-variant="filled". Options side by side: data-row on the fieldset. -->
+
+<script type="module">
+  import { checkboxes, radioGroup } from "./check.js";
+
+  // Drag-to-tick and the flowing radio dot. Without these lines they are still normal checkboxes and radios.
+  checkboxes(document.querySelector(".ui-check-list"));
+  radioGroup(document.querySelector(".ui-radio-group"), {
+    onChange: (value) => console.log("Delivery", value),
+  });
+</script>

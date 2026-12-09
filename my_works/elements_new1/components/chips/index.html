@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Merging Chips | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Merging Chips" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/chips/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/chips/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Merging Chips" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Merging Chips","url":"https://uipeak.github.io/ui/components/chips/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="merging-chips">Merging Chips</h1>
+
+<p>Multi-select chips where chosen neighbours join into one liquid shape.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add chips
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Chips</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/chips/Chips</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Chips</span> <span class="na">label</span><span class="p">=</span><span class="s">"Sizes"</span> <span class="na">name</span><span class="p">=</span><span class="s">"size"</span> <span class="na">options</span><span class="p">=</span><span class="si">{</span><span class="nx">options</span><span class="si">}</span> <span class="na">value</span><span class="p">=</span><span class="si">{</span><span class="nx">chosen</span><span class="si">}</span> <span class="na">onChange</span><span class="p">=</span><span class="si">{</span><span class="nx">setChosen</span><span class="si">}</span> <span class="p">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code> in this folder. Link <code class="language-plaintext highlighter-rouge">tokens.css</code> and <code class="language-plaintext highlighter-rouge">chips.css</code>, then import <code class="language-plaintext highlighter-rouge">chips.js</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<p>Every option is listed, with its default, at the top of <code class="language-plaintext highlighter-rouge">chips.js</code> and in <code class="language-plaintext highlighter-rouge">chips.d.ts</code>. The library site has sliders for each one and writes the code for you.</p>
+
+<p>Colours, corners, height and speed come from <code class="language-plaintext highlighter-rouge">tokens.css</code>.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/chips/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

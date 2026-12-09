@@ -1,0 +1,19 @@
+<div class="ui-otp" data-variant="bordered">
+  <label class="ui-otp__label" for="code">Enter the code we sent to your phone</label>
+  <input class="ui-otp__input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <p class="ui-otp__note">It can take a minute to arrive.</p>
+</div>
+
+<!-- For white boxes that float: data-variant="filled". For a gap in the middle: group: 3. -->
+
+<script type="module">
+  import { otpInput } from "./otp.js";
+
+  // The boxes and the liquid ring. Without this line it is still a working code field.
+  const code = otpInput(document.querySelector("#code"), {
+    onComplete: async (value) => {
+      const res = await fetch("/api/verify", { method: "POST", body: value });
+      res.ok ? code.success() : code.error();
+    },
+  });
+</script>

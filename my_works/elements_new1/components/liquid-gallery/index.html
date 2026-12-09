@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Liquid Gallery | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Liquid Gallery" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/liquid-gallery/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/liquid-gallery/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Liquid Gallery" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Liquid Gallery","url":"https://uipeak.github.io/ui/components/liquid-gallery/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="liquid-gallery">Liquid Gallery</h1>
+
+<p>Pictures that pour into each other. Drag, and a thick edge of liquid glass sweeps across, bending both pictures and catching the light. Let go and it carries on with your speed, then settles like a weight on a spring. A drop of glass follows the pointer. Without the script it is a plain row of pictures you can swipe through.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add liquid-gallery
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">LiquidGallery</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/liquid-gallery/LiquidGallery</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">LiquidGallery</span>
+  <span class="na">pictures</span><span class="p">=</span><span class="si">{</span><span class="p">[</span>
+    <span class="p">{</span> <span class="na">src</span><span class="p">:</span> <span class="dl">"</span><span class="s2">/photo-1.jpg</span><span class="dl">"</span><span class="p">,</span> <span class="na">title</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Highland Escape</span><span class="dl">"</span><span class="p">,</span> <span class="na">text</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Scottish Highlands, Scotland</span><span class="dl">"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="na">src</span><span class="p">:</span> <span class="dl">"</span><span class="s2">/photo-2.jpg</span><span class="dl">"</span><span class="p">,</span> <span class="na">title</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Alpine Morning</span><span class="dl">"</span><span class="p">,</span> <span class="na">text</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Dolomites, Italy</span><span class="dl">"</span> <span class="p">},</span>
+  <span class="p">]</span><span class="si">}</span>
+<span class="p">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code>. Put <code class="language-plaintext highlighter-rouge">&lt;figure class="ui-lg__slide"&gt;</code> blocks inside <code class="language-plaintext highlighter-rouge">&lt;div class="ui-lg"&gt;&lt;div class="ui-lg__track"&gt;</code> and call <code class="language-plaintext highlighter-rouge">liquidGallery()</code> on it.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">--ui-lg-ratio</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1 / 1</code></td>
+      <td>Shape of the frame, such as <code class="language-plaintext highlighter-rouge">4 / 5</code> or <code class="language-plaintext highlighter-rouge">16 / 10</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">--ui-lg-r</code></td>
+      <td><code class="language-plaintext highlighter-rouge">28px</code></td>
+      <td>Corner radius.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">liquid</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1</code></td>
+      <td>How thick and lively the glass edge is, from 0 to 2.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">split</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1</code></td>
+      <td>How much fast movement splits the colours, from 0 to 2.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">bounce</code></td>
+      <td><code class="language-plaintext highlighter-rouge">0.35</code></td>
+      <td>How much it overshoots when it settles, from 0 to 1.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">lens</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>A drop of glass follows the pointer.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">lensSize</code></td>
+      <td><code class="language-plaintext highlighter-rouge">150</code></td>
+      <td>Its size, in pixels.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">autoplay</code></td>
+      <td><code class="language-plaintext highlighter-rouge">0</code></td>
+      <td>Seconds between pictures; 0 for off. It waits while you point at it.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onChange</code></td>
+      <td>none</td>
+      <td>Called with the new picture’s position.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Arrows, dots, the arrow keys and swiping all work, and it loops. Pictures from another website need that website to allow sharing (CORS); otherwise the gallery stays a plain swipeable row. People who ask for reduced motion get a cut between pictures. Drawn with WebGL 2, no dependencies.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/liquid-gallery/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

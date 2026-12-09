@@ -1,0 +1,22 @@
+<!-- Put your own pictures in the src of each <img>. Add or remove <figure> blocks as you like. -->
+<div class="ui-lg" aria-label="Gallery">
+  <div class="ui-lg__track">
+    <figure class="ui-lg__slide">
+      <img src="photo-1.jpg" alt="Highland Escape">
+      <figcaption><b>Highland Escape</b><span>Scottish Highlands, Scotland</span></figcaption>
+    </figure>
+    <figure class="ui-lg__slide">
+      <img src="photo-2.jpg" alt="Alpine Morning">
+      <figcaption><b>Alpine Morning</b><span>Dolomites, Italy</span></figcaption>
+    </figure>
+  </div>
+</div>
+
+<!-- Shape: style="--ui-lg-ratio: 4 / 5". Corners: style="--ui-lg-r: 16px". -->
+
+<script type="module">
+  import { liquidGallery } from "./liquid-gallery.js";
+
+  // The liquid glass. Without this line it is still a row of pictures you can swipe through.
+  liquidGallery(document.querySelector(".ui-lg"));
+</script>

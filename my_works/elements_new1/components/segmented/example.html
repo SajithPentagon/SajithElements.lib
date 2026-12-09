@@ -1,0 +1,20 @@
+<div class="ui-seg" data-variant="filled" role="radiogroup" aria-label="View">
+  <label><input type="radio" name="view" value="list" checked><span>List</span></label>
+  <label><input type="radio" name="view" value="board"><span>Board</span></label>
+  <label><input type="radio" name="view" value="calendar"><span>Calendar</span></label>
+</div>
+
+<!-- For the Bordered look, change one attribute: data-variant="bordered" -->
+<!-- That is all it needs. The script below is optional: it makes the marker
+     liquid and lets people drag it. -->
+
+<script type="module">
+  import { fluidSegmented } from "./segmented.js";
+
+  const control = document.querySelector(".ui-seg");
+  fluidSegmented(control);
+
+  control.addEventListener("change", (event) => {
+    console.log(event.target.value); // "list", "board" or "calendar"
+  });
+</script>

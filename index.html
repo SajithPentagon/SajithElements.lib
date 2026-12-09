@@ -75,6 +75,81 @@
       color: inherit
     }
 
+    /* ---------- background "P": fine drifting lines inside the letter, a stroke tracing its outline ---------- */
+    .bg-p {
+      position: fixed;
+      top: 32%;
+      left: 50%;
+      z-index: -1;
+      width: min(40vh, 32vw);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0;
+      animation: bgp-in 2.4s var(--ease) .3s forwards;
+      -webkit-mask-image: radial-gradient(80% 80% at 50% 50%, #000 62%, transparent 100%);
+      mask-image: radial-gradient(80% 80% at 50% 50%, #000 62%, transparent 100%)
+    }
+
+    .bg-p svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible
+    }
+
+    .bg-p .lines {
+      animation: bgp-drift 14s linear infinite
+    }
+
+    .bg-p .edge {
+      stroke-dasharray: 900 4200;
+      animation: bgp-trace 11s cubic-bezier(.45, 0, .25, 1) infinite
+    }
+
+    .bg-p .edge--2 {
+      animation-delay: -5.5s
+    }
+
+    .bg-p .ring {
+      animation: bgp-breathe 7s ease-in-out infinite
+    }
+
+    @keyframes bgp-in {
+      from { opacity: 0; transform: translate(-50%, -46%) }
+      to { opacity: .3; transform: translate(-50%, -50%) }
+    }
+
+    /* one pattern period along the lines' normal, so the loop is seamless */
+    @keyframes bgp-drift {
+      from { transform: translate(0, 0) }
+      to { transform: translate(-11px, -19.05px) }
+    }
+
+    @keyframes bgp-trace {
+      from { stroke-dashoffset: 5100 }
+      to { stroke-dashoffset: 0 }
+    }
+
+    @keyframes bgp-breathe {
+      0%, 100% { opacity: .35 }
+      50% { opacity: .75 }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-p, .bg-p .lines, .bg-p .edge, .bg-p .ring {
+        animation: none
+      }
+
+      .bg-p {
+        opacity: .3
+      }
+
+      .bg-p .edge {
+        stroke-dasharray: none
+      }
+    }
+
     /* ---------- nav ---------- */
     .nav {
       position: sticky;
@@ -894,6 +969,38 @@
 </head>
 
 <body>
+
+  <!-- background "P": decorative, behind everything -->
+  <div class="bg-p" aria-hidden="true">
+    <svg viewBox="0 0 1000 1000" fill="none">
+      <defs>
+        <path id="bgPShape" fill-rule="evenodd"
+          d="M190 940V60H560A320 320 0 0 1 560 700H370V940Z M370 230H540A150 150 0 0 1 540 530H370Z" />
+        <clipPath id="bgPClip">
+          <use href="#bgPShape" clip-rule="evenodd" />
+        </clipPath>
+        <pattern id="bgPLines" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+          <rect width="22" height="1.6" fill="rgba(127, 152, 255, .30)" />
+        </pattern>
+        <linearGradient id="bgPEdge" x1="190" y1="60" x2="880" y2="940" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#7ef0c1" />
+          <stop offset=".5" stop-color="#7f98ff" />
+          <stop offset="1" stop-color="#3a5cff" />
+        </linearGradient>
+        <filter id="bgPGlow" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="4" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+      <g clip-path="url(#bgPClip)">
+        <g class="lines"><rect x="-200" y="-200" width="1400" height="1400" fill="url(#bgPLines)" /></g>
+      </g>
+      <use class="ring" href="#bgPShape" stroke="rgba(127, 152, 255, .22)" stroke-width="1.5" />
+      <use class="ring" href="#bgPShape" stroke="rgba(127, 152, 255, .10)" stroke-width="1" transform="translate(14 14)" />
+      <use class="edge" href="#bgPShape" stroke="url(#bgPEdge)" stroke-width="2.5" stroke-linecap="round" filter="url(#bgPGlow)" opacity=".75" />
+      <use class="edge edge--2" href="#bgPShape" stroke="url(#bgPEdge)" stroke-width="2.5" stroke-linecap="round" filter="url(#bgPGlow)" opacity=".55" />
+    </svg>
+  </div>
 
   <header class="nav">
     <a class="brand" href="#top" aria-label="Sajith'sElements.lib home">

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Range Slider | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Range Slider" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/range/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/range/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Range Slider" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Range Slider","url":"https://uipeak.github.io/ui/components/range/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="range-slider">Range Slider</h1>
+
+<p>Pick a number by dragging, with a value bubble that rises out of the thumb like liquid.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add range
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Range</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/range/Range</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Range</span> <span class="na">label</span><span class="p">=</span><span class="s">"Monthly budget"</span> <span class="na">value</span><span class="p">=</span><span class="si">{</span><span class="nx">budget</span><span class="si">}</span> <span class="na">onChange</span><span class="p">=</span><span class="si">{</span><span class="nx">setBudget</span><span class="si">}</span> <span class="na">min</span><span class="p">=</span><span class="si">{</span><span class="mi">0</span><span class="si">}</span> <span class="na">max</span><span class="p">=</span><span class="si">{</span><span class="mi">500</span><span class="si">}</span> <span class="na">step</span><span class="p">=</span><span class="si">{</span><span class="mi">10</span><span class="si">}</span> <span class="na">format</span><span class="p">=</span><span class="si">{</span><span class="p">(</span><span class="nx">v</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="dl">"</span><span class="s2">$</span><span class="dl">"</span> <span class="o">+</span> <span class="nx">v</span><span class="si">}</span> <span class="p">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code> in this folder. Link <code class="language-plaintext highlighter-rouge">tokens.css</code> and <code class="language-plaintext highlighter-rouge">range.css</code>, then import <code class="language-plaintext highlighter-rouge">range.js</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">label</code></td>
+      <td>required</td>
+      <td>The words above the slider.</td>
+    </tr>
+    <tr>
+      <td>value, onChange</td>
+      <td>required</td>
+      <td>The current number and what to do when it changes.</td>
+    </tr>
+    <tr>
+      <td>min, max, step</td>
+      <td><code class="language-plaintext highlighter-rouge">0</code>, <code class="language-plaintext highlighter-rouge">100</code>, <code class="language-plaintext highlighter-rouge">1</code></td>
+      <td>The range and the size of each step.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">format</code></td>
+      <td>the number</td>
+      <td>Turns the number into the text shown.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">options.rise</code></td>
+      <td><code class="language-plaintext highlighter-rouge">30</code></td>
+      <td>How high the bubble rises, in pixels.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">options.trail</code></td>
+      <td><code class="language-plaintext highlighter-rouge">180</code></td>
+      <td>How closely the bubble follows. Lower trails further.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">options.attract</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>The thumb swells as the cursor comes near.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code> or <code class="language-plaintext highlighter-rouge">bordered</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td><code class="language-plaintext highlighter-rouge">sm</code>, <code class="language-plaintext highlighter-rouge">md</code> or <code class="language-plaintext highlighter-rouge">lg</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">block</code></td>
+      <td>off</td>
+      <td>Fills the width of its container.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Colours, corners, height and speed come from <code class="language-plaintext highlighter-rouge">tokens.css</code>. The library site has sliders for every option and writes the code for you.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/range/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

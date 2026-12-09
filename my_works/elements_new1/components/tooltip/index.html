@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Tooltip | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Tooltip" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/tooltip/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/tooltip/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Tooltip" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Tooltip","url":"https://uipeak.github.io/ui/components/tooltip/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="tooltip">Tooltip</h1>
+
+<p>A short label for a button or icon. It grows out of the element you point at, and when you move to a neighbour it does not blink: it glides across, changing its width and words on the way. Give any element <code class="language-plaintext highlighter-rouge">data-tip="Its label"</code> inside a <code class="language-plaintext highlighter-rouge">.ui-tips</code> container. With the CSS alone a plain label shows on hover.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add tooltip
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Tooltips</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/tooltip/Tooltips</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Tooltips</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">data-tip</span><span class="p">=</span><span class="s">"Bold"</span> <span class="na">data-tip-key</span><span class="p">=</span><span class="s">"⌘B"</span><span class="p">&gt;&lt;</span><span class="nc">BoldIcon</span> <span class="p">/&gt;&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">data-tip</span><span class="p">=</span><span class="s">"Italic"</span> <span class="na">data-tip-key</span><span class="p">=</span><span class="s">"⌘I"</span><span class="p">&gt;&lt;</span><span class="nc">ItalicIcon</span> <span class="p">/&gt;&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nc">Tooltips</span><span class="p">&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code>. Call <code class="language-plaintext highlighter-rouge">tooltips()</code> on any container, or on <code class="language-plaintext highlighter-rouge">document.body</code> for the whole page.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-tip</code></td>
+      <td>none</td>
+      <td>On any element: its label. Icon buttons with no words also get it as their name for screen readers.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-tip-key</code></td>
+      <td>none</td>
+      <td>On the element: a shortcut, shown as a small key.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-tip-place</code></td>
+      <td><code class="language-plaintext highlighter-rouge">top</code></td>
+      <td>On the element: <code class="language-plaintext highlighter-rouge">top</code> or <code class="language-plaintext highlighter-rouge">bottom</code>. It flips when there is no room.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code></td>
+      <td>On the container: <code class="language-plaintext highlighter-rouge">filled</code> for a dark tooltip, <code class="language-plaintext highlighter-rouge">bordered</code> for a light one drawn with a line.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">delay</code></td>
+      <td><code class="language-plaintext highlighter-rouge">450</code></td>
+      <td>How long to point before it shows, in milliseconds.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">glide</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>Glide between neighbours instead of hiding and showing again.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">gap</code></td>
+      <td><code class="language-plaintext highlighter-rouge">8</code></td>
+      <td>Space between the element and the tooltip, in pixels.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Keyboard focus shows it at once; Esc hides it. On touch screens it stays out of the way. People who ask for reduced motion get a plain fade.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/tooltip/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

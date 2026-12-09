@@ -1,0 +1,82 @@
+/* ---------- Tooltip ----------
+   A short label for a button or icon. Give the element data-tip="Its label" inside a .ui-tips container.
+   With the CSS alone a plain label appears on hover. The script replaces it with one tooltip that
+   grows out of the element and glides between neighbours. */
+.ui-tips, .ui-tip { --ui-tip-r: min(var(--ui-r), 10px); }
+
+/* A simple bar of icon buttons, for trying it out. Use your own buttons just as well. */
+.ui-tip-bar { display: inline-flex; gap: 2px; padding: 4px; border-radius: min(var(--ui-r), 16px); color: var(--ui-ink); font-family: var(--ui-font); }
+.ui-tip-bar[data-variant="filled"] { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-tip-bar[data-variant="bordered"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-tip-btn {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
+  border-radius: min(var(--ui-r), 12px); background: none; color: inherit; cursor: pointer;
+  transition: background-color var(--ui-fast) var(--ui-ease), scale var(--ui-fast) var(--ui-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-tip-bar[data-size="sm"] .ui-tip-btn { width: 34px; height: 34px; }
+.ui-tip-bar[data-size="lg"] .ui-tip-btn { width: 46px; height: 46px; }
+.ui-tip-btn:hover { background: color-mix(in srgb, var(--ui-ink) 7%, transparent); }
+.ui-tip-btn:active { scale: .92; }
+.ui-tip-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-tip-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tip-sep { width: var(--ui-border); margin: 8px 4px; background: var(--ui-line); }
+
+/* ---------- Without the script ---------- */
+.ui-tips:not([data-live]) [data-tip] { position: relative; }
+.ui-tips:not([data-live]) [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 10;
+  padding: 6px 10px; border-radius: var(--ui-tip-r);
+  background: var(--ui-accent); color: var(--ui-on-accent);
+  font: 500 13px/1.3 var(--ui-font); white-space: nowrap;
+  translate: -50% 4px; opacity: 0; pointer-events: none;
+  transition: opacity var(--ui-fast) var(--ui-ease), translate var(--ui-fast) var(--ui-ease);
+}
+.ui-tips:not([data-live]) [data-tip]:is(:hover, :focus-visible)::after { opacity: 1; translate: -50% 0; transition-delay: .4s; }
+
+/* ---------- The tooltip ---------- */
+.ui-tip {
+  position: fixed; left: 0; top: 0; inset: 0 auto auto 0; z-index: 2147483000;
+  box-sizing: border-box; margin: 0; padding: 0; border: 0; overflow: visible;
+  background: none; color: var(--ui-on-accent);
+  font: 500 13px/1.3 var(--ui-font); text-align: center;
+  pointer-events: none; opacity: 0;
+}
+.ui-tip:not([data-open]):not([aria-hidden]) { visibility: hidden; }
+.ui-tip[data-size="sm"] { font-size: 12px; }
+.ui-tip[data-size="lg"] { font-size: 14px; }
+.ui-tip__skin { position: absolute; inset: 0; border-radius: var(--ui-tip-r, 10px); background: var(--ui-accent); }
+.ui-tip__body {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-sizing: border-box; width: max-content; max-width: 260px; height: 100%; padding: 7px 11px;
+  white-space: normal; overflow-wrap: anywhere; margin: 0 auto;
+}
+.ui-tip[data-size="sm"] .ui-tip__body { padding: 5px 9px; }
+.ui-tip[data-size="lg"] .ui-tip__body { padding: 9px 13px; }
+.ui-tip__body[data-swap] { animation: ui-tip-swap 200ms var(--ui-ease); }
+@keyframes ui-tip-swap { from { opacity: 0; filter: blur(2px); } }
+.ui-tip__key {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 5px; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit;
+  font: 500 11px/1 var(--ui-font); opacity: .85;
+}
+.ui-tip__arrow {
+  position: absolute; width: 10px; height: 10px; margin-left: -5px; rotate: 45deg; border-radius: 2px;
+  background: var(--ui-accent);
+}
+.ui-tip[data-side="top"] .ui-tip__arrow { bottom: -4px; }
+.ui-tip[data-side="bottom"] .ui-tip__arrow { top: -4px; }
+
+/* Bordered: a light tooltip drawn with a line. */
+.ui-tip[data-variant="bordered"] { color: var(--ui-ink); }
+.ui-tip[data-variant="bordered"] .ui-tip__skin { background: var(--ui-surface); box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong), 0 8px 20px -10px rgb(0 0 0 / .25); }
+.ui-tip[data-variant="bordered"] .ui-tip__arrow { background: var(--ui-surface); box-shadow: inset calc(var(--ui-border) * -1) calc(var(--ui-border) * -1) 0 var(--ui-line-strong); }
+.ui-tip[data-variant="bordered"][data-side="bottom"] .ui-tip__arrow { box-shadow: inset var(--ui-border) var(--ui-border) 0 var(--ui-line-strong); }
+.ui-tip[data-variant="bordered"] .ui-tip__arrow { z-index: 1; }
+.ui-tip[data-variant="bordered"] .ui-tip__body { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tips:not([data-live]) [data-tip]::after { transition: opacity var(--ui-fast) linear; translate: -50% 0; }
+  .ui-tip__body[data-swap] { animation: none; }
+}

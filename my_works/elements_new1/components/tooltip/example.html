@@ -1,0 +1,20 @@
+<div class="ui-tips ui-tip-bar" data-variant="filled">
+  <button class="ui-tip-btn" type="button" data-tip="Bold" data-tip-key="⌘B">
+    <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3.5h5a3 3 0 0 1 0 6H5zM5 9.5h6a3 3 0 0 1 0 6H5z"/></svg>
+  </button>
+  <button class="ui-tip-btn" type="button" data-tip="Italic" data-tip-key="⌘I">
+    <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M8 3.5h6M4 14.5h6M11 3.5l-4 11"/></svg>
+  </button>
+  <button class="ui-tip-btn" type="button" data-tip="Add a link">
+    <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7.5 10.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.8.8M10.5 7.5a3 3 0 0 0-4.2 0L4 9.8A3 3 0 0 0 8.2 14l.8-.8"/></svg>
+  </button>
+</div>
+
+<!-- Any element works: give it data-tip="Its label". For a light tooltip drawn with a line: data-variant="bordered". -->
+
+<script type="module">
+  import { tooltips } from "./tooltip.js";
+
+  // One tooltip for every data-tip inside. Without this line a plain label shows on hover.
+  tooltips(document.querySelector(".ui-tips"));
+</script>

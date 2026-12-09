@@ -1,0 +1,121 @@
+/* ---------- Accordion ----------
+   A list of questions that open to show their answers. Each item is a real
+   <details> element, so it opens without the script, works with the keyboard,
+   and the browser's "find in page" can open the right answer. */
+.ui-acc {
+  --ui-acc-pad: 20px;
+  position: relative;
+  display: grid;
+  /* 520px wide, or the space there is. Written this way so it also shrinks inside a grid or flex parent. */
+  width: min(520px, 100%);
+  min-width: 0;
+  justify-self: start;
+  padding: 6px;
+  border-radius: min(var(--ui-r), 26px);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  text-align: left;
+  isolation: isolate;
+}
+.ui-acc[data-block] { width: 100%; justify-self: stretch; }
+.ui-acc[data-size="sm"] { --ui-acc-pad: 16px; }
+.ui-acc[data-size="lg"] { --ui-acc-pad: 24px; }
+.ui-acc[data-variant="filled"] { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-acc[data-variant="bordered"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+
+.ui-acc__item { position: relative; border-radius: min(var(--ui-r), 20px); }
+/* A hairline between items. It hides beside the open one, where the highlight does that job. */
+.ui-acc__item + .ui-acc__item::before {
+  content: "";
+  position: absolute;
+  left: var(--ui-acc-pad);
+  right: var(--ui-acc-pad);
+  top: 0;
+  height: var(--ui-border);
+  background: var(--ui-line);
+  transition: opacity var(--ui-base) var(--ui-ease);
+}
+.ui-acc__item[open]::before, .ui-acc__item[open] + .ui-acc__item::before { opacity: 0; }
+
+.ui-acc__q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: calc(var(--ui-h-md) + 12px);
+  padding: 12px var(--ui-acc-pad);
+  border-radius: inherit;
+  font: 600 16px/1.35 var(--ui-font);
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.ui-acc[data-size="sm"] .ui-acc__q { min-height: 44px; font-size: 15px; }
+.ui-acc[data-size="lg"] .ui-acc__q { min-height: calc(var(--ui-h-lg) + 12px); font-size: 17px; }
+.ui-acc__q::-webkit-details-marker { display: none; }
+.ui-acc__q:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+
+/* The plus that closes into a minus. */
+.ui-acc__icon {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ui-r);
+  translate: var(--ui-acc-pull-x, 0px) var(--ui-acc-pull-y, 0px);
+  transition: background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease), color var(--ui-base) var(--ui-ease);
+}
+.ui-acc__icon::before, .ui-acc__icon::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: calc(50% - 0.75px);
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: rotate var(--ui-slow) var(--ui-ease);
+}
+.ui-acc__icon::after { rotate: 90deg; }
+.ui-acc__item[open]:not([data-closing]) .ui-acc__icon::before { rotate: 180deg; }
+.ui-acc__item[open]:not([data-closing]) .ui-acc__icon::after { rotate: 180deg; }
+.ui-acc[data-variant="filled"] .ui-acc__icon { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-acc[data-variant="filled"] .ui-acc__item[open]:not([data-closing]) .ui-acc__icon { background: var(--ui-accent); color: var(--ui-on-accent); }
+.ui-acc[data-variant="bordered"] .ui-acc__icon { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-acc[data-variant="bordered"] .ui-acc__item[open]:not([data-closing]) .ui-acc__icon { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink); }
+
+.ui-acc__panel { overflow: hidden; }
+.ui-acc__a { padding: 0 calc(var(--ui-acc-pad) + 44px) calc(var(--ui-acc-pad) - 2px) var(--ui-acc-pad); color: var(--ui-ink-2); font: 400 15px/1.55 var(--ui-font); }
+.ui-acc__a > :first-child { margin-top: 0; }
+.ui-acc__a > :last-child { margin-bottom: 0; }
+
+/* ---------- The highlight behind the open item ----------
+   Without the script, the open item carries it. With the script, one shared shape
+   flows from the item that was open to the one that is now. */
+.ui-acc[data-variant="filled"]:not([data-live]) .ui-acc__item[open] { background: var(--ui-surface); }
+.ui-acc[data-variant="bordered"]:not([data-live]) .ui-acc__item[open] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink); }
+.ui-acc__flow {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 0;
+  z-index: -1;
+  height: var(--ui-acc-h, 0px);
+  translate: 0 var(--ui-acc-y, 0px);
+  border-radius: min(var(--ui-r), 20px);
+  opacity: var(--ui-acc-on, 0);
+  pointer-events: none;
+}
+.ui-acc[data-variant="filled"] .ui-acc__flow { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-acc[data-variant="bordered"] .ui-acc__flow { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink); }
+
+@media (prefers-reduced-motion: reduce) { .ui-acc__icon { translate: none; } .ui-acc__icon::before, .ui-acc__icon::after { transition: none; } }
+[data-motion="reduce"] .ui-acc__icon { translate: none; }
+[data-motion="reduce"] .ui-acc__icon::before, [data-motion="reduce"] .ui-acc__icon::after { transition: none; }
+
+/* ---------- ASCII ----------
+   The highlight behind the open item is characters, so the solid one goes. */
+.ui-acc[data-ascii][data-variant] .ui-acc__flow { min-height: 12px; background: none; box-shadow: none; isolation: isolate; }
+.ui-acc[data-ascii] .ui-acc__flow .ui-liquid { color: var(--ui-accent); }
+

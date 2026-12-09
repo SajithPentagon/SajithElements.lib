@@ -1,0 +1,30 @@
+<button class="ui-btn" data-variant="filled" data-state="idle" type="button">
+  <span class="ui-btn__face" data-face="idle">Save changes</span>
+  <span class="ui-btn__face" data-face="loading">
+    <span class="ui-btn__spin"></span>Saving
+  </span>
+  <span class="ui-btn__face" data-face="success">
+    <svg class="ui-btn__icon ui-btn__icon--check" viewBox="0 0 16 16" aria-hidden="true">
+      <path pathLength="1" d="M3.5 8.5l3 3 6-7"/>
+    </svg>Saved
+  </span>
+  <span class="ui-btn__face" data-face="error">
+    <svg class="ui-btn__icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M12.6 8a4.6 4.6 0 1 1-1.4-3.3M12.6 2.6v2.6H10"/>
+    </svg>Try again
+  </span>
+</button>
+
+<!-- For the Bordered look, change one attribute: data-variant="bordered" -->
+
+<script type="module">
+  import { actionButton, liveButton } from "./action-button.js";
+
+  actionButton(document.querySelector(".ui-btn"), async () => {
+    const res = await fetch("/api/profile", { method: "POST" });
+    if (!res.ok) throw new Error("Save failed");
+  });
+
+  // Optional: rolling letters, the button as its own progress bar, and an echo on success.
+  liveButton(document.querySelector(".ui-btn"), { estimate: 2000 });
+</script>

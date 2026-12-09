@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Popover | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Popover" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/popover/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/popover/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Popover" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Popover","url":"https://uipeak.github.io/ui/components/popover/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="popover">Popover</h1>
+
+<p>A small panel attached to a button, for a few extra choices or details. It is pulled out of the button on a liquid neck that pinches off and settles into a small pointer.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add popover
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Popover</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/popover/Popover</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Popover</span> <span class="na">label</span><span class="p">=</span><span class="s">"Share"</span> <span class="na">variant</span><span class="p">=</span><span class="s">"bordered"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">strong</span> <span class="na">className</span><span class="p">=</span><span class="s">"ui-popover__title"</span><span class="p">&gt;</span>Share this page<span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">className</span><span class="p">=</span><span class="s">"ui-popover__text"</span><span class="p">&gt;</span>Anyone with the link can view it.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nc">Popover</span><span class="p">&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code>. A button with <code class="language-plaintext highlighter-rouge">popovertarget="id"</code> opens the <code class="language-plaintext highlighter-rouge">&lt;div popover id="id"&gt;</code> on its own; <code class="language-plaintext highlighter-rouge">createPopover()</code> adds the placement and the motion.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">bordered</code> (React)</td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code>: a dark panel. <code class="language-plaintext highlighter-rouge">bordered</code>: a light panel drawn with a 1px line, neck included.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td><code class="language-plaintext highlighter-rouge">sm</code>, <code class="language-plaintext highlighter-rouge">md</code> or <code class="language-plaintext highlighter-rouge">lg</code> padding and text.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">side</code></td>
+      <td><code class="language-plaintext highlighter-rouge">bottom</code></td>
+      <td><code class="language-plaintext highlighter-rouge">bottom</code> or <code class="language-plaintext highlighter-rouge">top</code>. It flips when there is no room.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">align</code></td>
+      <td><code class="language-plaintext highlighter-rouge">center</code></td>
+      <td><code class="language-plaintext highlighter-rouge">center</code>, <code class="language-plaintext highlighter-rouge">start</code> or <code class="language-plaintext highlighter-rouge">end</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">offset</code></td>
+      <td><code class="language-plaintext highlighter-rouge">12</code></td>
+      <td>Gap between button and panel, in pixels.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">neck</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1</code></td>
+      <td>How liquid the opening is, 0 (no neck) to 1.5.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onOpenChange</code></td>
+      <td>none</td>
+      <td>Called with <code class="language-plaintext highlighter-rouge">{ reason, event, cancel }</code>. Reasons: trigger, api, outside, escape. <code class="language-plaintext highlighter-rouge">cancel()</code> stops it opening.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>It is the browser’s own popover: Esc and clicking outside close it, the button reports whether it is open, and keyboard users go straight into the panel. People who ask for reduced motion get a plain fade.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/popover/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

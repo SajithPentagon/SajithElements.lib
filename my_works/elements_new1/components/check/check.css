@@ -1,0 +1,111 @@
+/* ---------- Checkbox and Radio ----------
+   Real checkboxes and radio buttons, so they work without any script.
+   With the CSS alone the tick draws itself in. The script adds drag-to-tick and the flowing radio dot. */
+.ui-check, .ui-radio {
+  --ui-check-s: 22px;
+  --ui-radio-dot: 8px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--ui-ink);
+  font: 400 16px/1.35 var(--ui-font);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.ui-check, .ui-radio, .ui-radio-group)[data-size="sm"] { --ui-check-s: 18px; --ui-radio-dot: 6px; font-size: 15px; }
+:is(.ui-check, .ui-radio, .ui-radio-group)[data-size="lg"] { --ui-check-s: 26px; --ui-radio-dot: 10px; font-size: 17px; }
+.ui-radio-group[data-size="sm"] .ui-radio { --ui-check-s: 18px; font-size: 15px; }
+.ui-radio-group[data-size="lg"] .ui-radio { --ui-check-s: 26px; font-size: 17px; }
+:is(.ui-check, .ui-radio)[data-block] { display: flex; }
+:is(.ui-check, .ui-radio):has(input:disabled) { opacity: .45; cursor: not-allowed; }
+
+/* The real input stays in the page for forms, keyboard and screen readers, out of sight. */
+.ui-check__input, .ui-radio__input {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; opacity: 0;
+}
+.ui-check__hint { display: block; color: var(--ui-ink-2); font-size: 13px; line-height: 1.35; }
+
+/* ---------- Checkbox ---------- */
+.ui-check-form { display: grid; gap: 20px; }
+.ui-check-list { display: grid; }
+.ui-check-list > .ui-check { display: flex; }
+.ui-check__box {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--ui-check-s);
+  height: var(--ui-check-s);
+  border-radius: calc(var(--ui-check-s) * .26);
+  color: var(--ui-on-accent);
+  transition: background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease), scale var(--ui-slow) var(--ui-spring);
+}
+.ui-check[data-shape="pill"] .ui-check__box { border-radius: calc(var(--ui-check-s) * .36); }
+.ui-check[data-variant="filled"] .ui-check__box { background: var(--ui-fill); box-shadow: var(--ui-shadow), inset 0 0 0 var(--ui-border) var(--ui-line); }
+.ui-check[data-variant="bordered"] .ui-check__box { box-shadow: inset 0 0 0 1.5px var(--ui-line-strong); }
+@media (hover: hover) {
+  .ui-check:hover .ui-check__input:not(:checked, :indeterminate, :disabled) + .ui-check__box { box-shadow: inset 0 0 0 1.5px var(--ui-ink); }
+}
+.ui-check__input:is(:checked, :indeterminate) + .ui-check__box { background: var(--ui-accent); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
+.ui-check:active .ui-check__box, .ui-check[data-press] .ui-check__box { scale: .86; transition-duration: var(--ui-fast); }
+.ui-check__input:focus-visible + .ui-check__box { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* The tick draws itself in; the dash for "some of these" grows from the middle. */
+.ui-check__box svg { width: 72%; height: 72%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ui-check__tick { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--ui-fast) var(--ui-ease); }
+.ui-check__input:checked:not(:indeterminate) + .ui-check__box .ui-check__tick { stroke-dashoffset: 0; transition: stroke-dashoffset var(--ui-slow) var(--ui-ease) 40ms; }
+.ui-check__dash { scale: 0 1; transform-origin: center; transform-box: fill-box; transition: scale var(--ui-fast) var(--ui-ease); }
+.ui-check__input:indeterminate + .ui-check__box .ui-check__dash { scale: 1 1; transition: scale var(--ui-base) var(--ui-spring); }
+
+/* ---------- Radio ---------- */
+.ui-radio-group { --ui-check-s: 22px; --ui-radio-dot: 8px; display: grid; gap: 0; min-width: 0; margin: 0; padding: 0; border: 0; color: var(--ui-ink); font-family: var(--ui-font); }
+.ui-radio-group[data-row] { grid-auto-flow: column; justify-content: start; column-gap: 24px; }
+.ui-radio-group > legend { padding: 0; margin-bottom: 4px; font: 500 14px/1.3 var(--ui-font); }
+.ui-radio__ring {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--ui-check-s);
+  height: var(--ui-check-s);
+  border-radius: 50%;
+  transition: box-shadow var(--ui-base) var(--ui-ease), scale var(--ui-slow) var(--ui-spring);
+}
+:is(.ui-radio, .ui-radio-group)[data-variant="filled"] .ui-radio__ring { background: var(--ui-fill); box-shadow: var(--ui-shadow), inset 0 0 0 var(--ui-border) var(--ui-line); }
+:is(.ui-radio, .ui-radio-group)[data-variant="bordered"] .ui-radio__ring { box-shadow: inset 0 0 0 1.5px var(--ui-line-strong); }
+@media (hover: hover) {
+  .ui-radio:hover .ui-radio__input:not(:checked, :disabled) + .ui-radio__ring { box-shadow: inset 0 0 0 1.5px var(--ui-ink); }
+}
+.ui-radio__input:checked + .ui-radio__ring { box-shadow: inset 0 0 0 2px var(--ui-accent); }
+:is(.ui-radio, .ui-radio-group)[data-variant="filled"] .ui-radio__input:checked + .ui-radio__ring { box-shadow: var(--ui-shadow), inset 0 0 0 2px var(--ui-accent); }
+.ui-radio:active .ui-radio__ring { scale: .88; transition-duration: var(--ui-fast); }
+.ui-radio__input:focus-visible + .ui-radio__ring { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* Without the script, each ring has its own dot. */
+.ui-radio__ring::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: var(--ui-radio-dot); height: var(--ui-radio-dot);
+  margin: calc(var(--ui-radio-dot) / -2) 0 0 calc(var(--ui-radio-dot) / -2);
+  border-radius: 50%; background: var(--ui-accent); scale: 0; transition: scale var(--ui-base) var(--ui-spring);
+}
+.ui-radio__input:checked + .ui-radio__ring::after { scale: 1; }
+/* With the script, one dot flows between the rings instead. */
+.ui-radio-group[data-live] .ui-radio__ring::after { display: none; }
+.ui-radio__drop {
+  position: absolute; left: 0; top: 0; z-index: 1;
+  border-radius: 999px; background: var(--ui-accent);
+  transform-origin: 0 0; pointer-events: none;
+  opacity: 0; transition: opacity var(--ui-fast) linear;
+}
+.ui-radio__drop[data-on] { opacity: 1; }
+.ui-radio-group:has(.ui-radio__input:checked:disabled) .ui-radio__drop { opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-check__box, .ui-radio__ring, .ui-check__tick, .ui-check__dash, .ui-radio__ring::after { transition: none !important; }
+  .ui-check:active .ui-check__box, .ui-check[data-press] .ui-check__box, .ui-radio:active .ui-radio__ring { scale: 1; }
+}

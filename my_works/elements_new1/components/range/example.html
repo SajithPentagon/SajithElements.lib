@@ -1,0 +1,20 @@
+<div class="ui-range" data-variant="filled">
+  <div class="ui-range__top">
+    <label class="ui-range__label" for="budget">Monthly budget</label>
+    <output class="ui-range__value" for="budget"></output>
+  </div>
+  <div class="ui-range__box">
+    <input class="ui-range__input" id="budget" type="range" min="0" max="500" step="10" value="200">
+  </div>
+</div>
+
+<!-- For an outlined slider: data-variant="bordered" -->
+
+<script type="module">
+  import { liquidRange } from "./range.js";
+
+  liquidRange(document.querySelector(".ui-range"), {
+    format: (value) => "$" + value,
+    onChange: (value) => console.log("Budget is", value),
+  });
+</script>

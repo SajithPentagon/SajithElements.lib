@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Quantity Stepper | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Quantity Stepper" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/quantity/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/quantity/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Quantity Stepper" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Quantity Stepper","url":"https://uipeak.github.io/ui/components/quantity/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="quantity-stepper">Quantity Stepper</h1>
+
+<p>An Add button that splits like liquid into minus, count and plus, and joins back at zero.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add quantity
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Quantity</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/quantity/Quantity</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Quantity</span> <span class="na">value</span><span class="p">=</span><span class="si">{</span><span class="nx">count</span><span class="si">}</span> <span class="na">onChange</span><span class="p">=</span><span class="si">{</span><span class="nx">setCount</span><span class="si">}</span> <span class="na">max</span><span class="p">=</span><span class="si">{</span><span class="mi">10</span><span class="si">}</span><span class="p">&gt;</span>Add to bag<span class="p">&lt;/</span><span class="nc">Quantity</span><span class="p">&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code> in this folder. Link <code class="language-plaintext highlighter-rouge">tokens.css</code> and <code class="language-plaintext highlighter-rouge">quantity.css</code>, then import <code class="language-plaintext highlighter-rouge">quantity.js</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<p>Every option is listed, with its default, at the top of <code class="language-plaintext highlighter-rouge">quantity.js</code> and in <code class="language-plaintext highlighter-rouge">quantity.d.ts</code>. The library site has sliders for each one and writes the code for you.</p>
+
+<p>Colours, corners, height and speed come from <code class="language-plaintext highlighter-rouge">tokens.css</code>.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/quantity/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

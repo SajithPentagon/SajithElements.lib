@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Dropdown Select | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Dropdown Select" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/select/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/select/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Dropdown Select" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Dropdown Select","url":"https://uipeak.github.io/ui/components/select/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="dropdown-select">Dropdown Select</h1>
+
+<p>Pick one option from a list. The list unfolds out of the field around your current choice, a liquid marker follows the pointer, and picking folds the list back into the field. It is a real <code class="language-plaintext highlighter-rouge">&lt;select&gt;</code> underneath, so it submits with a form and works before any script runs.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add <span class="k">select</span>
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Select</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/select/Select</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Select</span>
+  <span class="na">label</span><span class="p">=</span><span class="s">"Country"</span>
+  <span class="na">options</span><span class="p">=</span><span class="si">{</span><span class="p">[</span>
+    <span class="p">{</span> <span class="na">value</span><span class="p">:</span> <span class="dl">"</span><span class="s2">in</span><span class="dl">"</span><span class="p">,</span> <span class="na">label</span><span class="p">:</span> <span class="dl">"</span><span class="s2">India</span><span class="dl">"</span><span class="p">,</span> <span class="na">hint</span><span class="p">:</span> <span class="dl">"</span><span class="s2">+91</span><span class="dl">"</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="na">value</span><span class="p">:</span> <span class="dl">"</span><span class="s2">us</span><span class="dl">"</span><span class="p">,</span> <span class="na">label</span><span class="p">:</span> <span class="dl">"</span><span class="s2">United States</span><span class="dl">"</span><span class="p">,</span> <span class="na">hint</span><span class="p">:</span> <span class="dl">"</span><span class="s2">+1</span><span class="dl">"</span> <span class="p">},</span>
+  <span class="p">]</span><span class="si">}</span>
+  <span class="na">value</span><span class="p">=</span><span class="si">{</span><span class="nx">country</span><span class="si">}</span>
+  <span class="na">onChange</span><span class="p">=</span><span class="si">{</span><span class="nx">setCountry</span><span class="si">}</span>
+<span class="p">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code>. Put a normal <code class="language-plaintext highlighter-rouge">&lt;select&gt;</code> inside <code class="language-plaintext highlighter-rouge">&lt;div class="ui-select"&gt;</code> and call <code class="language-plaintext highlighter-rouge">createSelect()</code> on it.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">bordered</code> (React)</td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code>: a white field that floats. <code class="language-plaintext highlighter-rouge">bordered</code>: drawn with a 1px line.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td><code class="language-plaintext highlighter-rouge">sm</code>, <code class="language-plaintext highlighter-rouge">md</code> or <code class="language-plaintext highlighter-rouge">lg</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-shape</code></td>
+      <td><code class="language-plaintext highlighter-rouge">pill</code></td>
+      <td><code class="language-plaintext highlighter-rouge">pill</code> or <code class="language-plaintext highlighter-rouge">rounded</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-block</code></td>
+      <td>off</td>
+      <td>Fills the width of its container.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-hint</code></td>
+      <td>none</td>
+      <td>On an option: a short note on the right, such as a code or a price.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">unfold</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1</code></td>
+      <td>How liquid the opening is, from 0 (a plain fade) to 1.5.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">attract</code></td>
+      <td><code class="language-plaintext highlighter-rouge">0.25</code></td>
+      <td>How far the marker reaches towards the cursor.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">maxHeight</code></td>
+      <td><code class="language-plaintext highlighter-rouge">320</code></td>
+      <td>Tallest the list gets before it scrolls, in pixels.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onChange</code></td>
+      <td>none</td>
+      <td>Called with the new value. The select also fires a normal <code class="language-plaintext highlighter-rouge">change</code> event.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Keyboard: Enter, Space or the arrow keys open it; arrows, Home, End and typing letters move; Enter or Space picks; Esc closes without changing anything. Groups (<code class="language-plaintext highlighter-rouge">&lt;optgroup&gt;</code>) and unavailable options (<code class="language-plaintext highlighter-rouge">disabled</code>) work as in a normal select. People who ask for reduced motion get a plain fade.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/select/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

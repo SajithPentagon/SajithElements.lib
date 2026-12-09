@@ -1,0 +1,20 @@
+<button class="ui-popover-button" data-variant="bordered" type="button" popovertarget="share">Share</button>
+
+<div class="ui-popover" id="share" popover data-variant="bordered">
+  <strong class="ui-popover__title">Share this page</strong>
+  <p class="ui-popover__text">Anyone with the link can view it. They can't make changes.</p>
+  <div class="ui-popover__actions">
+    <button class="ui-popover-button" data-variant="filled" data-size="sm" type="button">Copy link</button>
+  </div>
+</div>
+
+<!-- For a dark panel: data-variant="filled" on the popover -->
+
+<script type="module">
+  import { createPopover } from "./popover.js";
+
+  // Placement and the liquid opening. Without this line the button still opens and closes it.
+  createPopover(document.querySelector("#share"), {
+    onOpenChange: (open, { reason }) => console.log(open ? "Opened" : "Closed", "by", reason),
+  });
+</script>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>OTP Code Input | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="OTP Code Input" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/otp/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/otp/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="OTP Code Input" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"OTP Code Input","url":"https://uipeak.github.io/ui/components/otp/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="otp-code-input">OTP Code Input</h1>
+
+<p>The boxes for a one-time code, for sign-in and checkout. A liquid ring slides to the next box as you type, each number drops into place, a wrong code shakes and a right one fills in. It is one real <code class="language-plaintext highlighter-rouge">&lt;input&gt;</code> underneath, so codes from a text message fill in by themselves, pasting works, and it submits with a form before any script runs.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add otp
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">useRef</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">react</span><span class="dl">"</span><span class="p">;</span>
+<span class="k">import</span> <span class="p">{</span> <span class="nx">OtpInput</span><span class="p">,</span> <span class="kd">type</span> <span class="nx">OtpHandle</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/otp/OtpInput</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="kd">const</span> <span class="nx">code</span> <span class="o">=</span> <span class="nx">useRef</span><span class="o">&lt;</span><span class="nx">OtpHandle</span><span class="o">&gt;</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+
+<span class="p">&lt;</span><span class="nc">OtpInput</span>
+  <span class="na">ref</span><span class="p">=</span><span class="si">{</span><span class="nx">code</span><span class="si">}</span>
+  <span class="na">label</span><span class="p">=</span><span class="s">"Enter the code we sent to your phone"</span>
+  <span class="na">onComplete</span><span class="p">=</span><span class="si">{</span><span class="k">async</span> <span class="p">(</span><span class="nx">value</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">((</span><span class="k">await</span> <span class="nx">verify</span><span class="p">(</span><span class="nx">value</span><span class="p">))</span> <span class="p">?</span> <span class="nx">code</span><span class="p">.</span><span class="nx">current</span><span class="p">?.</span><span class="nx">success</span><span class="p">()</span> <span class="p">:</span> <span class="nx">code</span><span class="p">.</span><span class="nx">current</span><span class="p">?.</span><span class="nx">error</span><span class="p">())</span><span class="si">}</span>
+<span class="p">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code>. Put one <code class="language-plaintext highlighter-rouge">&lt;input maxlength="6"&gt;</code> inside <code class="language-plaintext highlighter-rouge">&lt;div class="ui-otp"&gt;</code> and call <code class="language-plaintext highlighter-rouge">otpInput()</code> on it.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">bordered</code> (React)</td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code>: white boxes that float. <code class="language-plaintext highlighter-rouge">bordered</code>: boxes drawn with a 1px line.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td><code class="language-plaintext highlighter-rouge">sm</code>, <code class="language-plaintext highlighter-rouge">md</code> or <code class="language-plaintext highlighter-rouge">lg</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">maxlength</code></td>
+      <td><code class="language-plaintext highlighter-rouge">6</code></td>
+      <td>On the input: how many boxes.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">chars</code></td>
+      <td><code class="language-plaintext highlighter-rouge">digits</code></td>
+      <td><code class="language-plaintext highlighter-rouge">letters</code> allows letters and digits, shown in capitals.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">group</code></td>
+      <td><code class="language-plaintext highlighter-rouge">0</code></td>
+      <td>Put a small gap after this many boxes, as in 123 456.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">stretch</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1</code></td>
+      <td>How much the ring stretches as it moves, from 0 to 1.5.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onChange</code></td>
+      <td>none</td>
+      <td>Called with the code after every change.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onComplete</code></td>
+      <td>none</td>
+      <td>Called once every box is filled.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The control it returns has <code class="language-plaintext highlighter-rouge">success()</code>, <code class="language-plaintext highlighter-rouge">error()</code>, <code class="language-plaintext highlighter-rouge">clear()</code>, <code class="language-plaintext highlighter-rouge">set(code)</code>, <code class="language-plaintext highlighter-rouge">reset()</code> and <code class="language-plaintext highlighter-rouge">focus()</code>.</p>
+
+<p>Keyboard: type, Backspace, and paste. People who ask for reduced motion get no stretch, drop or shake.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/otp/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

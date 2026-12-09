@@ -1,0 +1,36 @@
+<div class="ui-field ui-pass" data-variant="bordered">
+  <label class="ui-field__label" for="new-password">Password</label>
+  <div class="ui-field__box">
+    <span class="ui-pass__level" aria-hidden="true"><i></i></span>
+    <input class="ui-field__input" id="new-password" name="password" type="password"
+           autocomplete="new-password" required aria-describedby="password-rules password-msg">
+    <span class="ui-pass__caps"></span>
+    <button class="ui-pass__eye" type="button">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <g class="ui-pass__shut"><path d="M2.5 9q7.5 6.5 15 0"/><path d="M5.2 12.4l-1.1 1.9M10 13.6v2.3M14.8 12.4l1.1 1.9"/></g>
+        <g class="ui-pass__open"><path d="M2 10q8-7.6 16 0-8 7.6-16 0z"/><circle class="ui-pass__pupil" cx="10" cy="10" r="2.5"/></g>
+      </svg>
+    </button>
+  </div>
+  <ul class="ui-pass__rules" id="password-rules"></ul>
+  <p class="ui-field__msg" id="password-msg"></p>
+</div>
+
+<!-- For the Filled look, change one attribute: data-variant="filled" -->
+<!-- Needs the Smart Field files too: smart-field.css and smart-field.js -->
+
+<script type="module">
+  import { passwordField } from "./password-field.js";
+
+  // Creating a password: the default rules are listed and tick off as you type.
+  passwordField(document.querySelector(".ui-pass"));
+
+  // Signing in: no rules, just show and hide and the Caps Lock notice.
+  // Use autocomplete="current-password" on the input.
+  // passwordField(signInField, { rules: [] });
+
+  // Your own rules:
+  // passwordField(field, {
+  //   rules: [{ label: "12 or more characters", fix: "Use at least 12 characters.", test: (v) => v.length >= 12 }],
+  // });
+</script>

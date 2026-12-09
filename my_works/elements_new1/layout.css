@@ -1,0 +1,153 @@
+/* UI Peak site layout (December 2026): the same look as uipeak.io.
+   Navigation, a compact heading with search and category filters, then the component grid.
+   Component pages: the live preview and the settings as two white cards, Copy code on top.
+   Loaded after the library's own styles, so these rules win. */
+
+:root {
+  --site-ink: #0A0A0A;
+  --site-soft: #6E6E73;
+  --site-muted: #5C5C5C;
+  --site-line: #E4E4E4;
+  --site-surface: #F5F5F7;
+  --site-bg: #FFFFFF;
+  --site-pad: 40px;
+  --site-max: 1080px;
+  --site-nav: 68px;
+  --site-mono: "Geist Mono", ui-monospace, monospace;
+  --site-sans: "Manrope", system-ui, sans-serif;
+}
+@media (max-width: 1199px) { :root { --site-pad: 32px; } }
+@media (max-width: 809px) { :root { --site-pad: 20px; } }
+
+html, body, body[data-play] { background: var(--site-bg); }
+body { color: var(--site-ink); font-family: var(--site-sans); }
+
+/* ---------- Navigation ---------- */
+.top { position: sticky; top: 0; z-index: 10; height: var(--site-nav); background: var(--site-bg); border-bottom: 0; }
+body[data-play] .top { display: block; border-bottom: 1px solid var(--site-line); }
+.top-in { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: calc(var(--site-max) + 2 * var(--site-pad)); height: 100%; margin: 0 auto; padding: 12px var(--site-pad); }
+.brand { display: inline-flex; align-items: center; color: var(--site-ink); border-radius: 8px; }
+.brand .logo { display: block; width: auto; height: 44px; }
+.brand:focus-visible { outline: 2px solid var(--site-ink); outline-offset: 4px; }
+.top .ea { margin-left: auto; display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; background: var(--site-ink); color: #fff; font: 600 15px/1 var(--site-sans); text-decoration: none; white-space: nowrap; transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.top .ea:hover { transform: scale(1.04); }
+.top .ea:active { transform: scale(.96); }
+.top .ea:focus-visible { outline: 2px solid var(--site-ink); outline-offset: 3px; }
+
+/* ---------- Heading, search and filters ---------- */
+.top .seg[hidden] { display: none; }
+.wrap#view-library { display: block; max-width: calc(var(--site-max) + 2 * var(--site-pad)); margin: 0 auto; padding: 0 var(--site-pad) 96px; box-sizing: border-box; }
+.wrap#view-library[hidden] { display: none; }
+.head { display: grid; gap: 24px; padding: 40px 0 28px; text-align: left; justify-items: stretch; }
+.head h1 { margin: 0; font: 800 48px/1.05 var(--site-sans); letter-spacing: -.045em; color: var(--site-ink); text-wrap: balance; }
+.head h1 span { color: var(--site-soft); }
+.head h1:focus { outline: none; }
+@media (max-width: 1199px) { .head { padding-top: 32px; padding-bottom: 24px; } .head h1 { font-size: 40px; } }
+@media (max-width: 809px) { .head { padding-top: 24px; padding-bottom: 20px; gap: 20px; } .head h1 { font-size: 32px; } }
+
+.finder { display: grid; gap: 12px; }
+.finder .search { display: flex; align-items: center; gap: 12px; width: auto; max-width: none; height: 56px; padding: 0 8px 0 20px; box-sizing: border-box; border: 1px solid var(--site-line); border-radius: 999px; background: var(--site-bg); color: var(--site-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); transition: border-color .2s, box-shadow .2s; cursor: text; }
+.finder .search:focus-within { border-color: var(--site-ink); box-shadow: 0 0 0 3px rgba(10, 10, 10, .14); }
+.finder .search > svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.finder .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font: 500 16px/1 var(--site-sans); color: var(--site-ink); -webkit-appearance: none; appearance: none; }
+.finder .search input::-webkit-search-cancel-button { display: none; }
+.finder .search input::placeholder { color: var(--site-muted); }
+.finder .search kbd { display: grid; place-items: center; min-width: 28px; height: 28px; margin: 0 6px; border-radius: 8px; border: 1px solid var(--site-line); background: var(--site-surface); color: var(--site-muted); font: 500 12px/1 var(--site-mono); }
+.search__x { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--site-surface); color: var(--site-ink); cursor: pointer; }
+.search__x[hidden], .finder .search:has(.search__x:not([hidden])) kbd { display: none; }
+.search__x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.search__x:focus-visible { outline: 2px solid var(--site-ink); outline-offset: 2px; }
+
+.filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.chips button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--site-line); background: var(--site-bg); color: var(--site-ink); font: 600 13px/1 var(--site-sans); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.chips button:hover { border-color: var(--site-ink); }
+.chips button[aria-checked="true"] { background: var(--site-ink); border-color: var(--site-ink); color: #fff; }
+.chips button small { font: 500 11px/1 var(--site-mono); opacity: .6; }
+.chips button:focus-visible { outline: 2px solid var(--site-ink); outline-offset: 2px; }
+.count { font: 500 12px/1 var(--site-mono); color: var(--site-muted); text-transform: uppercase; letter-spacing: .04em; }
+@media (pointer: coarse) { .chips button { height: 44px; } }
+
+/* ---------- Grid (also used inside uipeak.io) ---------- */
+#view-library .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; padding: 1px; }
+#view-library .card { border: 1px solid var(--site-line); border-radius: 24px; background: var(--site-bg); padding: 8px; overflow: hidden; box-sizing: border-box; transition: border-color .2s, box-shadow .2s; }
+#view-library .card:hover { border-color: #C9C9CE; box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .25); }
+#view-library .card[hidden] { display: none; }
+#view-library .asset-prev { aspect-ratio: auto; height: 232px; border-radius: 18px; background: var(--site-surface); }
+#view-library .asset-body { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 14px 8px 8px 12px; }
+#view-library .asset-body h3 { margin: 0; font: 700 15px/1.2 var(--site-sans); letter-spacing: 0; }
+#view-library .asset-body h3 a { color: var(--site-ink); text-decoration: none; }
+#view-library .asset-body .pro { order: 1; }
+#view-library .asset-cat { order: 2; margin-left: auto; font: 500 11px/1 var(--site-mono); color: var(--site-muted); text-transform: uppercase; letter-spacing: .04em; }
+#view-library .empty { border: 1px dashed var(--site-line); border-radius: 24px; padding: 48px 24px; display: grid; justify-items: center; gap: 10px; text-align: center; }
+#view-library .empty[hidden] { display: none; }
+#view-library .empty p { margin: 0; }
+.empty__t { font: 700 16px/1.3 var(--site-sans); color: var(--site-ink); }
+#view-library .empty .muted { font: 500 14px/1.5 var(--site-sans); color: var(--site-muted); }
+
+/* ---------- Component page ---------- */
+.play-page { height: calc(100dvh - var(--site-nav)); min-height: 520px; padding: 16px var(--site-pad) 24px; gap: 16px; grid-template-columns: 300px minmax(0, 1fr); background: var(--site-bg); }
+html[data-embed] .play-page { height: 100dvh; padding-top: 16px; }
+.play-page[data-panel="closed"] { gap: 0; }
+.play { border: 1px solid var(--site-line); border-radius: 24px; background: var(--site-bg); padding: 0 8px 8px; }
+.play__bar { height: 60px; padding: 0 4px 0 8px; gap: 8px; }
+.play__bar h1 { flex: 0 1 auto; margin-right: auto; font: 700 17px/1.2 var(--site-sans); letter-spacing: -.01em; color: var(--site-ink); }
+.play__bar h1 + .pro { margin-left: -2px; margin-right: auto; }
+.play__bar:has(h1 + .pro) h1 { margin-right: 0; }
+.play__bar .copy-code { height: 44px; }
+.play .stage, .play .stage:not([data-width="phone"]) { border-radius: 18px; background: var(--site-surface); padding: 24px; }
+.play .stage[data-theme="dark"], .play[data-theme="dark"] .stage { background: #1D1D1F; }
+
+.ctrls { border: 1px solid var(--site-line); border-radius: 24px; background: var(--site-bg); padding: 4px 8px 8px; box-sizing: border-box; }
+.play-page[data-panel="closed"] .ctrls { border-width: 0; padding: 0; }
+.ctrls__head { height: 52px; padding: 0 0 0 8px; }
+.ctrls__head .peak { display: none; }
+.ctrls__title { font: 500 11px/1 var(--site-mono); color: var(--site-muted); text-transform: uppercase; letter-spacing: .04em; }
+.ctrls .fs, .ctrls .seg.cards button, .ctrls .grp--colour .pick, .ctrls .fx-chips { background: var(--site-surface); }
+.ctrls .grp__head { font: 600 13px/1 var(--site-sans); }
+.ctrls__foot kbd { background: var(--site-surface); border: 1px solid var(--site-line); }
+
+@media (max-width: 1000px) and (min-width: 760px) { .play-page { grid-template-columns: 264px minmax(0, 1fr); } }
+@media (max-width: 759px) {
+  .play-page, .play-page[data-panel="closed"] { height: auto; min-height: calc(100dvh - var(--site-nav)); padding: 12px var(--site-pad) 20px; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(420px, 1fr) auto; }
+  html[data-embed] .play-page { min-height: 100dvh; }
+  .play { border-radius: 20px; }
+  .play__bar { height: 56px; padding: 0 2px; }
+  .play__bar h1 { font-size: 15px; }
+  .ctrls, .play-page[data-panel="closed"] .ctrls { border: 1px solid var(--site-line); border-radius: 20px; padding: 8px; }
+}
+
+/* Inside uipeak.io the website provides the navigation and the heading. */
+html[data-embed] .top, html[data-embed] .head { display: none !important; }
+html[data-embed="grid"] .wrap#view-library { max-width: none; padding: 0; }
+
+/* "Copy as" on a component page: the look that will not be copied is dimmed, until you point at it. */
+.stage[data-copy] [data-demo][data-variant] { transition: opacity .25s ease; }
+.stage[data-copy="filled"] [data-demo][data-variant="bordered"],
+.stage[data-copy="bordered"] [data-demo][data-variant="filled"] { opacity: .42; }
+.stage[data-copy] [data-demo][data-variant]:is(:hover, :focus-within) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage[data-copy] [data-demo][data-variant] { transition: none; } }
+
+/* A component page with no settings: the preview takes the whole width. */
+.play-page[data-bare], .play-page[data-bare][data-panel="closed"] { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.play-page[data-bare] .play { border-left-color: var(--site-line); }
+
+/* Where to paste: a small guide next to Copy code, for site builders */
+.paste-help { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--site-soft); font: 600 14px/1 var(--site-sans); cursor: pointer; white-space: nowrap; transition: color .2s, background-color .2s; }
+.paste-help:hover { color: var(--site-ink); background: var(--site-surface); }
+.paste-help:focus-visible { outline: 2px solid var(--site-ink); outline-offset: 2px; }
+.paste-pop { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 64px); overflow: auto; margin: auto; padding: 20px 22px 22px; border: 1px solid var(--site-line); border-radius: 20px; background: var(--site-bg); color: var(--site-ink); font: 400 14px/1.5 var(--site-sans); box-shadow: 0 24px 64px rgba(0, 0, 0, .18); }
+.paste-pop::backdrop { background: rgba(0, 0, 0, .28); }
+.paste-pop__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px -8px 4px 0; }
+.paste-pop__head b { font: 700 17px/1.3 var(--site-sans); }
+.paste-pop p { margin: 0 0 14px; color: var(--site-soft); }
+.paste-pop dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 0; }
+.paste-pop dt { font-weight: 700; }
+.paste-pop dd { margin: 0; color: var(--site-soft); }
+@media (max-width: 809px) {
+  .paste-help { width: 44px; padding: 0; justify-content: center; }
+  .paste-help span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .paste-help::before { content: "?" / ""; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 13px/1 var(--site-sans); }
+  .paste-pop dl { grid-template-columns: 1fr; gap: 2px; }
+  .paste-pop dd { margin-bottom: 10px; }
+}

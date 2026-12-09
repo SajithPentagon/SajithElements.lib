@@ -1,5 +1,47 @@
 [
   {
+    "slug": "nebula-drift",
+    "href": "my_works/nebula drift/index.html",
+    "title": "Nebula Drift",
+    "desc": "GPU fluid with ~300k particles and a glowing dye trail; move across it to stir, five colour presets and live controls",
+    "category": "WebGL / Fluid Sim",
+    "tags": [
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "GPU fluid solver driving a crowd of additive particles",
+    "prompt": "Build a full-screen GPU fluid in raw WebGL, no libraries, after haxiomic's GPU-Fluid-Experiments: a stable-fluids solver on float render targets (semi-Lagrangian advection with hand-done bilinear sampling, divergence, ~18 Jacobi pressure sweeps, gradient subtract, Neumann pressure and free-slip velocity boundaries). The pointer pushes velocity along the segment it travelled since the last frame and paints a dye field (per-channel decay .9797/.9494/.9696 so old strokes drift from cyan to magenta). About 300k particles live in a float texture, take the flow's velocity each step and are drawn as 1px additive points coloured from slow to fast by speed, with a glint on the fastest; the dye is added on top. Decays are per second, not per frame. When nobody is moving over it, a synthetic pointer draws an eased stroke every 1-2 seconds so it is never still. Add colour presets and sliders for strength, particle count, size, inertia, dye fade, solver iterations and grid detail."
+  },
+  {
+    "slug": "glass-effect",
+    "href": "my_works/glass effect/index.html",
+    "title": "Glass Effect",
+    "desc": "Six raymarched liquid-glass bodies (ring, cross, orb, sparkle, heart, G) refracting their backdrops; click one for live controls",
+    "category": "WebGL / Raymarching",
+    "tags": [
+      "3d",
+      "cursor"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Refractive glass body raymarched over a backdrop plate",
+    "prompt": "Build a liquid-glass element in plain JS and raw WebGL, no libraries: a fullscreen quad draws a backdrop plate (cover-fit image, or text painted onto a solid ground), then a second pass raymarches a signed-distance glass body over it: a torus, an X (cross SDF rotated 45 degrees and round-extruded with a bevel), a sphere, or any logo (PNG alpha turned into an exact Euclidean distance field, blurred slightly, round-extruded). Shade it with screen-space refraction of the plate (IOR 1.5, per-channel offsets for chromatic dispersion), a small core lens distortion, a 24-tap golden-angle frost blur, an equirectangular studio-softbox reflection mixed in by Fresnel, and alpha that keeps clear glass visible over empty space. The body spins slowly, bobs, tilts toward the pointer with an exponential ease and orbits on drag. Show six variants in a grid of live cards that pause off screen; clicking one opens it full screen with sliders for shape, depth, size, speed, tint, chromatic, frost, backdrop and orientation."
+  },
+  {
+    "slug": "elements-new1",
+    "href": "my_works/elements_new1/index.html",
+    "title": "Elements New 1",
+    "desc": "17 live UI components saved from UI Peak: liquid switch, merging chips, hold-to-confirm, OTP, command menu and more",
+    "category": "UI Kit / Components",
+    "tags": [],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Searchable library of interface components with real motion",
+    "prompt": "Build a searchable component library page in plain HTML, CSS and JS: a header, a search field (focus with /), category chips with counts, and a grid of cards. Each card shows its component running live in a soft grey preview box with the name and an uppercase category under it; clicking a card opens a full-screen view of that component with a settings panel (variant, shape, size, colour, animation speed) and a Copy code button that copies the configured markup. Components move with springs: a switch whose thumb stretches like liquid, chips that merge when selected, a hold-to-confirm button that fills while held, a range slider with a physics thumb."
+  },
+  {
     "slug": "gradient-discs",
     "href": "my_works/gradient_discs/index.html",
     "title": "Stepped Gradient Discs",

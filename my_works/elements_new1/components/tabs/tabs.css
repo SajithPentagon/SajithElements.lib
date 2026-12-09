@@ -1,0 +1,116 @@
+/* ---------- Tabs ----------
+   Switch between views in one place. The marker for the current tab flows from
+   one tab to the next like liquid, and the panels share one space so the page
+   below never jumps. Filled marks the tab with a solid pill; Bordered with a
+   bar that runs along a baseline. */
+.ui-tabs {
+  display: grid;
+  gap: 18px;
+  width: 440px;
+  max-width: 100%;
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  text-align: left;
+}
+.ui-tabs[data-block] { width: 100%; }
+
+/* The row of tabs scrolls sideways when it does not fit. Its edges fade to show there is more. */
+.ui-tabs__list {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  --ui-tabs-fade-a: #000;
+  --ui-tabs-fade-b: #000;
+  -webkit-mask: linear-gradient(90deg, var(--ui-tabs-fade-a), #000 32px, #000 calc(100% - 32px), var(--ui-tabs-fade-b));
+  mask: linear-gradient(90deg, var(--ui-tabs-fade-a), #000 32px, #000 calc(100% - 32px), var(--ui-tabs-fade-b));
+}
+.ui-tabs__list::-webkit-scrollbar { display: none; }
+.ui-tabs__list[data-more~="start"] { --ui-tabs-fade-a: transparent; }
+.ui-tabs__list[data-more~="end"] { --ui-tabs-fade-b: transparent; }
+
+.ui-tabs [role="tab"] {
+  position: relative;
+  flex: none;
+  height: var(--ui-h-md);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--ui-r);
+  background: none;
+  color: var(--ui-ink-2);
+  font: 500 15px/1 var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--ui-base) var(--ui-ease);
+}
+.ui-tabs[data-size="sm"] [role="tab"] { height: var(--ui-h-sm); padding: 0 12px; font-size: 14px; }
+.ui-tabs[data-size="sm"] [role="tab"]::after { content: ""; position: absolute; inset: -4px 0; }   /* 44px tap area */
+.ui-tabs[data-size="lg"] [role="tab"] { height: var(--ui-h-lg); padding: 0 22px; font-size: 16px; }
+.ui-tabs [role="tab"]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -3px; }
+.ui-tabs [role="tab"][aria-selected="true"] { color: var(--ui-ink); }
+@media (hover: hover) { .ui-tabs [role="tab"]:hover { color: var(--ui-ink); } }
+
+/* ---------- The marker ----------
+   Its left edge and width are set by the script on every frame while it flows. */
+.ui-tabs__ink {
+  position: absolute;
+  z-index: -1;
+  left: var(--ui-tabs-l, 0px);
+  width: var(--ui-tabs-w, 0px);
+  pointer-events: none;
+  transform: scaleY(var(--ui-tabs-thin, 1));   /* it thins a little while stretched */
+}
+/* Without the script there is no flowing marker, so the current tab marks itself. */
+.ui-tabs:not([data-live])[data-variant="filled"] [role="tab"][aria-selected="true"] { background: var(--ui-accent); color: var(--ui-on-accent); }
+.ui-tabs:not([data-live])[data-variant="bordered"] [role="tab"][aria-selected="true"] { box-shadow: inset 0 -3px 0 var(--ui-accent); }
+
+/* Filled: a solid pill behind the current tab. */
+.ui-tabs[data-variant="filled"] .ui-tabs__ink { top: 0; bottom: 0; border-radius: var(--ui-r); background: var(--ui-accent); box-shadow: var(--ui-shadow); }
+.ui-tabs[data-variant="filled"][data-live] [role="tab"][aria-selected="true"] { color: var(--ui-on-accent); }
+
+/* Bordered: a baseline, with a bar that flows along it. */
+.ui-tabs[data-variant="bordered"] .ui-tabs__list { box-shadow: inset 0 calc(var(--ui-border) * -1) 0 var(--ui-line-strong); }
+.ui-tabs[data-variant="bordered"] [role="tab"] { border-radius: min(var(--ui-r), 10px) min(var(--ui-r), 10px) 0 0; }
+.ui-tabs[data-variant="bordered"] .ui-tabs__ink { bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--ui-accent); transform-origin: bottom; }
+
+/* ---------- Panels: all in one space, so the height never changes ---------- */
+.ui-tabs__panels { display: grid; }
+.ui-tabs [role="tabpanel"] {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(var(--ui-tabs-from, 1) * 16px));   /* comes in from the side you are moving towards */
+  transition: opacity var(--ui-fast) var(--ui-ease), transform var(--ui-base) var(--ui-ease), visibility 0s linear var(--ui-base);
+}
+.ui-tabs [role="tabpanel"][data-active] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity var(--ui-base) var(--ui-ease) 60ms, transform 320ms var(--ui-ease) 60ms, visibility 0s;
+}
+.ui-tabs [role="tabpanel"]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 4px; border-radius: 8px; }
+
+/* ---------- Reduced motion: the marker jumps and panels simply swap ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-tabs__list { scroll-behavior: auto; }
+  .ui-tabs [role="tabpanel"], .ui-tabs [role="tabpanel"][data-active] { transform: none; transition: opacity var(--ui-fast) linear, visibility 0s; }
+}
+[data-motion="reduce"] .ui-tabs__list { scroll-behavior: auto; }
+[data-motion="reduce"] .ui-tabs [role="tabpanel"],
+[data-motion="reduce"] .ui-tabs [role="tabpanel"][data-active] { transform: none; transition: opacity var(--ui-fast) linear, visibility 0s; }
+
+/* ---------- ASCII ----------
+   The row and its marker are characters, drawn behind the row. The solid marker goes and the current tab's name stays dark. */
+.ui-tabs[data-ascii] { position: relative; }
+.ui-tabs__chars { position: absolute; left: 0; right: 0; top: 0; border-radius: var(--ui-r); pointer-events: none; isolation: isolate; }
+.ui-tabs__chars .ui-liquid { color: var(--ui-accent); }
+.ui-tabs[data-ascii] .ui-tabs__ink { display: none; }
+.ui-tabs[data-ascii][data-variant] .ui-tabs__list { box-shadow: none; }
+.ui-tabs[data-ascii][data-variant] [role="tab"] { border-radius: var(--ui-r); }
+.ui-tabs[data-ascii][data-variant][data-live] [role="tab"][aria-selected="true"] { color: var(--ui-ink); text-shadow: 0 0 6px var(--ui-surface), 0 0 2px var(--ui-surface); }

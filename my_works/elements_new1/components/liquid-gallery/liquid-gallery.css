@@ -1,0 +1,70 @@
+/* Liquid Gallery: pictures that pour into each other through a ridge of liquid glass.
+   Without the script it is a plain row of pictures you can swipe through. */
+.ui-lg {
+  position: relative;
+  width: min(100%, 520px);
+  aspect-ratio: var(--ui-lg-ratio, 1 / 1);
+  border-radius: var(--ui-lg-r, 28px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #111;
+  color: #fff;
+  font-family: inherit;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 14px 30px -10px rgb(0 0 0 / .22), 0 40px 80px -30px rgb(0 0 0 / .28);
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-lg:focus-visible { outline: 2px solid var(--ui-focus, #1d1d1f); outline-offset: 3px; }
+.ui-lg__track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.ui-lg__track::-webkit-scrollbar { display: none; }
+.ui-lg__slide { position: relative; flex: none; width: 100%; height: 100%; margin: 0; scroll-snap-align: center; }
+.ui-lg__slide img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.ui-lg__slide figcaption, .ui-lg__cap {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 64px 24px 22px; box-sizing: border-box;
+  background: linear-gradient(transparent, rgb(0 0 0 / .5)); text-align: left; pointer-events: none;
+}
+:is(.ui-lg__slide figcaption, .ui-lg__cap) b { font-weight: 700; font-size: clamp(20px, 5cqw, 28px); line-height: 1.1; letter-spacing: -0.02em; }
+:is(.ui-lg__slide figcaption, .ui-lg__cap) span { font-size: 14px; line-height: 1.35; opacity: .82; }
+.ui-lg { container-type: inline-size; }
+
+/* ---------- With the script ---------- */
+.ui-lg[data-live] { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ui-lg[data-live][data-dragging] { cursor: grabbing; }
+/* The real pictures stay for screen readers; the canvas shows them. */
+.ui-lg[data-live] .ui-lg__track { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.ui-lg[data-live] .ui-lg__slide:not([data-active]) { visibility: hidden; }
+.ui-lg__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ui-lg__ui { position: absolute; inset: 0; pointer-events: none; }
+.ui-lg__cap[data-in] > * { animation: ui-lg-cap .6s cubic-bezier(.2, .7, .2, 1) both; }
+.ui-lg__cap[data-in] > :nth-child(2) { animation-delay: .07s; }
+@keyframes ui-lg-cap { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
+
+/* Arrows: glass buttons that show when you point at the gallery, and always on touch screens. */
+.ui-lg__nav {
+  position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0;
+  border: 0; border-radius: 50%; background: rgb(255 255 255 / .18); color: #fff; cursor: pointer; pointer-events: auto;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), 0 6px 16px -6px rgb(0 0 0 / .4);
+  opacity: 0; transition: opacity .25s ease, transform .4s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
+}
+.ui-lg__nav[data-dir="-1"] { left: 14px; transform: translateX(-6px); }
+.ui-lg__nav[data-dir="-1"] svg { rotate: 180deg; }
+.ui-lg__nav[data-dir="1"] { right: 14px; transform: translateX(6px); }
+.ui-lg__nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ui-lg:is(:hover, :focus-within) .ui-lg__nav, .ui-lg__nav:focus-visible { opacity: 1; transform: none; }
+.ui-lg[data-dragging] .ui-lg__nav { opacity: 0; }
+@media (hover: none) { .ui-lg__nav { opacity: 1; transform: none; } }
+.ui-lg__nav:hover { background: rgb(255 255 255 / .3); }
+.ui-lg__nav:active { transform: scale(.9); }
+.ui-lg__nav:focus-visible, .ui-lg__dots button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Dots: the current one stretches into a short bar. */
+.ui-lg__dots { position: absolute; right: 18px; bottom: 18px; display: flex; align-items: center; pointer-events: auto; }
+.ui-lg__dots button { position: relative; width: 20px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; transition: width .5s cubic-bezier(.34, 1.4, .64, 1); }
+.ui-lg__dots button::after { content: ""; position: absolute; left: 7px; right: 7px; top: 11px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .5); transition: background-color .3s ease; }
+.ui-lg__dots button[aria-current="true"] { width: 34px; }
+.ui-lg__dots button[aria-current="true"]::after { background: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-lg__cap[data-in] > * { animation: none; }
+  .ui-lg__nav, .ui-lg__dots button, .ui-lg__dots button::after { transition: none; }
+}

@@ -1,0 +1,19 @@
+<label class="ui-switch" data-variant="filled">
+  <input class="ui-switch__input" type="checkbox" role="switch" name="updates" checked>
+  <span class="ui-switch__track"><span class="ui-switch__thumb"></span></span>
+  <span class="ui-switch__label">Email me product updates</span>
+</label>
+
+<!-- For an outlined switch: data-variant="bordered" -->
+<!-- For a settings list, label left and switch right: add data-block -->
+
+<script type="module">
+  import { liquidSwitch } from "./switch.js";
+
+  const control = document.querySelector(".ui-switch");
+
+  // The liquid thumb and dragging. Without this line it still works, with a simpler slide.
+  liquidSwitch(control, {
+    onChange: (on) => console.log("Updates are", on ? "on" : "off"),
+  });
+</script>

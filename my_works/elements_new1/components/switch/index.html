@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Switch | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Switch" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/switch/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/switch/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Switch" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Switch","url":"https://uipeak.github.io/ui/components/switch/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="switch">Switch</h1>
+
+<p>An on/off setting that takes effect straight away, with a liquid thumb you can drag.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add switch
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">Switch</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/switch/Switch</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">Switch</span> <span class="na">checked</span><span class="p">=</span><span class="si">{</span><span class="nx">updates</span><span class="si">}</span> <span class="na">onChange</span><span class="p">=</span><span class="si">{</span><span class="nx">setUpdates</span><span class="si">}</span><span class="p">&gt;</span>Email me product updates<span class="p">&lt;/</span><span class="nc">Switch</span><span class="p">&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code> in this folder. Link <code class="language-plaintext highlighter-rouge">tokens.css</code> and <code class="language-plaintext highlighter-rouge">switch.css</code>, then import <code class="language-plaintext highlighter-rouge">switch.js</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>checked, onChange</td>
+      <td>required</td>
+      <td>The current state and what to do when it flips.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">children</code></td>
+      <td>required</td>
+      <td>The words beside the switch.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code> or <code class="language-plaintext highlighter-rouge">bordered</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td><code class="language-plaintext highlighter-rouge">sm</code>, <code class="language-plaintext highlighter-rouge">md</code> or <code class="language-plaintext highlighter-rouge">lg</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">shape</code></td>
+      <td><code class="language-plaintext highlighter-rouge">pill</code></td>
+      <td><code class="language-plaintext highlighter-rouge">pill</code> or <code class="language-plaintext highlighter-rouge">rounded</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">block</code></td>
+      <td>off</td>
+      <td>Label left, switch right, filling the width.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">disabled</code></td>
+      <td>off</td>
+      <td>Shown faded and cannot be flipped.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">liquid</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>The liquid thumb and dragging. <code class="language-plaintext highlighter-rouge">false</code> for the plain CSS switch; <code class="language-plaintext highlighter-rouge">{ stretch, attract }</code> tunes it.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Colours, corners, height and speed come from <code class="language-plaintext highlighter-rouge">tokens.css</code>. The library site has sliders for every option and writes the code for you.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/switch/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

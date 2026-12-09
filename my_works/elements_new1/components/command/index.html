@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Search Command Menu | ui</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Search Command Menu" />
+<meta property="og:locale" content="en_US" />
+<link rel="canonical" href="https://uipeak.github.io/ui/components/command/" />
+<meta property="og:url" content="https://uipeak.github.io/ui/components/command/" />
+<meta property="og:site_name" content="ui" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Search Command Menu" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","headline":"Search Command Menu","url":"https://uipeak.github.io/ui/components/command/"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <link rel="stylesheet" href="../../assets/ghpages/style.css">
+    <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
+
+<!-- Setup Google Analytics -->
+
+
+
+<!-- You can set your favicon here -->
+<!-- link rel="shortcut icon" type="image/x-icon" href="/ui/favicon.ico" -->
+
+<!-- end custom head snippets -->
+
+  </head>
+  <body>
+    <div class="container-lg px-3 my-5 markdown-body">
+      
+      <h1><a href="https://uipeak.github.io/ui/">ui</a></h1>
+      
+
+      <h1 id="search-command-menu">Search Command Menu</h1>
+
+<p>One search box to find a page or run an action, opened with ⌘K or Ctrl K. The list filters as you type, the panel grows and shrinks with the results, and a liquid marker follows the arrow keys and the pointer. It is a real <code class="language-plaintext highlighter-rouge">&lt;dialog&gt;</code> of normal links and buttons, so every item works without any script.</p>
+
+<h2 id="add-it">Add it</h2>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx github:uipeak/ui add <span class="nb">command</span>
+</code></pre></div></div>
+
+<h2 id="react">React</h2>
+
+<div class="language-tsx highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">import</span> <span class="p">{</span> <span class="nx">CommandMenu</span> <span class="p">}</span> <span class="k">from</span> <span class="dl">"</span><span class="s2">@/components/ux/command/CommandMenu</span><span class="dl">"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nc">CommandMenu</span>
+  <span class="na">groups</span><span class="p">=</span><span class="si">{</span><span class="p">[</span>
+    <span class="p">{</span> <span class="na">heading</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Pages</span><span class="dl">"</span><span class="p">,</span> <span class="na">items</span><span class="p">:</span> <span class="p">[{</span> <span class="na">value</span><span class="p">:</span> <span class="dl">"</span><span class="s2">home</span><span class="dl">"</span><span class="p">,</span> <span class="na">label</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Home</span><span class="dl">"</span><span class="p">,</span> <span class="na">href</span><span class="p">:</span> <span class="dl">"</span><span class="s2">/</span><span class="dl">"</span> <span class="p">},</span> <span class="p">{</span> <span class="na">value</span><span class="p">:</span> <span class="dl">"</span><span class="s2">pricing</span><span class="dl">"</span><span class="p">,</span> <span class="na">label</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Pricing</span><span class="dl">"</span><span class="p">,</span> <span class="na">href</span><span class="p">:</span> <span class="dl">"</span><span class="s2">/pricing</span><span class="dl">"</span> <span class="p">}]</span> <span class="p">},</span>
+    <span class="p">{</span> <span class="na">heading</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Actions</span><span class="dl">"</span><span class="p">,</span> <span class="na">items</span><span class="p">:</span> <span class="p">[{</span> <span class="na">value</span><span class="p">:</span> <span class="dl">"</span><span class="s2">copy-link</span><span class="dl">"</span><span class="p">,</span> <span class="na">label</span><span class="p">:</span> <span class="dl">"</span><span class="s2">Copy link</span><span class="dl">"</span><span class="p">,</span> <span class="na">hint</span><span class="p">:</span> <span class="dl">"</span><span class="s2">⌘C</span><span class="dl">"</span> <span class="p">}]</span> <span class="p">},</span>
+  <span class="p">]</span><span class="si">}</span>
+  <span class="na">onSelect</span><span class="p">=</span><span class="si">{</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="nx">run</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="si">}</span>
+<span class="p">/&gt;</span>
+</code></pre></div></div>
+
+<h2 id="plain-html">Plain HTML</h2>
+
+<p>See <code class="language-plaintext highlighter-rouge">example.html</code>. Put the items inside <code class="language-plaintext highlighter-rouge">&lt;dialog class="ui-cmd"&gt;</code> and call <code class="language-plaintext highlighter-rouge">commandMenu()</code> on it. Any button with <code class="language-plaintext highlighter-rouge">data-cmd-open="its id"</code> opens it. To show it in place instead of as a dialog, use a <code class="language-plaintext highlighter-rouge">&lt;div class="ui-cmd"&gt;</code>.</p>
+
+<h2 id="options">Options</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Default</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-variant</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code></td>
+      <td><code class="language-plaintext highlighter-rouge">filled</code>: a floating panel with a solid marker. <code class="language-plaintext highlighter-rouge">bordered</code>: drawn with a line, with a soft marker.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">md</code></td>
+      <td>Panel width: <code class="language-plaintext highlighter-rouge">sm</code> 460px, <code class="language-plaintext highlighter-rouge">md</code> 560px, <code class="language-plaintext highlighter-rouge">lg</code> 640px.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-words</code></td>
+      <td>none</td>
+      <td>On an item: extra words it should be found by.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">data-value</code></td>
+      <td>its text</td>
+      <td>On an item: the value passed to <code class="language-plaintext highlighter-rouge">onSelect</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">shortcut</code></td>
+      <td><code class="language-plaintext highlighter-rouge">"k"</code></td>
+      <td>The letter that opens it with ⌘ or Ctrl. <code class="language-plaintext highlighter-rouge">false</code> for none.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">maxHeight</code></td>
+      <td><code class="language-plaintext highlighter-rouge">360</code></td>
+      <td>Tallest the list gets before it scrolls, in pixels.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">attract</code></td>
+      <td><code class="language-plaintext highlighter-rouge">0.2</code></td>
+      <td>How far the marker reaches towards the cursor.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">onSelect</code></td>
+      <td>none</td>
+      <td>Called with the item and its value. Return <code class="language-plaintext highlighter-rouge">false</code> to keep it open.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Keyboard: ⌘K or Ctrl K opens it; arrows move; Ctrl Home and Ctrl End jump to the ends; Enter picks; Esc clears the search, then closes. People who ask for reduced motion get a plain fade.</p>
+
+
+      
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. <a href="https://github.com/uipeak/ui/edit/main/components/command/README.md">Improve this page</a>.
+      </div>
+      
+    </div>
+    <script src="../../assets/vendor/anchor.min.js"></script>
+    <script>anchors.add();</script>
+  </body>
+</html>

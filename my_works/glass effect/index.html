@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass Effect · Liquid glass elements</title>
+<style>
+  :root { --bg: #0a0a0c; --ink: #f4f4f6; --ink2: #9a9aa3; --line: rgb(255 255 255 / .1); --panel: rgb(20 20 24 / .82); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 56px; }
+  .brand { font-weight: 700; letter-spacing: -.02em; font-size: 18px; text-decoration: none; }
+  .back { font-size: 14px; text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; }
+  .back:hover { background: rgb(255 255 255 / .06); }
+  h1 { margin: 0 0 12px; font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 700; }
+  h1 span { color: var(--ink2); }
+  .lead { margin: 0 0 40px; color: var(--ink2); max-width: 560px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card { margin: 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #111114; cursor: pointer; transition: border-color .2s, transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+  .card:hover { border-color: rgb(255 255 255 / .28); transform: translateY(-3px); }
+  .card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .stage { aspect-ratio: 4 / 3; position: relative; }
+  .card figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
+  .card b { font-weight: 600; }
+  .card small { color: var(--ink2); font: 500 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+  .hint { margin-top: 28px; color: var(--ink2); font-size: 13px; }
+  footer { margin-top: 48px; color: var(--ink2); font-size: 12px; opacity: .7; }
+
+  /* full-screen view */
+  .view { position: fixed; inset: 0; z-index: 10; display: none; background: #000; }
+  .view.open { display: block; }
+  .view .stage { position: absolute; inset: 0; aspect-ratio: auto; }
+  .bar { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 2; }
+  .bar > * { pointer-events: auto; }
+  .bar h2 { margin: 0; font-size: 16px; font-weight: 600; background: var(--panel); backdrop-filter: blur(12px); padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); }
+  .btn { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; cursor: pointer; }
+  .btn:hover { background: rgb(40 40 46 / .9); }
+  .panel { position: absolute; top: 68px; right: 16px; bottom: 16px; width: 290px; overflow: auto; z-index: 2; background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px 18px; }
+  .panel.hide { display: none; }
+  .panel h3 { margin: 16px 0 8px; font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); }
+  .panel h3:first-child { margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .row output { text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row input[type=range] { width: 100%; accent-color: #fff; }
+  .row select, .row textarea, .row input[type=color] { grid-column: 2 / 4; width: 100%; font: inherit; font-size: 13px; color: var(--ink); background: rgb(255 255 255 / .06); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  .row input[type=color] { height: 30px; padding: 2px; }
+  .row textarea { resize: vertical; min-height: 52px; }
+  .tip { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); color: rgb(255 255 255 / .6); font-size: 12px; z-index: 2; pointer-events: none; }
+  @media (max-width: 720px) { .panel { top: auto; left: 16px; width: auto; height: 42vh; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">Glass Effect</a>
+    <a class="back" href="../../index.html">All elements</a>
+  </header>
+  <h1>Liquid glass <span>you can turn.</span></h1>
+  <p class="lead">Six glass bodies refracting what sits behind them: chromatic dispersion, frosted blur and studio reflections, raymarched live in WebGL. Hover to tilt, drag to orbit, click to open one with its controls.</p>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Each card pauses while it is off screen.</p>
+  <footer>Glass engine ported from Originkit's “Glass Icon” (LiquidGlassCluster) component; original source in <code>source/</code>.</footer>
+</div>
+
+<div class="view" id="view" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+  <div class="stage" id="viewStage"></div>
+  <div class="bar">
+    <h2 id="viewTitle"></h2>
+    <span><button class="btn" id="togglePanel" type="button">Controls</button> <button class="btn" id="close" type="button">Close ✕</button></span>
+  </div>
+  <div class="panel" id="panel"></div>
+  <div class="tip">Drag to orbit · Esc to close</div>
+</div>
+
+<script src="glass.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- backdrops and shapes drawn here, so everything works from disk ---------- */
+  function canvas(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; }
+
+  const stripes = canvas(1600, 1200, (x, w, h) => {
+    x.fillStyle = "#f2efe8"; x.fillRect(0, 0, w, h);
+    x.save(); x.translate(w / 2, h / 2); x.rotate(-Math.PI / 7);
+    for (let i = -40; i < 40; i++) { x.fillStyle = i % 2 ? "#141414" : "#f2efe8"; x.fillRect(i * 46, -h * 1.5, 23, h * 3); }
+    x.restore();
+    const cols = ["#ff4d2e", "#ffb800", "#1f6bff"];
+    cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, h * (0.22 + i * 0.22), w, 26); });
+  });
+
+  const sunset = canvas(1600, 1200, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#1b1446"); g.addColorStop(0.45, "#a63a6f"); g.addColorStop(0.7, "#ff8a4c"); g.addColorStop(1, "#ffd27a");
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const s = x.createRadialGradient(w * 0.5, h * 0.66, 0, w * 0.5, h * 0.66, h * 0.22);
+    s.addColorStop(0, "#fff6d6"); s.addColorStop(0.6, "#ffd37a"); s.addColorStop(1, "rgba(255,200,120,0)");
+    x.fillStyle = s; x.fillRect(0, 0, w, h);
+    x.fillStyle = "rgba(20,10,40,.55)";
+    for (let i = 0; i < 7; i++) x.fillRect(0, h * 0.74 + i * 26, w, 8 + i * 3);
+  });
+
+  const blobs = canvas(1600, 1200, (x, w, h) => {
+    x.fillStyle = "#07070c"; x.fillRect(0, 0, w, h);
+    [["#7b5cff", 0.28, 0.32, 0.42], ["#00d4c8", 0.72, 0.3, 0.36], ["#ff3d8b", 0.62, 0.74, 0.4], ["#ffcc33", 0.22, 0.78, 0.28]].forEach(([c, cx, cy, r]) => {
+      const g = x.createRadialGradient(w * cx, h * cy, 0, w * cx, h * cy, h * r);
+      g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)");
+      x.globalCompositeOperation = "lighter"; x.fillStyle = g; x.fillRect(0, 0, w, h);
+    });
+    x.globalCompositeOperation = "source-over";
+  });
+
+  const grid = canvas(1600, 1200, (x, w, h) => {
+    x.fillStyle = "#0d1117"; x.fillRect(0, 0, w, h);
+    x.strokeStyle = "rgba(120,200,255,.55)"; x.lineWidth = 3;
+    for (let i = 0; i <= w; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
+    for (let j = 0; j <= h; j += 64) { x.beginPath(); x.moveTo(0, j); x.lineTo(w, j); x.stroke(); }
+    x.fillStyle = "#ff5a5f";
+    for (let i = 32; i < w; i += 128) for (let j = 32; j < h; j += 128) { x.beginPath(); x.arc(i, j, 10, 0, Math.PI * 2); x.fill(); }
+  });
+
+  const heart = canvas(512, 460, (x) => {
+    x.fillStyle = "#000";
+    x.beginPath();
+    x.moveTo(256, 440);
+    x.bezierCurveTo(60, 310, 0, 200, 40, 110);
+    x.bezierCurveTo(80, 20, 210, 10, 256, 110);
+    x.bezierCurveTo(302, 10, 432, 20, 472, 110);
+    x.bezierCurveTo(512, 200, 452, 310, 256, 440);
+    x.fill();
+  });
+
+  const ring = canvas(512, 512, (x) => {   // a bold "G" made of an arc and a bar, so it needs no font
+    x.strokeStyle = "#000"; x.lineWidth = 78; x.lineCap = "round";
+    x.beginPath(); x.arc(256, 256, 180, Math.PI * 0.12, Math.PI * 1.9); x.stroke();
+    x.fillStyle = "#000"; x.fillRect(262, 236, 172, 74);
+  });
+
+  /* ---------- the six elements ---------- */
+  const ELEMENTS = [
+    { name: "Halo Ring", tag: "Torus · frosted", props: { shape: "Torus", depth: 32, size: 60, speed: 60, glass: { frost: 50, chromatic: 25 } } },
+    { name: "Prism Cross", tag: "X · over type", props: { shape: "X", depth: 44, size: 58, speed: 45, background: "#0b0b10",
+        backdrop: { type: "Text", text: "LIQUID\nGLASS", textColor: "#ffffff", font: { fontSize: 120, fontWeight: 800, letterSpacing: -2, lineHeight: 0.95 } },
+        glass: { frost: 0, chromatic: 70 } } },
+    { name: "Lens Orb", tag: "Sphere · clear", props: { shape: "Sphere", size: 52, speed: 30, backdrop: { image: stripes }, glass: { frost: 0, chromatic: 45 } } },
+    { name: "Sunset Sparkle", tag: "Logo · sparkle", props: { shape: "Logo", depth: 34, size: 68, speed: 31, backdrop: { image: sunset }, glass: { frost: 55, chromatic: 30 }, orient: { angleX: 20 } } },
+    { name: "Frosted Heart", tag: "Logo · tinted", props: { shape: "Logo", logo: heart, depth: 44, size: 56, speed: 40, direction: "Counterclockwise", backdrop: { image: blobs }, glass: { frost: 90, chromatic: 20, tint: "#d4e2ff" }, orient: { angleX: 15 } } },
+    { name: "Blueprint G", tag: "Logo · dispersion", props: { shape: "Logo", logo: ring, depth: 44, size: 58, speed: 35, backdrop: { image: grid }, glass: { frost: 12, chromatic: 90, tint: "#f4fbff" }, orient: { angleX: 18 } } },
+  ];
+
+  /* ---------- grid of live cards, paused while off screen ---------- */
+  const gridEl = document.getElementById("grid");
+  const cards = ELEMENTS.map((el, i) => {
+    const fig = document.createElement("figure");
+    fig.className = "card"; fig.tabIndex = 0; fig.setAttribute("role", "button");
+    fig.setAttribute("aria-label", "Open " + el.name);
+    fig.innerHTML = `<div class="stage"></div><figcaption><b>${el.name}</b><small>${el.tag}</small></figcaption>`;
+    gridEl.append(fig);
+    const glass = LiquidGlass.mount(fig.querySelector(".stage"), { ...el.props, paused: true });
+    let downAt = null;
+    fig.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
+    fig.addEventListener("click", (e) => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; open(i); });   // a drag orbits, a click opens
+    fig.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } });
+    return { fig, glass, visible: false };
+  });
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    const c = cards.find((c) => c.fig === en.target);
+    c.visible = en.isIntersecting;
+    c.glass.set({ paused: !c.visible || viewOpen, speed: calm ? 0 : ELEMENTS[cards.indexOf(c)].props.speed });
+  }), { rootMargin: "100px" });
+  cards.forEach((c) => io.observe(c.fig));
+
+  /* ---------- full-screen view with controls ---------- */
+  const view = document.getElementById("view"), stage = document.getElementById("viewStage"), panel = document.getElementById("panel");
+  let viewOpen = false, big = null, lastFocus = null;
+
+  const C = [
+    ["Body"],
+    ["shape", "Shape", "select", ["Torus", "X", "Sphere", "Logo"]],
+    ["depth", "Depth", "range", 0, 200],
+    ["size", "Size", "range", 5, 100],
+    ["Motion"],
+    ["speed", "Speed", "range", 0, 100],
+    ["direction", "Direction", "select", ["Clockwise", "Counterclockwise"]],
+    ["Glass"],
+    ["glass.tint", "Tint", "color"],
+    ["glass.chromatic", "Chromatic", "range", 0, 100],
+    ["glass.frost", "Frost", "range", 0, 100],
+    ["Backdrop"],
+    ["backdrop.type", "Type", "select", ["Image", "Text", "None"]],
+    ["backdrop.text", "Text", "textarea"],
+    ["backdrop.textColor", "Text colour", "color"],
+    ["background", "Background", "color"],
+    ["Orientation"],
+    ["orient.angleX", "Angle X", "range", -180, 180],
+    ["orient.angleY", "Angle Y", "range", -180, 180],
+    ["orient.angleZ", "Angle Z", "range", -180, 180],
+    ["orient.offsetX", "Offset X", "range", -100, 100],
+    ["orient.offsetY", "Offset Y", "range", -100, 100],
+  ];
+  const getP = (p, key) => key.split(".").reduce((o, k) => o && o[k], p);
+  const patch = (key, v) => { const [a, b] = key.split("."); return b ? { [a]: { [b]: v } } : { [a]: v }; };
+  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? "#" + v.slice(1).split("").map((c) => c + c).join("") : "#ffffff");
+
+  function buildPanel() {
+    const p = big.props;
+    panel.innerHTML = C.map(([key, label, type, a, b]) => {
+      if (!label) return `<h3>${key}</h3>`;
+      const v = getP(p, key);
+      if (type === "range") return `<label class="row"><span>${label}</span><input type="range" data-k="${key}" min="${a}" max="${b}" step="1" value="${v}"><output>${v}</output></label>`;
+      if (type === "select") return `<label class="row"><span>${label}</span><select data-k="${key}">${a.map((o) => `<option${o === v ? " selected" : ""}>${o}</option>`).join("")}</select></label>`;
+      if (type === "color") return `<label class="row"><span>${label}</span><input type="color" data-k="${key}" value="${hex(v)}"></label>`;
+      return `<label class="row"><span>${label}</span><textarea data-k="${key}" rows="2">${String(v).replace(/</g, "&lt;")}</textarea></label>`;
+    }).join("");
+  }
+  panel.addEventListener("input", (e) => {
+    const t = e.target, key = t.dataset.k;
+    if (!key || !big) return;
+    const v = t.type === "range" ? +t.value : t.value;
+    if (t.type === "range") t.nextElementSibling.textContent = v;
+    big.set(patch(key, v));
+  });
+
+  const slug = (el) => el.name.toLowerCase().replace(/\s+/g, "-");
+  function open(i) {
+    const el = ELEMENTS[i];
+    if (location.hash !== "#" + slug(el)) history.replaceState(null, "", "#" + slug(el));
+    lastFocus = document.activeElement;
+    viewOpen = true;
+    cards.forEach((c) => c.glass.set({ paused: true }));
+    view.classList.add("open");
+    document.body.style.overflow = "hidden";
+    document.getElementById("viewTitle").textContent = el.name;
+    big = LiquidGlass.mount(stage, { ...el.props, speed: calm ? 0 : el.props.speed });
+    buildPanel();
+    document.getElementById("close").focus();
+  }
+  function close() {
+    if (!viewOpen) return;
+    viewOpen = false;
+    big.destroy(); big = null;
+    view.classList.remove("open");
+    document.body.style.overflow = "";
+    cards.forEach((c) => c.glass.set({ paused: !c.visible }));
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    if (lastFocus) lastFocus.focus();
+  }
+  // deep link: index.html#lens-orb opens that element
+  const fromHash = () => { const i = ELEMENTS.findIndex((el) => "#" + slug(el) === location.hash); if (i >= 0 && !viewOpen) open(i); };
+  addEventListener("hashchange", fromHash);
+  fromHash();
+  document.getElementById("close").addEventListener("click", close);
+  document.getElementById("togglePanel").addEventListener("click", () => panel.classList.toggle("hide"));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

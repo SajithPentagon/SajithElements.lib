@@ -1,0 +1,18 @@
+<fieldset class="ui-chips" data-variant="filled">
+  <legend>Sizes in stock</legend>
+  <label class="ui-chip"><input type="checkbox" name="size" value="s"><span class="ui-chip__tick" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7"/></svg></span>Small</label>
+  <label class="ui-chip"><input type="checkbox" name="size" value="m" checked><span class="ui-chip__tick" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7"/></svg></span>Medium</label>
+  <label class="ui-chip"><input type="checkbox" name="size" value="l" checked><span class="ui-chip__tick" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7"/></svg></span>Large</label>
+  <label class="ui-chip"><input type="checkbox" name="size" value="xl"><span class="ui-chip__tick" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7"/></svg></span>Extra large</label>
+</fieldset>
+
+<!-- For outlined chips: data-variant="bordered" -->
+
+<script type="module">
+  import { mergingChips } from "./chips.js";
+
+  // The liquid joining. Without this line the chips still work, each with its own colour.
+  mergingChips(document.querySelector(".ui-chips"), {
+    onChange: (values) => console.log("Chosen:", values),
+  });
+</script>

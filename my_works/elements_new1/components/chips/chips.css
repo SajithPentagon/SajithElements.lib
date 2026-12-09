@@ -1,0 +1,66 @@
+/* ---------- Merging Chips ----------
+   Pick any number of options. Chosen chips that sit next to each other join into
+   one shape, so a run of choices reads as a group at a glance.
+   Each chip is a real checkbox, so it works in forms, with the keyboard, and
+   without the script. */
+.ui-chips {
+  --ui-chips-gap: 6px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-chips-gap);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ui-ink);
+  font: 500 14px/1 var(--ui-font);
+  isolation: isolate;
+}
+.ui-chips > legend { width: 100%; margin: 0 0 8px; padding: 0; font: 500 14px/1.3 var(--ui-font); }
+
+.ui-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: var(--ui-h-md);
+  padding: 0 16px;
+  border-radius: var(--ui-r);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color var(--ui-base) var(--ui-ease), background-color var(--ui-base) var(--ui-ease), box-shadow var(--ui-base) var(--ui-ease), gap var(--ui-base) var(--ui-ease);
+}
+.ui-chips[data-size="sm"] .ui-chip { height: var(--ui-h-sm); padding: 0 13px; font-size: 13px; }
+.ui-chips[data-size="sm"] .ui-chip::after { content: ""; position: absolute; inset: -4px 0; }   /* 44px tap area */
+.ui-chips[data-size="lg"] .ui-chip { height: var(--ui-h-lg); padding: 0 20px; font-size: 15px; }
+.ui-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ui-chip:has(input:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.ui-chip:has(input:disabled) { opacity: .4; cursor: not-allowed; }
+
+/* A tick draws itself in when a chip is chosen, so the state never depends on colour alone. */
+.ui-chip__tick { width: 0; height: 14px; overflow: hidden; transition: width var(--ui-base) var(--ui-ease); }
+.ui-chip__tick svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ui-chip:has(input:checked) { gap: 6px; }
+.ui-chip:has(input:checked) .ui-chip__tick { width: 14px; }
+
+/* Not chosen. */
+.ui-chips[data-variant="filled"] .ui-chip { background: var(--ui-fill); box-shadow: var(--ui-shadow); }
+.ui-chips[data-variant="bordered"] .ui-chip { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+/* Chosen, before the script starts or without it: each chip carries its own colour. */
+.ui-chips[data-variant="filled"]:not([data-live]) .ui-chip:has(input:checked) { background: var(--ui-accent); color: var(--ui-on-accent); }
+.ui-chips[data-variant="bordered"]:not([data-live]) .ui-chip:has(input:checked) { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink); background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
+/* Chosen, with the script: the joined shape behind does the colouring. */
+.ui-chips[data-variant="filled"][data-live] .ui-chip:has(input:checked) { background: transparent; color: var(--ui-on-accent); }
+.ui-chips[data-variant="bordered"][data-live] .ui-chip:has(input:checked) { box-shadow: none; }
+
+svg.ui-chips__shape { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ui-chips[data-variant="filled"] .ui-chips__shape { color: var(--ui-accent); }
+.ui-chips[data-variant="bordered"] .ui-chips__shape { color: var(--ui-ink); caret-color: color-mix(in srgb, var(--ui-ink) 9%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { .ui-chip, .ui-chip__tick { transition: none; } }
+[data-motion="reduce"] .ui-chip, [data-motion="reduce"] .ui-chip__tick { transition: none; }

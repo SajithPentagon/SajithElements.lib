@@ -1,0 +1,22 @@
+<div class="ui-qty" data-variant="filled" role="group" aria-label="Quantity">
+  <button class="ui-qty__add" type="button">Add to bag</button>
+  <button class="ui-qty__step" type="button" aria-label="Remove one">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg>
+  </button>
+  <span class="ui-qty__count"></span>
+  <button class="ui-qty__step" type="button" aria-label="Add one">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg>
+  </button>
+  <input type="hidden" name="quantity" value="0">
+</div>
+
+<!-- For an outlined control: data-variant="bordered" -->
+
+<script type="module">
+  import { quantityStepper } from "./quantity.js";
+
+  quantityStepper(document.querySelector(".ui-qty"), {
+    max: 10,
+    onChange: (count) => console.log("In the bag:", count),
+  });
+</script>

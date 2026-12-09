@@ -1,0 +1,21 @@
+<div class="ui-select" data-variant="bordered">
+  <label class="ui-select__label" for="country">Country</label>
+  <select class="ui-select__native" id="country" name="country">
+    <option value="in" data-hint="+91">India</option>
+    <option value="us" data-hint="+1">United States</option>
+    <option value="gb" data-hint="+44">United Kingdom</option>
+    <option value="jp" data-hint="+81">Japan</option>
+    <option value="fr" data-hint="+33" disabled>France</option>
+  </select>
+</div>
+
+<!-- For a white field that floats: data-variant="filled". Groups: wrap options in <optgroup label="...">. -->
+
+<script type="module">
+  import { createSelect } from "./select.js";
+
+  // The unfolding list and the liquid marker. Without this line it is still a working select.
+  createSelect(document.querySelector("#country"), {
+    onChange: (value) => console.log("Picked", value),
+  });
+</script>

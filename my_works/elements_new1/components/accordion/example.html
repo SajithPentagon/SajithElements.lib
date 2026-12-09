@@ -1,0 +1,24 @@
+<div class="ui-acc" data-variant="filled">
+  <details class="ui-acc__item" open>
+    <summary class="ui-acc__q"><span>How long does delivery take?</span><span class="ui-acc__icon" aria-hidden="true"></span></summary>
+    <div class="ui-acc__panel"><div class="ui-acc__a"><p>Most orders arrive in 3 to 5 working days.</p></div></div>
+  </details>
+  <details class="ui-acc__item">
+    <summary class="ui-acc__q"><span>Can I return an order?</span><span class="ui-acc__icon" aria-hidden="true"></span></summary>
+    <div class="ui-acc__panel"><div class="ui-acc__a"><p>Yes, within 30 days, as long as it is unused.</p></div></div>
+  </details>
+  <details class="ui-acc__item">
+    <summary class="ui-acc__q"><span>Do you ship abroad?</span><span class="ui-acc__icon" aria-hidden="true"></span></summary>
+    <div class="ui-acc__panel"><div class="ui-acc__a"><p>We ship to 40 countries. Costs show at checkout.</p></div></div>
+  </details>
+</div>
+
+<!-- For an outlined list: data-variant="bordered" -->
+
+<script type="module">
+  import { accordion } from "./accordion.js";
+
+  // Smooth opening, one open at a time, and the flowing highlight.
+  // Without this line the questions still open and close.
+  accordion(document.querySelector(".ui-acc"));
+</script>

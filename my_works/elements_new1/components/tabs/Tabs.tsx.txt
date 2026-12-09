@@ -1,0 +1,70 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { tabs } from "./tabs";
+import "./tabs.css";
+
+type Props = {
+  /** Read out by screen readers, for example "Project". */
+  label: string;
+  items: { label: string; content: ReactNode }[];
+  /** Which tab is open first. */
+  initial?: number;
+  onChange?: (index: number) => void;
+  variant?: "filled" | "bordered";
+  size?: "sm" | "md" | "lg";
+  shape?: "pill" | "rounded";
+  block?: boolean;
+  className?: string;
+};
+
+export function Tabs({
+  label,
+  items,
+  initial = 0,
+  onChange,
+  variant = "filled",
+  size = "md",
+  shape,
+  block = false,
+  className = "",
+}: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const changed = useRef(onChange);
+  changed.current = onChange;
+
+  useEffect(() => {
+    if (!ref.current) return;
+    return tabs(ref.current, { onChange: (index) => changed.current?.(index) }).destroy;
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`ui-tabs ${className}`}
+      data-variant={variant}
+      data-size={size}
+      data-shape={shape}
+      data-block={block ? "" : undefined}
+    >
+      <div className="ui-tabs__list" role="tablist" aria-label={label}>
+        {items.map((item, i) => (
+          <button key={item.label} role="tab" type="button" aria-selected={i === initial}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="ui-tabs__panels">
+        {items.map((item, i) => (
+          <div key={item.label} role="tabpanel" data-active={i === initial ? "" : undefined}>
+            {item.content}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Use
+// <Tabs label="Project" items={[
+//   { label: "Overview", content: <Overview /> },
+//   { label: "Activity", content: <Activity /> },
+// ]} />

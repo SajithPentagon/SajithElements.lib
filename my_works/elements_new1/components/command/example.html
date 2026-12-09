@@ -1,0 +1,37 @@
+<button class="ui-cmd-trigger" type="button" data-variant="filled" commandfor="search" command="show-modal" data-cmd-open="search">
+  <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12.2 12.2L16 16"/></svg><span>Search</span><kbd>⌘K</kbd>
+</button>
+
+<dialog class="ui-cmd" id="search" data-variant="filled" aria-label="Search">
+  <div class="ui-cmd__panel">
+    <label class="ui-cmd__bar">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12.2 12.2L16 16"/></svg>
+      <input class="ui-cmd__input" type="search" placeholder="Search or jump to" aria-label="Search or jump to">
+      <kbd class="ui-cmd__key">Esc</kbd>
+    </label>
+    <div class="ui-cmd__list">
+      <div class="ui-cmd__group">
+        <p class="ui-cmd__heading">Pages</p>
+        <a class="ui-cmd__item" href="/"><span class="ui-cmd__label">Home</span></a>
+        <a class="ui-cmd__item" href="/pricing" data-words="plans cost"><span class="ui-cmd__label">Pricing</span></a>
+      </div>
+      <div class="ui-cmd__group">
+        <p class="ui-cmd__heading">Actions</p>
+        <button class="ui-cmd__item" type="button" data-value="copy-link"><span class="ui-cmd__label">Copy link</span><span class="ui-cmd__hint">⌘C</span></button>
+        <button class="ui-cmd__item" type="button" data-value="dark-mode"><span class="ui-cmd__label">Switch to dark mode</span></button>
+      </div>
+    </div>
+    <p class="ui-cmd__empty" hidden>No results for “<span class="ui-cmd__query"></span>”</p>
+  </div>
+</dialog>
+
+<!-- Links go where they point. For buttons, act on the value in onSelect. data-words adds words an item is found by. -->
+
+<script type="module">
+  import { commandMenu } from "./command.js";
+
+  // Filtering, the marker and ⌘K. Without this line the button still opens a list of working items.
+  commandMenu(document.querySelector("#search"), {
+    onSelect: (item, value) => console.log("Picked", value),
+  });
+</script>
