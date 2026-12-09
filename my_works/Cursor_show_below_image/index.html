@@ -1112,6 +1112,7 @@ window.fluidReveals = instances;
     simScale: 2.4,      // css px per simulation cell (1.6 on small screens)
     autoplay: true,     // paint on its own after a while without input
     idleDelay: 2200,    // ms without input before autoplay starts
+    dotSize: 10,        // cursor dot radius in css px
     autoplayCenter: [0.5, 0.5], // where the idle loops are centred, as a fraction of the section
   };
   const MAX_DROPS = 48;
@@ -1143,7 +1144,7 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uWet, uFront, uBack;
 uniform vec2 uRes, uFrontSize, uBackSize, uCell, uMouse, uShadowOff;
-uniform float uTime, uDpr, uCursor, uTh, uRagged, uShadow, uRefract;
+uniform float uTime, uDpr, uCursor, uDot, uTh, uRagged, uShadow, uRefract;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -1178,8 +1179,8 @@ void main(){
 
   // the cursor: a small dark dot with a thin light ring so it reads on any photo
   float dd = length((gl_FragCoord.xy - uMouse) / uDpr);
-  col = mix(col, vec3(1.), (smoothstep(4.2, 5., dd) - smoothstep(6., 6.8, dd)) * .55 * uCursor);
-  col = mix(col, vec3(.04), (1. - smoothstep(4., 5., dd)) * uCursor);
+  col = mix(col, vec3(1.), (smoothstep(uDot - .8, uDot, dd) - smoothstep(uDot + 1.2, uDot + 2.2, dd)) * .55 * uCursor);
+  col = mix(col, vec3(.04), (1. - smoothstep(uDot - 1., uDot, dd)) * uCursor);
   o = vec4(col, 1.);
 }`;
 
@@ -1396,6 +1397,7 @@ void main(){
       gl.uniform1f(v.u.uDpr, this.dpr);
       this.cursorA += ((this.mouse ? 1 : 0) - this.cursorA) * Math.min(1, 12 * dt);
       gl.uniform1f(v.u.uCursor, this.cursorA);
+      gl.uniform1f(v.u.uDot, o.dotSize);
       gl.uniform1f(v.u.uTh, o.threshold);
       gl.uniform1f(v.u.uRagged, o.ragged);
       gl.uniform1f(v.u.uShadow, o.shadow);
