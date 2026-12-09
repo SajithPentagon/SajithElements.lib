@@ -130,6 +130,21 @@
     padding: 60px var(--pad) 40px; font-size: 13px; color: var(--muted);
   }
 
+  /* ------------------------------------------------------------------ */
+  /*  Ink reveal (wet-ink cursor that dries into islands)                */
+  /* ------------------------------------------------------------------ */
+  .ink-reveal-container {
+    position: relative; overflow: hidden; isolation: isolate;
+    height: 100vh; height: 100svh;
+    background: #ecebe8;
+    touch-action: pan-y; -webkit-tap-highlight-color: transparent;
+  }
+  .ink-reveal-container.is-mouse { cursor: none; }
+  .ink-reveal-container .fluid-reveal-fallback,
+  .ink-reveal-container .ink-reveal-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ink-reveal-container .ink-reveal-canvas { pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  .ink-reveal-container.is-ready .ink-reveal-canvas { opacity: 1; }
+
   @media (max-width: 760px) {
     .intro { grid-template-columns: 1fr; }
     .site-header nav a:not(:last-child) { display: none; }
@@ -221,6 +236,32 @@
 
       <div class="reveal-overlay">
         <span class="hint"><span class="dot"></span>Move across the driver: pixel dissolve</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="intro intro--pixel" id="ink">
+    <h2>Wet ink.<br>Paint it on,<br>watch it dry.</h2>
+    <p>The cursor is a small dot that paints wet ink. Where the ink lies, the helmet shows through. Fast strokes
+       throw off spatter, and the ink casts a soft paper shadow, then dries back into ragged islands and disappears.</p>
+  </section>
+
+  <!-- ============ Instance 4 — wet-ink cursor (copy of instance 1, own effect) ============ -->
+  <section class="fluid-reveal-section">
+    <div class="ink-reveal-container"
+         data-front="assets/images/image-front.webp"
+         data-back="assets/images/image-back.webp"
+         data-options='{"autoplayCenter":[0.4,0.32]}'>
+
+      <img class="fluid-reveal-fallback"
+           src="assets/images/image-front.webp"
+           alt="Racing driver — paint across him with the cursor to reveal the helmet in wet ink">
+
+      <canvas class="ink-reveal-canvas"></canvas>
+
+      <div class="reveal-overlay">
+        <span class="hint"><span class="dot"></span>Draw across the driver: wet ink</span>
+        <a href="#">Back to top</a>
       </div>
     </div>
   </section>
@@ -1043,6 +1084,364 @@ document.querySelectorAll('.fluid-reveal-container').forEach((el, i) => {
 
 window.FluidImageReveal = FluidImageReveal;   // for integration / console access
 window.fluidReveals = instances;
+</script>
+
+<!-- ===================================================================== -->
+<!--  INK REVEAL — wet ink under a dot cursor, raw WebGL2                  -->
+<!--  A low-res "wetness" field is kept between frames (ping-pong). The   -->
+<!--  pointer stamps soft drops into it along its path; every step it     -->
+<!--  evaporates a little. A noisy threshold turns it into the mask, so   -->
+<!--  drying ink breaks into ragged islands before it vanishes.           -->
+<!-- ===================================================================== -->
+<script>
+(function () {
+  'use strict';
+
+  const DEFAULTS = {
+    brush: 34,          // stroke drop radius in css px (grows with speed)
+    speedGrow: 0.5,     // extra radius per px of movement per frame
+    spacing: 9,         // css px between stamped drops along a stroke
+    spatter: true,      // throw small droplets on fast strokes
+    decay: 0.989,       // wetness kept per 1/60 s step
+    dry: 0.0009,        // wetness lost per step (makes it reach zero)
+    threshold: 0.42,    // wetness at which ink counts as ink
+    ragged: 0.3,        // how much noise moves that threshold
+    shadow: 0.3,        // strength of the paper shadow next to the ink
+    shadowOffset: [-12, 26], // shadow offset in css px (x right, y down)
+    refract: 0.035,     // how much the ink's slope bends the image under it
+    simScale: 2.4,      // css px per simulation cell (1.6 on small screens)
+    autoplay: true,     // paint on its own after a while without input
+    idleDelay: 2200,    // ms without input before autoplay starts
+    autoplayCenter: [0.5, 0.5], // where the idle loops are centred, as a fraction of the section
+  };
+  const MAX_DROPS = 48;
+
+  const VERT = `#version 300 es
+in vec2 p; out vec2 vUv;
+void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0., 1.); }`;
+
+  const SIM = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPrev; uniform vec2 uRes; uniform int uCount;
+uniform vec4 uDrops[${MAX_DROPS}]; uniform float uDecay, uDry;
+void main(){
+  float v = texture(uPrev, vUv).r * uDecay - uDry;
+  vec2 q = vUv * uRes;
+  for (int i = 0; i < ${MAX_DROPS}; i++) {
+    if (i >= uCount) break;
+    vec4 d = uDrops[i];
+    vec2 e = q - d.xy;
+    float k = exp(-dot(e, e) / (d.z * d.z)) * d.w;
+    v = max(v, k) + k * 0.06;               // fresh ink tops up, overlapping strokes pool
+  }
+  o = vec4(clamp(v, 0., 1.), 0., 0., 1.);
+}`;
+
+  const VIEW = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uWet, uFront, uBack;
+uniform vec2 uRes, uFrontSize, uBackSize, uCell, uMouse, uShadowOff;
+uniform float uTime, uDpr, uCursor, uTh, uRagged, uShadow, uRefract;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = p * 2.07 + 13.1; a *= .5; } return s / .875; }
+vec2 cover(vec2 uv, vec2 size){ vec2 s = uRes / size; float k = max(s.x, s.y); return (uv - .5) * s / k + .5; }
+float wet(vec2 p){ return texture(uWet, p).r; }
+void main(){
+  vec2 uv = vUv, px = 1. / uRes, asp = vec2(uRes.x / uRes.y, 1.);
+  // the threshold wanders with slow noise: thick ink is solid, thin drying ink tears into islands
+  float th = uTh + (fbm(uv * asp * 3.4 + vec2(uTime * .02, -uTime * .01)) - .5) * uRagged;
+  float w = wet(uv);
+  float aa = min(fwidth(w) * 1.2, .01) + .002;
+  float m = smoothstep(th - aa, th + aa, w);
+
+  // a soft, slightly fatter copy of the ink, offset like a shadow on paper
+  vec2 so = uShadowOff * uDpr * px;
+  float ws = 0.;
+  for (int i = 0; i < 6; i++) { float a = float(i) * 1.0472; ws += wet(uv + so + vec2(cos(a), sin(a)) * 6. * uDpr * px); }
+  ws /= 6.;
+  float sh = smoothstep(th - .14, th - .02, ws);
+
+  // the slope of the wet surface, used to bend the revealed image like a lens
+  vec2 g = vec2(wet(uv + vec2(uCell.x, 0.)) - wet(uv - vec2(uCell.x, 0.)),
+                wet(uv + vec2(0., uCell.y)) - wet(uv - vec2(0., uCell.y)));
+
+  vec3 front = texture(uFront, cover(uv, uFrontSize)).rgb;
+  front *= 1. - uShadow * sh * (1. - m);
+  vec3 back = texture(uBack, cover(uv, uBackSize) - g * uRefract).rgb;
+  // a faint glossy lip where the ink is thickest-changing
+  back += vec3(.06) * clamp(length(g) * 6., 0., 1.) * m;
+  vec3 col = mix(front, back, m);
+
+  // the cursor: a small dark dot with a thin light ring so it reads on any photo
+  float dd = length((gl_FragCoord.xy - uMouse) / uDpr);
+  col = mix(col, vec3(1.), (smoothstep(4.2, 5., dd) - smoothstep(6., 6.8, dd)) * .55 * uCursor);
+  col = mix(col, vec3(.04), (1. - smoothstep(4., 5., dd)) * uCursor);
+  o = vec4(col, 1.);
+}`;
+
+  function loadImage(src) {
+    const embedded = window.FLUID_REVEAL_IMAGES && window.FLUID_REVEAL_IMAGES[src];
+    const url = location.protocol === 'file:' && embedded ? embedded : src;
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => resolve(img);
+      img.onerror = () => {
+        if (embedded && url !== embedded) { img.onerror = () => reject(new Error(src)); img.src = embedded; }
+        else reject(new Error(src));
+      };
+      img.src = url;
+    });
+  }
+
+  class InkReveal {
+    constructor(el) {
+      this.el = el;
+      this.canvas = el.querySelector('.ink-reveal-canvas');
+      let extra = {};
+      try { extra = JSON.parse(el.dataset.options || '{}'); } catch (e) { console.warn('InkReveal: bad data-options', e); }
+      this.o = Object.assign({}, DEFAULTS, extra);
+      this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    async init() {
+      const gl = this.canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false });
+      if (!gl) return;                                  // the <img> fallback stays
+      this.gl = gl;
+      this.float = !!gl.getExtension('EXT_color_buffer_float');
+      if (!this.float) this.o.dry = Math.max(this.o.dry, 0.004); // 8-bit wetness stalls without a bigger step
+
+      const compile = (type, src) => {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      const program = (frag) => {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, frag));
+        gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+        for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, name); }
+        return { p, u };
+      };
+      try { this.sim = program(SIM); this.view = program(VIEW); }
+      catch (e) { console.warn('InkReveal: shader failed', e); return; }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      let front, back;
+      try {
+        [front, back] = await Promise.all([loadImage(this.el.dataset.front), loadImage(this.el.dataset.back)]);
+      } catch (e) { console.warn('InkReveal: image failed', e); return; }
+      this.front = this.imageTexture(front); this.frontSize = [front.naturalWidth, front.naturalHeight];
+      this.back = this.imageTexture(back);   this.backSize = [back.naturalWidth, back.naturalHeight];
+
+      this.drops = []; this.last = null;
+      this.target = null; this.pos = null; this.inside = false; this.mouse = false;
+      this.lastInput = -1e9; this.phase = Math.random() * 100; this.cursorA = 0;
+      this.acc = 0; this.prevT = performance.now(); this.t0 = this.prevT;
+
+      this.resize();
+      this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.el);
+      this.onMove = (e) => {
+        const r = this.el.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        const inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+        if (!inside) { if (this.inside) this.onLeave(); return; }
+        this.inside = true;
+        this.mouse = e.pointerType === 'mouse';
+        this.el.classList.toggle('is-mouse', this.mouse);
+        this.setTarget(x, y);
+        this.lastInput = performance.now();
+      };
+      this.onLeave = () => { this.inside = false; this.mouse = false; this.target = null; this.last = null; this.el.classList.remove('is-mouse'); };
+      window.addEventListener('pointermove', this.onMove, { passive: true });
+      this.el.addEventListener('pointerleave', this.onLeave);
+      this.visible = true;
+      this.io = new IntersectionObserver(([en]) => { this.visible = en.isIntersecting; if (this.visible && !this.raf) this.raf = requestAnimationFrame(this.frame); });
+      this.io.observe(this.el);
+      this.frame = this.frame.bind(this);
+      this.raf = requestAnimationFrame(this.frame);
+      this.el.classList.add('is-ready');
+    }
+
+    imageTexture(img) {
+      const gl = this.gl, t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+
+    resize() {
+      const gl = this.gl, r = this.el.getBoundingClientRect();
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.w = r.width; this.h = r.height;
+      this.canvas.width = Math.max(2, Math.round(r.width * this.dpr));
+      this.canvas.height = Math.max(2, Math.round(r.height * this.dpr));
+      this.cell = r.width < 700 ? Math.min(this.o.simScale, 1.6) : this.o.simScale;
+      this.scale = Math.min(1.2, Math.max(0.5, Math.min(r.width, r.height) / 900)); // brush scales with the section
+      this.sw = Math.max(2, Math.round(r.width / this.cell));
+      this.sh = Math.max(2, Math.round(r.height / this.cell));
+      if (this.targets) this.targets.forEach((x) => { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.fb); });
+      this.targets = [0, 1].map(() => {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, this.float ? gl.RGBA16F : gl.RGBA, this.sw, this.sh, 0, gl.RGBA,
+                      this.float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const fb = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+        return { t, fb };
+      });
+      this.last = null;
+    }
+
+    setTarget(x, y) {
+      this.target = [x, y];
+      if (!this.pos) this.pos = [x, y];
+    }
+
+    /** Stamp drops along the segment from the last point to (x, y), in css px. */
+    paint(x, y) {
+      const c = this.cell, s = this.scale, o = this.o;
+      const sx = x / c, sy = this.sh - y / c;               // simulation cells, y up
+      if (!this.last) { this.last = [sx, sy]; this.drops.push([sx, sy, 19 * s / c, 1]); return; }
+      const dx = sx - this.last[0], dy = sy - this.last[1];
+      const dist = Math.hypot(dx, dy), speed = Math.min(dist * c, 120);
+      const n = Math.max(1, Math.ceil(dist * c / o.spacing));
+      for (let i = 1; i <= n && this.drops.length < 44; i++) {
+        const k = i / n;
+        this.drops.push([this.last[0] + dx * k, this.last[1] + dy * k, (o.brush + o.speedGrow * speed) * s / c, 1.05]);
+      }
+      // a quick flick throws a few droplets ahead and to the sides
+      if (o.spatter && speed > 22 && Math.random() < speed / 420) {
+        const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 2.2;
+        const far = (140 + Math.random() * 300) * s / c;
+        const cx = sx + Math.cos(ang) * far, cy = sy + Math.sin(ang) * far;
+        const r = (12 + Math.random() * 16) * s / c, count = 2 + (Math.random() < 0.5 ? 1 : 0);
+        for (let i = 0; i < count && this.drops.length < MAX_DROPS; i++) {
+          const off = (i - (count - 1) / 2) * r * 0.9;
+          this.drops.push([cx + Math.cos(ang) * off, cy + Math.sin(ang) * off, r * (0.7 + Math.random() * 0.5), 1.15]);
+        }
+      }
+      this.last = [sx, sy];
+    }
+
+    frame(now) {
+      this.raf = 0;
+      if (!this.visible || !this.gl) return;
+      const gl = this.gl, o = this.o;
+      const dt = Math.min(0.05, (now - this.prevT) / 1000);
+      this.prevT = now;
+
+      // no input for a while: draw lazy loops by itself
+      if (o.autoplay && !this.reduced && !this.inside && now - this.lastInput > o.idleDelay) {
+        this.phase += dt * 0.38;
+        const p = this.phase;
+        const [cx, cy] = o.autoplayCenter;
+        this.setTarget(this.w * (cx + 0.22 * Math.sin(p * 1.3) + 0.06 * Math.sin(p * 3.1)),
+                       this.h * (cy + 0.18 * Math.sin(p * 1.9 + 1.2) + 0.05 * Math.cos(p * 4.3)));
+      }
+
+      if (this.target) {
+        const k = 1 - Math.exp(-22 * dt);
+        this.pos[0] += (this.target[0] - this.pos[0]) * k;
+        this.pos[1] += (this.target[1] - this.pos[1]) * k;
+        this.paint(this.pos[0], this.pos[1]);
+      }
+
+      // fixed 60 Hz simulation steps, so drying speed does not depend on the display
+      this.acc += dt;
+      let steps = 0;
+      while (this.acc >= 1 / 60 && steps < 3) { this.step(); this.acc -= 1 / 60; steps++; }
+      if (this.acc >= 1 / 60) this.acc = 0;
+
+      // draw
+      const v = this.view, cur = this.targets[0];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.useProgram(v.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cur.t);    gl.uniform1i(v.u.uWet, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.front); gl.uniform1i(v.u.uFront, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.back);  gl.uniform1i(v.u.uBack, 2);
+      gl.uniform2f(v.u.uRes, this.canvas.width, this.canvas.height);
+      gl.uniform2f(v.u.uFrontSize, this.frontSize[0], this.frontSize[1]);
+      gl.uniform2f(v.u.uBackSize, this.backSize[0], this.backSize[1]);
+      gl.uniform2f(v.u.uCell, 1 / this.sw, 1 / this.sh);
+      const mx = this.pos ? this.pos[0] : -100, my = this.pos ? this.pos[1] : -100;
+      gl.uniform2f(v.u.uMouse, mx * this.dpr, this.canvas.height - my * this.dpr);
+      gl.uniform2f(v.u.uShadowOff, o.shadowOffset[0], -o.shadowOffset[1]);
+      gl.uniform1f(v.u.uTime, (now - this.t0) / 1000);
+      gl.uniform1f(v.u.uDpr, this.dpr);
+      this.cursorA += ((this.mouse ? 1 : 0) - this.cursorA) * Math.min(1, 12 * dt);
+      gl.uniform1f(v.u.uCursor, this.cursorA);
+      gl.uniform1f(v.u.uTh, o.threshold);
+      gl.uniform1f(v.u.uRagged, o.ragged);
+      gl.uniform1f(v.u.uShadow, o.shadow);
+      gl.uniform1f(v.u.uRefract, o.refract);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      this.raf = requestAnimationFrame(this.frame);
+    }
+
+    step() {
+      const gl = this.gl, s = this.sim, [a, b] = this.targets;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
+      gl.viewport(0, 0, this.sw, this.sh);
+      gl.useProgram(s.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); gl.uniform1i(s.u.uPrev, 0);
+      gl.uniform2f(s.u.uRes, this.sw, this.sh);
+      const n = Math.min(this.drops.length, MAX_DROPS), arr = new Float32Array(MAX_DROPS * 4);
+      for (let i = 0; i < n; i++) arr.set(this.drops[i], i * 4);
+      gl.uniform1i(s.u.uCount, n);
+      gl.uniform4fv(s.u.uDrops, arr);
+      gl.uniform1f(s.u.uDecay, this.o.decay);
+      gl.uniform1f(s.u.uDry, this.o.dry);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.drops = [];
+      this.targets = [b, a];
+    }
+
+    destroy() {
+      cancelAnimationFrame(this.raf);
+      if (this.io) this.io.disconnect();
+      if (this.ro) this.ro.disconnect();
+      window.removeEventListener('pointermove', this.onMove);
+      this.el.removeEventListener('pointerleave', this.onLeave);
+      const lose = this.gl && this.gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      this.el.classList.remove('is-ready', 'is-mouse');
+    }
+  }
+
+  window.InkReveal = InkReveal;
+  window.inkReveals = [...document.querySelectorAll('.ink-reveal-container')].map((el) => {
+    const r = new InkReveal(el);
+    r.init().catch((e) => console.warn('InkReveal:', e));
+    return r;
+  });
+})();
 </script>
 <!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
 <script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
