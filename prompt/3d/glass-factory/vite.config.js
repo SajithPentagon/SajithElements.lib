@@ -4,5 +4,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   publicDir: "assets",
   server: { port: 5180, open: false },
+  // relative base: the build works from any sub-folder (the static Vercel site serves it from /prompt/3d/glass-factory/live/)
+  base: "./",
   build: { outDir: "dist", chunkSizeWarningLimit: 1500 },
 });

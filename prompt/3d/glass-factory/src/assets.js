@@ -71,7 +71,7 @@ export class Assets {
   fetch(onProgress) {
     let done = 0;
     this.raw = Promise.all(MODEL_NAMES.map(async (name) => {
-      const gltf = await this.loader.loadAsync(`/models/${name}.glb`);
+      const gltf = await this.loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`);
       flatten(gltf.scene);
       onProgress?.(++done / MODEL_NAMES.length, name);
       return [name, gltf.scene];

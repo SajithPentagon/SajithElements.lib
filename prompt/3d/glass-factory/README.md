@@ -4,6 +4,8 @@ This is a real-time digital twin of a glass bottle plant. It covers raw batch, f
 
 "Lumen Glassworks" is a fictional brand.
 
+**Live:** https://sajithelements.vercel.app/prompt/3d/glass-factory/live/
+
 ## Run it
 
 ```bash
@@ -18,6 +20,7 @@ Other commands:
 | `npm run models` | Rebuild every `forma/*.sculta` into `assets/models/*.glb` and `forma/previews/*.png`. Strict checks: every part must be watertight. |
 | `npm run models -- forklift wheel` | Rebuild only the named assets. |
 | `npm run build` | Production build to `dist/`. |
+| `npm run build:live` | Production build to `live/`, which is committed. The Vercel site serves the repo as static files with no build step, so run this and commit `live/` after any change to publish it. |
 | `npm run test:e2e` | Headless-Chrome test of every production stage and camera mode, with screenshots saved to `test-output/`. Needs the dev server running. |
 
 URL options:

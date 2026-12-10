@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:live": "vite build --outDir live --emptyOutDir",
     "preview": "vite preview",
     "models": "node scripts/build-models.mjs",
     "test:e2e": "node scripts/e2e.mjs"

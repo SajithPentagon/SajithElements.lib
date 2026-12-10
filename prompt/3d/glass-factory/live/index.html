@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lumen Glassworks · Bottle Plant Digital Twin</title>
+  <meta name="description" content="Interactive 3D digital twin of a glass bottle manufacturing plant: melting, forming, annealing, inspection, labelling, packing, palletising and shipping." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23ffffff%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-family=%22Georgia%22 font-size=%2236%22 font-weight=%22700%22 fill=%22%23111827%22 text-anchor=%22middle%22%3EL%3C/text%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-DXzQctx7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CNyhdEyd.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="brand-mark">L</div>
+      <div class="loader-title">Lumen Glassworks</div>
+      <div class="loader-sub">Firing up the plant</div>
+      <div class="loader-bar"><span id="loader-fill"></span></div>
+      <div class="loader-step" id="loader-step">Preparing</div>
+    </div>
+  </div>
+
+  <header class="brand glass">
+    <div class="brand-mark small">L</div>
+    <div>
+      <div class="brand-name">Lumen Glassworks</div>
+      <div class="brand-sub"><i class="live"></i>Live digital twin</div>
+    </div>
+  </header>
+
+  <section class="env glass" id="env" aria-label="Environment">
+    <div class="env-row">
+      <div class="seasons" id="seasons" role="group" aria-label="Season (S)">
+    <button data-season="spring" title="Spring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c-1.6-2.6-1-5.2 0-6.1 1 .9 1.6 3.5 0 6.1ZM14.3 11.3c2.4-1.9 5-1.9 6-1-.5 1.3-2.9 2.6-6 1ZM13.4 14.1c1.1 2.9.3 5.4-.9 6-.8-1.1-.8-3.8.9-6ZM10.6 14.1c-1.7 2.2-1.7 4.9-.9 6 1.2-.6 2-3.1.9-6ZM9.7 11.3c-3.1 1.6-5.5.3-6-1 1-.9 3.6-.9 6 1Z"/></svg><span>Spring</span></button>
+    <button data-season="summer" title="Summer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Summer</span></button>
+    <button data-season="autumn" title="Autumn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13.5 15-14-.5 10-6 15-14 15"/><path d="M5 19 13 11M9 15h3.5M11.5 12.5V9"/></svg><span>Autumn</span></button>
+    <button data-season="winter" title="Winter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 3.8 12 6.2l2.5-2.4M9.5 20.2 12 17.8l2.5 2.4M3.3 10.3l3.3.9-.9 3.3M20.7 10.3l-3.3.9.9 3.3"/></svg><span>Winter</span></button>
+      </div>
+      <button class="env-more" id="env-more" title="Time, wind and weather" aria-expanded="false" aria-controls="env-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    </div>
+    <div class="env-panel" id="env-panel" hidden>
+      <div class="env-field">
+        <div class="slider-top"><label for="tod">Time of day</label><output id="tod-out">13:00</output></div>
+        <div class="env-line">
+          <input class="range" id="tod" type="range" min="0" max="24" step="0.25" value="13" />
+          <button class="mini" id="btn-timelapse" title="Time-lapse: let the day run" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
+        </div>
+      </div>
+      <div class="env-field">
+        <div class="slider-top"><label for="wind">Wind</label><output id="wind-out">Breeze</output></div>
+        <input class="range" id="wind" type="range" min="0" max="1" step="0.01" value="0.3" />
+      </div>
+      <div class="env-field">
+        <div class="slider-top"><span>Weather</span></div>
+        <div class="seg seg3" id="weather" role="group" aria-label="Weather">
+          <button data-weather="sunny"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Sunny</button>
+          <button data-weather="cloudy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 11a3.75 3.75 0 0 0 0 7.5Z"/></svg>Cloudy</button>
+          <button data-weather="rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14.5h10a3.75 3.75 0 0 0 .5-7.45A5.25 5.25 0 0 0 7.3 7.2 3.65 3.65 0 0 0 7 14.5Z"/><path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/></svg><span id="rain-label">Rain</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="modes glass" id="modes" role="group" aria-label="Camera mode">
+    <button data-mode="overview" class="active" title="Overview (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Overview</span></button>
+    <button data-mode="tour" title="Cinematic tour (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5 21 8v8l-5-2.5"/></svg><span>Cinematic tour</span></button>
+    <button data-mode="follow" title="Follow a bottle (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Follow a bottle</span></button>
+    <button data-mode="scroll" title="Scroll journey"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></svg><span>Scroll journey</span></button>
+  </nav>
+
+  <aside class="side">
+    <section class="card glass stats" id="stats">
+      <div class="stats-head">
+        <div>
+          <div class="eyebrow">Throughput</div>
+          <div class="big"><span id="st-rate">0</span><small>bottles / min</small></div>
+        </div>
+        <div class="ring" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v4.5c-2.6 1-4 3.2-4 6V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5.5c0-2.8-1.4-5-4-6V3"/></svg></div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><span id="st-formed">0</span><label>Formed</label></div>
+        <div class="tile"><span id="st-packed">0</span><label>Packed</label></div>
+        <div class="tile"><span id="st-cartons">0</span><label>Cartons</label></div>
+        <div class="tile"><span id="st-pallets">0</span><label>Pallets</label></div>
+        <div class="tile wide"><span id="st-trucks">0</span><label>Trucks shipped</label></div>
+      </div>
+    </section>
+
+    <section class="card glass info" id="info" hidden>
+      <div class="info-head">
+        <div class="info-tag" id="info-tag">A</div>
+        <div class="eyebrow" id="info-eyebrow">Production section</div>
+      </div>
+      <h2 id="info-title">Section</h2>
+      <p id="info-text"></p>
+      <ul id="info-specs"></ul>
+    </section>
+  </aside>
+
+  <section class="dock-ctl glass" aria-label="Playback">
+    <button class="round play" id="btn-play" title="Pause / play (Space)" aria-label="Pause or play"></button>
+    <div class="slider">
+      <div class="slider-top"><label for="speed">Speed</label><output id="speed-out">1.5×</output></div>
+      <input id="speed" type="range" min="0.25" max="8" step="0.25" value="1.5" />
+    </div>
+    <div class="ctl-row">
+      <label class="round tg" title="Roof"><input type="checkbox" id="tg-roof" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></label>
+      <label class="round tg" title="Walls"><input type="checkbox" id="tg-walls" checked /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9 5v5M15 10v4.5M9 14.5V19"/></svg></label>
+      <button class="round" id="btn-fs" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+      <div class="select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/></svg>
+        <select id="quality" title="Render quality">
+          <option value="high">High</option>
+          <option value="low">Fast</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <nav class="sections glass" id="sections" aria-label="Manufacturing sections"></nav>
+
+  <div class="journey glass" id="journey" hidden>
+    <div class="journey-label" id="journey-label">Scroll to travel through the plant</div>
+    <div class="journey-track"><span id="journey-fill"></span></div>
+  </div>
+
+</body>
+</html>

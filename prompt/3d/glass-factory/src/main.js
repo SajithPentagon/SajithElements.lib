@@ -48,7 +48,7 @@ progress(0.02, "Generating textures · loading Forma models");
 const surfP = makeSurfaceTextures();
 const assets = new Assets(null);
 assets.fetch((k, name) => progress(0.05 + k * 0.55, `Loading Forma model: ${name}`));
-const labelP = new THREE.TextureLoader().loadAsync("/textures/label.svg");
+const labelP = new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/label.svg`);
 
 // ---------------------------------------------------------------- renderer + scene
 const canvas = $("scene");
