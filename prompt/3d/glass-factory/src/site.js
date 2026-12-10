@@ -98,7 +98,7 @@ function instanceModel(root, list, parent, { shadows = true } = {}) {
 
 // ---------------------------------------------------------------- terrain material: grass <-> forest floor
 /** Seasonal ground look (driven by seasons.js). */
-export const groundSeason = { uGrassTint: { value: new THREE.Color(1, 1, 1) }, uLitterTint: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 } };
+export const groundSeason = { uGrassTint: { value: new THREE.Color(1, 1, 1) }, uLitterTint: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 }, uWet: { value: 0 } };
 function groundMaterial(grass, litter) {
   const m = new THREE.MeshStandardMaterial({ ...grass.props(0.9), roughness: 1, vertexColors: false });
   m.onBeforeCompile = (sh) => {
@@ -108,12 +108,12 @@ function groundMaterial(grass, litter) {
       .replace("#include <common>", "#include <common>\nattribute float aForest;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvForest = aForest;\nvWorldXZ = (modelMatrix * vec4(position, 1.0)).xz;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D litterMap;\nuniform vec3 uGrassTint, uLitterTint;\nuniform float uSnow;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D litterMap;\nuniform vec3 uGrassTint, uLitterTint;\nuniform float uSnow, uWet;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
       .replace("#include <map_fragment>", `#include <map_fragment>
   vec3 litterC = texture2D(litterMap, vWorldXZ / 4.0).rgb;
   float macro = texture2D(map, vWorldXZ / 97.0).g;           // large-scale variation (breaks tiling)
   float edge = smoothstep(0.0, 1.0, vForest + (macro - 0.35) * 0.8);
-  diffuseColor.rgb = mix(diffuseColor.rgb * uGrassTint, litterC * uLitterTint, edge) * (0.82 + macro * 0.45);
+  diffuseColor.rgb = mix(diffuseColor.rgb * uGrassTint, litterC * uLitterTint, edge) * (0.82 + macro * 0.45) * (1.0 - 0.28 * uWet);   // rain darkens soil and grass
   // snow cover: settles in patches first, then blankets everything
   float fine = texture2D(map, vWorldXZ / 11.0).g;
   float sn = uSnow * smoothstep(0.0, 0.25, uSnow * 1.35 - (1.0 - macro) * 0.3 - fine * 0.15);
@@ -180,6 +180,15 @@ export function createSite({ assets, mats, tex }) {
   for (const k of ["road", "forestRoad", "yard", "lotFront", "lotLeft"]) rect(...SITE[k], asphalt, root, Y, 7);
   const concrete = new THREE.MeshStandardMaterial({ color: 0xcfccc4, roughness: 0.92 });
   applySurface(concrete, "concrete", mats.detailTex);
+  // rain: paving darkens and turns glossy (sky reflections on wet asphalt)
+  const wetBase = [asphalt, concrete].map((m) => ({ m, color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }));
+  const setWet = (k) => {
+    for (const b of wetBase) {
+      b.m.color.copy(b.color).multiplyScalar(1 - 0.38 * k);
+      b.m.roughness = b.rough * (1 - 0.72 * k);
+      b.m.envMapIntensity = b.env * (1 + 1.6 * k);
+    }
+  };
   // raised footpaths
   for (const k of ["walkFront", "walkLeft"]) {
     const [x0, z0, x1, z1] = SITE[k];
@@ -341,5 +350,5 @@ export function createSite({ assets, mats, tex }) {
   const sky = skyDome();
   root.add(sky.mesh);
 
-  return { root, update: (t) => veg.update(t), season: { ground: groundSeason, foliage: foliageSeason, sky: sky.set, wind: windAmp, setNight } };
+  return { root, update: (t) => veg.update(t), season: { ground: groundSeason, foliage: foliageSeason, sky: sky.set, wind: windAmp, setNight, setWet } };
 }

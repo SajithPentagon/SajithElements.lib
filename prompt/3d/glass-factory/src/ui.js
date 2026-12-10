@@ -1,5 +1,5 @@
 // DOM user interface: section navigator + info panel, live production stats, playback controls,
-// camera modes, environment (season, time of day, wind, sunshine), roof/wall toggles, quality switch, fullscreen, keyboard shortcuts, scroll journey.
+// camera modes, environment (season, time of day, wind, weather), roof/wall toggles, quality switch, fullscreen, keyboard shortcuts, scroll journey.
 import { SECTIONS } from "./layout.js";
 
 const $ = (id) => document.getElementById(id);
@@ -123,17 +123,18 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons }
   const windName = (w) => (w < 0.08 ? "Calm" : w < 0.35 ? "Breeze" : w < 0.65 ? "Windy" : "Storm");
   const syncWind = (w) => { wind.value = w; windOut.textContent = windName(w); wind.style.setProperty("--p", `${w * 100}%`); };
   wind.addEventListener("input", () => seasons.setWind(+wind.value));
-  const sunshine = $("sunshine");
-  const syncSun = (on) => { for (const b of sunshine.querySelectorAll("button")) b.classList.toggle("active", (b.dataset.sun === "1") === on); };
-  sunshine.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) seasons.setSunny(b.dataset.sun === "1"); });
+  const weather = $("weather"), rainLabel = $("rain-label");
+  const syncWeather = (w) => { for (const b of weather.querySelectorAll("button")) { const on = b.dataset.weather === w; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); } };
+  weather.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) seasons.setWeather(b.dataset.weather); });
+  const syncRainLabel = (season) => { rainLabel.textContent = season === "winter" ? "Snow" : "Rain"; };   // winter rain falls as snow
   seasons.onChange((what, v) => {
-    if (what === "season") syncSeason(v);
+    if (what === "season") { syncSeason(v); syncRainLabel(v); }
     else if (what === "hour") syncHour(v);
     else if (what === "wind") syncWind(v);
-    else if (what === "sunny") syncSun(v);
+    else if (what === "weather") syncWeather(v);
     else if (what === "timelapse") lapse.setAttribute("aria-pressed", v);
   });
-  syncHour(seasons.hour); syncWind(seasons.wind); syncSun(seasons.sunny);
+  syncHour(seasons.hour); syncWind(seasons.wind); syncWeather(seasons.weather); syncRainLabel(seasons.name);
 
   // ---- keyboard
   window.addEventListener("keydown", (e) => {

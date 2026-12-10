@@ -186,7 +186,7 @@ async function boot() {
   sim.commit();
   progress(0.97, "Compiling shaders");
   await frame();
-  // environment: season, time of day, wind and sunshine. URL (?season=winter&time=18.5&wind=0.8&sunny=0) wins,
+  // environment: season, time of day, wind and sunshine. URL (?season=winter&time=18.5&wind=0.8&weather=rain) wins,
   // otherwise the last settings picked (summer, 13:00, light breeze, sunny the first time)
   const seasons = createSeasons({ scene, renderer, camera, sun, hemi, fill, site });
   let saved = {};
@@ -195,11 +195,12 @@ async function boot() {
   seasons.set(params.get("season") || saved.season || "summer", { instant: true });
   seasons.setHour(pnum("time") ?? saved.hour ?? 13);
   seasons.setWind(pnum("wind") ?? saved.wind ?? 0.3);
-  seasons.setSunny(params.has("sunny") ? params.get("sunny") !== "0" : saved.sunny ?? true, { instant: true });
+  const startWeather = params.get("weather") || (params.has("sunny") ? (params.get("sunny") !== "0" ? "sunny" : "cloudy") : saved.weather || (saved.sunny === false ? "cloudy" : "sunny"));
+  seasons.setWeather(startWeather, { instant: true });
   let saveT = 0;
   seasons.onChange(() => {
     clearTimeout(saveT);   // debounced: the time-lapse changes the hour every frame
-    saveT = setTimeout(() => { try { localStorage.setItem("lumen-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, sunny: seasons.sunny })); } catch {} }, 400);
+    saveT = setTimeout(() => { try { localStorage.setItem("lumen-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
   });
   renderer.compile(scene, camera);
 

@@ -4,7 +4,8 @@
 //    (blossom petals, falling leaves, snow). Changing season blends every value smoothly.
 //  - Time of day moves the sun (sunrise → noon → sunset, with season-dependent day length and height),
 //    colours the sky at dawn / dusk, and at night swaps to moonlight, stars and lit street lamps.
-//  - Sunshine on / off blends between a clear sky and an overcast one (soft light, grey sky).
+//  - Weather: sunny (clear sky), cloudy (overcast, soft light) or rain (dark overcast, mist, wind-slanted rain
+//    streaks, wet glossy asphalt and darker grass / leaves). In winter, rain falls as heavy snow.
 //  - Wind strength drives the tree sway, gusts and lean, and how hard the weather particles drift.
 import * as THREE from "three";
 import { BUILDING } from "./layout.js";
@@ -79,6 +80,7 @@ attribute vec4 aSeed;
 varying float vAlpha;
 varying float vRot;
 varying float vTone;
+varying float vSize;
 void main() {
   float w = aSeed.w;
   vec3 p = aSeed.xyz * uBox;
@@ -90,7 +92,8 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float d = -mv.z;
-  gl_PointSize = clamp(uSize * (0.75 + w * 0.5) * uScale / max(d, 0.1), 1.0, 48.0);
+  gl_PointSize = clamp(uSize * (0.75 + w * 0.5) * uScale / max(d, 0.1), 1.0, 64.0);
+  vSize = gl_PointSize;
   float inside = step(uHole.x, p.x) * step(p.x, uHole.z) * step(uHole.y, p.z) * step(p.z, uHole.w) * step(p.y, uHoleTop);
   float edge = min(min(p.y - lo.y, lo.y + uBox.y - p.y), 6.0) / 6.0;   // fade at the box top / bottom
   vAlpha = (1.0 - inside) * clamp(edge, 0.0, 1.0) * smoothstep(0.3, 1.5, d);
@@ -99,8 +102,9 @@ void main() {
 }`;
 const PARTICLE_FS = /* glsl */ `
 uniform vec3 uColorA, uColorB;
-uniform float uAmount, uShape, uLight;
+uniform float uAmount, uShape, uLight, uSlant;
 varying float vAlpha;
+varying float vSize;
 varying float vRot;
 varying float vTone;
 void main() {
@@ -108,6 +112,11 @@ void main() {
   float a;
   if (uShape < 0.5) {
     a = smoothstep(0.5, 0.15, length(q));                     // snowflake: soft round dot
+  } else if (uShape > 1.5) {
+    // rain: a thin streak (about one pixel wide) along the fall direction, slanted by the wind
+    q.x += q.y * uSlant;
+    float hw = 0.75 / vSize;
+    a = (1.0 - smoothstep(hw * 0.4, hw, abs(q.x))) * smoothstep(0.5, 0.2, abs(q.y)) * 0.55;
   } else {
     float c = cos(vRot), s = sin(vRot);
     q = mat2(c, -s, s, c) * q;
@@ -137,7 +146,7 @@ function particles(count, { size, fall, spin, shape, a, b, box }) {
       uTime: { value: 0 }, uSize: { value: size }, uFall: { value: fall }, uSpin: { value: spin }, uScale: { value: 500 },
       uCenter: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...box) },
       uHole: { value: new THREE.Vector4(B.x0 - 0.5, B.z0 - 0.5, B.x1 + 0.5, B.z1 + 0.5) }, uHoleTop: { value: B.wallH + 5 },
-      uColorA: { value: C(a) }, uColorB: { value: C(b) }, uAmount: { value: 0 }, uShape: { value: shape }, uLight: { value: 1 }, uDrift: { value: new THREE.Vector2() },
+      uColorA: { value: C(a) }, uColorB: { value: C(b) }, uAmount: { value: 0 }, uShape: { value: shape }, uLight: { value: 1 }, uSlant: { value: 0 }, uDrift: { value: new THREE.Vector2() },
     },
   });
   const pts = new THREE.Points(g, mat);
@@ -187,6 +196,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
     snow: particles(9000, { size: 0.09, fall: 1.1, spin: 0, shape: 0, a: 0xffffff, b: 0xe8f0ff, box: [110, 50, 110] }),
     leaves: particles(1400, { size: 0.16, fall: 1.4, spin: 1.2, shape: 1, a: 0xd9731c, b: 0xb8351a, box: [110, 40, 110] }),
     petals: particles(1100, { size: 0.08, fall: 0.6, spin: 1.6, shape: 1, a: 0xffd6e2, b: 0xfff6f2, box: [100, 34, 100] }),
+    rain: particles(14000, { size: 0.55, fall: 11, spin: 0, shape: 2, a: 0xc9d4de, b: 0xaebccb, box: [100, 44, 100] }),
   };
   for (const p of Object.values(fx)) scene.add(p);
   const sunDisc = skySprite(glowTexture([[0, "rgba(255,255,255,1)"], [0.07, "rgba(255,250,235,1)"], [0.11, "rgba(255,230,190,0.55)"], [0.35, "rgba(255,210,150,0.12)"], [1, "rgba(255,200,140,0)"]]), 230);
@@ -210,7 +220,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   let time = 0;
   const listeners = [];
   // time of day (hours), sunshine (clouds 0 = clear … 1 = overcast), wind (0 … 1)
-  const env = { hour: 13, clouds: 0, cloudsTarget: 0, timelapse: 0 };
+  const env = { hour: 13, clouds: 0, cloudsTarget: 0, rain: 0, rainTarget: 0, weather: "sunny", timelapse: 0 };
   const drift = new THREE.Vector2();
   let dirty = true;
 
@@ -230,7 +240,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   };
 
   // scratch colours
-  const OVC = [C(0x9aa3ab), C(0xb9c0c6), C(0xd0d5d9)], DUSK = [C(0x5d6c9c), C(0xe2a68a), C(0xffa75e)], NIGHT = [C(0x040916), C(0x0a1226), C(0x172038)];
+  const OVC = [C(0x9aa3ab), C(0xb9c0c6), C(0xd0d5d9)], RAIN = [C(0x5f6a74), C(0x7c868e), C(0x949da4)], DUSK = [C(0x5d6c9c), C(0xe2a68a), C(0xffa75e)], NIGHT = [C(0x040916), C(0x0a1226), C(0x172038)];
   const skyC = [new THREE.Color(), new THREE.Color(), new THREE.Color()], fogC = new THREE.Color();
   const sunDir = new THREE.Vector3(), moonDir = new THREE.Vector3(), tmp = new THREE.Color();
   const light = { day: 1, night: 0, sinE: 1 };
@@ -257,25 +267,29 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   };
 
   const apply = () => {
+    const rain = env.rain, snowy = Math.min(1, cur.ground.snow * 1.5);
+    const wet = rain * (1 - snowy);                                   // rain wets things; in winter it falls as snow
     for (const kind of ["leaf", "needle", "grass"]) {
       const u = S.foliage[kind], c = cur[kind];
-      u.uTint.value.copy(c.tint); u.uDry.value = c.dry; u.uBare.value = c.bare; u.uBloom.value = c.bloom; u.uSnow.value = c.snow;
+      u.uTint.value.copy(c.tint).multiplyScalar(1 - 0.18 * wet); u.uDry.value = c.dry; u.uBare.value = c.bare; u.uBloom.value = c.bloom; u.uSnow.value = c.snow;
     }
     S.ground.uGrassTint.value.copy(cur.ground.grass); S.ground.uLitterTint.value.copy(cur.ground.litter); S.ground.uSnow.value = cur.ground.snow;
+    S.ground.uWet.value = wet;
+    S.setWet(wet);
 
     const sinE = solar();
-    const c = env.clouds;
+    const c = Math.min(1, env.clouds + rain);
     const day = smooth(-0.1, 0.2, sinE);                               // daylight amount
     const warm = smooth(-0.1, 0.02, sinE) * (1 - smooth(0.04, 0.32, sinE)) * (1 - c * 0.6);   // golden hour
     const night = 1 - smooth(-0.16, 0.03, sinE);
     Object.assign(light, { day, night, sinE });
 
     // sky + fog: season colours → overcast → dawn / dusk → night
-    for (let i = 0; i < 3; i++) skyC[i].copy(cur.sky[i]).lerp(OVC[i], c * 0.8).lerp(DUSK[i], warm).lerp(NIGHT[i], night);
+    for (let i = 0; i < 3; i++) skyC[i].copy(cur.sky[i]).lerp(OVC[i], c * 0.8).lerp(RAIN[i], rain * 0.75).lerp(DUSK[i], warm).lerp(NIGHT[i], night);
     S.sky(...skyC);
-    fogC.copy(cur.fog.color).lerp(tmp.set(0xc5cacd), c * 0.7).lerp(tmp.set(0xd6a789), warm * 0.7).lerp(tmp.set(0x121a2b), night);
+    fogC.copy(cur.fog.color).lerp(tmp.set(0xc5cacd), c * 0.7).lerp(tmp.set(0x8e979e), rain * 0.7).lerp(tmp.set(0xd6a789), warm * 0.7).lerp(tmp.set(0x121a2b), night);
     scene.fog.color.copy(fogC); scene.background.copy(fogC);
-    scene.fog.near = cur.fog.near * (1 - 0.3 * c); scene.fog.far = cur.fog.far * (1 - 0.18 * c);
+    scene.fog.near = cur.fog.near * (1 - 0.3 * c) * (1 - 0.3 * rain) + 25 * rain; scene.fog.far = cur.fog.far * (1 - 0.18 * c) * (1 - 0.22 * rain);   // rain mist
 
     // sun by day, moon by night (the switch happens while both are dark, below the horizon)
     const up = sinE > -0.02;
@@ -290,7 +304,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
     }
     hemi.color.copy(cur.hemi.sky).lerp(tmp.set(0x2c3a5c), night).lerp(tmp.set(0xffc49a), warm * 0.3);
     hemi.groundColor.copy(cur.hemi.ground).lerp(tmp.set(0x0b0d14), night);
-    hemi.intensity = cur.hemi.intensity * (0.22 + 0.78 * day) * (1 + 0.45 * c);
+    hemi.intensity = cur.hemi.intensity * (0.22 + 0.78 * day) * (1 + 0.45 * c) * (1 - 0.25 * rain);
     if (fill) fill.intensity = 0.45 * (0.1 + 0.9 * day) * (1 - 0.3 * c);
     renderer.toneMappingExposure = cur.exposure * (1 + 0.3 * night);
     scene.environmentIntensity = cur.env * (0.12 + 0.88 * day) * (1 + 0.15 * c);
@@ -313,7 +327,8 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   const api = {
     get name() { return name; },
     get hour() { return env.hour; },
-    get sunny() { return env.cloudsTarget < 0.5; },
+    get sunny() { return env.weather === "sunny"; },
+    get weather() { return env.weather; },
     get wind() { return S.wind.value; },
     get timelapse() { return env.timelapse > 0; },
     light,
@@ -330,7 +345,17 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
     /** Time of day in hours (0–24). */
     setHour(h) { env.hour = ((h % 24) + 24) % 24; dirty = true; for (const f of listeners) f("hour", env.hour); },
     /** Sunshine on (clear sky) or off (overcast). */
-    setSunny(on, { instant = false } = {}) { env.cloudsTarget = on ? 0 : 1; if (instant) env.clouds = env.cloudsTarget; dirty = true; for (const f of listeners) f("sunny", on); },
+    setSunny(on, opts) { api.setWeather(on ? "sunny" : "cloudy", opts); },
+    /** Weather: "sunny", "cloudy" or "rain" (heavy snow in winter). */
+    setWeather(w, { instant = false } = {}) {
+      if (!["sunny", "cloudy", "rain"].includes(w)) return;
+      env.weather = w;
+      env.cloudsTarget = w === "sunny" ? 0 : 1;
+      env.rainTarget = w === "rain" ? 1 : 0;
+      if (instant) { env.clouds = env.cloudsTarget; env.rain = env.rainTarget; }
+      dirty = true;
+      for (const f of listeners) f("weather", w);
+    },
     /** Wind strength 0 (calm) … 1 (storm). */
     setWind(w) { S.wind.value = Math.min(1, Math.max(0, w)); for (const f of listeners) f("wind", S.wind.value); },
     /** Time-lapse: hours of day per real second (0 = off). */
@@ -340,6 +365,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
       time += dt;
       if (env.timelapse) api.setHour(env.hour + dt * env.timelapse);
       if (Math.abs(env.clouds - env.cloudsTarget) > 1e-3) { env.clouds += (env.cloudsTarget - env.clouds) * (1 - Math.exp(-dt * 1.8)); dirty = true; }
+      if (Math.abs(env.rain - env.rainTarget) > 1e-3) { env.rain += (env.rainTarget - env.rain) * (1 - Math.exp(-dt * 1.2)); dirty = true; }
       if (blending) {
         step(1 - Math.exp(-dt * 2.2));
         dirty = true;
@@ -358,8 +384,12 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
       drift.y += dt * (0.1 + w * w * 5) * gust;
       drift.set(drift.x % 1100, drift.y % 1100);   // a multiple of every particle box: wrapping is seamless
       const scale = renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      const snowy = Math.min(1, cur.ground.snow * 1.5);
+      const amounts = { ...cur.fx, rain: env.rain * (1 - snowy), snow: Math.max(cur.fx.snow, env.rain * snowy) };
+      fx.snow.material.uniforms.uFall.value = 1.1 + env.rain * snowy * 0.9;   // a snowstorm falls faster
+      fx.rain.material.uniforms.uSlant.value = -(0.08 + w * w * 0.9);
       for (const [key, pts] of Object.entries(fx)) {
-        const amt = cur.fx[key];
+        const amt = amounts[key];
         pts.visible = amt > 0.01;
         if (!pts.visible) continue;
         const u = pts.material.uniforms;
