@@ -67,7 +67,10 @@ scene.environment = pmrem.fromScene(createEnvironmentScene(), 0, 0.1, 100, { siz
 pmrem.dispose();
 scene.environmentIntensity = 0.42;
 
-const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 700);
+// Wider field of view on narrow (portrait / phone) screens so they see about as much of the plant
+// side to side as a desktop does: keep at least ~42° across, up to a 62° vertical view.
+const fitFov = (aspect) => Math.min(62, Math.max(35, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / aspect))));
+const camera = new THREE.PerspectiveCamera(fitFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 700);
 camera.position.set(...OVERVIEW.pos);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(...OVERVIEW.target);
@@ -210,6 +213,7 @@ async function boot() {
 
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
+    camera.fov = fitFov(camera.aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     composer.setSize(innerWidth, innerHeight);

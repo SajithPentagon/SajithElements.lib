@@ -38,7 +38,7 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons }
     $("info-eyebrow").textContent = "Camera · follow mode";
     $("info-title").textContent = "Following one product";
     $("info-text").textContent = text;
-    $("info-specs").innerHTML = `<li>Tip<b>Drag to orbit</b></li>`;
+    $("info-specs").innerHTML = `<li>Camera<b>Moves on its own</b></li><li>Tip<b>Drag to look; it resumes in 3 s</b></li>`;
   };
   director.onSection = showSection;
   director.onFollow = showFollow;
@@ -110,10 +110,23 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons }
   syncSeason(seasons.name);
 
   // ---- environment panel: time of day, wind, sunshine
-  const more = $("env-more"), panel = $("env-panel");
-  const setPanel = (open) => { panel.hidden = !open; more.setAttribute("aria-expanded", open); };
-  more.addEventListener("click", () => setPanel(panel.hidden));
-  setPanel(innerWidth > 900);
+  // ---- collapsible panels: details show on hover (mouse) or tap (touch); a tap outside closes them
+  const canHover = matchMedia("(hover: hover)").matches;
+  const hovs = [...document.querySelectorAll(".hov")];
+  const more = $("env-more");
+  const setOpen = (h, open) => {
+    h.classList.toggle("open", open);
+    if (h.id === "env") more.setAttribute("aria-expanded", open);
+  };
+  for (const h of hovs) {
+    h.addEventListener("click", (e) => {
+      if (e.target.closest("[data-pin]")) setOpen(h, !h.classList.contains("open"));
+      else if (!canHover && !h.classList.contains("open")) setOpen(h, true);
+    });
+  }
+  document.addEventListener("pointerdown", (e) => {
+    for (const h of hovs) if (h.classList.contains("open") && !h.contains(e.target)) setOpen(h, false);
+  });
   const tod = $("tod"), todOut = $("tod-out"), lapse = $("btn-timelapse");
   const fmtHour = (h) => `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.floor((h % 1) * 60 + 1e-6)).padStart(2, "0")}`;
   const syncHour = (h) => { tod.value = h; todOut.textContent = fmtHour(h); };

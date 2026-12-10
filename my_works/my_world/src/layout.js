@@ -79,7 +79,7 @@ export function makePaths() {
 // Camera focus points for each manufacturing section.
 export const SECTIONS = [
   { id: "A", key: "furnace", name: "Glass melting furnace", hot: true,
-    target: [-16.5, 2.2, -10], pos: [-7.5, 8.5, 2.5],
+    target: [-16.5, 2.4, -10], pos: [-7.0, 5.6, 3.0],
     text: "Sand, soda ash, limestone and recycled cullet are charged into a regenerative furnace and melted at around 1,550 °C. The refined glass flows down the forehearth to the gob feeder.",
     specs: [["Melt temperature", "1,550 °C"], ["Pull rate", "120 t / day"], ["Charging", "Screw batch charger"]] },
   { id: "B", key: "forming", name: "IS bottle forming", hot: true,
@@ -107,9 +107,9 @@ export const SECTIONS = [
     text: "A palletising robot stacks twelve cartons on each wooden pallet in two layers. The rotary stretch wrapper then secures the load.",
     specs: [["Pattern", "3 × 2 × 2 layers"], ["Per pallet", "72 bottles"], ["Wrap", "3 turns, rotary"]] },
   { id: "H", key: "shipping", name: "Loading bay & shipping", hot: false,
-    target: [23.6, 0.2, 8.6], pos: [22.0, 9.5, 25.5],
+    target: [23.6, 1.2, 8.6], pos: [21.5, 3.0, 22.0],
     text: "An automated forklift loads wrapped pallets through the roller-shutter dock door. When the truck is full it leaves and the next one reverses onto the dock.",
     specs: [["Truck", "4 pallets"], ["Loading", "Autonomous forklift"], ["Dock", "Roller shutter + leveller"]] },
 ];
 
-export const OVERVIEW = { pos: [41, 40, 50], target: [6, -1, 1.5] };
+export const OVERVIEW = { pos: [41, 25, 50], target: [6, -1, 1.5] };

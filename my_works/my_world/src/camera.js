@@ -19,7 +19,10 @@ export class CameraDirector {
     this.mode = "overview";
     this.tween = null;
     this.tour = null;
-    this.follow = { obj: null, kind: null, last: new THREE.Vector3(), has: false };
+    this.follow = { obj: null, kind: null, last: new THREE.Vector3(), has: false, t: 0, sph: null, drag: false, hold: 0 };
+    // grabbing the view in follow mode pauses the cinematic moves; they resume 3 s after letting go
+    controls.addEventListener("start", () => { this.follow.drag = true; });
+    controls.addEventListener("end", () => { this.follow.drag = false; this.follow.hold = 3; });
     this.journey = { u: 0, goal: 0 };
     const pts = [OVERVIEW, ...SECTIONS, OVERVIEW];
     this.jPos = new THREE.CatmullRomCurve3(pts.map((p) => v3(p.pos)), false, "centripetal");
@@ -47,6 +50,7 @@ export class CameraDirector {
   }
 
   kill() {
+    (this.lehrStation || this.sim.stations.find((st) => st.key === "lehr"))?.setXray(false);
     this.tween?.kill();
     this.tween = null;
     this.tour?.kill();
@@ -154,6 +158,8 @@ export class CameraDirector {
     this.follow.obj = pick;
     this.follow.kind = "bottle";
     this.follow.has = false;
+    this.follow.sph = null;
+    this.follow.t = Math.random() * 40;   // a different camera rhythm each time
     this.highlight.hide();
     this.onSection(null);
     if (!pick) return;
@@ -198,6 +204,58 @@ export class CameraDirector {
     return `Truck · ${o.state === "docked" ? "Loading" : "Departing to the customer"}`;
   }
 
+  /** Cinematic follow: slowly breathing zoom, a camera that rises and dips, and an orbit that wanders
+   *  around the product and now and then reverses, so every part of its journey is seen from many sides. */
+  cinematicFollow(dt) {
+    const f = this.follow, cam = this.camera, tgt = this.controls.target;
+    const off = this._off || (this._off = new THREE.Vector3());
+    off.copy(cam.position).sub(tgt);
+    if (!f.sph) f.sph = new THREE.Spherical().setFromVector3(off);   // pick up from wherever the camera is
+    const t = (f.t += dt), sph = f.sph, ease = Math.min(1, dt * 0.9);
+    // zoom range per product: close-up to wide
+    // inside the annealing lehr (cooling tunnel) the bottle is only visible through the row of windows on
+    // the front (+Z) side: drop low on that side and look in through the glass, drifting left and right
+    const S = this.sim.paths.S, o = f.obj;
+    const enclosed = f.kind === "bottle" && o.stage === "line" && o.s > S.lehr0 + 0.2 && o.s < S.lehr1 - 0.2;
+    this.lehrStation = this.lehrStation || this.sim.stations.find((st) => st.key === "lehr");
+    this.lehrStation?.setXray(enclosed);
+    let thErr = 0;
+    if (enclosed) {
+      const want = 0.45 * Math.sin(t * 0.23);
+      thErr = Math.atan2(Math.sin(want - sph.theta), Math.cos(want - sph.theta));
+    }
+    const [rMin, rMax] = enclosed ? [1.6, 3.0] : { bottle: [1.3, 4.6], carton: [2.0, 5.5], pallet: [3.8, 9], truck: [10, 22] }[f.kind];
+    // while swinging round to the window side, stay high so the camera passes over the tunnel, not through it
+    const lift = enclosed ? Math.min(1, Math.abs(thErr) / 0.6) : 0;
+    const [eMin, eMax] = enclosed ? [4 + 56 * lift, 14 + 56 * lift] : [8, 55];
+    const z = THREE.MathUtils.clamp(0.5 + 0.32 * Math.sin(t * 0.21 + 1.3) + 0.18 * Math.sin(t * 0.53 + 2.1), 0, 1);
+    sph.radius += (rMin + (rMax - rMin) * z - sph.radius) * ease;
+    // height: from near floor level (8 deg) up to a high look-down (55 deg)
+    const e = THREE.MathUtils.clamp(0.5 + 0.35 * Math.sin(t * 0.17 + 0.4) + 0.15 * Math.sin(t * 0.41), 0, 1);
+    const phiWant = Math.PI / 2 - THREE.MathUtils.degToRad(eMin + (eMax - eMin) * e);
+    sph.phi += (phiWant - sph.phi) * ease;
+    // direction: orbit speed drifts between turning one way and the other
+    if (enclosed) {
+      // only swing round once the camera has climbed high enough to clear the tunnel roof
+      const elev = 90 - THREE.MathUtils.radToDeg(sph.phi);
+      if (lift < 0.3 || elev > eMin - 12) sph.theta += thErr * Math.min(1, dt * 1.2);
+    }
+    else sph.theta += (0.34 * Math.sin(t * 0.12 + 0.6) + 0.1 * Math.sin(t * 0.37)) * dt;
+    off.setFromSpherical(sph);
+    const p = this._tmp.copy(tgt).add(off);
+    // stay above the floor and, until the truck leaves, inside the building
+    let clamped = false;
+    const minY = Math.max(0.35, tgt.y + 0.15);
+    if (p.y < minY) { p.y = minY; clamped = true; }
+    if (f.kind !== "truck") {
+      const B = BUILDING, m = 0.6;
+      const x = THREE.MathUtils.clamp(p.x, B.x0 + m, B.x1 - m), zz = THREE.MathUtils.clamp(p.z, B.z0 + m, B.z1 - m);
+      if (x !== p.x || zz !== p.z) { p.x = x; p.z = zz; clamped = true; }
+    }
+    if (clamped) { const th = sph.theta; sph.setFromVector3(off.copy(p).sub(tgt)); sph.theta = th + Math.atan2(Math.sin(sph.theta - th), Math.cos(sph.theta - th)); }
+    cam.position.copy(p);
+  }
+
   // ---------------------------------------------------------------- per frame
   wheel(dy) {
     if (this.mode !== "scroll") return false;
@@ -209,22 +267,24 @@ export class CameraDirector {
       const p = this.followPoint(this._p || (this._p = new THREE.Vector3()));
       if (!p) { this.startFollow(); return; }
       if (!this.tween?.isActive()) {
-        if (!this.follow.has) { this.follow.last.copy(p); this.follow.has = true; }
-        // translate camera + orbit target with the product, so the user can still orbit around it
-        const d = this._tmp.copy(p).sub(this.follow.last);
+        // move camera + orbit target together so the target closes in on the product (no lasting lag),
+        // and the user can still orbit around it
+        const d = this._tmp.copy(p).sub(this.controls.target).multiplyScalar(Math.min(1, dt * 6));
         const lim = this.follow.kind === "truck" ? 4 : 1.5;
-        if (d.length() > lim) {
-          d.setLength(lim);
-        }
+        if (d.length() > lim) d.setLength(lim);
         this.camera.position.add(d);
         this.controls.target.add(d);
-        this.follow.last.add(d);
-        // keep a sensible distance as the product changes from bottle to truck
-        const want = { bottle: 3.6, carton: 4.2, pallet: 6.5, truck: 16 }[this.follow.kind];
-        const off = this.camera.position.clone().sub(this.controls.target);
-        const len = off.length();
-        off.setLength(len + (want - len) * Math.min(1, dt * 1.2));
-        this.camera.position.copy(this.controls.target).add(off);
+        const f = this.follow;
+        if (f.drag || f.hold > 0) {
+          // the user is looking around: just ride along, keeping a sensible distance
+          f.hold -= dt;
+          f.sph = null;
+          const want = { bottle: 3.6, carton: 4.2, pallet: 6.5, truck: 16 }[f.kind];
+          const off = this.camera.position.clone().sub(this.controls.target);
+          const len = off.length();
+          off.setLength(len + (want - len) * Math.min(1, dt * 1.2));
+          this.camera.position.copy(this.controls.target).add(off);
+        } else this.cinematicFollow(dt);
       }
       this.onFollow(this.describeFollow());
     }
