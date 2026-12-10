@@ -1,5 +1,21 @@
 [
   {
+    "slug": "my-world",
+    "href": "my_works/my_world/live/index.html",
+    "title": "My World",
+    "desc": "A live 3D digital twin of a glass bottle plant in a forest clearing, from furnace to truck dock; switch seasons, time of day, wind and rain",
+    "category": "Three.js / Digital Twin",
+    "tags": [
+      "3d",
+      "landing"
+    ],
+    "isNew": true,
+    "preview": false,
+    "autoscroll": false,
+    "element": "a real-time factory digital twin set in a living landscape whose season, time of day, wind and weather you control",
+    "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
+  },
+  {
     "slug": "th-particles",
     "href": "my_works/th particles/index.html",
     "title": "TH Particles",
