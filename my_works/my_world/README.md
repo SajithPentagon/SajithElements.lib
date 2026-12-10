@@ -4,7 +4,7 @@ This is a real-time digital twin of a glass bottle plant. It covers raw batch, f
 
 "Lumen Glassworks" is a fictional brand.
 
-**Live:** https://sajithelements.vercel.app/prompt/3d/glass-factory/live/
+**Live:** https://sajithelements.vercel.app/my_works/my_world/live/
 
 ## Run it
 
