@@ -1,10 +1,10 @@
 // DOM user interface: section navigator + info panel, live production stats, playback controls,
-// camera modes, roof/wall toggles, quality switch, fullscreen, keyboard shortcuts, scroll journey.
+// camera modes, environment (season, time of day, wind, sunshine), roof/wall toggles, quality switch, fullscreen, keyboard shortcuts, scroll journey.
 import { SECTIONS } from "./layout.js";
 
 const $ = (id) => document.getElementById(id);
 
-export function createUI({ sim, director, factory, setQuality, canvas }) {
+export function createUI({ sim, director, factory, setQuality, canvas, seasons }) {
   // ---- section navigator
   const nav = $("sections");
   nav.innerHTML = "";
@@ -103,6 +103,38 @@ export function createUI({ sim, director, factory, setQuality, canvas }) {
     else document.documentElement.requestFullscreen?.();
   }
 
+  // ---- seasons
+  const seasonNav = $("seasons");
+  const syncSeason = (n) => { for (const b of seasonNav.querySelectorAll("button")) { const on = b.dataset.season === n; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); } };
+  seasonNav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) seasons.set(b.dataset.season); });
+  syncSeason(seasons.name);
+
+  // ---- environment panel: time of day, wind, sunshine
+  const more = $("env-more"), panel = $("env-panel");
+  const setPanel = (open) => { panel.hidden = !open; more.setAttribute("aria-expanded", open); };
+  more.addEventListener("click", () => setPanel(panel.hidden));
+  setPanel(innerWidth > 900);
+  const tod = $("tod"), todOut = $("tod-out"), lapse = $("btn-timelapse");
+  const fmtHour = (h) => `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.floor((h % 1) * 60 + 1e-6)).padStart(2, "0")}`;
+  const syncHour = (h) => { tod.value = h; todOut.textContent = fmtHour(h); };
+  tod.addEventListener("input", () => { seasons.setTimelapse(0); seasons.setHour(+tod.value); });
+  lapse.addEventListener("click", () => seasons.setTimelapse(seasons.timelapse ? 0 : 1.2));
+  const wind = $("wind"), windOut = $("wind-out");
+  const windName = (w) => (w < 0.08 ? "Calm" : w < 0.35 ? "Breeze" : w < 0.65 ? "Windy" : "Storm");
+  const syncWind = (w) => { wind.value = w; windOut.textContent = windName(w); wind.style.setProperty("--p", `${w * 100}%`); };
+  wind.addEventListener("input", () => seasons.setWind(+wind.value));
+  const sunshine = $("sunshine");
+  const syncSun = (on) => { for (const b of sunshine.querySelectorAll("button")) b.classList.toggle("active", (b.dataset.sun === "1") === on); };
+  sunshine.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) seasons.setSunny(b.dataset.sun === "1"); });
+  seasons.onChange((what, v) => {
+    if (what === "season") syncSeason(v);
+    else if (what === "hour") syncHour(v);
+    else if (what === "wind") syncWind(v);
+    else if (what === "sunny") syncSun(v);
+    else if (what === "timelapse") lapse.setAttribute("aria-pressed", v);
+  });
+  syncHour(seasons.hour); syncWind(seasons.wind); syncSun(seasons.sunny);
+
   // ---- keyboard
   window.addEventListener("keydown", (e) => {
     if (e.target.closest?.("input, select, textarea")) return;
@@ -111,6 +143,7 @@ export function createUI({ sim, director, factory, setQuality, canvas }) {
     else if (e.key === "o" || e.key === "O" || e.key === "Escape") setMode("overview");
     else if (e.key === "t" || e.key === "T") setMode("tour");
     else if (e.key === "b" || e.key === "B") setMode("follow");
+    else if (e.key === "s" || e.key === "S") { const order = ["spring", "summer", "autumn", "winter"]; seasons.set(order[(order.indexOf(seasons.name) + 1) % 4]); }
     else if (/^[1-8]$/.test(e.key)) { setModeButtons(null); director.focus(SECTIONS[+e.key - 1].key); }
   });
 

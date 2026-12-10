@@ -27,10 +27,11 @@ export const fbm2 = (x, z) => noise2(x, z) * 0.6 + noise2(x * 2.1 + 5.2, z * 2.1
 
 // ---------------------------------------------------------------- card geometry builder
 class Cards {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.i = []; this.c = []; }
+  constructor(seed = 1) { this.p = []; this.n = []; this.uv = []; this.i = []; this.c = []; this.k = []; this.r = rng(seed * 7 + 3); }
   /** Quad a-b-c-d (counter-clockwise), uv per corner, normals from nrm(vertex), ambient occlusion from ao(vertex). */
   quad(a, b, c, d, uvs, nrm, ao = () => 1) {
     const base = this.p.length / 3;
+    const rnd = this.r();                     // one random per card (seasonal leaf colour / leaf fall)
     for (const [k, v] of [a, b, c, d].entries()) {
       this.p.push(v.x, v.y, v.z);
       const nn = nrm(v);
@@ -38,6 +39,7 @@ class Cards {
       this.uv.push(uvs[k * 2], uvs[k * 2 + 1]);
       const o = ao(v);
       this.c.push(o, o, o);
+      this.k.push(rnd);
     }
     this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -47,6 +49,7 @@ class Cards {
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute("aRnd", new THREE.Float32BufferAttribute(this.k, 1));
     g.setIndex(this.i);
     g.computeBoundingSphere();
     return g;
@@ -57,7 +60,7 @@ const UP = V(0, 1, 0);
 
 /** Spruce of unit height: drooping branch sprays in whorls + dense core + leader. */
 function spruceGeo(seed, lod) {
-  const r = rng(seed), C = new Cards();
+  const r = rng(seed), C = new Cards(seed);
   const whorls = lod ? 12 : 24, per = lod ? 6 : 8;
   const crownBase = 0.08 + r() * 0.06, Rmax = 0.2 + r() * 0.06;
   for (let w = 0; w < whorls; w++) {
@@ -95,7 +98,7 @@ function spruceGeo(seed, lod) {
 
 /** Broadleaf tree of unit height: leaf-cluster cards on an irregular ellipsoid crown. */
 function broadleafGeo(seed, lod) {
-  const r = rng(seed), C = new Cards();
+  const r = rng(seed), C = new Cards(seed);
   const cy = 0.6 + r() * 0.06, rx = 0.26 + r() * 0.06, ry = 0.26 + r() * 0.05, rz = rx * (0.85 + r() * 0.3);
   const n = lod ? 30 : 80;
   // a few sub-lobes make the crown irregular
@@ -125,7 +128,7 @@ function broadleafGeo(seed, lod) {
 }
 
 /** Trunk + main limbs (bark UVs: u around, v in metres / 1 m tile once scaled). */
-function trunkGeo(seed, kind, crown) {
+function trunkGeo(seed, kind, crown, lod = 0) {
   const r = rng(seed + 99), parts = [];
   if (kind === "spruce") {
     const g = new THREE.CylinderGeometry(0.003, 0.02, 1, 7, 1, true);
@@ -146,6 +149,19 @@ function trunkGeo(seed, kind, crown) {
       b.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, to.clone().sub(from).normalize()));
       b.translate(from.x, from.y, from.z);
       parts.push(b);
+      // finer twigs off each limb: hidden in the leafy seasons, they give the bare winter crown its shape
+      const twigs = lod ? 1 : 3;
+      for (let j = 0; j < twigs; j++) {
+        const f2 = from.clone().lerp(to, 0.45 + r() * 0.5);
+        const a2 = a + (r() - 0.5) * 2.2;
+        const t2 = f2.clone().add(V(Math.cos(a2) * crown.rx * 0.45, crown.ry * (0.2 + r() * 0.5), Math.sin(a2) * crown.rz * 0.45));
+        const l2 = f2.distanceTo(t2);
+        const tw = new THREE.CylinderGeometry(0.0015, 0.005, l2, 4, 1, true);
+        tw.translate(0, l2 / 2, 0);
+        tw.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, t2.clone().sub(f2).normalize()));
+        tw.translate(f2.x, f2.y, f2.z);
+        parts.push(tw);
+      }
     }
   }
   const g = mergeGeometries(parts);
@@ -156,7 +172,7 @@ function trunkGeo(seed, kind, crown) {
 
 /** Grass tuft / fern: three crossed vertical cards, unit size. */
 function tuftGeo() {
-  const C = new Cards();
+  const C = new Cards(5);
   for (let k = 0; k < 3; k++) {
     const a = (k / 3) * Math.PI;
     const s = V(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
@@ -167,14 +183,24 @@ function tuftGeo() {
 }
 
 // ---------------------------------------------------------------- materials
-export const windUniform = { value: 0 };
+export const windUniform = { value: 0 };          // wind phase (advances faster in strong wind)
+/** Wind strength 0 (calm) … 1 (storm); 0.3 is a light breeze. */
+export const windAmp = { value: 0.3 };
 
-function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, alphaTest = 0.45 } = {}) {
+/** Seasonal look per foliage kind (driven by seasons.js): tint, autumn colour, leaf fall, blossom, snow. */
+const seasonSet = () => ({ uTint: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uBare: { value: 0 }, uBloom: { value: 0 }, uSnow: { value: 0 } });
+export const foliageSeason = { needle: seasonSet(), leaf: seasonSet(), grass: seasonSet() };
+const KIND = { needle: 0, leaf: 1, grass: 2 };
+
+function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, alphaTest = 0.45, kind = "leaf" } = {}) {
+  const S = foliageSeason[kind];
   const m = new THREE.MeshStandardMaterial({ map, alphaMap, alphaTest, vertexColors: true, side: THREE.DoubleSide, roughness: 0.88, metalness: 0 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWind = windUniform;
+    sh.uniforms.uWindAmp = windAmp;
+    Object.assign(sh.uniforms, S);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uWind;")
+      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform float uBare;\nattribute float aRnd;\nvarying float vRnd;\nvarying float vInst;\nvarying float vUp;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
@@ -182,16 +208,55 @@ function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, alphaTe
   vec2 ip = vec2(0.0);
 #endif
   float ph = dot(ip, vec2(0.13, 0.17));
-  float sw = sin(uWind * 0.9 + ph) * 0.65 + sin(uWind * 2.3 + ph * 1.7) * 0.25;
+  // gusts roll across the forest as a travelling wave; strength scales sway, flutter and a steady lean
+  float gust = 0.75 + 0.45 * sin(uWind * 0.35 - dot(ip, vec2(0.045, 0.03)));
+  float amp = (0.25 + uWindAmp * 2.5) * gust;
+  float sw = (sin(uWind * 0.9 + ph) * 0.65 + sin(uWind * 2.3 + ph * 1.7) * 0.25) * amp;
   float hh = transformed.y * transformed.y;
-  transformed.x += sw * ${sway.toFixed(4)} * hh;
-  transformed.z += sw * ${(sway * 0.6).toFixed(4)} * hh;
-  transformed += normal * sin(uWind * 5.0 + position.x * 41.0 + position.z * 37.0 + ph) * ${flutter.toFixed(4)};`);
+  float lean = uWindAmp * uWindAmp * gust * 1.6;
+  transformed.x += (sw + lean) * ${sway.toFixed(4)} * hh;
+  transformed.z += (sw * 0.6 + lean * 0.35) * ${sway.toFixed(4)} * hh;
+  transformed += normal * sin(uWind * 5.0 + position.x * 41.0 + position.z * 37.0 + ph) * ${flutter.toFixed(4)} * (0.4 + uWindAmp * 3.0);
+  vRnd = aRnd;
+  vInst = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
+  vUp = normal.y;
+  if (aRnd < uBare) transformed = vec3(0.0);   // fallen leaves: the card collapses (degenerate, never rasterised)`);
     // the same soft "volume" normal on both faces of a card (no dark back faces)
-    sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>",
-      THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>
+#define SEASON_KIND ${KIND[kind]}
+uniform vec3 uTint;
+uniform float uDry, uBare, uBloom, uSnow;
+varying float vRnd;
+varying float vInst;
+varying float vUp;`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+  {
+    vec3 c = diffuseColor.rgb * uTint;
+    float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  #if SEASON_KIND == 1
+    // autumn: each tree gets its own mix of gold, orange, red and brown; a few turn late
+    float p = fract(vInst * 2.7 + vRnd * 0.45);
+    vec3 a = p < 0.3 ? vec3(1.0, 0.55, 0.08) : p < 0.55 ? vec3(0.92, 0.22, 0.06) : p < 0.85 ? vec3(0.96, 0.76, 0.16) : vec3(0.55, 0.3, 0.12);
+    float dry = uDry * smoothstep(0.0, 0.3, vInst + vRnd * 0.25);
+    c = mix(c, a * (lum * 2.3 + 0.04), dry);
+    // spring: blossom on some trees (pink or white)
+    float bl = uBloom * step(0.55, vInst) * step(0.45, vRnd);
+    c = mix(c, mix(vec3(1.0, 0.8, 0.87), vec3(1.0, 0.97, 0.94), step(0.8, vInst)) * (lum * 1.35 + 0.3), bl * 0.9);
+    // winter: what stays on the bare crown reads as twigs and dead leaves
+    c = mix(c, vec3(0.24, 0.2, 0.17) * (lum * 1.6 + 0.45), smoothstep(0.5, 0.9, uBare));
+  #elif SEASON_KIND == 2
+    c = mix(c, vec3(0.8, 0.67, 0.4) * (lum * 1.8 + 0.16), uDry * (0.55 + 0.45 * vRnd));   // straw
+  #endif
+    // snow lies on the upward-facing sprays; each tree carries a different load, the lit texels take it first
+    float sn = uSnow * smoothstep(0.32, 0.7, vUp + (vRnd - 0.5) * 0.6) * (0.55 + 0.45 * vInst) * smoothstep(0.01, 0.1, lum);
+    c = mix(c, vec3(0.9, 0.93, 0.98) * (0.85 + lum * 0.6), clamp(sn, 0.0, 0.85));
+    diffuseColor.rgb = c;
+  }`)
+      .replace("#include <normal_fragment_begin>",
+        THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));
   };
-  m.customProgramCacheKey = () => `foliage${flutter}${sway}${alphaTest}`;
+  m.customProgramCacheKey = () => `foliage${flutter}${sway}${alphaTest}${kind}`;
   return m;
 }
 
@@ -226,9 +291,9 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
   const bark = tex.bark;
   bark.repeat(2, 1);
 
-  const matNeedle = foliageMaterial(needles, { sway: 0.01 });
-  const matLeaf = foliageMaterial(leaves, { flutter: 0.0025, sway: 0.014 });
-  const matTuft = foliageMaterial(tuftT, { sway: 0.05, alphaTest: 0.4 });
+  const matNeedle = foliageMaterial(needles, { sway: 0.01, kind: "needle" });
+  const matLeaf = foliageMaterial(leaves, { flutter: 0.0025, sway: 0.014, kind: "leaf" });
+  const matTuft = foliageMaterial(tuftT, { sway: 0.05, alphaTest: 0.4, kind: "grass" });
   const matBark = new THREE.MeshStandardMaterial({ ...bark.props(0.8), color: 0xb8aa9a, roughness: 1 });
   const matBirch = new THREE.MeshStandardMaterial({ ...bark.props(0.5), color: 0xe9e6de, roughness: 0.9 });
 
@@ -243,7 +308,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
   for (let v = 0; v < 3; v++) {
     for (const lod of [0, 1]) {
       const b = broadleafGeo(41 + v * 13, lod);
-      (variants.broadleaf[v] ||= [])[lod] = { foliage: b.foliage, trunk: trunkGeo(41 + v, "broadleaf", b.crown), birch: v === 2 };
+      (variants.broadleaf[v] ||= [])[lod] = { foliage: b.foliage, trunk: trunkGeo(41 + v, "broadleaf", b.crown, lod), birch: v === 2 };
     }
   }
   const bushGeo = (() => {
@@ -324,5 +389,13 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
   }
 
   for (const b of batches.values()) b.build(group);
-  return { group, update(t) { windUniform.value = t; } };
+  let last = null;
+  return {
+    group,
+    update(t) {
+      const dt = last === null ? 0 : Math.min(0.1, t - last);
+      last = t;
+      windUniform.value += dt * (0.55 + windAmp.value * 1.9);
+    },
+  };
 }

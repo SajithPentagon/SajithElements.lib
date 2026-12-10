@@ -15,6 +15,7 @@ import { makePaths, OVERVIEW } from "./layout.js";
 import { Simulation } from "./animations.js";
 import { createFactory, createHighlight } from "./factory.js";
 import { createSite } from "./site.js";
+import { createSeasons } from "./seasons.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
 import { createFurnace } from "./stations/furnace.js";
@@ -78,12 +79,13 @@ controls.maxDistance = 160;
 controls.screenSpacePanning = true;
 
 // lighting: sky + sun (shadows through the open cutaway front) + soft interior fill
-scene.add(new THREE.HemisphereLight(0xe4ecff, 0x6d6457, 0.6));
+const hemi = new THREE.HemisphereLight(0xe4ecff, 0x6d6457, 0.6);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.0);
 sun.position.set(22, 46, 30);
 sun.target.position.set(0, 0, -1);
 sun.castShadow = true;
-Object.assign(sun.shadow.camera, { left: -66, right: 60, top: 40, bottom: -42, near: 5, far: 160 });
+Object.assign(sun.shadow.camera, { left: -66, right: 60, top: 40, bottom: -42, near: 5, far: 200 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
@@ -101,6 +103,15 @@ const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
 gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0 });
 gtao.blendIntensity = 0.85;
 composer.addPass(gtao);
+// GTAO's normal/depth pre-pass already skips points and lines; also skip sprites (sun / moon discs), or
+// the huge sky quads would be shaded as geometry and darken the sky
+{
+  const hide = gtao._overrideVisibility.bind(gtao);
+  gtao._overrideVisibility = function () {
+    hide();
+    this.scene.traverse((o) => { if (o.isSprite && o.visible) { o.visible = false; this._visibilityCache.push(o); } });
+  };
+}
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 2.6);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -175,10 +186,25 @@ async function boot() {
   sim.commit();
   progress(0.97, "Compiling shaders");
   await frame();
+  // environment: season, time of day, wind and sunshine. URL (?season=winter&time=18.5&wind=0.8&sunny=0) wins,
+  // otherwise the last settings picked (summer, 13:00, light breeze, sunny the first time)
+  const seasons = createSeasons({ scene, renderer, camera, sun, hemi, fill, site });
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("lumen-env") || "{}"); } catch {}
+  const pnum = (k) => (params.has(k) ? parseFloat(params.get(k)) : undefined);
+  seasons.set(params.get("season") || saved.season || "summer", { instant: true });
+  seasons.setHour(pnum("time") ?? saved.hour ?? 13);
+  seasons.setWind(pnum("wind") ?? saved.wind ?? 0.3);
+  seasons.setSunny(params.has("sunny") ? params.get("sunny") !== "0" : saved.sunny ?? true, { instant: true });
+  let saveT = 0;
+  seasons.onChange(() => {
+    clearTimeout(saveT);   // debounced: the time-lapse changes the hour every frame
+    saveT = setTimeout(() => { try { localStorage.setItem("lumen-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, sunny: seasons.sunny })); } catch {} }, 400);
+  });
   renderer.compile(scene, camera);
 
   const director = new CameraDirector({ camera, controls, sim, shipping, highlight });
-  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality });
+  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons });
   ui.setQualityValue(quality);
 
   addEventListener("resize", () => {
@@ -196,6 +222,7 @@ async function boot() {
     sim.update(dt);
     factory.update(sim.time);
     site.update(realT);
+    seasons.update(dt);
     highlight.update(realT, dt);
     director.update(dt);
     controls.update(dt);
@@ -207,7 +234,7 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, gtao, site, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, gtao, site, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
   // opening: zoom into section A, then a cinematic pass through every section (skipped for ?mode=, tests, reduced motion)
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   { const ov = director.overview(); camera.position.set(...ov.pos); controls.target.set(...ov.target); } // plant fills the screen

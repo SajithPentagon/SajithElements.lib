@@ -59,6 +59,33 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .modes button.active { background: var(--glass-3); color: var(--fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); padding: 0 16px 0 14px; }
 .modes button.active span { max-width: 140px; }
 
+/* ---------- environment card (top-left, under the brand): seasons + time / wind / sunshine ---------- */
+.env { top: 78px; left: 18px; padding: 6px; border-radius: 26px; width: max-content; max-width: calc(100vw - 36px); }
+.env-row { display: flex; align-items: center; gap: 4px; }
+.seasons { display: flex; gap: 4px; }
+.seasons button, .env-more { height: 40px; min-width: 40px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 999px; background: transparent; color: var(--fg-2); cursor: pointer; transition: background 0.2s, color 0.2s, padding 0.3s; }
+.seasons button span { max-width: 0; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 500; transition: max-width 0.35s ease; }
+.seasons button:hover, .env-more:hover { background: var(--glass-2); color: var(--fg); }
+.seasons button.active { background: var(--solid); color: var(--ink); padding: 0 14px 0 11px; }
+.seasons button.active span { max-width: 90px; }
+.env-more { margin-left: 2px; border-left: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0 999px 999px 0; }
+.env-more[aria-expanded="true"] { background: var(--glass-3); color: var(--fg); }
+.env-panel { display: grid; gap: 12px; padding: 12px 10px 8px; margin-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.env-panel[hidden] { display: none; }
+.env-field { display: grid; gap: 7px; }
+.env .range { height: 22px; flex: 1; min-width: 0; }
+.env .range::-webkit-slider-thumb { width: 22px; height: 22px; }
+.env .range::-moz-range-thumb { width: 22px; height: 22px; }
+.env-line { display: flex; align-items: center; gap: 8px; }
+.mini { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--edge); background: var(--glass-2); color: var(--fg); cursor: pointer; }
+.mini svg { width: 17px; height: 17px; }
+.mini[aria-pressed="true"] { background: var(--solid); color: var(--ink); border-color: transparent; }
+#tod { background: linear-gradient(90deg, #101a38 0%, #1d2b58 21%, #f2a25e 27%, #9cc8ee 38%, #8cc0f0 62%, #f39858 80%, #27336a 86%, #101a38 100%); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.seg button { height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; background: transparent; color: var(--fg-2); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.seg button svg { width: 16px; height: 16px; }
+.seg button.active { background: var(--solid); color: var(--ink); }
+
 /* ---------- right column ---------- */
 .side { position: fixed; z-index: 10; top: 18px; right: 18px; width: 320px; display: grid; gap: 14px; pointer-events: none; }
 .side > * { pointer-events: auto; }
@@ -96,9 +123,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .slider { display: grid; gap: 8px; }
 .slider-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--fg-2); }
 .slider-top output { font-variant-numeric: tabular-nums; color: var(--fg); }
-#speed { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; border-radius: 999px; cursor: pointer; background: linear-gradient(90deg, var(--solid) 0 var(--p, 20%), rgba(255, 255, 255, 0.14) var(--p, 20%)); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2); }
-#speed::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
-#speed::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+#speed, .range { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; border-radius: 999px; cursor: pointer; background: linear-gradient(90deg, var(--solid) 0 var(--p, 20%), rgba(255, 255, 255, 0.14) var(--p, 20%)); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2); }
+#speed::-webkit-slider-thumb, .range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+#speed::-moz-range-thumb, .range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
 .ctl-row { grid-column: span 2; display: flex; gap: 8px; align-items: center; }
 .tg input { position: absolute; opacity: 0; pointer-events: none; }
 .tg:has(input:checked) { background: var(--solid); color: var(--ink); border-color: transparent; }

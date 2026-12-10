@@ -3,7 +3,7 @@
 // marked bays, kerbs, grass medians, parked cars, street lamps, park trees and a sky dome.
 import * as THREE from "three";
 import { YARD_Y, BUILDING } from "./layout.js";
-import { createVegetation, rng, fbm2 } from "./forest.js";
+import { createVegetation, rng, fbm2, foliageSeason, windAmp } from "./forest.js";
 import { applySurface } from "./surface.js";
 
 const B = BUILDING;
@@ -97,20 +97,27 @@ function instanceModel(root, list, parent, { shadows = true } = {}) {
 }
 
 // ---------------------------------------------------------------- terrain material: grass <-> forest floor
+/** Seasonal ground look (driven by seasons.js). */
+export const groundSeason = { uGrassTint: { value: new THREE.Color(1, 1, 1) }, uLitterTint: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 } };
 function groundMaterial(grass, litter) {
   const m = new THREE.MeshStandardMaterial({ ...grass.props(0.9), roughness: 1, vertexColors: false });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.litterMap = { value: litter.map };
+    Object.assign(sh.uniforms, groundSeason);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float aForest;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvForest = aForest;\nvWorldXZ = (modelMatrix * vec4(position, 1.0)).xz;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D litterMap;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D litterMap;\nuniform vec3 uGrassTint, uLitterTint;\nuniform float uSnow;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
       .replace("#include <map_fragment>", `#include <map_fragment>
   vec3 litterC = texture2D(litterMap, vWorldXZ / 4.0).rgb;
   float macro = texture2D(map, vWorldXZ / 97.0).g;           // large-scale variation (breaks tiling)
   float edge = smoothstep(0.0, 1.0, vForest + (macro - 0.35) * 0.8);
-  diffuseColor.rgb = mix(diffuseColor.rgb, litterC, edge) * (0.82 + macro * 0.45);`);
+  diffuseColor.rgb = mix(diffuseColor.rgb * uGrassTint, litterC * uLitterTint, edge) * (0.82 + macro * 0.45);
+  // snow cover: settles in patches first, then blankets everything
+  float fine = texture2D(map, vWorldXZ / 11.0).g;
+  float sn = uSnow * smoothstep(0.0, 0.25, uSnow * 1.35 - (1.0 - macro) * 0.3 - fine * 0.15);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.9 + macro * 0.1 + fine * 0.06), sn);`);
   };
   m.customProgramCacheKey = () => "ground-blend";
   return m;
@@ -118,18 +125,23 @@ function groundMaterial(grass, litter) {
 
 function skyDome() {
   const g = new THREE.SphereGeometry(650, 32, 16);
-  const p = g.attributes.position, c = new Float32Array(p.count * 3);
-  const top = new THREE.Color(0x6f9ccc), mid = new THREE.Color(0xb6cde0), hor = new THREE.Color(0xdfe7ea), t = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const h = p.getY(i) / 650;
-    if (h > 0.12) t.copy(mid).lerp(top, Math.min(1, (h - 0.12) / 0.6)); else t.copy(hor).lerp(mid, Math.max(0, h / 0.12));
-    c.set([t.r, t.g, t.b], i * 3);
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  const p = g.attributes.position, c = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
+  g.setAttribute("color", c);
+  const t = new THREE.Color();
+  /** Recolour the gradient: zenith, mid sky, horizon. */
+  const set = (top, mid, hor) => {
+    for (let i = 0; i < p.count; i++) {
+      const h = p.getY(i) / 650;
+      if (h > 0.12) t.copy(mid).lerp(top, Math.min(1, (h - 0.12) / 0.6)); else t.copy(hor).lerp(mid, Math.max(0, h / 0.12));
+      c.setXYZ(i, t.r, t.g, t.b);
+    }
+    c.needsUpdate = true;
+  };
+  set(new THREE.Color(0x6f9ccc), new THREE.Color(0xb6cde0), new THREE.Color(0xdfe7ea));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   m.renderOrder = -1;
   m.name = "sky";
-  return m;
+  return { mesh: m, set };
 }
 
 // ---------------------------------------------------------------- build
@@ -175,9 +187,10 @@ export function createSite({ assets, mats, tex }) {
   }
   // grass medians with kerbs
   const kerbs = [];
-  const grassTop = new THREE.MeshStandardMaterial({ ...grass.props(0.9), roughness: 1 });
+  const grassTop = groundMaterial(grass, litter);   // same seasonal grass as the terrain
   for (const [x0, z0, x1, z1] of SITE.medians) {
-    rect(x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1, grassTop, root, Y + 0.14, 4);
+    const mm = rect(x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1, grassTop, root, Y + 0.14, 4);
+    mm.geometry.setAttribute("aForest", new THREE.BufferAttribute(new Float32Array(mm.geometry.attributes.position.count), 1));
     kerbs.push([(x0 + x1) / 2, Y + 0.08, z0 + 0.075, x1 - x0, 0.16, 0.15], [(x0 + x1) / 2, Y + 0.08, z1 - 0.075, x1 - x0, 0.16, 0.15],
       [x0 + 0.075, Y + 0.08, (z0 + z1) / 2, 0.15, 0.16, z1 - z0], [x1 - 0.075, Y + 0.08, (z0 + z1) / 2, 0.15, 0.16, z1 - z0]);
   }
@@ -281,6 +294,33 @@ export function createSite({ assets, mats, tex }) {
   for (let x = -150; x <= 230; x += 34) if (Math.abs(x - fc) > 6) lamps.push({ x, y: Y, z: rz1 + 1.2, r: Math.PI / 2 });
   for (let z = 62; z <= 230; z += 32) lamps.push({ x: fx0 - 1.2, y: Y, z, r: 0 });
   instanceModel(assets.models.street_lamp, lamps.map((l) => ({ ...l, color: null })), root);
+  // night lighting: the LED lens material, plus a warm pool of light on the ground under each head
+  let lampLed = null;
+  assets.models.street_lamp.traverse((o) => { if (o.isMesh && o.material.name === "lamp_led") lampLed = o.material; });
+  const poolTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, color: 0xffc98a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6 });
+  const pools = (() => {
+    const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+    const im = new THREE.InstancedMesh(g, poolMat, lamps.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(15, 1, 15);
+    lamps.forEach((l, i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(l.x + 1.45 * Math.cos(l.r), Y + 0.03, l.z - 1.45 * Math.sin(l.r)), q, sc)));
+    im.renderOrder = 2;
+    im.visible = false;
+    root.add(im);
+    return im;
+  })();
+  /** 0 = lamps off (day) … 1 = full night. */
+  const setNight = (k) => {
+    if (lampLed) { lampLed.emissiveIntensity = 0.6 + k * 5; lampLed.emissive.setRGB(1, 0.92 - k * 0.1, 0.8 - k * 0.2); }
+    poolMat.opacity = k * 0.55;
+    pools.visible = k > 0.01;
+  };
 
   // ---- park trees on the medians and around the car parks
   const ornamental = [];
@@ -298,7 +338,8 @@ export function createSite({ assets, mats, tex }) {
 
   const veg = createVegetation({ tex: tex.surf, y0: Y, outside, isGrass, height, ornamental });
   root.add(veg.group);
-  root.add(skyDome());
+  const sky = skyDome();
+  root.add(sky.mesh);
 
-  return { root, update: (t) => veg.update(t) };
+  return { root, update: (t) => veg.update(t), season: { ground: groundSeason, foliage: foliageSeason, sky: sky.set, wind: windAmp, setNight } };
 }

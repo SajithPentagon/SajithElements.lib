@@ -27,6 +27,8 @@ URL options:
 | `?quality=low` | Force the low-quality mode. |
 | `?prewarm=0` | Start from an empty plant. Without it, the plant runs 480 s while loading so it opens in steady production. |
 | `?mode=tour` (also `follow`, `scroll`) | Open in that camera mode. |
+| `?season=winter` (also `spring`, `summer`, `autumn`) | Open in that season. |
+| `?time=18.5` `?wind=0.8` `?sunny=0` | Open at that time of day (hours), wind strength (0–1) or overcast. Without these, the last environment settings picked are used (Summer, 13:00, light breeze, sunny the first time). |
 
 ## Controls
 
@@ -39,6 +41,8 @@ URL options:
 | Cinematic tour (`T`) | Looping tour of every section. Grabbing the view hands control back to you. |
 | Follow a bottle (`B`) | Follows one bottle, then its carton, its pallet and its truck. You can still orbit around it. |
 | Scroll journey | The mouse wheel or touch-drag moves the camera along a path through the plant |
+| Seasons (top-left) or `S` | Spring, Summer, Autumn or Winter. Changing season blends the trees, grass, ground, sky, fog, sunlight and weather over about 2 s. Spring brings fresh greens, blossom and drifting petals. Autumn brings gold/orange/red crowns, thinning leaves, straw grass and falling leaves. Winter brings bare twiggy broadleaf trees, snow-dusted spruces, snow cover, a low cold sun and snowfall. |
+| Environment panel (sliders button next to the seasons) | **Time of day**: 0–24 h. The sun rises, crosses and sets on a season-dependent path: long high summer days, short low winter days. Dawn and dusk turn golden. At night there is moonlight, stars and lit street lamps with pools of light on the car parks. The clock button starts a time-lapse. **Wind**: from Calm through Breeze and Windy to Storm. It scales tree sway, travelling gusts and lean, and how hard petals, leaves and snow are blown. **Sunshine**: Sunny (clear sky, sun disc, crisp shadows) or Cloudy (grey overcast sky, soft light). |
 | `Space` / play button | Pause / play |
 | Speed slider | 0.25× to 8× |
 | Roof / Walls | Show or hide the roof and walls |
@@ -86,7 +90,10 @@ src/site.js             surroundings: grass/forest-floor terrain with hills, fro
                         front and side car parks (marked bays, accessible bays, wheel stops, kerbs, grass medians),
                         parked cars with per-instance paint, street lamps, park trees, sky dome
 src/forest.js           procedural spruce / broadleaf / bush / grass-tuft geometry from alpha cards, per-vertex AO,
-                        instanced with LOD and wind sway
+                        instanced with LOD and wind sway; a seasonal shader adds autumn colour, leaf fall, blossom and snow
+src/seasons.js          environment: season presets (foliage / ground uniforms, sky, fog, light) with smooth
+                        blending, time of day (sun path, dusk, moon, stars, lamps), sunshine / overcast, wind,
+                        GPU weather particles (petals, leaves, snow) kept out of the building
 src/ui.js               DOM controls, keyboard, stats
 src/layout.js           every position, path and production constant, plus section copy
 src/assets.js           GLB loading + InstancedAsset pools
