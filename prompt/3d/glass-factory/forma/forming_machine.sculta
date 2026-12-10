@@ -1,0 +1,42 @@
+# Section B: 6-section IS (individual section) bottle forming machine.
+# Local origin = floor, centre of the section row. Section j mould centre at (X0 + j, 0), mould floor z = 1.15.
+# The bottle conveyor runs along y = -1.2 (front). Gob chutes start under the feeder at (FX, ., 2.62).
+# Moulds, blowheads and takeout arms are animated parts added in Three.js.
+X0 = -2.5
+FX = -3.15
+
+bed = box(6.4, 1.8, 0.7, z0=0, at=(0, 0.3, 0))
+  | mat("machine_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+
+sections = box(0.82, 1.4, 0.45, z0=0.7, at=[(X0 + j, 0.3, 0) for j in range(6)])
+  | mat("section_grey", color=(0.30, 0.32, 0.35), metallic=0.6, roughness=0.42)
+
+blank_side = box(0.7, 0.45, 1.5, z0=1.15, at=[(X0 + j, 0.75, 0) for j in range(6)])
+  | add(cyl(0.05, 0.42, axis=y, segs=16, at=[(X0 + j - 0.2, 0.32, 2.05) for j in range(6)]))
+  | add(cyl(0.05, 0.42, axis=y, segs=16, at=[(X0 + j + 0.2, 0.32, 2.05) for j in range(6)]))
+  | mat("cylinder_steel", color=(0.66, 0.67, 0.68), metallic=0.85, roughness=0.3)
+
+gantry = box(6.9, 0.3, 0.3, at=(0, 0.75, 2.85))
+  | add(box(0.25, 0.25, 2.2, z0=0.7, at=[(-3.35, 0.75, 0), (3.35, 0.75, 0)]))
+  | add(box(0.18, 0.75, 0.14, at=[(X0 + j, 0.375, 2.62) for j in range(6)]))
+  | mat("machine_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+
+blowhead_cyl = cyl(0.06, 0.42, segs=20, at=[(X0 + j, 0.0, 2.36) for j in range(6)])
+  | mat("cylinder_steel", color=(0.66, 0.67, 0.68), metallic=0.85, roughness=0.3)
+
+takeout_pivots = box(0.12, 0.12, 1.12, z0=0.7, at=[(X0 + j + 0.32, -0.55, 0) for j in range(6)])
+  | add(box(0.2, 0.3, 0.22, at=[(X0 + j + 0.32, -0.55, 1.85) for j in range(6)]))
+  | mat("section_grey", color=(0.30, 0.32, 0.35), metallic=0.6, roughness=0.42)
+
+chutes = tube([(-3.15, -0.170, 2.56), (-2.80, 0.100, 2.40), (-2.5, 0.100, 1.86), (-2.5, 0.0, 1.66)], r=0.03)
+  | add(tube([(-3.15, -0.100, 2.56), (-2.80, 0.170, 2.40), (-1.5, 0.170, 1.86), (-1.5, 0.0, 1.66)], r=0.03))
+  | add(tube([(-3.15, -0.030, 2.56), (-2.80, 0.240, 2.40), (-0.5, 0.240, 1.86), (-0.5, 0.0, 1.66)], r=0.03))
+  | add(tube([(-3.15, 0.040, 2.56), (-2.80, 0.310, 2.40), (0.5, 0.310, 1.86), (0.5, 0.0, 1.66)], r=0.03))
+  | add(tube([(-3.15, 0.110, 2.56), (-2.80, 0.380, 2.40), (1.5, 0.380, 1.86), (1.5, 0.0, 1.66)], r=0.03))
+  | add(tube([(-3.15, 0.180, 2.56), (-2.80, 0.450, 2.40), (2.5, 0.450, 1.86), (2.5, 0.0, 1.66)], r=0.03))
+  | mat("chute_steel", color=(0.55, 0.56, 0.57), metallic=0.85, roughness=0.3)
+
+cabinet = box(0.8, 0.5, 1.9, z0=0, at=(3.75, 0.6, 0))
+  | mat("cabinet_white", color=(0.88, 0.89, 0.90), metallic=0.1, roughness=0.4)
+screen = box(0.5, 0.02, 0.32, at=(3.75, 0.34, 1.45))
+  | mat("screen", color=(0.2, 0.5, 0.9), emissive=(0.25, 0.55, 1.0), emissive_strength=1.6)

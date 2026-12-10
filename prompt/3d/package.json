@@ -1,0 +1,18 @@
+{
+  "name": "sculta-3d-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generate 3D models from natural-language prompts with Sculta (formerly Forma) + Claude Code, export GLB for Three.js",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:one": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "mcp:check": "node scripts/mcp-check.mjs",
+    "spec": "sculta spec"
+  },
+  "dependencies": {
+    "sculta-3d": "0.4.6",
+    "three": "0.187.0"
+  }
+}

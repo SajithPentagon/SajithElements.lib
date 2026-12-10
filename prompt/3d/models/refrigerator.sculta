@@ -1,0 +1,73 @@
+# Modern bottom-freezer refrigerator (Sculta-Pipe)
+# Units: metres (glTF / Three.js default). Z is up, the front faces -Y.
+# Sculta converts to glTF Y-up on export, so the front faces +Z in Three.js.
+# Overall: 0.76 m W x 0.73 m D (incl. handles) x 1.78 m H.
+
+# ---------- parameters ----------
+W  = 0.76          # overall width
+H  = 1.78          # overall height
+D  = 0.64          # cabinet depth (without doors)
+T  = 0.058         # door thickness
+G  = 0.008         # gap between doors
+P  = 0.05          # plinth / toe-kick height
+FZ = 0.60          # freezer door height
+yF = -0.30         # cabinet front face (Y)
+yD = yF - 0.001 - T / 2      # door centre Y (1 mm gasket gap)
+yDf = yF - 0.001 - T         # door front face Y
+
+zFz0 = P + 0.006             # freezer door bottom
+zFz1 = zFz0 + FZ             # freezer door top
+zFr0 = zFz1 + G              # fridge door bottom
+zFr1 = H                     # fridge door top
+hFr  = zFr1 - zFr0
+
+# ---------- cabinet (graphite steel sides & top) ----------
+cabinet = box(W - 0.004, D, H - P, at=(0, yF + D / 2, P + (H - P) / 2))
+  | bevel(vertical, 0.012, segs=3)
+  | mat("graphite_steel", color=(0.20, 0.21, 0.23), metallic=0.7, roughness=0.42)
+
+# Recessed black toe-kick with vent slots
+plinth = box(W - 0.06, D - 0.03, P - 0.012, at=(0, yF + 0.03 + (D - 0.03) / 2, 0.012 + (P - 0.012) / 2))
+  | cut(box(0.05, 0.03, 0.012), at=[(-0.24 + i * 0.06, yF + 0.03, 0.012 + (P - 0.012) / 2) for i in range(9)])
+  | mat("black_plastic", color=(0.04, 0.04, 0.045), metallic=0.0, roughness=0.8)
+
+# Levelling feet
+feet = cyl(0.018, 0.012, segs=24, at=[(-0.32, yF + 0.06, 0.006), (0.32, yF + 0.06, 0.006), (-0.32, yF + D - 0.06, 0.006), (0.32, yF + D - 0.06, 0.006)])
+  | mat("rubber", color=(0.03, 0.03, 0.03), metallic=0.0, roughness=0.9)
+
+# ---------- doors (brushed stainless) ----------
+def door(z0, h) = box(W, T, h, at=(0, yD, z0 + h / 2)) | bevel(vertical, 0.014, segs=4)
+
+fridge_door = door(zFr0, hFr)
+  | mat("stainless", color=(0.80, 0.81, 0.82), metallic=0.92, roughness=0.30)
+freezer_door = door(zFz0, FZ)
+  | mat("stainless", color=(0.80, 0.81, 0.82), metallic=0.92, roughness=0.30)
+
+# ---------- handles (satin black bar handles on stand-offs) ----------
+hx  = -W / 2 + 0.07          # handle X (doors hinge on the right)
+hy  = yDf - 0.045            # handle bar centre Y
+hr  = 0.0125                 # handle bar radius
+_so = 0.050                  # stand-off length
+
+fridge_handle = cyl(hr, 0.78, segs=32, at=(hx, hy, zFr0 + 0.10 + 0.39))
+  | add(cyl(0.010, _so, segs=24, axis=y, at=[(hx, yDf - _so / 2, zFr0 + 0.14), (hx, yDf - _so / 2, zFr0 + 0.84)]))
+  | mat("satin_black", color=(0.06, 0.06, 0.065), metallic=0.85, roughness=0.28)
+
+freezer_handle = cyl(hr, 0.56, segs=32, axis=x, at=(0, hy, zFz1 - 0.07))
+  | add(cyl(0.010, _so, segs=24, axis=y, at=[(-0.24, yDf - _so / 2, zFz1 - 0.07), (0.24, yDf - _so / 2, zFz1 - 0.07)]))
+  | mat("satin_black", color=(0.06, 0.06, 0.065), metallic=0.85, roughness=0.28)
+
+# ---------- control panel (glossy black glass + glowing readout) ----------
+_pz = zFr0 + 0.82
+panel = box(0.16, 0.004, 0.10, at=(0.12, yDf - 0.002, _pz))
+  | bevel(vertical, 0.0018, segs=2)
+  | mat("black_glass", color=(0.02, 0.02, 0.025), metallic=0.1, roughness=0.06)
+display = box(0.06, 0.002, 0.022, at=(0.10, yDf - 0.005, _pz + 0.015))
+  | mat("led_display", color=(0.55, 0.85, 1.0), emissive=(0.45, 0.80, 1.0), emissive_strength=2.0)
+buttons = cyl(0.006, 0.002, segs=16, axis=y, at=[(0.07 + i * 0.03, yDf - 0.005, _pz - 0.025) for i in range(4)])
+  | mat("led_buttons", color=(0.9, 0.95, 1.0), emissive=(0.85, 0.92, 1.0), emissive_strength=1.2)
+
+# ---------- hinges (right side, top & middle) ----------
+hinges = box(0.05, 0.07, 0.012, at=(W / 2 - 0.05, yF - 0.02, H + 0.006))
+  | add(box(0.05, 0.03, G - 0.002, at=(W / 2 - 0.05, yF - 0.016, zFz1 + G / 2)))
+  | mat("hinge_steel", color=(0.55, 0.56, 0.58), metallic=0.9, roughness=0.35)

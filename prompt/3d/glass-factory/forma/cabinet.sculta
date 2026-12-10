@@ -1,0 +1,11 @@
+# Electrical control cabinet (MCC) with indicator lamps. Origin = floor centre, door faces -Y.
+body = box(1.2, 0.5, 2.0, z0=0)
+  | add(box(1.24, 0.54, 0.1, z0=0))
+  | mat("cabinet_grey", color=(0.80, 0.81, 0.83), metallic=0.2, roughness=0.4)
+door_line = box(0.01, 0.01, 1.8, z0=0.12, at=(0, -0.252, 0))
+  | add(box(0.04, 0.03, 0.2, at=[(-0.08, -0.26, 1.0), (0.08, -0.26, 1.0)]))
+  | mat("cabinet_dark", color=(0.15, 0.16, 0.18), metallic=0.4, roughness=0.4)
+lamp_green = cyl(0.02, 0.02, axis=y, segs=12, at=[(-0.4, -0.255, 1.7), (0.3, -0.255, 1.7)])
+  | mat("lamp_green", color=(0.2, 1.0, 0.4), emissive=(0.1, 1.0, 0.3), emissive_strength=2.5)
+lamp_amber = cyl(0.02, 0.02, axis=y, segs=12, at=[(-0.3, -0.255, 1.7), (0.4, -0.255, 1.7)])
+  | mat("lamp_amber", color=(1.0, 0.65, 0.1), emissive=(1.0, 0.6, 0.05), emissive_strength=2.5)

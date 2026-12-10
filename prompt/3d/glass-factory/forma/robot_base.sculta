@@ -1,0 +1,8 @@
+# Robot link 0: pedestal + fixed base (top at z = 0.75, J1 axis = Z).
+pedestal = box(0.62, 0.62, 0.5, z0=0)
+  | add(box(0.8, 0.8, 0.04, z0=0))
+  | mat("pedestal_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+base = cyl(0.3, 0.25, segs=40, z0=0.5)
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)
+base_ring = cyl(0.31, 0.03, segs=40, z0=0.72)
+  | mat("robot_dark", color=(0.13, 0.14, 0.16), metallic=0.5, roughness=0.4)

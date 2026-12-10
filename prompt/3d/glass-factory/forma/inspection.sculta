@@ -1,0 +1,26 @@
+# Section D: vision inspection station (2 m). Bottles pass along y = 0 at belt height 0.9.
+# Three cameras and a backlight sit behind the bottles (+Y); a top camera looks down. The scanning light is animated in Three.js.
+cabinet = box(2.0, 0.9, 0.78, z0=0)
+  | bevel(vertical, 0.03, segs=2)
+  | mat("stainless", color=(0.78, 0.79, 0.80), metallic=0.9, roughness=0.28)
+
+posts = box(0.07, 0.07, 1.05, z0=0.78, at=[(-0.96, -0.42, 0), (0.96, -0.42, 0), (-0.96, 0.42, 0), (0.96, 0.42, 0)])
+  | mat("stainless", color=(0.78, 0.79, 0.80), metallic=0.9, roughness=0.28)
+
+hood = box(2.06, 0.92, 0.32, z0=1.82)
+  | mat("hood_white", color=(0.90, 0.91, 0.92), metallic=0.1, roughness=0.38)
+hood_band = box(2.08, 0.94, 0.06, z0=1.86)
+  | mat("brand_blue", color=(0.08, 0.16, 0.32), metallic=0.4, roughness=0.4)
+
+back_panel = box(1.9, 0.04, 0.95, z0=0.86, at=(0, 0.44, 0))
+  | mat("dark_panel", color=(0.10, 0.11, 0.12), metallic=0.3, roughness=0.5)
+
+cameras = box(0.14, 0.2, 0.12, at=[(-0.6, 0.3, 1.1), (0, 0.3, 1.1), (0.6, 0.3, 1.1)])
+  | add(box(0.14, 0.12, 0.2, at=(0, 0, 1.72)))
+  | mat("camera_body", color=(0.12, 0.13, 0.15), metallic=0.5, roughness=0.4)
+lenses = cyl(0.035, 0.08, axis=y, segs=20, at=[(-0.6, 0.17, 1.1), (0, 0.17, 1.1), (0.6, 0.17, 1.1)])
+  | add(cyl(0.035, 0.08, segs=20, at=(0, 0, 1.58)))
+  | mat("lens", color=(0.05, 0.08, 0.12), metallic=0.2, roughness=0.05)
+
+glow_backlight = box(1.6, 0.02, 0.42, at=(0, 0.41, 1.1))
+  | mat("glow_backlight", color=(0.85, 0.92, 1.0), emissive=(0.8, 0.9, 1.0), emissive_strength=2.2)

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GLB Viewer · Sculta models</title>
+  <style>
+    :root { color-scheme: dark; --fg: #e8e9ec; --muted: #9aa0a8; --panel: rgba(20, 22, 26, 0.78); --line: rgba(255, 255, 255, 0.1); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #111316; color: var(--fg); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+    canvas { display: block; }
+    .ui { position: fixed; top: 16px; left: 16px; width: 260px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); display: grid; gap: 10px; }
+    .ui h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    .ui label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+    .ui .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    select, button { font: inherit; color: var(--fg); background: #22252b; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    button { cursor: pointer; } button:hover { background: #2b2f36; }
+    input[type="range"] { width: 100%; }
+    .stats { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: pre-line; }
+    .hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 12px; background: var(--panel); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
+    #drop { position: fixed; inset: 0; display: none; place-items: center; background: rgba(40, 120, 255, 0.15); border: 3px dashed #4c8dff; font-size: 18px; pointer-events: none; }
+    body.dragging #drop { display: grid; }
+    #error { color: #ff8a80; font-size: 12px; white-space: pre-wrap; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="ui">
+    <h1>GLB Viewer</h1>
+    <label>Model
+      <select id="model"></select>
+    </label>
+    <label>Environment light <input id="env" type="range" min="0" max="2" step="0.05" value="1" /></label>
+    <label>Key light <input id="key" type="range" min="0" max="6" step="0.1" value="2.5" /></label>
+    <div class="row"><span>Auto-rotate</span><input id="spin" type="checkbox" /></div>
+    <div class="row"><span>Wireframe</span><input id="wire" type="checkbox" /></div>
+    <div class="row"><span>Grid</span><input id="grid" type="checkbox" checked /></div>
+    <div class="row">
+      <button id="reset">Reset view</button>
+      <button id="shot">Save PNG</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="error"></div>
+  </div>
+  <div class="hint">Drag to rotate · Scroll to zoom · Right-drag to pan · Drop a .glb file to open it</div>
+  <div id="drop">Drop .glb to view</div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    const $ = (id) => document.getElementById(id);
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // Scene, camera, controls
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1d22);
+    const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 200);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotateSpeed = 1.2;
+
+    // Lighting: image-based studio reflections (key for metals) + a shadow-casting key light + fill
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x30343a, 0.35);
+    scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xffffff, 2.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0005;
+    scene.add(key, key.target);
+    const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8);
+    scene.add(rim);
+
+    // Floor that only shows shadows, plus a grid
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    let grid = null;
+
+    const loader = new GLTFLoader();
+    let current = null;
+    let home = null;
+
+    function frame(object) {
+      const box = new THREE.Box3().setFromObject(object);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      // Sit the model on the floor (y = 0), centred in X/Z
+      object.position.x -= center.x;
+      object.position.z -= center.z;
+      object.position.y -= box.min.y;
+
+      const radius = size.length() / 2;
+      const target = new THREE.Vector3(0, size.y / 2, 0);
+      const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
+      const dir = new THREE.Vector3(0.55, 0.35, 1).normalize();
+      home = { pos: target.clone().addScaledVector(dir, dist), target };
+      camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+      controls.minDistance = radius * 0.3;
+      controls.maxDistance = dist * 4;
+      resetView();
+
+      const span = Math.max(size.x, size.z) * 4;
+      floor.scale.set(span, span, 1);
+      key.position.set(radius * 2, radius * 4, radius * 3);
+      key.target.position.copy(target);
+      const s = key.shadow.camera; s.left = s.bottom = -radius * 1.5; s.right = s.top = radius * 1.5; s.near = 0.1; s.far = radius * 12; s.updateProjectionMatrix();
+      rim.position.set(-radius * 3, radius * 2, -radius * 3);
+
+      if (grid) scene.remove(grid);
+      const step = 10 ** Math.floor(Math.log10(span / 10));
+      grid = new THREE.GridHelper(span, Math.round(span / step), 0x3a3f47, 0x262a30);
+      grid.position.y = 0.0005;
+      grid.visible = $("grid").checked;
+      scene.add(grid);
+
+      let tris = 0, meshes = 0;
+      object.traverse((o) => { if (o.isMesh) { meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+      $("stats").textContent = `Size: ${size.x.toFixed(3)} × ${size.y.toFixed(3)} × ${size.z.toFixed(3)} m\nMeshes: ${meshes} · Triangles: ${tris.toLocaleString()}`;
+    }
+
+    function resetView() {
+      if (!home) return;
+      camera.position.copy(home.pos);
+      controls.target.copy(home.target);
+      controls.update();
+    }
+
+    function show(gltf) {
+      if (current) scene.remove(current);
+      current = gltf.scene;
+      current.traverse((o) => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      applyWire();
+      scene.add(current);
+      frame(current);
+      $("error").textContent = "";
+    }
+
+    function load(url) {
+      loader.load(url, show, undefined, (e) => ($("error").textContent = `Could not load ${url}\n${e.message || e}`));
+    }
+
+    function applyWire() {
+      current?.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => (m.wireframe = $("wire").checked)); });
+    }
+
+    // Model list from output/models.json (written by `npm run build`)
+    async function init() {
+      const params = new URLSearchParams(location.search);
+      let names = [];
+      try { names = await (await fetch("/output/models.json", { cache: "no-store" })).json(); } catch {}
+      const sel = $("model");
+      sel.innerHTML = names.map((n) => `<option value="${n}">${n}</option>`).join("") || "<option>(run npm run build)</option>";
+      const start = params.get("model") || (names.includes("refrigerator") ? "refrigerator" : names[0]);
+      if (start) { sel.value = start; load(`/output/${start}.glb`); }
+      sel.onchange = () => { history.replaceState(null, "", `?model=${sel.value}`); load(`/output/${sel.value}.glb`); };
+    }
+
+    // UI
+    $("env").oninput = (e) => (scene.environmentIntensity = +e.target.value);
+    $("key").oninput = (e) => (key.intensity = +e.target.value);
+    $("spin").onchange = (e) => (controls.autoRotate = e.target.checked);
+    $("wire").onchange = applyWire;
+    $("grid").onchange = (e) => grid && (grid.visible = e.target.checked);
+    $("reset").onclick = resetView;
+    $("shot").onclick = () => {
+      renderer.render(scene, camera);
+      const a = document.createElement("a");
+      a.download = `${$("model").value || "model"}-view.png`;
+      a.href = renderer.domElement.toDataURL("image/png");
+      a.click();
+    };
+
+    // Drag & drop any .glb
+    addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+    addEventListener("dragleave", () => document.body.classList.remove("dragging"));
+    addEventListener("drop", async (e) => {
+      e.preventDefault(); document.body.classList.remove("dragging");
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      loader.parse(await file.arrayBuffer(), "", show, (err) => ($("error").textContent = String(err)));
+    });
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+    init();
+  </script>
+</body>
+</html>

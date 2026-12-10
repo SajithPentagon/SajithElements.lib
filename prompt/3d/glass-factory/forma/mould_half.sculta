@@ -1,0 +1,7 @@
+# One half of a blow mould (the +X half). Three.js places a second copy rotated 180 deg.
+# Origin = mould centre line at the mould floor. Cavity fits the 90 mm bottle.
+mould = box(0.12, 0.24, 0.40, z0=0, at=(0.062, 0, 0))
+  | cut(cyl(0.05, 0.6, segs=32, at=(0, 0, 0.2)))
+  | mat("mould_iron", color=(0.28, 0.29, 0.31), metallic=0.75, roughness=0.38)
+hinge = cyl(0.03, 0.42, segs=16, z0=0, at=(0.1, 0.13, 0))
+  | mat("mould_steel", color=(0.64, 0.65, 0.66), metallic=0.9, roughness=0.3)

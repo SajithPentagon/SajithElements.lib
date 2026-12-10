@@ -1,0 +1,8 @@
+# Robot link 3: forearm. Origin = J3; extends along +X to the wrist J5 at (1.05, 0, 0).
+arm = box(0.95, 0.16, 0.17, at=(0.5, 0, 0))
+  | bevel(sharp, 0.025, segs=2)
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)
+motor = cyl(0.11, 0.3, axis=x, segs=32, at=(-0.12, 0, 0.0))
+  | mat("robot_dark", color=(0.13, 0.14, 0.16), metallic=0.5, roughness=0.4)
+wrist_yoke = cyl(0.09, 0.2, axis=y, segs=32, at=(1.05, 0, 0))
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)

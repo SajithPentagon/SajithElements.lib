@@ -1,0 +1,5 @@
+# Fork carriage. Origin = carriage at fork level (fork top at z = 0). Forks extend along +X, 1.15 m.
+carriage = box(0.06, 0.7, 0.45, z0=0, at=(0.0, 0, 0))
+  | mat("agv_dark", color=(0.10, 0.11, 0.12), metallic=0.5, roughness=0.45)
+forks = box(1.15, 0.12, 0.045, z0=-0.045, at=[(0.6, -0.22, 0), (0.6, 0.22, 0)])
+  | mat("fork_steel", color=(0.45, 0.46, 0.48), metallic=0.8, roughness=0.4)

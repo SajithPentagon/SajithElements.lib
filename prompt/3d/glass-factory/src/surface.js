@@ -1,0 +1,113 @@
+// Triplanar surface detail for meshes without UVs (all Forma/Sculta exports) and for procedural
+// geometry: object-space projection of a packed detail texture adds paint orange-peel, grime,
+// brushed-metal streaks, wood grain, concrete pores or brick courses, modulating colour, roughness
+// and a derivative bump on top of any existing material. Object space keeps the detail glued to
+// moving parts (robots, trucks, pallets) and to instanced meshes.
+import * as THREE from "three";
+
+//            scale  colVar grime  bump   roughV streak brick
+export const PRESETS = {
+  paint:     [2.2,   0.05,  0.20,  0.35,  0.16,  0.0,   0],
+  paintDark: [2.2,   0.08,  0.12,  0.35,  0.18,  0.0,   0],
+  plastic:   [3.0,   0.03,  0.10,  0.18,  0.10,  0.0,   0],
+  metal:     [1.6,   0.04,  0.08,  0.10,  0.14,  1.0,   0],
+  iron:      [3.5,   0.16,  0.32,  0.9,   0.22,  0.2,   0],
+  concrete:  [1.2,   0.20,  0.35,  0.9,   0.15,  0.0,   0],
+  refractory:[1.8,   0.12,  0.30,  0.7,   0.12,  0.0,   1],
+  brick:     [1.4,   0.22,  0.35,  1.0,   0.12,  0.0,   1],
+  rubber:    [6.0,   0.06,  0.15,  0.35,  0.10,  0.0,   0],
+  wood:      [2.0,   0.30,  0.18,  0.8,   0.20,  1.0,   0],
+  paper:     [4.0,   0.07,  0.12,  0.25,  0.08,  0.3,   0],
+  floor:     [0.45,  0.03,  0.16,  0.0,   0.10,  0.0,   0],
+  ground:    [0.12,  0.06,  0.25,  0.0,   0.06,  0.0,   0],
+};
+
+const GLB_PRESET = [
+  [/^(glow_|screen|glass|guard_glass|window_glass|cab_glass|cullet_glass|lens|headlight|taillight|beacon_|lamp_|film_roll|label_gold|cab_white|box_white|cab_blue|livery_gold|reflex_|plate_|seam_|grille_bar|car_paint|car_glass)/, null],
+  [/^(stainless|hopper_steel|chute_steel|cylinder_steel|fan_steel|fan_blade|fan_hub|stack_steel|peel_steel|roller_steel|rim_steel|tank_alu|gripper_alu|fork_steel|mesh_belt|vacuum_plate|shear_steel|rail_alu|rim_alloy)$/, "metal"],
+  [/^(mould_iron|mould_steel|burner_steel)$/, "iron"],
+  [/^concrete_plinth$/, "concrete"],
+  [/^refractory$/, "refractory"],
+  [/^chimney_brick$/, "brick"],
+  [/^(rubber|tyre|gripper_rubber)$/, "rubber"],
+  [/^(pallet_wood|pallet_block|cargo_floor)$/, "wood"],
+  [/^(kraft|core_card|carton_print|label_paper|tape)$/, "paper"],
+  [/^(robot_white|robot_dark|robot_accent|camera_body|lidar)$/, "plastic"],
+  [/(dark|black)/, "paintDark"],
+];
+export function presetForGLB(name) {
+  for (const [re, p] of GLB_PRESET) if (re.test(name)) return p;
+  return "paint";
+}
+
+const VERT_PARS = `
+varying vec3 vTpPos;
+varying vec3 vTpNrm;`;
+const FRAG_PARS = `
+uniform sampler2D tpTex;
+uniform vec4 tpA;   // scale, colour variation, grime, bump
+uniform vec4 tpB;   // roughness variation, streak weight, brick, unused
+varying vec3 vTpPos;
+varying vec3 vTpNrm;
+vec3 tpW() { vec3 n = pow(abs(normalize(vTpNrm)), vec3(4.0)); return n / (n.x + n.y + n.z + 1e-5); }
+vec3 tpSample(float s, vec3 w) {
+  vec3 p = vTpPos * s;
+  return texture2D(tpTex, p.zy).rgb * w.x + texture2D(tpTex, p.xz).rgb * w.y + texture2D(tpTex, p.xy).rgb * w.z;
+}
+float tpBrick(vec2 p) {
+  p /= vec2(0.24, 0.08);
+  p.x += 0.5 * mod(floor(p.y), 2.0);
+  vec2 f = fract(p);
+  float m = min(min(f.x, 1.0 - f.x) * 0.24, min(f.y, 1.0 - f.y) * 0.08);
+  return smoothstep(0.004, 0.009, m);
+}
+float tpBricks(vec3 w) {
+  vec3 p = vTpPos;
+  return tpBrick(p.zy) * w.x + tpBrick(p.xz) * w.y + tpBrick(p.xy) * w.z;
+}
+vec3 tpPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
+  vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
+  vec3 r1 = cross(sy, surfNorm), r2 = cross(surfNorm, sx);
+  float det = dot(sx, r1) * faceDir;
+  vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
+  return normalize(abs(det) * surfNorm - grad);
+}`;
+
+/** Add triplanar detail to a MeshStandard/Physical material (idempotent). */
+export function applySurface(mat, preset, detailTex) {
+  const p = typeof preset === "string" ? PRESETS[preset] : preset;
+  if (!p || !mat || mat.userData.tp || !mat.isMeshStandardMaterial || mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return mat;
+  const u = {
+    tpTex: { value: detailTex },
+    tpA: { value: new THREE.Vector4(p[0], p[1], p[2], p[3]) },
+    tpB: { value: new THREE.Vector4(p[4], p[5], p[6], 0) },
+  };
+  mat.userData.tp = u;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>" + VERT_PARS)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTpPos = transformed;\nvTpNrm = objectNormal;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>" + FRAG_PARS)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+vec3 tpw = tpW();
+vec3 tpS = tpSample(tpA.x, tpw);
+float tpBig = tpSample(tpA.x * 0.17, tpw).g;
+float tpD = mix(tpS.r, tpS.b, tpB.y);
+float tpG = smoothstep(0.42, 0.88, tpBig) * tpA.z;
+float tpMortar = tpB.z > 0.5 ? tpBricks(tpw) : 1.0;
+diffuseColor.rgb *= (1.0 + (tpD - 0.5) * 2.0 * tpA.y) * (1.0 - tpG);
+diffuseColor.rgb = mix(diffuseColor.rgb * 0.55 + vec3(0.18), diffuseColor.rgb, tpMortar);
+float tpH = tpD * 0.7 + tpMortar * 0.9;`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor + (tpD - 0.5) * 2.0 * tpB.x + tpG * 0.35, 0.04, 1.0);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+float tpFade = 1.0 - smoothstep(6.0, 34.0, length(vViewPosition));
+if (tpA.w * tpFade > 0.001) normal = tpPerturb(-vViewPosition, normal, vec2(dFdx(tpH), dFdy(tpH)) * tpA.w * tpFade * 0.02, faceDirection);`);
+  };
+  const prev = mat.customProgramCacheKey.bind(mat);
+  mat.customProgramCacheKey = () => prev() + "|tp";
+  mat.needsUpdate = true;
+  return mat;
+}

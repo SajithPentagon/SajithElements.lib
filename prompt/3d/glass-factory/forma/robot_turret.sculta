@@ -1,0 +1,8 @@
+# Robot link 1: rotating turret. Origin = J1 (top of base). J2 axis along Y at (0.18, 0, 0.40).
+turret = cyl(0.27, 0.22, segs=40, z0=0)
+  | add(box(0.34, 0.46, 0.36, at=(0.12, 0, 0.36)))
+  | bevel(vertical, 0.04, segs=2)
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)
+j2_motor = cyl(0.13, 0.12, axis=y, segs=32, at=(0.18, 0.29, 0.40))
+  | add(cyl(0.11, 0.18, axis=y, segs=32, at=(0.18, -0.30, 0.40)))
+  | mat("robot_dark", color=(0.13, 0.14, 0.16), metallic=0.5, roughness=0.4)

@@ -1,0 +1,70 @@
+# Section A: regenerative glass melting furnace, forehearth and gob feeder.
+# Local origin = floor centre of the melter. Forma Z-up; the front (-Y) faces the camera (+Z in Three.js).
+# Feeder spout at local (6.75, 0, 2.82). Materials named glow_* are animated in Three.js.
+L  = 7.0
+Wd = 5.0
+Hb = 3.2
+
+plinth = box(L + 0.6, Wd + 0.6, 0.5, z0=0)
+  | mat("concrete_plinth", color=(0.52, 0.52, 0.50), roughness=0.92)
+
+melter = box(L, Wd, Hb - 0.5, z0=0.5)
+  | add(cyl(Wd / 2, L, axis=x, segs=48) | scale(1, 1, 0.42) | move(0, 0, Hb))
+  | cut(box(0.5, 0.4, 0.34), at=[(-2.5 + i, -Wd / 2, 1.7) for i in range(6)])
+  | mat("refractory", color=(0.71, 0.58, 0.46), roughness=0.93)
+
+glow_ports = box(0.46, 0.04, 0.30, at=[(-2.5 + i, -Wd / 2 + 0.19, 1.7) for i in range(6)])
+  | mat("glow_molten", color=(1.0, 0.45, 0.08), emissive=(1.0, 0.42, 0.06), emissive_strength=4.0)
+
+# Painted steel binding: buckstays on both long sides + tie rods over the crown
+buckstays = box(0.22, 0.28, 3.9, z0=0.5, at=[(-3.0 + i, -Wd / 2 - 0.16, 0) for i in range(7)])
+  | add(box(0.22, 0.28, 3.9, z0=0.5, at=[(-3.0 + i, Wd / 2 + 0.16, 0) for i in range(7)]))
+  | add(box(0.12, Wd + 0.6, 0.12, at=[(-3.0 + i, 0, 4.42) for i in range(7)]))
+  | mat("painted_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+
+burners = cyl(0.08, 0.48, axis=y, segs=20, at=[(-2.5 + i, -Wd / 2 - 0.22, 2.45) for i in range(6)])
+  | add(cyl(0.07, L - 0.4, axis=x, segs=20, at=(0, -Wd / 2 - 0.48, 2.45)))
+  | add(cyl(0.08, 0.48, axis=y, segs=20, at=[(-2.5 + i, Wd / 2 + 0.22, 2.45) for i in range(6)]))
+  | add(cyl(0.07, L - 0.4, axis=x, segs=20, at=(0, Wd / 2 + 0.48, 2.45)))
+  | mat("burner_steel", color=(0.62, 0.62, 0.60), metallic=0.85, roughness=0.35)
+
+# Batch charging doghouse + screw charger at the west end
+doghouse = box(1.0, 1.8, 1.4, z0=0.5, at=(-L / 2 - 0.45, 0, 0))
+  | mat("refractory", color=(0.71, 0.58, 0.46), roughness=0.93)
+charger = box(1.2, 2.0, 1.0, z0=0.5, at=(-L / 2 - 1.55, 0, 0))
+  | add(box(0.9, 1.4, 0.6, z0=1.5, at=(-L / 2 - 1.55, 0, 0)))
+  | mat("charger_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+charger_hopper = cone(0.75, 0.25, 0.7) | move(-L / 2 - 1.55, 0, 2.45)
+  | mat("hopper_steel", color=(0.70, 0.71, 0.72), metallic=0.85, roughness=0.32)
+
+# Flue and chimney behind the furnace (back = +Y)
+chimney = cyl(0.55, 12.5, segs=32, z0=0, at=(-1.5, Wd / 2 + 1.35, 0))
+  | add(box(1.0, 1.5, 0.9, at=(-1.5, Wd / 2 + 0.55, 3.55)))
+  | mat("chimney_brick", color=(0.45, 0.38, 0.33), roughness=0.9)
+chimney_bands = torus(0.58, 0.04, segs=32, at=[(-1.5, Wd / 2 + 1.35, 3.0 + i * 2.2) for i in range(5)])
+  | mat("painted_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+
+# Forehearth: refractory channel carrying molten glass east to the feeder
+FX = L / 2 + 1.45
+forehearth = box(2.9, 1.0, 0.6, z0=3.0, at=(FX, 0, 0))
+  | cut(box(2.6, 0.46, 0.3, at=(FX, 0, 3.6)))
+  | mat("refractory", color=(0.71, 0.58, 0.46), roughness=0.93)
+glow_channel = box(2.6, 0.46, 0.04, at=(FX, 0, 3.47))
+  | mat("glow_channel", color=(1.0, 0.5, 0.1), emissive=(1.0, 0.45, 0.08), emissive_strength=5.0)
+forehearth_steel = box(0.18, 0.18, 3.02, z0=0, at=[(4.1, -0.38, 0), (4.1, 0.38, 0), (5.9, -0.38, 0), (5.9, 0.38, 0), (7.15, -0.4, 0), (7.15, 0.4, 0)])
+  | add(box(2.9, 0.08, 0.12, at=[(FX, -0.54, 3.25), (FX, 0.54, 3.25)]))
+  | add(cyl(0.04, 2.6, axis=x, segs=16, at=(FX, -0.62, 3.45)))
+  | mat("painted_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+
+# Gob feeder: refractory bowl, plunger mechanism, shear
+feeder_bowl = cyl(0.42, 0.8, segs=32, z0=2.9, at=(6.75, 0, 0))
+  | mat("refractory", color=(0.71, 0.58, 0.46), roughness=0.93)
+feeder_mech = box(0.7, 0.7, 0.9, z0=3.7, at=(6.75, 0, 0))
+  | add(cyl(0.09, 0.6, segs=20, z0=4.6, at=(6.75, 0, 0)))
+  | add(cyl(0.16, 0.25, segs=24, z0=5.2, at=(6.75, 0, 0)))
+  | mat("feeder_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+glow_spout = cyl(0.09, 0.1, segs=20, z0=2.82, at=(6.75, 0, 0))
+  | mat("glow_molten", color=(1.0, 0.45, 0.08), emissive=(1.0, 0.42, 0.06), emissive_strength=4.0)
+shear = box(0.62, 0.12, 0.06, at=(6.75, -0.26, 2.74))
+  | add(box(0.12, 0.12, 0.3, at=(7.0, -0.26, 2.88)))
+  | mat("shear_steel", color=(0.62, 0.62, 0.60), metallic=0.85, roughness=0.35)

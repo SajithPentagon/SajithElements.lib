@@ -1,0 +1,12 @@
+# Robot link 2: upper arm. Origin = J2; extends along +X to J3 at (1.05, 0, 0). Joint axes along Y.
+arm = box(1.05, 0.2, 0.24, at=(0.525, 0, 0))
+  | bevel(sharp, 0.03, segs=2)
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)
+joints = cyl(0.16, 0.26, axis=y, segs=36)
+  | add(cyl(0.13, 0.24, axis=y, segs=36, at=(1.05, 0, 0)))
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)
+caps = cyl(0.11, 0.27, axis=y, segs=36)
+  | add(cyl(0.09, 0.25, axis=y, segs=36, at=(1.05, 0, 0)))
+  | mat("robot_dark", color=(0.13, 0.14, 0.16), metallic=0.5, roughness=0.4)
+stripe = box(0.6, 0.205, 0.04, at=(0.55, 0, 0.0))
+  | mat("robot_accent", color=(0.95, 0.72, 0.08), roughness=0.45)

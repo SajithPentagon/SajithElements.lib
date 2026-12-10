@@ -1,0 +1,13 @@
+# Section G: rotary stretch wrapper frame. The turntable (separate asset) sits at the origin; the mast stands at +Y 1.25.
+plinth = box(2.2, 2.0, 0.3, z0=0, at=(0, 0.25, 0))
+  | cut(cyl(0.86, 0.5, segs=48, at=(0, 0, 0.3)))
+  | mat("wrapper_white", color=(0.90, 0.91, 0.92), metallic=0.1, roughness=0.4)
+mast = box(0.26, 0.26, 3.0, z0=0.3, at=(0, 1.25, 0))
+  | add(box(0.5, 0.5, 0.2, z0=3.3, at=(0, 1.25, 0)))
+  | mat("machine_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)
+mast_rail = box(0.08, 0.04, 2.9, z0=0.35, at=(0, 1.1, 0))
+  | mat("stainless", color=(0.78, 0.79, 0.80), metallic=0.9, roughness=0.28)
+panel = box(0.4, 0.25, 1.4, z0=0, at=(1.0, 1.25, 0))
+  | mat("wrapper_white", color=(0.90, 0.91, 0.92), metallic=0.1, roughness=0.4)
+screen = box(0.28, 0.012, 0.2, at=(1.0, 1.12, 1.15))
+  | mat("screen", color=(0.2, 0.5, 0.9), emissive=(0.25, 0.55, 1.0), emissive_strength=1.6)

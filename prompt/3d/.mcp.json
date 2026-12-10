@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "sculta": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["D:/NEW WORKS/3D ELEMENTS/0 Elements  -  All/prompt/3d/node_modules/sculta-3d/bin/sculta-mcp.mjs"]
+    }
+  }
+}

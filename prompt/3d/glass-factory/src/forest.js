@@ -1,0 +1,328 @@
+// Procedural vegetation: spruces, broadleaf trees, bushes and grass tufts built from alpha-tested
+// cards (generated needle / leaf / grass textures), with soft "volume" normals, per-instance tint and
+// a light wind sway. Everything is instanced: one draw call per (variant, LOD, part).
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+// ---------------------------------------------------------------- tiny deterministic helpers
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hash2 = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
+/** Smooth 2D value noise in [0, 1]. */
+export function noise2(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi;
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+export const fbm2 = (x, z) => noise2(x, z) * 0.6 + noise2(x * 2.1 + 5.2, z * 2.1 - 3.1) * 0.3 + noise2(x * 4.3 - 1.7, z * 4.3 + 8.4) * 0.1;
+
+// ---------------------------------------------------------------- card geometry builder
+class Cards {
+  constructor() { this.p = []; this.n = []; this.uv = []; this.i = []; this.c = []; }
+  /** Quad a-b-c-d (counter-clockwise), uv per corner, normals from nrm(vertex), ambient occlusion from ao(vertex). */
+  quad(a, b, c, d, uvs, nrm, ao = () => 1) {
+    const base = this.p.length / 3;
+    for (const [k, v] of [a, b, c, d].entries()) {
+      this.p.push(v.x, v.y, v.z);
+      const nn = nrm(v);
+      this.n.push(nn.x, nn.y, nn.z);
+      this.uv.push(uvs[k * 2], uvs[k * 2 + 1]);
+      const o = ao(v);
+      this.c.push(o, o, o);
+    }
+    this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3));
+    g.setIndex(this.i);
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0);
+
+/** Spruce of unit height: drooping branch sprays in whorls + dense core + leader. */
+function spruceGeo(seed, lod) {
+  const r = rng(seed), C = new Cards();
+  const whorls = lod ? 12 : 24, per = lod ? 6 : 8;
+  const crownBase = 0.08 + r() * 0.06, Rmax = 0.2 + r() * 0.06;
+  for (let w = 0; w < whorls; w++) {
+    const t = w / whorls;
+    const y = crownBase + t * (0.97 - crownBase);
+    const R = Rmax * Math.pow(1 - t, 0.9) + 0.02;
+    const off = w * 2.399 + r();
+    for (let k = 0; k < per; k++) {
+      const a = off + (k / per) * Math.PI * 2 + (r() - 0.5) * 0.4;
+      const pitch = 0.18 + r() * 0.3 + (1 - t) * 0.15;              // lower branches droop more
+      const len = (R * (0.85 + r() * 0.3)) / Math.cos(pitch);
+      const d = V(Math.cos(a) * Math.cos(pitch), -Math.sin(pitch), Math.sin(a) * Math.cos(pitch));
+      const side = V(-Math.sin(a), 0, Math.cos(a));
+      const roll = (r() - 0.5) * 0.9;
+      const wv = side.clone().multiplyScalar(Math.cos(roll)).addScaledVector(UP, Math.sin(roll)).normalize();
+      const h = len * 0.4;
+      const b0 = V(0, y, 0).addScaledVector(d, 0.01), tip = b0.clone().addScaledVector(d, len);
+      const nrm = (v) => V(v.x, 0, v.z).normalize().multiplyScalar(0.8).add(V(0, 0.75 - t * 0.2, 0)).normalize();
+      const ao = (v) => (0.45 + 0.55 * Math.min(1, Math.hypot(v.x, v.z) / (R + 1e-3))) * (0.78 + 0.32 * t);
+      C.quad(b0.clone().addScaledVector(wv, -h * 0.5), tip.clone().addScaledVector(wv, -h), tip.clone().addScaledVector(wv, h), b0.clone().addScaledVector(wv, h * 0.5),
+        [0, 0, 1, 0, 1, 1, 0, 1], nrm, ao);
+    }
+  }
+  // dense core: a few vertical crossed cards along the trunk (blocks see-through, reads as a dark interior)
+  for (let k = 0; k < 0; k++) {   // (core cards disabled: they read as flat sheets)
+    const a = (k / 3) * Math.PI + r();
+    const s = V(Math.cos(a), 0, Math.sin(a)), Rc = Rmax * 0.5;
+    const nrm = (v) => V(v.x, 0.4, v.z).normalize();
+    const ao = (v) => 0.4 + 0.3 * v.y;
+    C.quad(V(0, crownBase, 0).addScaledVector(s, -Rc), V(0, crownBase, 0).addScaledVector(s, Rc), V(0, 1, 0).addScaledVector(s, 0.01), V(0, 1, 0).addScaledVector(s, -0.01),
+      [0.25, 0.25, 0.25, 0.75, 0.95, 0.52, 0.95, 0.48], nrm, ao);
+  }
+  return C.geometry();
+}
+
+/** Broadleaf tree of unit height: leaf-cluster cards on an irregular ellipsoid crown. */
+function broadleafGeo(seed, lod) {
+  const r = rng(seed), C = new Cards();
+  const cy = 0.6 + r() * 0.06, rx = 0.26 + r() * 0.06, ry = 0.26 + r() * 0.05, rz = rx * (0.85 + r() * 0.3);
+  const n = lod ? 30 : 80;
+  // a few sub-lobes make the crown irregular
+  const lobes = Array.from({ length: 4 }, () => V((r() - 0.5) * rx, cy + (r() - 0.3) * ry * 0.8, (r() - 0.5) * rz));
+  for (let i = 0; i < n; i++) {
+    const lobe = lobes[i % lobes.length];
+    const u = r() * 2 - 1, phi = r() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+    const dir = V(s * Math.cos(phi), Math.abs(u) * (u > -0.4 ? 1 : -0.6), s * Math.sin(phi)).normalize();
+    const k = 0.45 + r() * 0.55;
+    const c = V(lobe.x + dir.x * rx * k * 0.85, lobe.y + dir.y * ry * k * 0.8, lobe.z + dir.z * rz * k * 0.85);
+    const size = (lod ? 0.24 : 0.17) * (0.8 + r() * 0.4);
+    const nrmCard = dir.clone().add(V(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.2)).normalize();
+    const t1 = V(0, 1, 0).cross(nrmCard); if (t1.lengthSq() < 1e-4) t1.set(1, 0, 0); t1.normalize();
+    const t2 = nrmCard.clone().cross(t1).normalize();
+    const rot = r() * Math.PI * 2, ca = Math.cos(rot) * size, sa = Math.sin(rot) * size;
+    const ax = t1.clone().multiplyScalar(ca).addScaledVector(t2, sa), ay = t1.clone().multiplyScalar(-sa).addScaledVector(t2, ca);
+    const crownC = V(0, cy, 0);
+    const nrm = (v) => v.clone().sub(crownC).normalize().add(V(0, 0.35, 0)).normalize();
+    const ao = (v) => {
+      const q = v.clone().sub(crownC);
+      const rad = Math.min(1.15, Math.hypot(q.x / rx, q.y / ry, q.z / rz));
+      return Math.min(1.1, 0.42 + 0.5 * rad + 0.18 * (q.y / ry));
+    };
+    C.quad(c.clone().sub(ax).sub(ay), c.clone().add(ax).sub(ay), c.clone().add(ax).add(ay), c.clone().sub(ax).add(ay), [0, 0, 1, 0, 1, 1, 0, 1], nrm, ao);
+  }
+  return { foliage: C.geometry(), crown: { cy, rx, ry, rz, lobes } };
+}
+
+/** Trunk + main limbs (bark UVs: u around, v in metres / 1 m tile once scaled). */
+function trunkGeo(seed, kind, crown) {
+  const r = rng(seed + 99), parts = [];
+  if (kind === "spruce") {
+    const g = new THREE.CylinderGeometry(0.003, 0.02, 1, 7, 1, true);
+    g.translate(0, 0.5, 0);
+    parts.push(g);
+  } else {
+    const h = crown.cy - 0.05;
+    const g = new THREE.CylinderGeometry(0.014, 0.026, h, 8, 1, true);
+    g.translate(0, h / 2, 0);
+    parts.push(g);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + r();
+      const from = V(0, h * (0.75 + r() * 0.2), 0);
+      const to = V(Math.cos(a) * crown.rx * 0.6, crown.cy + (r() - 0.2) * crown.ry * 0.6, Math.sin(a) * crown.rz * 0.6);
+      const len = from.distanceTo(to);
+      const b = new THREE.CylinderGeometry(0.004, 0.011, len, 6, 1, true);
+      b.translate(0, len / 2, 0);
+      b.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, to.clone().sub(from).normalize()));
+      b.translate(from.x, from.y, from.z);
+      parts.push(b);
+    }
+  }
+  const g = mergeGeometries(parts);
+  const uv = g.attributes.uv, p = g.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, p.getY(i) * 16);   // ~1 m bark tile on a 16 m tree
+  return g;
+}
+
+/** Grass tuft / fern: three crossed vertical cards, unit size. */
+function tuftGeo() {
+  const C = new Cards();
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI;
+    const s = V(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
+    const nrm = () => V(0, 1, 0);
+    C.quad(s.clone().negate(), s.clone(), s.clone().add(V(0, 1, 0)), s.clone().negate().add(V(0, 1, 0)), [0, 1, 1, 1, 1, 0, 0, 0], nrm, (v) => 0.7 + 0.3 * v.y);
+  }
+  return C.geometry();
+}
+
+// ---------------------------------------------------------------- materials
+export const windUniform = { value: 0 };
+
+function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, alphaTest = 0.45 } = {}) {
+  const m = new THREE.MeshStandardMaterial({ map, alphaMap, alphaTest, vertexColors: true, side: THREE.DoubleSide, roughness: 0.88, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = windUniform;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uWind;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
+#else
+  vec2 ip = vec2(0.0);
+#endif
+  float ph = dot(ip, vec2(0.13, 0.17));
+  float sw = sin(uWind * 0.9 + ph) * 0.65 + sin(uWind * 2.3 + ph * 1.7) * 0.25;
+  float hh = transformed.y * transformed.y;
+  transformed.x += sw * ${sway.toFixed(4)} * hh;
+  transformed.z += sw * ${(sway * 0.6).toFixed(4)} * hh;
+  transformed += normal * sin(uWind * 5.0 + position.x * 41.0 + position.z * 37.0 + ph) * ${flutter.toFixed(4)};`);
+    // the same soft "volume" normal on both faces of a card (no dark back faces)
+    sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>",
+      THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));
+  };
+  m.customProgramCacheKey = () => `foliage${flutter}${sway}${alphaTest}`;
+  return m;
+}
+
+// ---------------------------------------------------------------- instancing
+class Batch {
+  constructor(geo, mat, { shadow = false } = {}) { this.geo = geo; this.mat = mat; this.shadow = shadow; this.items = []; }
+  add(m, color) { this.items.push([m, color]); }
+  build(parent) {
+    if (!this.items.length) return null;
+    const im = new THREE.InstancedMesh(this.geo, this.mat, this.items.length);
+    this.items.forEach(([m, c], i) => { im.setMatrixAt(i, m); if (c) im.setColorAt(i, c); });
+    im.castShadow = this.shadow;
+    im.receiveShadow = this.shadow;
+    im.computeBoundingSphere();
+    parent.add(im);
+    return im;
+  }
+}
+
+/**
+ * Build the vegetation.
+ *  outside(x, z): signed distance outside the cleared site (> 0 = forest)
+ *  isGrass(x, z): true on open grass (cleared, unpaved)
+ *  height(x, z):  terrain height offset (forest hills)
+ *  ornamental:    [{ x, z, kind: "broadleaf" | "spruce" | "bush", h }] park trees near the buildings (cast shadows)
+ */
+export function createVegetation({ tex, y0, outside, isGrass, height, ornamental = [], center = [0, 10], radius = 215 }) {
+  const group = new THREE.Group();
+  group.name = "vegetation";
+  const needles = tex.needles, leaves = tex.leaves, tuftT = tex.tuft;
+  for (const set of [needles, leaves, tuftT]) for (const t of [set.map, set.alphaMap]) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; }
+  const bark = tex.bark;
+  bark.repeat(2, 1);
+
+  const matNeedle = foliageMaterial(needles, { sway: 0.01 });
+  const matLeaf = foliageMaterial(leaves, { flutter: 0.0025, sway: 0.014 });
+  const matTuft = foliageMaterial(tuftT, { sway: 0.05, alphaTest: 0.4 });
+  const matBark = new THREE.MeshStandardMaterial({ ...bark.props(0.8), color: 0xb8aa9a, roughness: 1 });
+  const matBirch = new THREE.MeshStandardMaterial({ ...bark.props(0.5), color: 0xe9e6de, roughness: 0.9 });
+
+  // variants (geometry is built once per variant + LOD)
+  const variants = { spruce: [], broadleaf: [], bush: [] };
+  for (let v = 0; v < 3; v++) {
+    for (const lod of [0, 1]) {
+      const f = spruceGeo(11 + v * 7, lod);
+      (variants.spruce[v] ||= [])[lod] = { foliage: f, trunk: trunkGeo(11 + v, "spruce") };
+    }
+  }
+  for (let v = 0; v < 3; v++) {
+    for (const lod of [0, 1]) {
+      const b = broadleafGeo(41 + v * 13, lod);
+      (variants.broadleaf[v] ||= [])[lod] = { foliage: b.foliage, trunk: trunkGeo(41 + v, "broadleaf", b.crown), birch: v === 2 };
+    }
+  }
+  const bushGeo = (() => {
+    const b = broadleafGeo(71, 0);
+    const g = b.foliage.clone();
+    g.translate(0, -0.3, 0);   // crown sits on the ground
+    g.scale(1.6, 1.6, 1.6);
+    return g;
+  })();
+
+  const batches = new Map();
+  const batch = (key, geo, mat, shadow) => {
+    const k = key + (shadow ? ":s" : "");
+    if (!batches.has(k)) batches.set(k, new Batch(geo, mat, { shadow }));
+    return batches.get(k);
+  };
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
+  const col = (h, s, l) => new THREE.Color().setHSL(h, s, l);
+  const place = (kind, x, z, h, r, lod, shadow) => {
+    const y = y0 + height(x, z) - 0.05;
+    Q.setFromAxisAngle(UP, r() * Math.PI * 2);
+    if (kind === "bush") {
+      S.set(h * (0.9 + r() * 0.4), h, h * (0.9 + r() * 0.4));
+      M4.compose(P.set(x, y, z), Q, S);
+      batch("bush", bushGeo, matLeaf, shadow).add(M4.clone(), col(0.24 + r() * 0.06, 0.25 + r() * 0.2, 0.62 + r() * 0.2));
+      return;
+    }
+    const v = (r() * 3) | 0, vv = variants[kind][v][lod];
+    S.set(h * (0.9 + r() * 0.25), h, h * (0.9 + r() * 0.25));
+    M4.compose(P.set(x, y, z), Q, S);
+    const tint = kind === "spruce" ? col(0.3 + r() * 0.05, 0.2 + r() * 0.2, 0.58 + r() * 0.2) : vv.birch ? col(0.2 + r() * 0.05, 0.35, 0.7 + r() * 0.15) : col(0.22 + r() * 0.08, 0.3 + r() * 0.2, 0.62 + r() * 0.2);
+    batch(`${kind}${v}f${lod}`, vv.foliage, kind === "spruce" ? matNeedle : matLeaf, shadow).add(M4.clone(), tint);
+    batch(`${kind}${v}t${lod}`, vv.trunk, vv.birch ? matBirch : matBark, shadow).add(M4.clone(), null);
+  };
+
+  // ---- forest: jittered grid, organic edge from outside() + noise
+  const r = rng(2024);
+  const step = 5.6;
+  const [cx, cz] = center;
+  for (let x = cx - radius; x <= cx + radius; x += step) {
+    for (let z = cz - radius; z <= cz + radius; z += step) {
+      const px = x + (r() - 0.5) * step * 0.9, pz = z + (r() - 0.5) * step * 0.9;
+      const dc = Math.hypot(px - cx, pz - cz);
+      if (dc > radius) continue;
+      const d = outside(px, pz) + (fbm2(px * 0.05, pz * 0.05) - 0.5) * 14;
+      if (d < 1) continue;
+      const lod = dc < 85 ? 0 : 1;
+      if (dc > 125 && r() < 0.3) continue;       // thinner far away (the haze closes the gaps)
+      if (d < 7) {                                // forest edge: bushes, young trees, birches
+        const k = r();
+        if (k < 0.4) place("bush", px, pz, 1.4 + r() * 1.4, r, 0, false);
+        else if (k < 0.75) place("broadleaf", px, pz, 7 + r() * 7, r, lod, false);
+        else place("spruce", px, pz, 8 + r() * 8, r, lod, false);
+        if (r() < 0.5) place("bush", px + (r() - 0.5) * 3, pz + (r() - 0.5) * 3, 1.0 + r() * 1.2, r, 0, false);
+        continue;
+      }
+      if (r() < 0.1) continue;                    // small glades
+      const mix = fbm2(px * 0.02 + 30, pz * 0.02);  // stands of spruce vs broadleaf
+      if (mix > 0.42 || r() < 0.25) place("spruce", px, pz, 13 + r() * 11, r, lod, false);
+      else place("broadleaf", px, pz, 11 + r() * 8, r, lod, false);
+      if (lod === 0 && r() < 0.18) place("bush", px + (r() - 0.5) * 4, pz + (r() - 0.5) * 4, 0.9 + r(), r, 0, false);
+    }
+  }
+  // ---- park trees near the buildings (they cast shadows)
+  for (const o of ornamental) place(o.kind, o.x, o.z, o.h, r, 0, true);
+
+  // ---- grass tufts on the open grass, ferns / tufts along the forest floor edge
+  const tg = tuftGeo();
+  for (let i = 0; i < 4200; i++) {
+    const x = cx - 95 + r() * 190, z = cz - 70 + r() * 150;
+    const d = outside(x, z);
+    const onGrass = isGrass(x, z), onEdge = d > 0 && d < 30;
+    if (!onGrass && !onEdge) continue;
+    const s = onGrass ? 0.25 + r() * 0.35 : 0.35 + r() * 0.45;
+    Q.setFromAxisAngle(UP, r() * Math.PI);
+    M4.compose(P.set(x, y0 + height(x, z) - 0.02, z), Q, S.set(s * (1 + r() * 0.6), s, s * (1 + r() * 0.6)));
+    batch("tuft", tg, matTuft, false).add(M4.clone(), onGrass ? col(0.22 + r() * 0.06, 0.35, 0.6 + r() * 0.25) : col(0.25 + r() * 0.05, 0.3, 0.45 + r() * 0.2));
+  }
+
+  for (const b of batches.values()) b.build(group);
+  return { group, update(t) { windUniform.value = t; } };
+}

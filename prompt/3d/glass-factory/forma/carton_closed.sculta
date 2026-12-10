@@ -1,0 +1,8 @@
+# Sealed shipping carton for 6 bottles (2 x 3, 125 mm cells): 0.385 x 0.26 x 0.34 m. Origin = base centre.
+carton = box(0.385, 0.26, 0.34, z0=0)
+  | mat("kraft", color=(0.66, 0.50, 0.33), roughness=0.85)
+tape = box(0.395, 0.06, 0.004, z0=0.339)
+  | add(box(0.004, 0.06, 0.12, at=[(-0.1945, 0, 0.28), (0.1945, 0, 0.28)]))
+  | mat("tape", color=(0.78, 0.66, 0.46), roughness=0.4)
+print = box(0.12, 0.002, 0.08, at=(0.06, -0.1305, 0.2))
+  | mat("carton_print", color=(0.10, 0.16, 0.30), roughness=0.7)
