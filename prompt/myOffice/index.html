@@ -3648,7 +3648,7 @@
             <a class="btn btn--blue" href="#contact">Book a tour</a>
           </div>
           <div class="film__bar" aria-hidden="true"><span></span><i class="film__knob"></i></div>
-          <button class="film__speed" type="button" aria-label="Scroll speed">1x</button>
+          <button class="film__speed is-fast" type="button" aria-label="Scroll speed">2x</button>
         </div>
         <button class="hfilm__skip" type="button">Skip Tour</button>
         <div class="hfilm__white" aria-hidden="true"></div>
@@ -3694,7 +3694,7 @@
             <a class="btn btn--blue" href="#contact">Book a tour</a>
           </div>
           <div class="film__bar" aria-hidden="true"><span></span><i class="film__knob"></i></div>
-          <button class="film__speed" type="button" aria-label="Scroll speed">1x</button>
+          <button class="film__speed is-fast" type="button" aria-label="Scroll speed">2x</button>
         </div>
         <button class="hfilm__skip" type="button">Skip Tour</button>
         <div class="hfilm__white" aria-hidden="true"></div>
@@ -6070,8 +6070,8 @@ void main(){
         bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
         bar.addEventListener('click', e => e.stopPropagation());
       });
-      // scroll speed button (under each film's progress bar): 1x -> 2x -> 3x -> 1x; the wheel moves that much faster while a film is on
-      let filmSpeed = 1;
+      // scroll speed button (under each film's progress bar): starts at 2x, then 3x -> 1x -> 2x; the wheel moves that much faster while a film is on
+      let filmSpeed = 2;   // starts at 2x
       const speedBtns = films.map(f => f.el.querySelector('.film__speed')).filter(Boolean);
       speedBtns.forEach(btn => btn.addEventListener('click', e => {
         e.stopPropagation();
