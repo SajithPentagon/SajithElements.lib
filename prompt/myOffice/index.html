@@ -198,7 +198,7 @@
       gap: 20px;
       height: 76px;
       padding: 0 var(--pad);
-      color: #fff;
+      color: var(--navy);
       transition: transform .5s var(--ease), background .4s, color .4s, height .4s;
       opacity: 0
     }
@@ -732,7 +732,7 @@
       top: 0;
       height: 100vh;
       height: 100svh;
-      color: #fff
+      color: var(--navy)
     }
 
     .hero__box {
@@ -740,7 +740,8 @@
       inset: var(--hm);
       border-radius: 0;
       overflow: hidden;
-      background: var(--navy);
+      /* premium dark-blue gradient: a lighter blue glow behind the globe, deepening to near-black navy at the edges */
+      background: radial-gradient(ellipse 75% 85% at 50% 42%, #0d5a94 0%, #073a66 38%, #03213d 70%, #010f1f 100%);
       isolation: isolate
     }
 
@@ -755,11 +756,26 @@
       inset: 0;
       transform: scale(1.08);
       transition: transform 2.4s var(--ease);
-      background: var(--navy)
+      background: radial-gradient(ellipse 75% 85% at 50% 42%, #0d5a94 0%, #073a66 38%, #03213d 70%, #010f1f 100%)
     }
 
     html:not(.is-loading) .hero__bg {
       transform: scale(1)
+    }
+
+    /* Stepped Gradient Discs: the animated paper-disc background, under the globe */
+    .hero__discs {
+      position: absolute;
+      inset: 0;
+      overflow: hidden
+    }
+
+    .hero__discs canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block
     }
 
     /* dotted globe (Three.js) that zooms into Dubai as the hero scrolls */
@@ -769,7 +785,8 @@
       width: 100%;
       height: 100%;
       display: block;
-      background: radial-gradient(ellipse 60% 70% at 50% 50%, #04435f 0%, var(--navy) 70%)
+      /* transparent around the globe, so the discs show behind it; no drop shadow */
+      background: transparent
     }
 
     .hero__pins {
@@ -782,50 +799,65 @@
       position: absolute;
       left: 0;
       top: 0;
-      opacity: var(--o, 0);
+      opacity: var(--d, 1);   /* the dot is always shown (hidden only while its side of the globe faces away) */
+      pointer-events: none;
       will-change: transform, opacity
+    }
+
+    /* once the names show, a location can be clicked to open its film */
+    .gpin.is-live {
+      pointer-events: auto;
+      cursor: pointer
+    }
+
+    .gpin.is-live:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 6px
     }
 
     .gpin i {
       position: absolute;
-      left: -8px;
-      top: -8px;
-      width: 16px;
-      height: 16px;
+      left: -6px;
+      top: -6px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 0 4px rgba(154, 201, 226, .45), 0 0 24px 6px rgba(154, 201, 226, .7)
+      background: #fff;   /* white with a blue ring: reads on the white globe and on the blue zoomed map */
+      box-shadow: 0 0 0 2px var(--blue), 0 0 12px 3px rgba(154, 201, 226, .6)
     }
 
     /* a ring that keeps pulsing out of each dot */
     .gpin i::after {
       content: "";
       position: absolute;
-      inset: -4px;
+      inset: -2px;
       border-radius: 50%;
       border: 2px solid var(--sky);
-      animation: gpin 2.2s cubic-bezier(.2, .7, .3, 1) infinite
+      animation: gpin 3.2s cubic-bezier(.2, .7, .3, 1) infinite
     }
 
+    /* a big circle ripple: the ring grows to about 330px across, keeping a thin 2px line (inset grows, rather than scaling the border) */
     @keyframes gpin {
-      from { transform: scale(1); opacity: .9 }
-      to { transform: scale(4.2); opacity: 0 }
+      from { inset: -2px; opacity: .9 }
+      to { inset: -160px; opacity: 0 }
     }
 
     .gpin span {
+      opacity: var(--o, 0);   /* the label only appears once the zoom has nearly landed */
+      transition: none;
       position: absolute;
       top: -10px;
       white-space: nowrap;
-      font-size: clamp(16px, 1.6vw, 24px);
+      font-size: 80px;
       font-weight: 700;
       line-height: 1.1;
-      color: #fff;
+      color: #fff;   /* the names show once the zoom has landed, over the blue map */
       transform: translateY(-50%)
     }
 
     .gpin small {
       display: block;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 500;
       letter-spacing: .08em;
       text-transform: uppercase;
@@ -834,17 +866,24 @@
     }
 
     .gpin--r span {
-      left: 26px
+      left: 20px
     }
 
     .gpin--l span {
-      right: 26px;
+      right: 20px;
       text-align: right
     }
 
     @media (prefers-reduced-motion: reduce) {
       .gpin i::after {
         animation: none
+      }
+    }
+
+    /* phones: 45px names would run off the screen */
+    @media (max-width:760px) {
+      .gpin span {
+        font-size: 26px
       }
     }
 
@@ -936,13 +975,25 @@
 
     .hx__note u {
       text-decoration: none;
-      border-bottom: 2px solid var(--sky);
+      border-bottom: 2px solid var(--blue);
       padding-bottom: 1px
     }
 
     .hx__note .btn {
       text-transform: none;
       letter-spacing: 0
+    }
+
+    /* the hero background is white: the ghost button turns dark */
+    .hero .btn--ghost {
+      --bs-btn-color: var(--navy);
+      --bs-btn-border-color: rgba(1, 40, 60, .3);
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-bg: var(--navy);
+      --bs-btn-hover-border-color: var(--navy);
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: var(--navy);
+      --bs-btn-active-border-color: var(--navy)
     }
 
     .hx__note .btn-row {
@@ -966,7 +1017,7 @@
       margin: 0;
       font-size: 13px;
       font-weight: 500;
-      color: rgba(255, 255, 255, .85);
+      color: rgba(1, 40, 60, .75);
       opacity: 0;
       transition: opacity 1.4s ease 2.1s
     }
@@ -986,7 +1037,7 @@
       line-height: .95;
       font-weight: 800;
       letter-spacing: -.02em;
-      color: #fff
+      color: var(--navy)
     }
 
     .hl {
@@ -2868,19 +2919,55 @@
       transform: none
     }
 
-    /* =============== scroll films (Downtown / Marina): pinned video scrubbed by scroll, copy in the gaps =============== */
-    .film {
-      position: relative;
-      height: calc(var(--screens, 16) * 100vh + 100vh);   /* --screens is set on each film from its scene timing */
-      background: var(--paper)
+    /* =============== location films (Marina / Downtown), inside the pinned hero: a circle opens out of the location dot,
+       turns white, then the video is scrubbed by the scroll with copy in the gaps; at the end it closes back into the dot =============== */
+    .hfilm {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      color: #fff;
+      visibility: hidden;
+      pointer-events: none;
+      /* --x / --y: the dot's position, --r: the circle's radius (set from JS) */
+      clip-path: circle(var(--r, 0px) at var(--x, 50%) var(--y, 50%));
+      -webkit-clip-path: circle(var(--r, 0px) at var(--x, 50%) var(--y, 50%))
     }
 
-    .film__stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      height: 100svh;
-      color: #fff
+    .hfilm.is-on {
+      visibility: visible
+    }
+
+    /* the circle is white; the video fills it once it has faded in (--ri: the video's circle, set from JS) */
+    .hfilm {
+      background: #fff
+    }
+
+    .hfilm .film__box {
+      opacity: var(--vo, 1);
+      clip-path: circle(var(--ri, 0px) at var(--x, 50%) var(--y, 50%));
+      -webkit-clip-path: circle(var(--ri, 0px) at var(--x, 50%) var(--y, 50%))
+    }
+
+    .hfilm.is-full {
+      pointer-events: auto
+    }
+
+    /* the white the circle opens as; it fades away to show the video, and comes back before the circle closes */
+    /* a navy (#01283c) overlay over the video, faded in once the circle has fully opened (--tint set from JS) */
+    .film__tint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, rgb(0 0 0 / 20%) 60%, rgb(0 0 0) 100%);
+      opacity: var(--tint, 0)
+    }
+
+    .hfilm__white {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: var(--w, 1);
+      pointer-events: none
     }
 
     .film__box {
@@ -2901,15 +2988,9 @@
       will-change: transform
     }
 
-    /* the shade deepens while text is on screen (--dim set from JS) so the copy always reads */
+    /* no shade behind the captions (the overlay in .film__tint is the only darkening) */
     .film__shade {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background:
-        linear-gradient(180deg, rgba(6, 20, 29, .55) 0%, rgba(6, 20, 29, 0) 22%),
-        linear-gradient(0deg, rgba(6, 20, 29, .7) 0%, rgba(6, 20, 29, 0) 45%),
-        rgba(6, 20, 29, calc(var(--dim, 0) * .35))
+      display: none
     }
 
     .film__top {
@@ -2933,14 +3014,34 @@
     }
 
     .film__chap i {
-      width: 36px;
+      width: 10px;
       height: 1px;
       background: currentColor;
       opacity: .6
     }
 
+    /* location films: the chapter name (top left), solid white */
+    .hfilm .film__chap {
+      font-size: clamp(12px, 1.4vw, 22px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 1px;
+      text-transform: none;
+      color: #fff
+    }
+
+    .hfilm .film__chap b {
+      font-weight: inherit
+    }
+
+    .hfilm .film__chap i {
+      background: #fff;
+      opacity: .8
+    }
+
     .film__count {
       font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
       opacity: .8
     }
 
@@ -2993,6 +3094,17 @@
       margin: 0 0 24px
     }
 
+    /* location films: every heading on exactly two lines (the break is in the markup, before the highlighted words) */
+    .hfilm .film__beat h3 {
+      white-space: nowrap
+    }
+
+    @media (max-width:760px) {
+      .hfilm .film__beat h3 {
+        font-size: clamp(30px, 9vw, 44px)
+      }
+    }
+
     .film__beat h2 b,
     .film__beat h3 b {
       color: var(--sky)
@@ -3022,30 +3134,135 @@
       margin-top: 24px
     }
 
+    /* progress bar: vertical, on the right. A thin liquid-glass track, a glossy fill running top to bottom, and a glass
+       handle to pull (scrubs the film). .film__bar itself is a wider, invisible hit area; --p (0-1) is set on it from JS */
     .film__bar {
       position: absolute;
-      left: var(--pad);
-      right: var(--pad);
-      bottom: 28px;
-      height: 2px;
-      background: rgba(255, 255, 255, .2);
-      border-radius: 2px;
+      right: calc(var(--pad) - 10px);
+      top: 50%;
+      width: 24px;
+      height: 32vh;
+      transform: translateY(-50%);
+      cursor: grab;
+      touch-action: none
+    }
+
+    .film__bar.is-drag {
+      cursor: grabbing
+    }
+
+    .film__bar::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      margin-left: -1.5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .07));
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 1px 0 1px rgba(255, 255, 255, .4), 0 2px 10px rgba(0, 0, 0, .25)
+    }
+
+    /* the liquid: revealed from the top by a rounded clip so its ends stay round as it grows */
+    .film__bar span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      margin-left: -1.5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #fff 0%, rgba(235, 244, 252, .9) 55%, rgba(200, 222, 240, .85) 100%);
+      box-shadow: 0 0 10px rgba(255, 255, 255, .55);
+      clip-path: inset(0 0 calc((1 - var(--p, 0)) * 100%) 0 round 99px);
       overflow: hidden
     }
 
-    .film__bar span {
-      display: block;
-      height: 100%;
-      background: #fff;
-      transform-origin: 0 50%;
-      transform: scaleX(var(--p, 0))
+    /* a slow shimmer running down through the liquid */
+    .film__bar span::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(190deg, transparent 30%, rgba(255, 255, 255, .9) 50%, transparent 70%);
+      background-size: 100% 200%;
+      animation: barShine 2.6s linear infinite
+    }
+
+    /* the handle: a small upright liquid-glass pill riding the end of the fill */
+    .film__knob {
+      position: absolute;
+      left: 50%;
+      top: calc(var(--p, 0) * 100%);
+      width: 12px;
+      height: 28px;
+      border-radius: 99px;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(90deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .18));
+      -webkit-backdrop-filter: blur(10px) saturate(200%);
+      backdrop-filter: blur(10px) saturate(200%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), inset 2px 0 2px rgba(255, 255, 255, .7), inset -2px 0 4px rgba(18, 119, 189, .25), 0 4px 14px rgba(0, 0, 0, .3);
+      transition: width .25s, height .25s
+    }
+
+    .film__bar:hover .film__knob,
+    .film__bar.is-drag .film__knob {
+      width: 15px;
+      height: 34px
+    }
+
+    /* scroll speed: a small liquid-glass button under the progress bar, 1x -> 2x -> 3x -> 1x */
+    .film__speed {
+      position: absolute;
+      right: calc(var(--pad) - 12px);
+      top: calc(50% + 16vh + 14px);
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 99px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .1));
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), inset 0 1px 1px rgba(255, 255, 255, .6), 0 4px 14px rgba(0, 0, 0, .25);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: transform .2s, background .2s
+    }
+
+    .film__speed:hover {
+      transform: scale(1.08)
+    }
+
+    .film__speed.is-fast {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .22))
+    }
+
+    /* touch screens keep their native scrolling, so the speed control is mouse / trackpad only */
+    @media (hover:none),
+    (pointer:coarse) {
+      .film__speed {
+        display: none
+      }
+    }
+
+    @keyframes barShine {
+      from { background-position: 0 150% }
+      to { background-position: 0 -50% }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .film__bar span::after { animation: none }
     }
 
     @media (max-width:760px) {
-      .film {
-        height: calc(var(--screens, 16) * 80vh + 100vh)
-      }
-
       .film__box {
         inset: 0;
         border-radius: 0
@@ -3055,12 +3272,6 @@
         bottom: 64px
       }
 
-      .film__shade {
-        background:
-          linear-gradient(180deg, rgba(6, 20, 29, .55) 0%, rgba(6, 20, 29, 0) 25%),
-          linear-gradient(0deg, rgba(6, 20, 29, .85) 0%, rgba(6, 20, 29, 0) 60%),
-          rgba(6, 20, 29, calc(var(--dim, 0) * .3))
-      }
     }
 
     /* site-wide scroll reveal: elements fade up into place as they enter the screen */
@@ -3106,6 +3317,83 @@
       opacity: 0
     }
 
+    /* over the blank part of a playing location film: a frosted, blurred circle that says "Skip Tour" (click to skip) */
+    .cur__txt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      color: #fff;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .25s
+    }
+
+    .cur.skip {
+      width: 136px;
+      height: 136px;
+      margin: -68px 0 0 -68px;
+      background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .35);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      mix-blend-mode: normal;
+      opacity: 1
+    }
+
+    .cur.skip .cur__txt {
+      opacity: 1
+    }
+
+    /* touch screens (no custom cursor): a frosted "Skip Tour" button, bottom right, while a film fills the screen */
+    .hfilm__skip {
+      display: none;
+      position: absolute;
+      right: var(--pad);
+      bottom: 44px;
+      z-index: 2;
+      padding: 12px 20px;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .14);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity .3s
+    }
+
+    .hfilm.is-full .hfilm__skip {
+      opacity: 1
+    }
+
+    @media (hover:none), (pointer:coarse) {
+      .hfilm__skip {
+        display: block
+      }
+    }
+
+    @media (hover:hover) and (pointer:fine) {
+      .hfilm.is-full {
+        cursor: none
+      }
+
+      .hfilm.is-full .film__beat>* {
+        cursor: auto
+      }
+
+      .hfilm.is-full a {
+        cursor: pointer
+      }
+    }
+
     @media (hover:none),
     (pointer:coarse) {
       .cur {
@@ -3128,6 +3416,7 @@
 </head>
 
 <body>
+
   <!-- intro: the site is seen through the logo; the two pieces drift together in the wind, then the logo grows to reveal the page -->
   <div class="lr" id="lr" aria-hidden="true">
     <svg width="100%" height="100%">
@@ -3281,10 +3570,10 @@
   <section class="hero" id="hero">
     <div class="hero__stage">
       <div class="hero__box" id="heroBox">
-        <div class="hero__bg"><canvas class="hero__globe" id="heroGlobe" aria-hidden="true"></canvas>
-          <div class="hero__pins" id="heroPins" aria-hidden="true">
-            <div class="gpin gpin--l" data-lat="25.0870" data-lon="55.1460"><i></i><span><small>Dubai Marina</small>Marina Plaza</span></div>
-            <div class="gpin gpin--r" data-lat="25.1953" data-lon="55.2770"><i></i><span><small>Downtown Dubai</small>Boulevard Plaza</span></div>
+        <div class="hero__bg"><div class="hero__discs" id="heroDiscs" aria-hidden="true"><canvas id="heroDiscsCanvas"></canvas></div><canvas class="hero__globe" id="heroGlobe" aria-hidden="true"></canvas>
+          <div class="hero__pins" id="heroPins">
+            <div class="gpin gpin--l" data-lat="25.0870" data-lon="55.1460" data-film="film-marina" role="button" tabindex="-1" aria-label="Open Marina Plaza"><i></i><span><small>Dubai Marina</small>Marina Plaza</span></div>
+            <div class="gpin gpin--r" data-lat="25.1953" data-lon="55.2770" data-film="film-downtown" role="button" tabindex="-1" aria-label="Open Boulevard Plaza"><i></i><span><small>Downtown Dubai</small>Boulevard Plaza</span></div>
           </div>
         </div>
         <div class="hero__copy" id="heroCopy">
@@ -3315,102 +3604,100 @@
           </h1>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ================= scroll films: each video is pinned and scrubbed by scroll; copy appears in the gaps =================
-       data-a / data-b on a .film__beat = the part of the section's scroll (0-1) where that text shows -->
-  <section class="film" id="film-downtown" style="--screens:31.9" aria-label="Boulevard Plaza, Downtown Dubai">
-    <div class="film__stage">
-      <div class="film__box">
-        <video class="film__vid" src="video/buildings/downtown-scrub.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
-        <div class="film__shade" aria-hidden="true"></div>
-        <div class="film__top">
-          <span class="film__chap">01 <i></i> Downtown Dubai</span>
-          <span class="film__count"><b>01</b> / 07</span>
+      <!-- location films: a circle opens out of the location dot, turns white, then the video plays with the scroll; at the end
+           it closes back into the dot and the next one opens. data-screens = screens of scroll for the video;
+           data-a / data-b on a .film__beat = the part of the video's scroll (0-1) where that text shows -->
+      <div class="hfilm" id="film-marina" data-screens="24.6" role="region" aria-label="Marina Plaza, Dubai Marina">
+        <div class="film__box">
+          <video class="film__vid" src="video/buildings/marina-entry.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
+          <div class="film__tint" aria-hidden="true"></div>
+          <div class="film__shade" aria-hidden="true"></div>
+          <div class="film__top">
+            <span class="film__chap"><b>01</b> <i></i> <b>Dubai Marina</b></span>
+            <span class="film__count"><b>01</b> / 06</span>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.158" data-b="0.227" data-t="6.6">
+            <span class="eyebrow">Arrival lounge</span>
+            <h3>Welcome to<br><em>Marina Plaza</em></h3>
+            <p>A bright arrival lounge on Level 27, with greenery, natural light and space for guests to settle in.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.300" data-b="0.369" data-t="9.61">
+            <span class="eyebrow">Breakout space</span>
+            <h3>Room<br><em>to think</em></h3>
+            <p>Relaxed breakout areas on the same floor as your office, for quick meetings and quiet focus.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.439" data-b="0.508" data-t="13.22">
+            <span class="eyebrow">Meeting rooms</span>
+            <h3>Huddles to<br><em>boardrooms</em></h3>
+            <p>Rooms for four to 14 people, bookable by the hour.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.596" data-b="0.666" data-t="17.75">
+            <span class="eyebrow">Pantry</span>
+            <h3>Coffee with<br><em>a view</em></h3>
+            <p>A bright pantry overlooking the Marina for coffee, lunch and catching up.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.748" data-b="0.818" data-t="22.05">
+            <span class="eyebrow">Reception</span>
+            <h3>Supported<br><em>every day</em></h3>
+            <p>A staffed reception that greets your guests, Monday to Friday, 8:30 to 5:30.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.907" data-b="0.979" data-t="26.65">
+            <span class="eyebrow">Community</span>
+            <h3>Better<br><em>together</em></h3>
+            <p>Shared spaces where teams from across the building meet, swap ideas and grow.</p>
+            <a class="btn btn--blue" href="#contact">Book a tour</a>
+          </div>
+          <div class="film__bar" aria-hidden="true"><span></span><i class="film__knob"></i></div>
+          <button class="film__speed" type="button" aria-label="Scroll speed">1x</button>
         </div>
-        <div class="film__beat film__beat--intro" data-a="0.000" data-b="0.047" data-t="0.4">
-          <span class="eyebrow">Boulevard Plaza</span>
-          <h2>Work beside<br>the <em>Burj Khalifa</em></h2>
-          <p>Level 3 &amp; 14, Boulevard Plaza Tower One, at the heart of Dubai&rsquo;s financial district.</p>
-        </div>
-        <div class="film__beat film__beat--r" data-a="0.280" data-b="0.327" data-t="15.26">
-          <span class="eyebrow">Coworking</span>
-          <h3>Daylight on <em>every desk</em></h3>
-          <p>Hot desks and dedicated workstations for teams of 1 to 8, with floor-to-ceiling glass and greenery throughout.</p>
-        </div>
-        <div class="film__beat film__beat--l" data-a="0.425" data-b="0.472" data-t="21.52">
-          <span class="eyebrow">Breakout areas</span>
-          <h3>A skyline <em>to think by</em></h3>
-          <p>Relaxed seating against floor-to-ceiling glass, for quick catch-ups, calls and a change of scene.</p>
-        </div>
-        <div class="film__beat film__beat--r" data-a="0.566" data-b="0.613" data-t="27.51">
-          <span class="eyebrow">Lounge &amp; myCafe</span>
-          <h3>Room to <em>unwind</em></h3>
-          <p>A skyline lounge with its own kitchen, for breaks, informal meetings and hosting clients.</p>
-        </div>
-        <div class="film__beat film__beat--l" data-a="0.698" data-b="0.745" data-t="32.91">
-          <span class="eyebrow">Private offices</span>
-          <h3><b>79</b> offices, <em>ready today</em></h3>
-          <p>Fully furnished suites you can move into within 60 minutes. Lockable, branded and yours from day one.</p>
-        </div>
-        <div class="film__beat film__beat--r" data-a="0.812" data-b="0.859" data-t="37.2">
-          <span class="eyebrow">Managed offices</span>
-          <h3>Built around <em>your team</em></h3>
-          <p>Custom-built workspaces designed around your organisation, available only at Boulevard Plaza.</p>
-        </div>
-        <div class="film__beat film__beat--l" data-a="0.936" data-b="0.983" data-t="42.13">
-          <span class="eyebrow">Hospitality</span>
-          <h3>Everything <em>taken care of</em></h3>
-          <p>Staffed reception, myCafe, lounges and breakout areas: everything around your desk is handled.</p>
-          <a class="btn btn--blue" href="#contact">Book a tour</a>
-        </div>
-        <div class="film__bar" aria-hidden="true"><span></span></div>
+        <button class="hfilm__skip" type="button">Skip Tour</button>
+        <div class="hfilm__white" aria-hidden="true"></div>
       </div>
-    </div>
-  </section>
-
-  <section class="film" id="film-marina" style="--screens:28.9" aria-label="Marina Plaza, Dubai Marina">
-    <div class="film__stage">
-      <div class="film__box">
-        <video class="film__vid" src="video/buildings/marina-scrub.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
-        <div class="film__shade" aria-hidden="true"></div>
-        <div class="film__top">
-          <span class="film__chap">02 <i></i> Dubai Marina</span>
-          <span class="film__count"><b>01</b> / 06</span>
+      <div class="hfilm" id="film-downtown" data-screens="26.1" role="region" aria-label="Boulevard Plaza, Downtown Dubai">
+        <div class="film__box">
+          <video class="film__vid" src="video/buildings/downtown-entry.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
+          <div class="film__tint" aria-hidden="true"></div>
+          <div class="film__shade" aria-hidden="true"></div>
+          <div class="film__top">
+            <span class="film__chap"><b>02</b> <i></i> <b>Downtown Dubai</b></span>
+            <span class="film__count"><b>01</b> / 06</span>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.222" data-b="0.287" data-t="13.19">
+            <span class="eyebrow">Coworking</span>
+            <h3>Daylight on<br><em>every desk</em></h3>
+            <p>Hot desks and dedicated workstations for teams of 1 to 8, with floor-to-ceiling glass and greenery throughout.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.374" data-b="0.439" data-t="19.45">
+            <span class="eyebrow">Breakout areas</span>
+            <h3>A skyline<br><em>to think by</em></h3>
+            <p>Relaxed seating against floor-to-ceiling glass, for quick catch-ups, calls and a change of scene.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.521" data-b="0.587" data-t="25.44">
+            <span class="eyebrow">Lounge &amp; myCafe</span>
+            <h3>Room to<br><em>unwind</em></h3>
+            <p>A skyline lounge with its own kitchen, for breaks, informal meetings and hosting clients.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.662" data-b="0.727" data-t="30.84">
+            <span class="eyebrow">Private offices</span>
+            <h3><b>79</b> offices,<br><em>ready today</em></h3>
+            <p>Fully furnished suites you can move into within 60 minutes. Lockable, branded and yours from day one.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.786" data-b="0.851" data-t="35.13">
+            <span class="eyebrow">Managed offices</span>
+            <h3>Built around<br><em>your team</em></h3>
+            <p>Custom-built workspaces designed around your organisation, available only at Boulevard Plaza.</p>
+          </div>
+          <div class="film__beat film__beat--l" data-a="0.918" data-b="0.983" data-t="40.06">
+            <span class="eyebrow">Hospitality</span>
+            <h3>Everything<br><em>taken care of</em></h3>
+            <p>Staffed reception, myCafe, lounges and breakout areas: everything around your desk is handled.</p>
+            <a class="btn btn--blue" href="#contact">Book a tour</a>
+          </div>
+          <div class="film__bar" aria-hidden="true"><span></span><i class="film__knob"></i></div>
+          <button class="film__speed" type="button" aria-label="Scroll speed">1x</button>
         </div>
-        <div class="film__beat film__beat--intro" data-a="0.000" data-b="0.052" data-t="0.4">
-          <span class="eyebrow">Marina Plaza</span>
-          <h2>A waterfront<br><em>head office</em></h2>
-          <p>Level 27 &amp; 32, Marina Plaza: 65 offices for teams of 3 to 17, two minutes from Marina Walk.</p>
-        </div>
-        <div class="film__beat film__beat--r" data-a="0.323" data-b="0.375" data-t="12.14">
-          <span class="eyebrow">Breakout space</span>
-          <h3>Room <em>to think</em></h3>
-          <p>Relaxed breakout areas on the same floor as your office, for quick meetings and quiet focus.</p>
-        </div>
-        <div class="film__beat film__beat--l" data-a="0.458" data-b="0.510" data-t="15.75">
-          <span class="eyebrow">Meeting rooms</span>
-          <h3>Huddles to <em>boardrooms</em></h3>
-          <p>Rooms for four to 14 people, bookable by the hour.</p>
-        </div>
-        <div class="film__beat film__beat--r" data-a="0.615" data-b="0.667" data-t="20.28">
-          <span class="eyebrow">Pantry</span>
-          <h3>Coffee with <em>a view</em></h3>
-          <p>A bright pantry overlooking the Marina for coffee, lunch and catching up.</p>
-        </div>
-        <div class="film__beat film__beat--l" data-a="0.766" data-b="0.818" data-t="24.58">
-          <span class="eyebrow">Reception</span>
-          <h3>Supported <em>every day</em></h3>
-          <p>A staffed reception that greets your guests, Monday to Friday, 8:30 to 5:30.</p>
-        </div>
-        <div class="film__beat film__beat--r" data-a="0.924" data-b="0.976" data-t="29.18">
-          <span class="eyebrow">Community</span>
-          <h3>Better <em>together</em></h3>
-          <p>Shared spaces where teams from across the building meet, swap ideas and grow.</p>
-          <a class="btn btn--blue" href="#contact">Book a tour</a>
-        </div>
-        <div class="film__bar" aria-hidden="true"><span></span></div>
+        <button class="hfilm__skip" type="button">Skip Tour</button>
+        <div class="hfilm__white" aria-hidden="true"></div>
       </div>
     </div>
   </section>
@@ -3752,7 +4039,7 @@
     <div class="legal"><span>Terms &amp; Conditions Ãƒâ€šÃ‚Â· Privacy Policy</span><span>Ãƒâ€šÃ‚Â© 2026 myOffice. All rights reserved.</span><a class="legal__top" href="#top">Back to top <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬Ëœ</span></a></div>
   </footer>
 
-  <div class="cur" id="cur"></div>
+  <div class="cur" id="cur"><span class="cur__txt">Skip Tour</span></div>
 
   <script src="vendor/bootstrap.bundle.min.js"></script>
   <script src="vendor/three.min.js"></script>
@@ -3764,7 +4051,8 @@
       const cv = document.getElementById('heroGlobe'), hero = document.getElementById('hero');
       if (!cv || !window.THREE) return;
       const MASKS = {"world":{"box":[-180,-90,180,90],"src":"data:image/png;base64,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"},"region":{"box":[49.5,21,60.5,29],"src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAMAAQAAAACSwSigAAASbklEQVR42u1dPYwlRxGu7hn2jc1yO/iQWcxxO5YICDdwcJaMd4yQcOiU7EREQGCJxIHlHSMkLERwGQnBBoiA6EIChPuOE1zGZRAYPCdO1grZMLus8Owxb5rg/c3Mm5/+nVrT84LT3bu3s9+rqq76qrqrmkD9dePfGYz6oo1/3z4EXAA0RgbwLiADgLEl4DXfuI0tAWwVMHBdAik2gMx5FeTYAApsAKXzNsDRJUCScQGQrXcOUmQbyLAl4BXIEiixlyF3zA94Le/FTnvCqwCAwaSCCcAEYAIwAZgATABcB5BOKsAGkDkvgXwyQmwAxaQCbACl8xLgU4Vk1BJJmwQYtgpSbAAZNoDceVdcOC+BEt0RjemJWlXAsG0gxQaQYQPIsQEUEymdAGAD8J2XQDAZofMAnIoFpPVdjk3JRuRkV3QVMOf9QIoNIHNeBbnzEiiwAZQTH8AGwCcVnGIDKJAZ0YjnOjskUGKrgGNzwvFYYYcNwCxHlsB8LBFc3VjAsAHcB3gPVzY3gcIxt/4ivSBGWAv9AEiJ54jG8kcDy5Bh+4EU2QZGsMIBCRTYKiixAXD0YIS9DO0vgyEAGfIytE+PhyRQYquAB9iU7DLGtQHrvkCAlMbYAFJsFdiNiAISKLBVUGID4Kik1Po6EMkNGXZymmIDyLABYPsBu47gM1GsLp2XAEf3hDZdIRH5kM2ALATAZqFk2jP6bAB4B5eU2i3WUWw14dtAhAyA5AGuDRCOnJ7SE4ZLy8nsLEANRnT/T8MieGrTCg9EXNGRxR0TKmLiexkuH7BZrBMDYHEheoKfi5FjAcNWgT0rFJRAjh2OC2wAJTYAbo020PtinxM8WDQn0gC+btQICunWALpvVKA5XMoCKE1a4VkoP1/wbcHPzURiKwAAXJcKx8K0vBAOWZ9IyYAUgi01IhF5vnzWkUToICUV/aA4AJnoLawCkWc+WQVuCR1QYtizkbty0ZsKoxWQ1QkA0ADkyttcGO0gNS7WOcSezDIUDjMPhj5w0fI3AcGGoh+dJzbK+jL1gTsgsLFxeQoAuzIAxMPXudCnIgBxqQJQieZCHotS90ymPiAeDgbc8eNIJZ2WqhH1miGPAGbLD/xXwhVymayre30XBwAAxysP9LKwHwDOJdB6nc/JF/hWOrpung8M8KJ8YXuetBVSqbyT9zohouiIjFwacUIBdjb/vCFjhDJZT+cpV9hjsLd51p4lG+jTzS04BLgv5TSXKjAxp7uEi1kSq9QxfDPVDwolHAPM5f0bBYBbhpRQ4e6lFICZSUqYStJiClIklg2lhtdki1rUWAls+S1CyVMXVDyT2Rl+bramIplcOBYipl9Ju59brr/3IyVOKFQkyG4O0l0mX1EkvJbU9fOhud+VIV4GwAGAQJBLciIq7jdK8DqXVw6qBUUqXi/lAKx7xRLFkjatraEB1nvG4KT9vx4pVxNlouH9R0nrMggAGLxTr6IUEnyAcy6eoXptOelxuXg/FWGP7XxAOEOdt1WP7pQLCpSqqyCU9bj16ty3F9+AgUoY5ZxzLs5iD9oZ+TGvczsikRdwzufiy3fGOX93CwDhnB/lowDwOC+h9ohsAas4yFQA0E2kE7bCp7WUfh4uSNXFaaayzbYAwCVyitdeDuDy8YbJXgAAYQBZkapXSIpY1IA9xh4CQLSx+DsAcA0A0jkD5VWQCxOIWdpcDYuHFM0MS84GfOHewiJs8UwzgIsmsZMtPz4QtcFHDc5VAET7AJlUfXYLgCfOpOJtJvDdFOBEdY4TVSUS+UYSOwDzBIjetp3yzmQKwBZrMVfabaaqu/NFTSWZ8vlnqp4PV6GnAPxkXADL2la5EXgy8lkyVtHEvQThMNs9ArDc0tXpRVIBMGtWyPORj/Otsp9ktQhCbQByTuRwZ20FcwCAv459oDFu7NI8MQAgkbd/pWTc0Cog6zAQmwIQS7p/cwesVKZBrnR+Rm7oH71SUcHca0LRV0EEZrYNRsgNwc45ol1sAF6Cfbr+NjaAG9gAKDYA49ebMllHFIPZM6opdn9BJgsgMvSL70qmWsYlcBgit3js30YG4D/EBeB7bDQArbLeX+2+FPYB/KKdrWS4KjgttFixmjus1mZu5JKsqQbAu6tSooCXKm+GGK1elWcku5nkg6k62XxrO+54GxGoqOCmXJKwPtv2z6oVBUwuZ6kCePHnryup4KKS5sx/EsmVSqsA4u99pGsO3/mUpXKMhBptqwvyl34nyUh8o9NBwxhKJslIFkXz93kKwP+gq4EjXhRSh9HXWza3IQWAF/SZaUHV0vPsKcA+fFX318eQ/1F285Zzznk5uwR4ZX2yTzlV5Tw/YHKbt7RW61gGox+oyyD/ePW3XRkJFLMC4O3j5e7zM6VyAyv/dB1RD2QkUCw9xwLAjmqaRBU2kGmlqZOtQ6qJXDmSAbDDAeDBygYiVSv0FY6F0UroSA2kiWR9FiJWrxUnWheZMJ1NK01PGGx2UiQB8Gr4ONLaAChBJRyXZto7Q4X9v5UKfiPbBNr1eqgEgLLUVLXykSQhWUrgJKu9c00dwPfVVGCm6S9SqNEsjTDZ/LyvbwfyhMQz98BTxVrxxnlGhpCcy8cCI+YQSm7nUJMN5rHCfVh0K3bFch1o3YlGLAUgariOQ9WzzZ5GfSCrWEKgup04VwSQNqqrOyJzxdue9Z7kTD1aMcBCbi5B1Kr+VzRUUKqchILGuJJIu0Yk/JsXqewtzWGG1WVY6/qKBatkceeXydQkQNQ3n30Vb0Y19V613EBpbsUyRUsBFtO3SPUNudfBuv9dokKxVSfULJ9z1cwoXOlvDoA3GK3QS04SlakRtGlA16yPtemRwF90yt6LVVgqni1f9GqGAPAqlz1tDtUWv0L2cHVt8zrTJ8SF7OFq2uUAMzU2WDvgHsrYQKJ9kiLawn0uHwvKxoFJ6SNmiUyveO0I9jKIxMsxB2WsZs6N924M3sWyksBFtFRBrHqggbQZ3hNhFZRhIzeIDG1/McFwPmvWV6Wj4Q29WOAndX9+DgpHrFsd4WUkdopmMZcoXH3xIDYVCU4zMUd0WJ8w4Bk7F3iSS5lOanpTmyeFGIAXFoL4FVOslQUduMuBAEnr4fecLF0gV64LQNeu5oAn/M9iGf7rvaUnlAVwzNs84XC/C9Q6xuDa6o1CfrOks29QjBUvrPiL8IzaadHVc24JNuht2wBdNu08r+YIfYlTFr3LMIr0TnH47eGAPx0EsFh3meIcwjDod9J/44REAxJIJAcJ1QUX9jiwJwC/hNqomFYAsc6m6a3+CTJnCQDA49DeOaI3e03nTibgiJbp8MH7i39JEqK0Ph0OxMfL0bovXVMy2cxcfbzcpnc1AoDZhwJfpNfZgaQIaAd7S2wMG20TAa37siAce/T25kfpnWpmFYONV9kHgNQqS5Hig/ttgPeaT161ErlgtDmuUYoaa4sR7oByfUL4EFoCAHCvw3wIA+svBgBncdxhv5Fq46rUj/GwSjYem4kFoahHSIHTWhEhpVp1KelE8hTO62UURkecugwABTxqOsT6JIM9rlIkI1wwFqxSvs2wx5oR5qpHJ6h4aWxRCX54j6w/XpfATEkCX+aijqieyOSz0gwj+oaSR5jHecMP+KCxZStrj+ljP4XAQn+BKJHIUsh2L0hKx/yl1dcZg7OirEuAWncDDdQxD0KKeRXJQ7jcpR3fRKb/T6dX8EYXei+FUV4ZlS25GH7l1MAtCftWDEiYY3jpGwgWXNnY8MMfIwDwq1xWa/+ZqjmUIjaV4F+tO63ExTffSCDUa4vQl0B27hsDoJaRPrFjA8Jf6+z1UYwwkq+TmwUQjnSLR6F7kpTbkkB3dL6pWUypFgtYpdIgLItXa/WGcnw/QP6fXHGkYo6pUQkMTug3fhUvNVgd0QcQYNvA8yrcKDIIQGVFPRubtAF5E5z9I9H0CrzuCrlkiWSv9T6dMVdBZjQaRrqdRroA9uW/WahZrKBjXrJuwwZy0wBS3Tp5rAXAl0YSmpZAZqevUsEG2FgXHzamP8/kuN12c3GqJYFN3aG0N1etVwWx5Gm5fdMAIklKeFt7WdDxq8RiAE6Fwp6nt4MnJ4HccJG2A0DR6QgLMT/oj2oDt7GjIdN/IO2QKTO9ZWxFAn6snyxrAbhugkHWQ0k2k2HXrdftJSNKgBm4GbkBIAjGq420S+BNbelFKhepbI0gFbxZBfpvmFP4Ft7o40rNF6nMTOezd8OzSQnwq6mCwAiAfCRCtrUMoXJxseL1t3NfXwKFgVnUisFo8frRgfTxIfV6eeuZ/4NE/b5HEwCKm7nGjZcGVgFNfBGvHFrzA+SAblqfQHbDMDHgB94h6SipcRcA/gEsm/lB71yVsgQCOBkUJUkCezaQXSaDoeZZM2UjqmzfvsVVUP0SnQnwm7GR1dkOIN6UB653U+IIbMWCasNUV1jwZh8d99y7a5CQdCwGv/hCYpERsUEAwXzXiH+iqjsiYaefoAZsoBz+Pkcs6mqgS/Ql8FSAoEeFEV9MlQdL7Z8bcYXKtPyBf88IT1AGMKd3jWQG7TZ2IvCTrzEjPIEqZz33zTxTDsBLQpkh0fcDXR9+u/pLujtpExMSiPo73GlCDJGyLgkcthWONqL5HOsZM5KakMDrVfa3BYD8NKLjFShosGVd1y5MZSy0qxHkQcu6/nxVzb6ZGgUVMMFg9bsOy7UobqaGMpZ2AOSDtv8gv18JfudO2Pc1qTaAnbaRMIRu6haHszg0U8NtBeDltaWcFytqsHL/wXN5b9BN9FdBVLWDFc+9XD04DzNjTaEdviR7J8oazQ5e+dbKxmd53DvWgOn3SgbVxZQuGcBC7V96AgWwx2BXArx8MV9tyzVs6hUAUvTPe0pNeMI31i6tERx/C8CjHbBeK6Yd1vzDHQD4ODBVPaK9zTstWQn5GUlUh2iC3JCQfJ2hJfXqZD448is3AiBr7TmacV52lgilDyULuu1wa9hDaIxpUlkyHIvUJohhAH7lz0T7BKGisGbr6xVyPkw7E7NGWGZ7yWxZQvf4p+Xw3DtmFMDiJoJ3l3cz8CRr37VW9MUCABa/7u8fpqtQMHyjdqa7ZwQAcBk0yPhZ6M179mxbf9aEEVbWVJEInt7xTa4CutkhgW8BAHiZwZyXys18+6bgEDjx2XpU8tAkEzztGdsq0UQeE/KzkcFVUPvE2Z9vCT33LDQGYKZ0dFh4A5da6qmlBj7o6xzcJQYAqNxErBAPu/152X1aSuCV6kuAlEGkPhco1JcA50ep4MRbDWJMercHL1/4RJVqia5DYuQojMY6sNdtl2ADiLFVIBgN7AHgFFkFgpzEngQEdWARgJgnsNj0Kjb/2qIExJIDm22/swRZAkJWYLXxWeTqYasSEFmJdgEIeEO7vecC3tCuBAR0YBnAsDO4Wu3/YO3asCssAes2MERO7UsgxQaw3z9J174KBrzBKAA4RV4FfRNQR5FAnzukI15iiOuIdlEB0O4C9zgASHcL00gqYJ0nMP1xABzxKxANY0cJCQwU0EcEECK64p6Q5JINkF8jq6CdHrqkgvbiqVsSiLEBsEkFzksAHUA0qQAbQIgNIMAG4GPzgTZCMK4RJtgAYmwVtBQqHHNEvvOumDovAeK8BFpc4cgAYmRP2FI3d80GgomUOg/An1SADYBiAyDoKkiwAcTYACJsAM5Hw+1wOHnCsQH4yJxw2xeOrgKGDSDCVkGzRjG6BHxsCTStcHw/kDjvCWNsAJHzKgidl0DgvAR85yVAnZcAgYmWYwNInJdAjMwJG91HLqqAOm+EZPKEifMSiLEBRNgAQmwAATYA9FhAsQHUun5Q/ECEDSDEJSR1SoIiAUqxY8HXGK4KqrcuIUXD57DD8ReOQWQWjc1XgkxIGDojipEBxOgSiKYCxQRgAjABmAA4DyCdVDABmABMALABMHfmEQ3UzCcjxALAnZdAiQ2gcF4FOTaADBtA6rwNMORgtJlLQ5H9EBaAwvlomE98wHkAmfMSSCcjnABMALABMJfmFUN/sxFFpgPTKkACkDkvgRQbAAPXHRFBlgDHNsISG0DhvCfMsQFkzqsgncIxNgA2qQA7GpJJBcgA+OQHsAGUzkugwAaQO6+CDBtAig2AOR+OCbIEuPOxoHReAsXEB7ABPMR2RNjN75fYKjjFBnCCHIw49jCcp9jLMMcGkGEDOHF9RCTHjgUlNoALbAAZNoAUGwDDTkwIsgQ4NiUrsQEU2ABybAAZNoAUGwDDLlBgz67n2KlZiQ2gwAaQO5+eZ85LIMUGwJBLtRz7Vq/S+SpZ4bwE8qsogf8BAGU6KrA3mZMAAAAASUVORK5CYII="},"city":{"box":[54.9,24.85,55.6,25.4],"src":"data:image/png;base64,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"}};   // land masks (Natural Earth, public domain): world, UAE region and Dubai close-up
-      const DOT = 3, GAP = 9;  // dot diameter and spacing between dots, in CSS px, kept at every zoom
+      const DOT = 3.8, GAP = 7;  // dot diameter and spacing between dots, in CSS px, kept at every zoom
+      const HOV_R = 160, HOV_S = .8;   // dot warp: radius of influence (CSS px) and extra size at the focus (+80%)
       const R = 1, rad = Math.PI / 180;
       const toV = (lat, lon, r = R) => { const a = lat * rad, b = lon * rad; return [r * Math.cos(a) * Math.sin(b), r * Math.sin(a), r * Math.cos(a) * Math.cos(b)]; };
       let renderer;
@@ -3777,7 +4065,16 @@
         uWorld: { value: tex('world') }, uRegion: { value: tex('region') }, uCity: { value: tex('city') },
         uWorldB: { value: box('world') }, uRegionB: { value: box('region') }, uCityB: { value: box('city') },
         uSp: { value: 1 }, uNew: { value: 0 }, uDot: { value: DOT }, uDpr: { value: 1 },
-        uSea: { value: new THREE.Color(0x022f45) }, uCol: { value: new THREE.Color(0x9ac9e2) }
+        uMouse: { value: new THREE.Vector2(-1e5, -1e5) }, uHov: { value: 0 }, uHovR: { value: HOV_R }, uHovS: { value: HOV_S },
+        uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uZoom: { value: 0 },
+        uSea: { value: new THREE.Color(0xffffff) },   // the globe's surface: white
+        uCol: { value: new THREE.Color(0x1277bd) },   // dots facing the viewer: brand blue
+        uColFar: { value: new THREE.Color(0xa9c3d9) },   // dots toward the edge: pale blue-grey
+        uShade: { value: new THREE.Color(0xffffff) },   // the globe's shadow side: white (no inner shading)
+        uAtmo: { value: new THREE.Color(0x7fb2de) },    // haze at the rim: mid blue
+        uLight: { value: new THREE.Vector3(0, 0, 1) },   // light direction (set each frame)
+        uSeaZ: { value: new THREE.Color(0x01283c) },   // zoomed in: the map turns navy...
+        uColZ: { value: new THREE.Color(0xffffff) }    // ...and its dots white
       };
       const mat = new THREE.ShaderMaterial({
         uniforms: U, extensions: { derivatives: true },
@@ -3785,7 +4082,7 @@
           void main(){ vP = normalize(position); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
         fragmentShader: `
           uniform sampler2D uWorld, uRegion, uCity; uniform vec4 uWorldB, uRegionB, uCityB;
-          uniform float uSp, uNew, uDot, uDpr; uniform vec3 uSea, uCol;
+          uniform float uSp, uNew, uDot, uDpr, uHov, uHovR, uHovS, uTime; uniform vec2 uMouse, uRes; uniform float uZoom; uniform vec3 uSea, uCol, uColFar, uShade, uAtmo, uLight, uSeaZ, uColZ;
           varying vec3 vP; varying vec3 vW;
           const float D = 57.29577951;
           float inBox(vec2 ll, vec4 b){ return step(b.x, ll.x) * step(ll.x, b.z) * step(b.y, ll.y) * step(ll.y, b.w); }
@@ -3795,37 +4092,91 @@
             if (inBox(ll, uRegionB) > .5) return texture2D(uRegion, uvOf(ll, uRegionB)).r;
             return texture2D(uWorld, uvOf(ll, uWorldB)).r;
           }
+          vec2 pxOf(vec2 d, mat2 J, float det){   /* degrees -> device pixels (inverse of the screen-space Jacobian) */
+            return vec2(J[1][1] * d.x - J[1][0] * d.y, -J[0][1] * d.x + J[0][0] * d.y) / det;
+          }
+          void cellOf(float lat, float lon, float sp, out float row, out float col, out vec2 c, out float xs){
+            /* nearest grid dot: rows every sp degrees, dots along a row every sp / cos(latitude) so they stay evenly spaced */
+            row = floor(lat / sp + .5); float cLat = row * sp;
+            xs = sp / max(cos(cLat / D), .02); col = floor(lon / xs + .5); c = vec2(col * xs, cLat);
+          }
+          float disc(float r, float dia){ return 1. - smoothstep(dia * .5 - .6, dia * .5 + .4, r); }
           void main(){
             vec3 n = normalize(vP);
             float lat = asin(clamp(n.y, -1., 1.)) * D, lon = atan(n.x, n.z) * D;
-            /* nearest grid dot: rows every uSp degrees, dots along a row every uSp / cos(latitude) so they stay evenly spaced */
-            float row = floor(lat / uSp + .5), cLat = row * uSp;
-            float xs = uSp / max(cos(cLat / D), .02), col = floor(lon / xs + .5), cLon = col * xs;
-            /* offset to that dot, turned into screen pixels with the screen-space derivatives (keeps dots round, even at the rim) */
-            vec2 d = vec2(lat - cLat, lon - cLon);
             mat2 J = mat2(dFdx(lat), dFdx(lon), dFdy(lat), dFdy(lon));   /* degrees per device pixel */
             float det = J[0][0] * J[1][1] - J[1][0] * J[0][1];
-            vec2 px = vec2(J[1][1] * d.x - J[1][0] * d.y, -J[0][1] * d.x + J[0][0] * d.y) / det;
-            float r = length(px) / uDpr;                                   /* CSS px from the dot centre */
-            /* a dot on an odd row or column is new at this zoom level: it fades in as the zoom gets closer */
-            float isNew = max(mod(abs(row), 2.), mod(abs(col), 2.));
-            float a = mix(1., uNew, step(.5, isNew)) * step(.5, land(vec2(cLon, cLat)));
-            float k = a * (1. - smoothstep(uDot * .5 - .6, uDot * .5 + .4, r));
-            float face = clamp(dot(n, normalize(cameraPosition - vW)) * 3., 0., 1.);   /* dots dim toward the rim */
-            gl_FragColor = vec4(mix(uSea, uCol, k * face * .95), 1.);
+            float row, col, xs; vec2 c;
+
+            /* in-between dots (odd row or column of the fine grid): hidden, they only fade in just before a level switch */
+            cellOf(lat, lon, uSp, row, col, c, xs);
+            float isNew = step(.5, max(mod(abs(row), 2.), mod(abs(col), 2.)));
+            float kNew = isNew * uNew * step(.5, land(c)) * disc(length(pxOf(vec2(lat - c.y, lon - c.x), J, det)) / uDpr, uDot);
+
+            /* full dots: the coarse grid (every other row and column), warped like the contact section's dot grid:
+               dots near the focus point travel toward it and gather in a ring around it, growing as they get close.
+               A dot can leave its own cell, so each pixel checks the 3 x 3 dots around it. */
+            float sp2 = uSp * 2.;
+            vec2 fc = gl_FragCoord.xy / uDpr, ms = uMouse / uDpr;       /* CSS px, y up */
+            float kFull = 0., nMax = 0.;
+            float row0 = floor(lat / sp2 + .5);
+            for (int i = -1; i <= 1; i++) {
+              float cLat = (row0 + float(i)) * sp2;
+              float xs2 = sp2 / max(cos(cLat / D), .02), col0 = floor(lon / xs2 + .5);
+              for (int j = -1; j <= 1; j++) {
+                float cLon = (col0 + float(j)) * xs2;
+                vec2 p = pxOf(vec2(lat - cLat, lon - cLon), J, det) / uDpr;   /* this pixel's offset from the dot's home, CSS px */
+                vec2 rel = fc - p - ms; float hd = max(length(rel), .001);    /* the dot's home relative to the focus */
+                float w = pow(clamp(1. - hd / uHovR, 0., 1.), 1.3);
+                float to = mix(hd, uHovR * .1 + hd * .6, w);                 /* its new distance from the focus: a ring */
+                vec2 disp = rel / hd * (to - hd) * .25 * uHov;                /* only 25% of the way: a gentle gather, no big hole */
+                float nn = clamp(1. - length(rel + disp) / uHovR, 0., 1.) * uHov;
+                float cov = disc(length(p - disp), uDot * (1. + uHovS * nn * nn));
+                /* dots only on land: the sea stays empty, even under the pointer */
+                if (cov > kFull) { cov *= step(.5, land(vec2(cLon, cLat))); if (cov > kFull) { kFull = cov; nMax = nn; } }
+              }
+            }
+
+            float k = max(kFull, kNew);
+            float f = dot(n, normalize(cameraPosition - vW));
+            float face = clamp(f * 3., 0., 1.);   /* dots dim toward the rim */
+            /* depth: dots facing the viewer are dark, they lighten toward the edge where the globe turns away */
+            /* blue and solid in front, fading to light grey and faint (about 15%) toward the edge */
+            float depth = smoothstep(.4, 1., f);
+            /* zoomed in, the land faces the camera everywhere: then the dots fade toward the edges of the screen instead */
+            vec2 hc = uRes * .5;
+            float sd = length(gl_FragCoord.xy - hc) / length(hc);          /* 0 at the centre of the screen, 1 in the corners */
+            depth = min(depth, mix(1., 1. - smoothstep(.05, .7, sd), uZoom));
+            depth = max(depth, nMax);                                       /* dots gathered at the focus show in full colour */
+            vec3 dotCol = mix(uColFar, uCol, depth);
+            float dotA = mix(.08, 1., depth);
+            /* a lit sphere instead of a flat disc: soft light from the upper left, a shaded far side and atmospheric haze at the rim
+               (all fade away as the zoom lands, so the close-up stays clean) */
+            float lit = dot(n, uLight), shadeAmt = 1. - uZoom;
+            vec3 surf = mix(uShade, uSea, mix(1., smoothstep(-.35, .85, lit), shadeAmt));
+            float fr = pow(1. - clamp(f, 0., 1.), 1.5) * shadeAmt;   /* lower power: the rim haze reaches further in */
+            surf = mix(surf, uAtmo, fr * .55);   /* a light blue haze at the edge */
+            dotCol *= mix(1., mix(.72, 1., smoothstep(-.2, .7, lit)), shadeAmt);   /* dots dim a little on the shadow side */
+            /* as the zoom lands, the map background turns blue and the dots white */
+            surf = mix(surf, uSeaZ, uZoom);
+            dotCol = mix(dotCol, uColZ, uZoom);
+            gl_FragColor = vec4(mix(surf, dotCol, k * face * dotA), 1.);
           }`
       });
       scene.add(new THREE.Mesh(new THREE.SphereGeometry(R, 160, 120), mat));
       const pins = [...document.querySelectorAll('#heroPins .gpin')].map(el => ({ el, v: new THREE.Vector3(...toV(+el.dataset.lat, +el.dataset.lon)) }));
       const T = { lat: 25.141, lon: 55.211 };            // final view: centred between the two centres
-      const ALT0 = 3.4, ALT1 = .0085;                    // camera height above the surface (Earth radius = 1): whole globe -> about 30 km across
+      const ALT0 = 2.6, ALT1 = .0085;                    // camera height above the surface (Earth radius = 1): whole globe (radius ~46% of the height) -> about 30 km across
+      const HERO_INTRO = 2.4;                            // screens of scroll for the globe intro (the films follow); the main script uses the same
+      const TILT = 23.4;                                 // globe tilt in degrees (positive leans the north pole to the right)
+      const GX = .5, GY = .5;                            // where the globe's centre sits at the start, as a fraction of the hero (centred)
       const BASE = 4;                                    // grid spacing in degrees at zoom level 0
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), span = (t, a, b) => clamp((t - a) / (b - a));
       const sm = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
       let w = 0, h = 0, z = 0, last = 0, seen = true, dirty = true;
       function size() {
-        const r = cv.getBoundingClientRect(); w = Math.max(1, r.width); h = Math.max(1, r.height);
+        w = Math.max(1, cv.clientWidth); h = Math.max(1, cv.clientHeight);   // layout size: not affected by the intro's scale transform
         const dpr = Math.min(2, devicePixelRatio || 1); U.uDpr.value = dpr;
         renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
         cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true;
@@ -3833,35 +4184,989 @@
       new ResizeObserver(size).observe(cv); size();
       new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(hero);
       const v3 = new THREE.Vector3();
+      // pointer over the hero: tracked in device pixels, y up (gl_FragCoord space)
+      const hov = { x: -1e5, y: -1e5, on: 0, a: 0 };
+      let autoT = 0, focInit = false;
+      const lean = { x: 0, y: 0 };   // like the discs leaning toward the pointer: -.5..+.5 across the hero, eased
+      addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch') return;
+        const r = cv.getBoundingClientRect();
+        hov.on = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom ? 1 : 0;
+        // screen point -> drawing-buffer pixels (y up), measured against the on-screen box so any CSS transform is accounted for
+        hov.x = (e.clientX - r.left) / r.width * w * U.uDpr.value; hov.y = (r.bottom - e.clientY) / r.height * h * U.uDpr.value;
+      }, { passive: true });
+      document.documentElement.addEventListener('mouseleave', () => { hov.on = 0; });
       function frame(now) {
         requestAnimationFrame(frame);
-        if (!seen) { last = 0; return; }
-        const r = hero.getBoundingClientRect(), P = clamp(-r.top / Math.max(1, r.height - innerHeight));
+        if (!seen || window.heroCover) { last = 0; return; }   // heroCover: a location film fills the screen, nothing to draw
+        // P: progress through the hero's intro (the globe zoom), the first 2.4 screens of its scroll; the location films come after
+        const r = hero.getBoundingClientRect(), P = clamp(-r.top / (HERO_INTRO * innerHeight));
         // zoom follows the scroll, eased so notched wheels still glide
         const goal = span(P, .02, .62), dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
         z += (goal - z) * (1 - Math.exp(-dt * 6)); if (Math.abs(goal - z) < .0003) z = goal;
         const e = sm(z), t = now / 1000;
         // before the zoom the globe sways gently; it turns to Dubai as the zoom runs
         const turn = sm(span(z, 0, .55));
-        const lat = mix(14 + (reduce ? 0 : Math.sin(t * .2) * 3), T.lat, turn);
-        const lon = mix(18 + (reduce ? 0 : Math.sin(t * .13) * 14), T.lon, turn);
+        // the globe leans toward the pointer (as the discs do): it drifts a little that way and turns the pointed-at side to face you
+        const lk = 1 - Math.exp(-dt * 3), dprL = U.uDpr.value;
+        const ltx = hov.on && !reduce ? hov.x / (w * dprL) - .5 : 0, lty = hov.on && !reduce ? .5 - hov.y / (h * dprL) : 0;   // y: down is +
+        lean.x += (ltx - lean.x) * lk; lean.y += (lty - lean.y) * lk;
+        const lat = mix(14 + (reduce ? 0 : Math.sin(t * .2) * 3) - lean.y * 28, T.lat, turn);
+        const lon = mix(18 + (reduce ? 0 : Math.sin(t * .13) * 14) + lean.x * 45, T.lon, turn);
         const alt = Math.exp(mix(Math.log(ALT0), Math.log(ALT1), e));
         cam.position.set(...toV(lat, lon, R + alt)); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0);
-        cam.near = alt * .3; cam.far = alt + 2.2; cam.updateProjectionMatrix();
+        // tilt: the globe leans like Earth's axis (23.4 degrees) and straightens as the zoom turns it to Dubai
+        cam.rotateZ(TILT * rad * (1 - turn));
+        cam.near = alt * .3; cam.far = alt + 2.2;
+        // the globe starts low on the right and glides to the centre as it turns to Dubai (phones: centred horizontally)
+        const off = 1 - turn, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .12, dy = (GY - .5) * h * off + lean.y * h * .12;
+        cam.setViewOffset(w, h, -dx, -dy, w, h); cam.updateProjectionMatrix();
         // grid spacing: the level whose dots sit GAP px apart at the centre of the view; the next level's extra dots fade in
         const pxPerDeg = h / (2 * Math.tan(cam.fov * rad / 2)) * rad / alt;
-        const lv = Math.max(0, Math.log2(BASE * pxPerDeg / GAP)), L = Math.floor(lv);
-        U.uSp.value = BASE / Math.pow(2, L + 1); U.uNew.value = sm(lv - L);
+        // levels are aligned to the starting view (whole level there), so at rest no half-faded in-between dots sit between the full ones;
+        // the final close-up then lands about a quarter into a level (log2(ALT0 / ALT1) = 8.26), also with none showing
+        const lv0 = Math.log2(BASE * h / (2 * Math.tan(cam.fov * rad / 2)) * rad / ALT0 / GAP);
+        const lv = Math.max(0, Math.log2(BASE * pxPerDeg / GAP) - (lv0 - Math.floor(lv0)) + .002), L = Math.floor(lv);   // +.002: rounding can't tip the start into the next level
+        U.uSp.value = BASE / Math.pow(2, L + 1); U.uNew.value = sm(span(lv - L, .85, 1));   // in-between dots stay hidden; they only fade in just before the level switch, so the grid never pops
+        // dot warp focus (as in the contact section): it glides to the mouse while it is over the hero; otherwise it wanders
+        // along a slow automatic path around the globe, whose clock only runs while the mouse is out
+        const m = U.uMouse.value, dpr = U.uDpr.value;
+        if (!hov.on) autoT += dt;
+        const ftx = hov.on ? hov.x : w * dpr * (.5 + .22 * Math.cos(autoT * .5)), fty = hov.on ? hov.y : h * dpr * (.5 + .2 * Math.sin(autoT * .8));
+        if (!focInit) { m.set(ftx, fty); focInit = true; }
+        const fk = 1 - Math.exp(-dt * (hov.on ? 7 : 1.6));   // quick to the mouse, a slow glide back to the path
+        m.set(m.x + (ftx - m.x) * fk, m.y + (fty - m.y) * fk);
+        U.uTime.value = reduce ? 0 : t;
+        U.uLight.value.set(-.55, .6, .58).normalize().applyQuaternion(cam.quaternion);   // light fixed to the view: from the upper left, a little in front
+        U.uRes.value.set(w * U.uDpr.value, h * U.uDpr.value); U.uZoom.value = sm(span(z, .15, .7));   // the screen-edge fade comes in with the zoom
+        hov.a += (hov.on - hov.a) * (1 - Math.exp(-dt * 6)); U.uHov.value = reduce ? hov.a : 1;   // reduced motion: no wandering, the warp only follows the mouse
         renderer.render(scene, cam);
-        // the two centres: shown once the zoom has nearly landed
-        const po = span(P, .6, .7);
+        // the two centres: their dots are always shown, the labels once the zoom has nearly landed
+        const po = span(P, .6, .7), cd = cam.position.clone().normalize();
         pins.forEach(p => {
+          const fd = clamp((p.v.dot(cd) - .05) / .2);   // fades out as the point turns to the far side of the globe
+          p.el.style.setProperty('--d', fd.toFixed(3));
+          // clickable (opens its film) once the names show
+          const live = po > .5 && fd > .5;
+          if (live !== p.live) { p.live = live; p.el.classList.toggle('is-live', live); p.el.tabIndex = live ? 0 : -1; }
           v3.copy(p.v).project(cam);
           p.el.style.transform = `translate(${((v3.x + 1) / 2 * w).toFixed(1)}px, ${((1 - v3.y) / 2 * h).toFixed(1)}px)`;
           p.el.style.setProperty('--o', po.toFixed(3));
         });
       }
       requestAnimationFrame(frame);
+    })();
+  </script>
+  <script>
+    /* =============== STEPPED GRADIENT DISCS (from the library's "gradient_discs" / PeonyRipple) behind the globe ===============
+       Paper discs ripple outward over an electric gradient; they dome up under the pointer and a tap sends a wave through.
+       Plain WebGL2, no libraries; wrapped so its names stay out of the page's other scripts. */
+    (() => {
+    const COLOR_CACHE = /* @__PURE__ */ new Map();
+    function parseColor(input, fallback) {
+      if (typeof input !== "string") return fallback;
+      let hit = COLOR_CACHE.get(input);
+      if (hit === void 0) {
+        hit = parseColorRaw(input);
+        COLOR_CACHE.set(input, hit);
+      }
+      return hit ?? fallback;
+    }
+    function parseColorRaw(raw) {
+      let s = raw.trim();
+      const v = /^var\(\s*--[^,]+,\s*(.+)\)$/.exec(s);
+      if (v) s = v[1].trim();
+      if (s[0] === "#") {
+        const h = s.slice(1);
+        const x = (a) => parseInt(a, 16) / 255;
+        let out;
+        if (h.length === 3 || h.length === 4) out = [x(h[0] + h[0]), x(h[1] + h[1]), x(h[2] + h[2])];
+        else if (h.length === 6 || h.length === 8) out = [x(h.slice(0, 2)), x(h.slice(2, 4)), x(h.slice(4, 6))];
+        else return null;
+        return out.every(Number.isFinite) ? out : null;
+      }
+      const m = /^(rgba?|hsla?)\(([^)]*)\)$/i.exec(s);
+      if (!m) return null;
+      const parts = m[2].split(/[\s,/]+/).filter(Boolean);
+      if (parts.length < 3) return null;
+      const num2 = (p, scale) => p.endsWith("%") ? parseFloat(p) / 100 * scale : parseFloat(p);
+      let rgb;
+      if (m[1].toLowerCase().startsWith("rgb")) {
+        rgb = [num2(parts[0], 255) / 255, num2(parts[1], 255) / 255, num2(parts[2], 255) / 255];
+      } else {
+        const hh = (parseFloat(parts[0]) % 360 + 360) % 360 / 360;
+        const ss = num2(parts[1], 1);
+        const ll = num2(parts[2], 1);
+        const q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss;
+        const p = 2 * ll - q;
+        const f = (t) => {
+          t = (t + 1) % 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+        rgb = [f(hh + 1 / 3), f(hh), f(hh - 1 / 3)];
+      }
+      return rgb.every(Number.isFinite) ? rgb.map((c) => Math.min(1, Math.max(0, c))) : null;
+    }
+    const DEFAULT_ADVANCED = {
+      centerX: 50,
+      centerY: 50,
+      ringGap: 50,
+      gapGrowth: 0,
+      cycleMs: 2400,
+      shadowWidth: 100,
+      rim: 5,
+      rimWidth: 6,
+      birth: 60,
+      pinkColor: "#FF67FE",
+      magentaColor: "#F909FF",
+      outerColor: "#3314B2",
+      hotX: 44,
+      hotY: 55,
+      hotSize: 8,
+      hotStrength: 90,
+      breathe: 15,
+      breatheMs: 7200,
+      washColor: "#FFE7F9",
+      wash: 70,
+      washWidth: 15,
+      cyanColor: "#50FFF8",
+      cyan: 90,
+      edgePinkColor: "#FFE7F9",
+      edgePink: 75,
+      glowColor: "#FF95F0",
+      glow: 80,
+      cornerColor: "#0E448F",
+      corner: 60,
+      leftShade: 60,
+      saturation: 100,
+      pull: 4,
+      pointerGlow: 15,
+      dome: 30,
+      tapRipple: 60,
+      grain: 14,
+      vignette: 0
+    };
+    const DEFAULT_PLACEMENT = { x: 0, y: 0, angle: 0, tilt: 0 };
+    const DEFAULTS = {
+      background: "#0B4A90",
+      baseColor: "#1000FF",
+      accentColor: "#FF891D",
+      depth: 60,
+      scale: 106,
+      hover: 100,
+      speed: 50
+    };
+    const REF_ASPECT = 1200 / 800;
+    const U = 1.4;
+    const RING_PHASE = 0.48;
+    const TILT_D = 2.2;
+    const FIELD_R0 = 0.9;
+    const FIELD_K = 0.35;
+    const AMOUNT_REF = { leftShade: 60, corner: 60, wash: 70, cyan: 90, edgePink: 75, glow: 80, hotStrength: 90 };
+    const ANCHOR = {
+      background: [-0.527, -0.07, 0.204, -0.454],
+      corner: [-0.414, -0.464, 0.292, -0.851],
+      outer: [-0.373, 0.388, 0.286, -2.292],
+      base: [0.362, 0.573, 0.389, -1.299],
+      baseRight: [0.567, 0.262, 0.19, 1.337],
+      magenta: [-0.182, -0.123, 0.303, 0.042],
+      pink: [0.346, 0.05, 0.264, 0.188],
+      wash: [0.179, -0.153, 0.174, 1.566],
+      cyan: [0.15, -0.316, 0.255, -0.591],
+      edgePink: [0.562, 0.106, 0.186, 1.908],
+      glow: [-0.309, -0.313, 0.141, 0.518]
+    };
+    const HOT_SIGMA = 0.131;
+    const HOT_LOGW = 0.494;
+    const SKIRT_ANCHOR = [0.023, 0.162, 0.183, -1.659];
+    const SKIRT = [0.97, 0.98, 1];   // soft skirt under the bright core (peach in the original; near-white here)
+    const SHADE_A = 1.012;
+    const SHADE_B = -0.036;
+    const SHADE_P = 1.194;
+    const N_ANCHORS = 13;
+    const GRAIN_N = 256;
+    const GRAIN_CSS_PX = 1;
+    const GRAIN_STORE = 36;
+    const GRAIN_FULL = 0.12;
+    const FIELD_DIV = 4;
+    const PRESS_LIFE = 2.5;
+    const MAX_PX = 42e5;
+    const QUALITY_FLOOR = 0.6;
+    function bakeGrain() {
+      let seed = 795581971;
+      const rnd = () => {
+        seed = seed + 1831565813 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+      const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.283185307 * rnd());
+      const N = GRAIN_N;
+      const fine = new Float32Array(N * N);
+      const coarse = new Float32Array(N * N);
+      const chroma = new Float32Array(N * N);
+      for (let i = 0; i < N * N; i++) {
+        fine[i] = gauss();
+        coarse[i] = gauss();
+        chroma[i] = gauss();
+      }
+      const out = new Uint8Array(N * N * 4);
+      const store = (v) => Math.max(0, Math.min(255, Math.round(128 + v * GRAIN_STORE)));
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          let clump = 0;
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) clump += coarse[(y + dy + N) % N * N + (x + dx + N) % N];
+          const i = y * N + x;
+          out[i * 4] = store(0.8 * fine[i] + 0.6 * (clump / 3));
+          out[i * 4 + 1] = store(chroma[i]);
+          out[i * 4 + 2] = 128;
+          out[i * 4 + 3] = 255;
+        }
+      }
+      return out;
+    }
+    const VERT = `#version 300 es
+    in vec2 aPos;
+    void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+    const FRAG = `#version 300 es
+    precision highp float;
+    #define N ${N_ANCHORS}
+    const float U = ${U.toFixed(4)};
+    const float PHASE = ${RING_PHASE.toFixed(4)};
+    const float TILT_D = ${TILT_D.toFixed(4)};
+    uniform vec2 uRes;      // drawing buffer, px
+    uniform float uS;       // composition height, buffer px
+    uniform float uPx;      // buffer px per CSS px
+    uniform vec2 uOffset;   // Placement offset, buffer px, y down
+    uniform vec4 uRot;      // cos/sin Angle, cos/sin Tilt
+    uniform float uScale;
+    uniform vec2 uCenter;   // ring centre, composition units, y down
+    uniform vec2 uMouse;    // pointer, buffer px, y down
+    uniform float uHover;   // pointer presence x Hover
+    uniform float uTime;
+    uniform float uGap;
+    uniform float uGrow;
+    uniform float uCycle;
+    uniform float uShadowW;
+    uniform float uRim;
+    uniform float uRimW;
+    uniform float uBirth;
+    uniform vec3 uShade;    // A, B (x Depth), P
+    uniform vec4 uAnc[N];   // centre xy, 1/sigma^2, log weight
+    uniform vec3 uCol[N];
+    uniform vec3 uGlowCol;
+    uniform float uSat;
+    uniform float uPull;
+    uniform float uPGlow;
+    uniform float uDome;    // paper dome under the pointer, x presence x Hover
+    uniform vec4 uPress;    // tap point (buffer px, y down), age s, amount
+    uniform float uGrain;
+    uniform float uVig;
+    uniform sampler2D uGrainTex;
+    uniform float uPass;    // 0: colour field into the low-res target, 1: final
+    uniform vec2 uFieldK;   // full-res px per field texel
+    uniform sampler2D uField;
+    out vec4 outColor;
+    
+    // Screen -> scene. Placement turns about the ring centre (Angle, then the
+    // Tilt lens) and the offsets apply last; Scale zooms about the frame centre.
+    vec2 toWorld(vec2 px) {
+        vec2 q = (px - 0.5 * uRes - uOffset) / uS - uCenter * uScale;
+        q = vec2(uRot.x * q.x + uRot.y * q.y, -uRot.y * q.x + uRot.x * q.y);
+        float y = q.y * TILT_D / max(TILT_D * uRot.z + q.y * uRot.w, 1e-3);
+        q = vec2(q.x * (TILT_D - y * uRot.w) / TILT_D, y);
+        return q / uScale + uCenter;
+    }
+    
+    // Normalised Gaussian blend of the anchors (log-sum-exp, so a far zoom-out
+    // settles on the nearest anchor instead of underflowing to black).
+    vec3 field(vec2 p) {
+        float r = length(p);
+        float soft = 1.0;
+        if (r > ${FIELD_R0.toFixed(3)}) {
+            float e = r - ${FIELD_R0.toFixed(3)};
+            p *= (${FIELD_R0.toFixed(3)} + e / (1.0 + e / ${FIELD_K.toFixed(3)})) / r;
+            // Widen every anchor with distance too, so the outer field melts
+            // into broad washes instead of sharpening into pie wedges.
+            soft = 1.0 / (1.0 + e / ${FIELD_K.toFixed(3)});
+            soft *= soft;
+        }
+        float lw[N];
+        float m = -1e30;
+        for (int i = 0; i < N; i++) {
+            vec2 q = p - uAnc[i].xy;
+            lw[i] = uAnc[i].w - dot(q, q) * uAnc[i].z * soft;
+            m = max(m, lw[i]);
+        }
+        vec3 acc = vec3(0.0);
+        float ws = 0.0;
+        for (int i = 0; i < N; i++) {
+            float w = exp(lw[i] - m);
+            acc += w * uCol[i];
+            ws += w;
+        }
+        return acc / ws;
+    }
+    
+    // The paper stack domes up under the pointer like a fingertip pressing
+    // from below: the scene is magnified about the pointer, so the discs there
+    // spread apart and the colour bends with them. Monotonic while uDome < 1.
+    vec2 dome(vec2 p, vec2 m, out float b) {
+        vec2 q = p - m;
+        b = exp(-dot(q, q) / (0.22 * 0.22));
+        return m + q * (1.0 - uDome * b);
+    }
+    
+    void main() {
+        vec2 mW = toWorld(uMouse);
+        float k = uHover;
+    
+        // Pass 0: the colour field is smooth everywhere, so it is worked out at
+        // a quarter of the resolution and sampled back with bilinear filtering.
+        if (uPass < 0.5) {
+            vec2 up = gl_FragCoord.xy * uFieldK;
+            vec2 p = toWorld(vec2(up.x, uRes.y - up.y));
+            float b0;
+            p = dome(p, mW, b0);
+            vec3 col = field(p);
+            vec2 pm = p - mW;
+            col = mix(col, uGlowCol, uPGlow * k * exp(-dot(pm, pm) / (0.0502)));
+            float L = dot(col, vec3(0.299, 0.587, 0.114));
+            outColor = vec4(clamp(mix(vec3(L), col, uSat), 0.0, 1.0), 1.0);
+            return;
+        }
+    
+        vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+        vec2 p = toWorld(px);
+        float b;
+        p = dome(p, mW, b);
+        float lift = uDome * b;
+    
+        // Ring centre leans toward the pointer; the colour field stays put.
+        vec2 c = uCenter;
+        vec2 toM = mW - c;
+        float lm = length(toM);
+        c += toM / max(lm, 1e-4) * min(lm / (0.25 * U), 1.0) * uPull * U * k;
+    
+        // Band coordinate: bands travel outward one gap per cycle.
+        float d = length(p - c) / U;
+        float g = d * (1.0 - uGrow * min(d, 1.5)) / uGap;
+        float s = g - PHASE - uTime / uCycle;
+        // A tap sends a wave out through the stack: each disc is shoved outward
+        // and settles back as the wavefront passes, fading as it travels.
+        if (uPress.w > 0.0) {
+            vec2 pp = toWorld(uPress.xy);
+            float x = (length(p - pp) - 0.85 * uPress.z) / 0.1;
+            s -= uPress.w * 1.6 * x * exp(-x * x) * exp(-1.4 * uPress.z);
+        }
+        float f = fract(s);
+        float fw = max(fwidth(s), 1e-4);
+        float inner = g - f;
+        float fA = smoothstep(0.0, uBirth, inner);
+        float fB = smoothstep(0.0, uBirth, inner + 1.0);
+        // Sawtooth: the disc above shades this band hardest at its edge.
+        // Under the dome the layers part: shadows between discs deepen and
+        // each disc's edge catches more light.
+        float h = pow(max(1.0 - f / uShadowW, 0.0), uShade.z) * fA * (1.0 + 0.8 * lift);
+        float rimA = uRim + 0.35 * lift;
+        float rim = rimA * fB * smoothstep(1.0 - uRimW, 1.0, f);
+        // Antialias the step against the previous band's outer end.
+        float e = smoothstep(0.0, fw * 1.5, f);
+        h *= e;
+        rim = mix(rimA * fA, rim, e);
+    
+        vec2 uv = gl_FragCoord.xy / uRes;
+        vec3 col = texture(uField, uv).rgb;
+        // Coloured paper shadow: a power deepens saturation instead of greying.
+        col = pow(max(col, vec3(1e-4)), vec3(1.0 + uShade.x * h)) * (1.0 - uShade.y * h);
+        col = mix(col, vec3(1.0), rim);
+    
+        float ar = uRes.x / uRes.y;
+        vec2 vq = (uv - 0.5) * vec2(ar, 1.0);
+        float vd = length(vq) / length(vec2(ar, 1.0) * 0.5);
+        col *= 1.0 - uVig * smoothstep(0.35, 1.0, vd);
+    
+        // Static film grain in CSS pixels: strongest in the midtones, lightest
+        // in the highlights, a whisper of colour.
+        vec2 gr = texture(uGrainTex, gl_FragCoord.xy / (uPx * ${GRAIN_CSS_PX.toFixed(2)} * ${GRAIN_N.toFixed(1)})).rg;
+        gr = (gr * 255.0 - 128.0) / ${GRAIN_STORE.toFixed(1)};
+        float Lc = dot(col, vec3(0.299, 0.587, 0.114));
+        float wl = 0.15 + 3.4 * Lc * (1.0 - Lc);
+        col += uGrain * wl * (gr.x + vec3(0.12, -0.08, 0.1) * gr.y);
+    
+        outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`;
+    function num(v, d, lo, hi) {
+      return Math.max(lo, Math.min(hi, typeof v === "number" && Number.isFinite(v) ? v : d));
+    }
+    const UNIFORMS = [
+      "uRes",
+      "uS",
+      "uPx",
+      "uOffset",
+      "uRot",
+      "uScale",
+      "uCenter",
+      "uMouse",
+      "uHover",
+      "uTime",
+      "uGap",
+      "uGrow",
+      "uCycle",
+      "uShadowW",
+      "uRim",
+      "uRimW",
+      "uBirth",
+      "uShade",
+      "uAnc",
+      "uCol",
+      "uGlowCol",
+      "uSat",
+      "uPull",
+      "uPGlow",
+      "uDome",
+      "uPress",
+      "uGrain",
+      "uVig",
+      "uGrainTex",
+      "uPass",
+      "uFieldK",
+      "uField"
+    ];
+    const __originkitPresetProps = {
+      "advanced": {
+        "rim": 5,
+        "cyan": 90,
+        "glow": 80,
+        "hotX": 44,
+        "hotY": 55,
+        "pull": 4,
+        "wash": 70,
+        "birth": 60,
+        "grain": 0,
+        "corner": 60,
+        "breathe": 15,
+        "centerX": 50,
+        "centerY": 50,
+        "cycleMs": 2400,
+        "hotSize": 8,
+        "ringGap": 50,
+        "edgePink": 75,
+        "rimWidth": 6,
+        "vignette": 0,
+        "breatheMs": 7200,
+        "cyanColor": "#50FFF8",
+        "gapGrowth": 0,
+        "glowColor": "#FF95F0",
+        "leftShade": 60,
+        "pinkColor": "#FF67FE",
+        "washColor": "#FFE7F9",
+        "washWidth": 15,
+        "outerColor": "#3314B2",
+        "saturation": 100,
+        "cornerColor": "#0E448F",
+        "hotStrength": 90,
+        "pointerGlow": 15,
+        "shadowWidth": 100,
+        "magentaColor": "#F909FF",
+        "edgePinkColor": "#FFE7F9"
+      }
+    };
+    function mountPeonyRipple(rootEl, canvasEl, props) {
+      rootEl.style.background = props.background ?? DEFAULTS.background;
+      const evt = props.eventTarget || rootEl;   // the hero: the globe canvas sits on top of the discs and would swallow their pointer events
+      const rootRef = { current: rootEl };
+      const canvasRef = { current: canvasEl };
+      const propsRef = { current: props };
+      const wakeRef = { current: () => {
+      } };
+      return (() => {
+        const root = rootRef.current;
+        const canvas = canvasRef.current;
+        if (!root || !canvas) return;
+        const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let gl = null;
+        let prog = null;
+        let loc = {};
+        let timer = null;
+        const last = /* @__PURE__ */ new Map();
+        const anc = new Float32Array(N_ANCHORS * 4);
+        const ancSent = new Float32Array(N_ANCHORS * 4).fill(NaN);
+        const cols = new Float32Array(N_ANCHORS * 3);
+        const colsSent = new Float32Array(N_ANCHORS * 3).fill(NaN);
+        const freeQueries = [];
+        const liveQueries = [];
+        let fieldTex = null;
+        let fieldFbo = null;
+        let fieldHalf = false;
+        let fieldW = 0;
+        let fieldH = 0;
+        const set = (name, a, b = NaN, c = NaN, d = NaN) => {
+          const l = loc[name];
+          if (!gl || !l) return;
+          let prev = last.get(name);
+          if (!prev) last.set(name, prev = new Float64Array(4).fill(NaN));
+          if (prev[0] === a && Object.is(prev[1], b) && Object.is(prev[2], c) && Object.is(prev[3], d)) return;
+          prev[0] = a;
+          prev[1] = b;
+          prev[2] = c;
+          prev[3] = d;
+          if (Number.isNaN(b)) gl.uniform1f(l, a);
+          else if (Number.isNaN(c)) gl.uniform2f(l, a, b);
+          else if (Number.isNaN(d)) gl.uniform3f(l, a, b, c);
+          else gl.uniform4f(l, a, b, c, d);
+        };
+        const build = () => {
+          const ctx = canvas.getContext("webgl2", {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "low-power",
+            preserveDrawingBuffer: false
+          });
+          if (!ctx || ctx.isContextLost()) return false;
+          gl = ctx;
+          const sh = (type, src) => {
+            const s = ctx.createShader(type);
+            ctx.shaderSource(s, src);
+            ctx.compileShader(s);
+            if (!ctx.getShaderParameter(s, ctx.COMPILE_STATUS)) console.error("PeonyRipple shader:", ctx.getShaderInfoLog(s));
+            return s;
+          };
+          const vs = sh(ctx.VERTEX_SHADER, VERT);
+          const fs = sh(ctx.FRAGMENT_SHADER, FRAG);
+          prog = ctx.createProgram();
+          ctx.attachShader(prog, vs);
+          ctx.attachShader(prog, fs);
+          ctx.linkProgram(prog);
+          ctx.deleteShader(vs);
+          ctx.deleteShader(fs);
+          if (!ctx.getProgramParameter(prog, ctx.LINK_STATUS)) {
+            console.error("PeonyRipple link:", ctx.getProgramInfoLog(prog));
+            gl = null;
+            return false;
+          }
+          ctx.useProgram(prog);
+          ctx.bindBuffer(ctx.ARRAY_BUFFER, ctx.createBuffer());
+          ctx.bufferData(ctx.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), ctx.STATIC_DRAW);
+          const a = ctx.getAttribLocation(prog, "aPos");
+          ctx.enableVertexAttribArray(a);
+          ctx.vertexAttribPointer(a, 2, ctx.FLOAT, false, 0, 0);
+          loc = {};
+          for (const n of UNIFORMS) loc[n] = ctx.getUniformLocation(prog, n);
+          last.clear();
+          ancSent.fill(NaN);
+          colsSent.fill(NaN);
+          ctx.activeTexture(ctx.TEXTURE0);
+          ctx.bindTexture(ctx.TEXTURE_2D, ctx.createTexture());
+          ctx.texImage2D(ctx.TEXTURE_2D, 0, ctx.RGBA, GRAIN_N, GRAIN_N, 0, ctx.RGBA, ctx.UNSIGNED_BYTE, bakeGrain());
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.REPEAT);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.REPEAT);
+          ctx.uniform1i(loc.uGrainTex, 0);
+          ctx.uniform1i(loc.uField, 1);
+          fieldHalf = !!ctx.getExtension("EXT_color_buffer_float");
+          fieldTex = ctx.createTexture();
+          fieldFbo = ctx.createFramebuffer();
+          fieldW = 0;
+          fieldH = 0;
+          timer = ctx.getExtension("EXT_disjoint_timer_query_webgl2");
+          freeQueries.length = 0;
+          liveQueries.length = 0;
+          return true;
+        };
+        let layoutW = 0;
+        let layoutH = 0;
+        let shown = 1;
+        let quality = 1;
+        const sizeCanvas = () => {
+          if (layoutW <= 0 || layoutH <= 0) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          let k = dpr * shown * quality;
+          const cap = Math.sqrt(MAX_PX / (layoutW * layoutH));
+          if (k > cap) k = cap;
+          const w = Math.max(1, Math.round(layoutW * k));
+          const h = Math.max(1, Math.round(layoutH * k));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+            draw();
+          }
+        };
+        const measureShown = () => {
+          const r = root.getBoundingClientRect();
+          if (layoutW <= 0 || r.width <= 0) return;
+          const next = Math.max(1, Math.min(2, r.width / layoutW));
+          if (Math.abs(next - shown) / shown > 0.05) shown = next;
+        };
+        const ro = new ResizeObserver((entries) => {
+          const box = entries[0].contentRect;
+          layoutW = box.width;
+          layoutH = box.height;
+          measureShown();
+          sizeCanvas();
+          wake();
+        });
+        ro.observe(root);
+        let clientX = 0;
+        let clientY = 0;
+        let pointerDirty = false;
+        let tx = 0.5;
+        let ty = 0.5;
+        let over = 0;
+        let mx = 0.5;
+        let my = 0.5;
+        let hov = 0;
+        let pressPending = false;
+        let pressX = 0.5;
+        let pressY = 0.5;
+        let pressAge = PRESS_LIFE + 1;
+        const onMove = (e) => {
+          if (e.clientX === clientX && e.clientY === clientY && over === 1) return;
+          clientX = e.clientX;
+          clientY = e.clientY;
+          pointerDirty = true;
+          over = 1;
+          wake();
+        };
+        const onDown = (e) => {
+          onMove(e);
+          pressPending = true;
+          pointerDirty = true;
+          wake();
+        };
+        const onLeave = () => {
+          over = 0;
+          wake();
+        };
+        const onUp = (e) => {
+          if (e.pointerType === "touch") onLeave();
+        };
+        const onScroll = () => {
+          if (over) {
+            pointerDirty = true;
+            wake();
+          }
+        };
+        evt.addEventListener("pointermove", onMove);
+        evt.addEventListener("pointerdown", onDown);
+        evt.addEventListener("pointerleave", onLeave);
+        evt.addEventListener("pointerup", onUp);
+        evt.addEventListener("pointercancel", onLeave);
+        window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+        const anchor = (i, x, y, sigma, logW, weight, c) => {
+          anc[i * 4] = x;
+          anc[i * 4 + 1] = y;
+          anc[i * 4 + 2] = 1 / Math.max(sigma * sigma, 1e-6);
+          anc[i * 4 + 3] = weight > 0 ? logW + Math.log(weight) : -1e4;
+          cols[i * 3] = c[0];
+          cols[i * 3 + 1] = c[1];
+          cols[i * 3 + 2] = c[2];
+        };
+        let clock = 0;
+        const sizeField = (ctx, w, h) => {
+          if (w === fieldW && h === fieldH) return;
+          fieldW = w;
+          fieldH = h;
+          ctx.activeTexture(ctx.TEXTURE1);
+          ctx.bindTexture(ctx.TEXTURE_2D, fieldTex);
+          const alloc = (half) => half ? ctx.texImage2D(ctx.TEXTURE_2D, 0, ctx.RGBA16F, w, h, 0, ctx.RGBA, ctx.HALF_FLOAT, null) : ctx.texImage2D(ctx.TEXTURE_2D, 0, ctx.RGBA8, w, h, 0, ctx.RGBA, ctx.UNSIGNED_BYTE, null);
+          alloc(fieldHalf);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.CLAMP_TO_EDGE);
+          ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE);
+          ctx.bindFramebuffer(ctx.FRAMEBUFFER, fieldFbo);
+          ctx.framebufferTexture2D(ctx.FRAMEBUFFER, ctx.COLOR_ATTACHMENT0, ctx.TEXTURE_2D, fieldTex, 0);
+          if (fieldHalf && ctx.checkFramebufferStatus(ctx.FRAMEBUFFER) !== ctx.FRAMEBUFFER_COMPLETE) {
+            fieldHalf = false;
+            alloc(false);
+          }
+          ctx.bindFramebuffer(ctx.FRAMEBUFFER, null);
+        };
+        const draw = () => {
+          if (!gl || gl.isContextLost() || layoutW <= 0) return;
+          const p = propsRef.current;
+          const adv = { ...DEFAULT_ADVANCED, ...p.advanced ?? {} };
+          const pl = { ...DEFAULT_PLACEMENT, ...p.placement ?? {} };
+          const W = canvas.width;
+          const H = canvas.height;
+          const S = Math.min(H, W / REF_ASPECT);
+          const fw = Math.max(1, Math.ceil(W / FIELD_DIV));
+          const fh = Math.max(1, Math.ceil(H / FIELD_DIV));
+          sizeField(gl, fw, fh);
+          set("uRes", W, H);
+          set("uFieldK", W / fw, H / fh);
+          set("uS", S);
+          set("uPx", W / layoutW);
+          const P = (key, lo, hi) => num(pl[key], DEFAULT_PLACEMENT[key], lo, hi);
+          const a = (key, lo, hi) => num(adv[key], DEFAULT_ADVANCED[key], lo, hi);
+          const color = (v, key) => parseColor(typeof v === "string" ? v : void 0, parseColor(key, [0, 0, 0]));
+          set("uOffset", P("x", -50, 50) / 100 * W, P("y", -50, 50) / 100 * H);
+          const ang = P("angle", -180, 180) * Math.PI / 180;
+          const tilt = P("tilt", -60, 60) * Math.PI / 180;
+          set("uRot", Math.cos(ang), Math.sin(ang), Math.cos(tilt), Math.sin(tilt));
+          set("uScale", num(p.scale, DEFAULTS.scale, 10, 300) / 100);
+          set("uCenter", (a("centerX", 0, 100) / 100 - 0.5) * REF_ASPECT, a("centerY", 0, 100) / 100 - 0.5);
+          set("uMouse", mx * W, my * H);
+          set("uHover", hov * (num(p.hover, DEFAULTS.hover, 0, 100) / 50));
+          set("uTime", clock);
+          set("uGap", a("ringGap", 15, 150) / 1e3);
+          set("uGrow", a("gapGrowth", 0, 30) / 100);
+          set("uCycle", a("cycleMs", 400, 1e4) / 1e3);
+          set("uShadowW", a("shadowWidth", 5, 100) / 100);
+          set("uRim", a("rim", 0, 60) / 100);
+          set("uRimW", a("rimWidth", 1, 30) / 100);
+          set("uBirth", a("birth", 1, 100) / 100);
+          const depth = num(p.depth, DEFAULTS.depth, 0, 60) / DEFAULTS.depth;
+          set("uShade", SHADE_A * depth, SHADE_B * depth, SHADE_P);
+          const amt = (key) => a(key, 0, 100) / AMOUNT_REF[key];
+          const br = 1 + a("breathe", 0, 50) / 100 * Math.sin(2 * Math.PI * clock / (a("breatheMs", 500, 2e4) / 1e3));
+          const hotK = a("hotSize", 1, 40) / DEFAULT_ADVANCED.hotSize * br;
+          const hotW = amt("hotStrength");
+          const base = color(p.baseColor, DEFAULTS.baseColor);
+          const washCol = color(adv.washColor, DEFAULT_ADVANCED.washColor);
+          const put = (i, an, weight, c, sigmaK = 1) => anchor(i, an[0], an[1], an[2] * sigmaK, an[3], weight, c);
+          const A = ANCHOR;
+          put(0, A.background, amt("leftShade"), color(p.background, DEFAULTS.background));
+          put(1, A.corner, amt("corner"), color(adv.cornerColor, DEFAULT_ADVANCED.cornerColor));
+          put(2, A.outer, 1, color(adv.outerColor, DEFAULT_ADVANCED.outerColor));
+          put(3, A.base, 1, base);
+          put(4, A.baseRight, 1, base);
+          put(5, A.magenta, 1, color(adv.magentaColor, DEFAULT_ADVANCED.magentaColor));
+          put(6, A.pink, 1, color(adv.pinkColor, DEFAULT_ADVANCED.pinkColor));
+          put(7, A.wash, amt("wash"), washCol, a("washWidth", 2, 50) / DEFAULT_ADVANCED.washWidth);
+          put(8, A.cyan, amt("cyan"), color(adv.cyanColor, DEFAULT_ADVANCED.cyanColor));
+          put(9, A.edgePink, amt("edgePink"), color(adv.edgePinkColor, DEFAULT_ADVANCED.edgePinkColor));
+          put(10, A.glow, amt("glow"), color(adv.glowColor, DEFAULT_ADVANCED.glowColor));
+          const hx = (a("hotX", 0, 100) / 100 - 0.5) * REF_ASPECT;
+          const hy = a("hotY", 0, 100) / 100 - 0.5;
+          const S1 = SKIRT_ANCHOR;
+          anchor(11, hx + S1[0], hy + S1[1], S1[2] * hotK, S1[3], hotW, SKIRT);
+          anchor(12, hx, hy, HOT_SIGMA * hotK, HOT_LOGW, hotW, color(p.accentColor, DEFAULTS.accentColor));
+          let dirtyA = false;
+          for (let i = 0; i < anc.length; i++) if (anc[i] !== ancSent[i]) {
+            dirtyA = true;
+            ancSent[i] = anc[i];
+          }
+          if (dirtyA) gl.uniform4fv(loc.uAnc, anc);
+          let dirtyC = false;
+          for (let i = 0; i < cols.length; i++) if (cols[i] !== colsSent[i]) {
+            dirtyC = true;
+            colsSent[i] = cols[i];
+          }
+          if (dirtyC) gl.uniform3fv(loc.uCol, cols);
+          set("uGlowCol", washCol[0], washCol[1], washCol[2]);
+          set("uSat", a("saturation", 50, 200) / 100);
+          set("uPull", a("pull", 0, 15) / 100);
+          set("uPGlow", a("pointerGlow", 0, 60) / 100);
+          const hk = num(p.hover, DEFAULTS.hover, 0, 100) / 50;
+          set("uDome", Math.min(0.75, a("dome", 0, 60) / 100 * hov * hk));
+          const live = pressAge < PRESS_LIFE;
+          set("uPress", pressX * W, pressY * H, live ? pressAge : 0, live ? a("tapRipple", 0, 100) / 100 * hk : 0);
+          set("uGrain", a("grain", 0, 100) / 100 * GRAIN_FULL);
+          set("uVig", a("vignette", 0, 100) / 100 * 0.8);
+          let q = null;
+          if (timer && liveQueries.length < 4) {
+            q = freeQueries.pop() ?? gl.createQuery();
+            if (q) gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
+          }
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fieldFbo);
+          gl.viewport(0, 0, fw, fh);
+          set("uPass", 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.bindTexture(gl.TEXTURE_2D, fieldTex);
+          gl.viewport(0, 0, W, H);
+          set("uPass", 1);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (timer && q) {
+            gl.endQuery(timer.TIME_ELAPSED_EXT);
+            liveQueries.push(q);
+          }
+        };
+        const scratch = new Float64Array(9);
+        const median9 = (src) => {
+          scratch.set(src);
+          scratch.sort();
+          return scratch[4];
+        };
+        const gaps = new Float64Array(9).fill(1e3 / 60);
+        let gapN = 0;
+        let period = 1e3 / 60;
+        let divisor = 1;
+        const gpuMs = new Float64Array(9);
+        let gpuN = 0;
+        let samples = 0;
+        let raised = false;
+        let raiseLocked = false;
+        const budget = () => {
+          if (!gl || !timer || !liveQueries.length) return;
+          const q = liveQueries[0];
+          if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return;
+          liveQueries.shift();
+          freeQueries.push(q);
+          if (gl.getParameter(timer.GPU_DISJOINT_EXT)) return;
+          const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+          if (++samples < 30) return;
+          gpuMs[gpuN++ % 9] = ms;
+          if (gpuN < 9) return;
+          const med = median9(gpuMs);
+          const frame = period * divisor;
+          let next = quality;
+          if (med > 0.9 * frame && quality > QUALITY_FLOOR) {
+            if (raised) raiseLocked = true;
+            next = Math.max(QUALITY_FLOOR, quality * 0.85);
+          } else if (med < 0.35 * frame && quality < 1 && !raiseLocked) {
+            raised = true;
+            next = Math.min(1, quality / 0.85);
+          }
+          if (next !== quality) {
+            quality = next;
+            gpuN = 0;
+            sizeCanvas();
+          }
+        };
+        let raf = 0;
+        let lastT = -1;
+        let ticks = 0;
+        let dirty = true;
+        let visible = !document.hidden;
+        let onScreen = true;
+        let lost = false;
+        let drawn = 0;
+        const tick = (now) => {
+          raf = 0;
+          // a location film fills the screen: nothing of the discs shows, so idle until it opens back up
+          if (window.heroCover) { lastT = -1; raf = requestAnimationFrame(tick); return; }
+          if (!visible || !onScreen || lost || !gl) {
+            lastT = -1;
+            return;
+          }
+          const waking = lastT < 0;
+          const gap = waking ? 0 : now - lastT;
+          lastT = now;
+          if (!waking && gap < 100) {
+            gaps[gapN++ % 9] = gap;
+            if (gapN % 9 === 0) {
+              period = median9(gaps);
+              divisor = Math.max(1, Math.floor(1e3 / 60 / period + 0.1));
+            }
+          }
+          const dt = Math.min(gap / 1e3, 0.1);
+          const p = propsRef.current;
+          const rate = num(p.speed, DEFAULTS.speed, 0, 100) / 50 * (reduced ? 0.25 : 1);
+          clock = (clock + dt * rate) % 3600;
+          if (pointerDirty) {
+            pointerDirty = false;
+            const r = root.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+              tx = (clientX - r.left) / r.width;
+              ty = (clientY - r.top) / r.height;
+            }
+          }
+          if (pressPending) {
+            pressPending = false;
+            pressX = tx;
+            pressY = ty;
+            pressAge = 0;
+          } else if (pressAge <= PRESS_LIFE) pressAge += dt;
+          const kp = 1 - Math.exp(-dt / 0.08);
+          const kh = 1 - Math.exp(-dt / 0.15);
+          mx += (tx - mx) * kp;
+          my += (ty - my) * kp;
+          hov += (over - hov) * kh;
+          const settling = Math.abs(tx - mx) + Math.abs(ty - my) > 1e-4 || Math.abs(over - hov) > 1e-3;
+          if (!settling) {
+            mx = tx;
+            my = ty;
+            hov = over;
+          }
+          const moving = rate > 0 || settling || pressAge <= PRESS_LIFE;
+          budget();
+          if (++ticks >= divisor || waking) ticks = 0;
+          if (ticks === 0 && (moving || dirty)) {
+            if (++drawn % 30 === 0) {
+              measureShown();
+              sizeCanvas();
+            }
+            draw();
+            dirty = false;
+          }
+          if (moving || dirty) raf = requestAnimationFrame(tick);
+          else {
+            lastT = -1;
+            for (const q of liveQueries) gl.deleteQuery(q);
+            liveQueries.length = 0;
+          }
+        };
+        const wake = () => {
+          dirty = true;
+          if (!raf && visible && onScreen && !lost) raf = requestAnimationFrame(tick);
+        };
+        wakeRef.current = wake;
+        const io = new IntersectionObserver((entries) => {
+          onScreen = entries[entries.length - 1].isIntersecting;
+          if (onScreen) wake();
+        });
+        io.observe(root);
+        const onVis = () => {
+          visible = !document.hidden;
+          if (visible) wake();
+        };
+        document.addEventListener("visibilitychange", onVis);
+        const onLost = (e) => {
+          e.preventDefault();
+          lost = true;
+          gl = null;
+        };
+        const onRestored = () => {
+          lost = false;
+          if (build()) {
+            sizeCanvas();
+            wake();
+          }
+        };
+        canvas.addEventListener("webglcontextlost", onLost);
+        canvas.addEventListener("webglcontextrestored", onRestored);
+        if (build()) wake();
+        return () => {
+          if (raf) cancelAnimationFrame(raf);
+          wakeRef.current = () => {
+          };
+          ro.disconnect();
+          io.disconnect();
+          root.removeEventListener("pointermove", onMove);
+          root.removeEventListener("pointerdown", onDown);
+          root.removeEventListener("pointerleave", onLeave);
+          root.removeEventListener("pointerup", onUp);
+          root.removeEventListener("pointercancel", onLeave);
+          window.removeEventListener("scroll", onScroll, { capture: true });
+          document.removeEventListener("visibilitychange", onVis);
+          canvas.removeEventListener("webglcontextlost", onLost);
+          canvas.removeEventListener("webglcontextrestored", onRestored);
+        };
+      })();
+    }
+    const discsEl = document.getElementById("heroDiscs"), discsCv = document.getElementById("heroDiscsCanvas");
+    // white palette: soft cool off-whites (pure white would leave the paper shading nothing to darken), so the discs read as white paper
+    const PALETTE = {
+      background: "#DCE3EC", baseColor: "#EEF2F7", accentColor: "#FFFFFF",
+      advanced: {
+        ...__originkitPresetProps.advanced,
+        cornerColor: "#D3DBE6", outerColor: "#E4E9F0", magentaColor: "#F5F7FA", pinkColor: "#FFFFFF",
+        washColor: "#FFFFFF", cyanColor: "#F2F6FB", edgePinkColor: "#F7F9FC", glowColor: "#FFFFFF"
+      }
+    };
+    if (discsEl && discsCv) mountPeonyRipple(discsEl, discsCv, { ...PALETTE, eventTarget: document.getElementById("heroBox") });
     })();
   </script>
   <script>
@@ -3887,9 +5192,11 @@
       let heroSplitRaw = 0, heroT = 0, heroSplitX = '';
       const heroSplitAll = [...document.querySelectorAll('#heroCopy [data-split]')]
         .map(e => [e, e.dataset.split === 'l' ? -1 : 1]);   // DOM order sets who leaves first
+      const HERO_INTRO = 2.4;   // screens of scroll for the hero's intro (globe zoom, copy parting); the location films follow (same value as the globe script)
+      const heroIntroP = () => clamp(-hero.getBoundingClientRect().top / (HERO_INTRO * H));
       function heroFrame(now) {
         if (!loaded && now >= openAt) { loaded = true; document.documentElement.classList.remove('is-loading'); }
-        const P = progress(hero);
+        const P = heroIntroP();
         const k = 1 - Math.exp(-Math.min(.05, (now - (heroT || now)) / 1000) * 9); heroT = now;
         // text: holds for the first part of the scroll, then left pieces slide left and right pieces slide right
         const splitGoal = heroGo ? span(P, .06, .5) : 0;
@@ -4460,12 +5767,31 @@ void main(){
       if (fine) {
         addEventListener('pointermove', e => { cp.tx = e.clientX; cp.ty = e.clientY; cur.classList.add('on'); }, { passive: true });
         document.addEventListener('pointerleave', () => cur.classList.remove('on'));
-        document.addEventListener('pointerover', e => { const link = !!e.target.closest('a,button,.svc__list li') && !e.target.closest('.top, .mega'); cur.classList.toggle('big', link); cur.classList.toggle('off', !link && !!e.target.closest('#heroBox')); });
+        document.addEventListener('pointerover', e => { const link = !!e.target.closest('a,button,.svc__list li,.gpin.is-live,.film__bar') && !e.target.closest('.top, .mega'); cur.classList.toggle('big', link); cur.classList.toggle('off', !link && !!e.target.closest('#heroBox')); });
       }
+      // "Skip Tour": over the blank part of a location film that fills the screen (not over its captions or buttons)
+      let skipFilm = null;
+      const skipAt = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        if (!el || el.closest('a, button, .film__beat > *, .film__bar')) return null;
+        const fe = el.closest('.hfilm.is-full');
+        return fe ? films.find(f => f.el === fe) || null : null;
+      };
+      // skip a film: jump to the end of its video, then glide through the closing so the circle shrinks back into the dot
+      const skipTour = f => {
+        const s2 = f.s + OPEN + f.screens, top = hero.offsetTop + s2 * H;
+        if (scrollY < top - H) scrollTo({ top, behavior: 'instant' });
+        scrollTo({ top: hero.offsetTop + (s2 + OPEN) * H + 2, behavior: 'smooth' });
+      };
+      if (fine) addEventListener('click', e => { const f = skipAt(e.clientX, e.clientY); if (f) skipTour(f); });
       function curFrame(dt) {
         if (!fine) return;
         const k = 1 - Math.exp(-dt * 18), px = cp.x, py = cp.y;
         cp.x += (cp.tx - cp.x) * k; cp.y += (cp.ty - cp.y) * k;
+        // checked every frame, since scrolling changes what is under a still mouse
+        const sf = cur.classList.contains('on') ? skipAt(cp.tx, cp.ty) : null;
+        if (sf !== skipFilm) { skipFilm = sf; cur.classList.toggle('skip', !!sf); }
+        if (skipFilm) { cur.style.transform = `translate(${cp.x}px,${cp.y}px)`; return; }   // no squish: the label stays level
         const vx = (cp.x - px) / dt, vy = (cp.y - py) / dt, v = Math.min(Math.hypot(vx, vy) / 2400, .6);
         cur.style.transform = `translate(${cp.x}px,${cp.y}px) rotate(${Math.atan2(vy, vx)}rad) scale(${1 + v},${1 - v * .6})`;
       }
@@ -4475,9 +5801,9 @@ void main(){
       let lastY = 0;
       function headerFrame() {
         const y = scrollY;
-        top.classList.toggle('is-solid', y > hero.offsetHeight - H * .6);
+        top.classList.toggle('is-solid', y > hero.offsetTop + (HERO_INTRO + .5) * H);   // solid once the first location film is opening
         // the header stays put while the banner is pinned (circle + video); after that it hides on scroll down and returns on scroll up
-        const pinEnd = hero.offsetHeight - H;
+        const pinEnd = hero.offsetTop + HERO_INTRO * H;   // the globe intro; during the films the header hides on the way down, as it did over them before
         if (y <= pinEnd) top.classList.remove('is-hidden');
         else if (y > lastY + 2) top.classList.add('is-hidden');
         else if (y < lastY - 2) top.classList.remove('is-hidden');
@@ -4638,7 +5964,8 @@ void main(){
           if (e.defaultPrevented || e.ctrlKey || e.target.closest('.offcanvas') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // stepped sections / zoom / open menu keep their own handling
           e.preventDefault();
           if (!raf) target = cur = scrollY;
-          const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+          let d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+          if (window.filmBoost) d *= window.filmBoost();   // the films' 1x / 2x / 3x speed button (set up with the films)
           target = clamp(target + d, 0, max());
           if (!raf) raf = requestAnimationFrame(tick);
         }, { passive: false });
@@ -4694,38 +6021,113 @@ void main(){
           q.el.style.filter = `blur(${(span(to, .3, 1) * 6).toFixed(2)}px)`;
         });
       }
-      const films = [...document.querySelectorAll('.film')].map(sec => {
+      // the location films live inside the pinned hero, one after the other (Marina, then Downtown), after the globe intro:
+      // [circle opens out of the dot, white -> video] [video scrubbed by scroll, captions in the gaps] [video -> white, circle closes into the dot]
+      const OPEN = 2, GAPS = .2;   // screens of scroll for the circle to open (and again to close); pause between two films
+      let filmEnd = HERO_INTRO;
+      const films = [...document.querySelectorAll('.hfilm')].map(el => {
         const f = {
-          sec, vid: sec.querySelector('.film__vid'), box: sec.querySelector('.film__box'),
-          count: sec.querySelector('.film__count b'), bar: sec.querySelector('.film__bar span'),
-          beats: [...sec.querySelectorAll('.film__beat')].map(el => ({ el, a: +el.dataset.a, b: +el.dataset.b, parts: filmParts(el), key: '' })),
-          t: 0, last: 0, n: -1, primed: false
+          el, vid: el.querySelector('.film__vid'), box: el.querySelector('.film__box'),
+          count: el.querySelector('.film__count b'), bar: el.querySelector('.film__bar'),
+          pin: document.querySelector(`.gpin[data-film="${el.id}"]`),
+          beats: [...el.querySelectorAll('.film__beat')].map(b => ({ el: b, a: +b.dataset.a, b: +b.dataset.b, parts: filmParts(b), key: '' })),
+          screens: +el.dataset.screens || 16, t: 0, last: 0, n: -1, primed: false, on: false, full: false
         };
-        // start loading a film about two screens before it arrives; prime it so iOS paints frames when seeking
-        new IntersectionObserver(es => {
-          if (!es[0].isIntersecting || f.primed) return;
-          f.primed = true; f.vid.preload = 'auto';
-          const p = f.vid.play(); if (p) p.then(() => f.vid.pause()).catch(() => { });
-        }, { rootMargin: '200% 0px' }).observe(sec);
+        f.s = filmEnd; filmEnd += OPEN * 2 + f.screens + GAPS;   // where this film starts, in screens of hero scroll
+        // clicking the location (once its name shows) jumps to the start of its film and glides the circle open
+        if (f.pin) {
+          const go = () => {
+            const top = hero.offsetTop + f.s * H;
+            if (Math.abs(scrollY - top) > H * 1.5) scrollTo({ top, behavior: 'instant' });
+            scrollTo({ top: top + OPEN * H, behavior: 'smooth' });
+          };
+          f.pin.addEventListener('click', go);
+          f.pin.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        }
         return f;
       });
+      // the hero is as long as the intro, both films, and the screen it is pinned in
+      hero.style.height = `calc(${(filmEnd + 1).toFixed(2)} * 100vh)`;
+      // touch screens: the "Skip Tour" button in each film (skipTour is defined with the cursor, above)
+      films.forEach(f => { const btn = f.el.querySelector('.hfilm__skip'); if (btn) btn.addEventListener('click', () => skipTour(f)); });
+      // pull the progress bar's handle (or click the bar) to scrub a film: sets the scroll to that point of the film
+      films.forEach(f => {
+        const bar = f.bar;
+        const seek = e => {
+          const r = bar.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));   // vertical: top = start, bottom = end
+          // keep the circle fully open: the film's scrub runs from the start of the opening (P = 0) to the start of the closing (P = 1)
+          const span0 = OPEN + f.screens, pMin = OPEN / span0, pMax = 1 - .002;
+          const u = f.s + Math.min(pMax, Math.max(pMin, p)) * span0;
+          scrollTo({ top: hero.offsetTop + u * H, behavior: 'instant' });
+        };
+        bar.addEventListener('pointerdown', e => {
+          if (e.button) return;
+          e.preventDefault(); e.stopPropagation();
+          bar.setPointerCapture(e.pointerId); bar.classList.add('is-drag'); seek(e);
+        });
+        bar.addEventListener('pointermove', e => { if (bar.classList.contains('is-drag')) seek(e); });
+        const end = e => { bar.classList.remove('is-drag'); if (bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); };
+        bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+        bar.addEventListener('click', e => e.stopPropagation());
+      });
+      // scroll speed button (under each film's progress bar): 1x -> 2x -> 3x -> 1x; the wheel moves that much faster while a film is on
+      let filmSpeed = 1;
+      const speedBtns = films.map(f => f.el.querySelector('.film__speed')).filter(Boolean);
+      speedBtns.forEach(btn => btn.addEventListener('click', e => {
+        e.stopPropagation();
+        filmSpeed = filmSpeed % 3 + 1;
+        speedBtns.forEach(b => { b.textContent = filmSpeed + 'x'; b.classList.toggle('is-fast', filmSpeed > 1); });
+      }));
+      window.filmBoost = () => {
+        if (filmSpeed === 1) return 1;
+        const u = (scrollY - hero.offsetTop) / H;
+        return films.some(f => u > f.s && u < f.s + OPEN * 2 + f.screens) ? filmSpeed : 1;
+      };
+      const stage = hero.querySelector('.hero__stage');
       function filmFrame(now) {
+        const u = -hero.getBoundingClientRect().top / H;   // screens scrolled into the hero
+        let cover = false;
         films.forEach(f => {
-          if (!onScreen(f.sec)) { f.last = 0; return; }
-          const P = progress(f.sec), v = f.vid, dur = v.duration;
-          // video: eased toward the scroll position so notched wheels still glide
+          const s0 = f.s, s1 = s0 + OPEN, s2 = s1 + f.screens, s3 = s2 + OPEN;
+          // start loading a film a little before its turn; prime it so iOS paints frames when seeking
+          if (!f.primed && u > s0 - 1.5) { f.primed = true; f.vid.preload = 'auto'; const pr = f.vid.play(); if (pr) pr.then(() => f.vid.pause()).catch(() => { }); }
+          const on = u > s0 && u < s3;
+          if (on !== f.on) { f.on = on; f.el.classList.toggle('is-on', on); }
+          if (!on) { f.last = 0; if (f.full) { f.full = false; f.el.classList.remove('is-full'); } return; }
+          // the video starts moving as soon as the circle starts to open
+          const o = span(u, s0, s1), c = span(u, s2, s3), P = span(u, s0, s2);
+          // circle: grows out of the dot over the first 90% of the opening, shrinks back over the last 60% of the closing;
+          // the white fades to the video as the circle nears full size, and comes back before it shrinks
+          const grow = c > 0 ? 1 - ease(span(c, .4, 1)) : ease(span(o, 0, .9));
+          const white = c > 0 ? span(c, 0, .45) : 0;   // opening: the video shows in the circle from the start; closing: white returns before it shrinks
+          const sr = stage.getBoundingClientRect();
+          let x = sr.width / 2, y = sr.height / 2;
+          if (f.pin) { const pr = f.pin.firstElementChild.getBoundingClientRect(); x = pr.left + pr.width / 2 - sr.left; y = pr.top + pr.height / 2 - sr.top; }
+          // no ring: the video fills the whole circle (the white only shows while the video is still fading in)
+          const far = Math.hypot(Math.max(x, sr.width - x), Math.max(y, sr.height - y)) + 2;
+          const rr = mix(4, far, grow), ring = 0;
+          f.el.style.setProperty('--x', x.toFixed(1) + 'px'); f.el.style.setProperty('--y', y.toFixed(1) + 'px');
+          f.el.style.setProperty('--r', rr.toFixed(1) + 'px'); f.el.style.setProperty('--ri', Math.max(0, rr - ring).toFixed(1) + 'px');
+          f.el.style.setProperty('--w', white.toFixed(3));
+          // the video shows (and plays) in the circle from the moment it starts growing
+          f.el.style.setProperty('--vo', '1');
+          // blue overlay: fades in as the circle finishes opening, and out as closing begins
+          f.el.style.setProperty('--tint', (c > 0 ? 1 - span(c, 0, .25) : span(o, .85, 1)).toFixed(3));
+          const full = grow >= 1 && white < .5;
+          if (full !== f.full) { f.full = full; f.el.classList.toggle('is-full', full); }
+          if (grow >= 1 && white <= 0) cover = true;
+          // video: follows the scroll, holding on each caption's data-t frame while that caption is up
+          const v = f.vid, dur = v.duration;
           if (dur) {
-            // pause points: while a beat is on screen (data-a..data-b) the video holds on its data-t frame; between beats it plays on
             if (!f.keys) {
               f.keys = [[0, 0]];
               f.beats.forEach(b => { const t = Math.min(+b.el.dataset.t || 0, dur - .05); f.keys.push([Math.max(0, b.a), t], [Math.min(1, b.b), t]); });
-              f.keys.push([1, dur - .05]); f.keys.sort((x, y) => x[0] - y[0]);
+              f.keys.push([1, dur - .05]); f.keys.sort((p, q) => p[0] - q[0]);
             }
             let target = dur - .05;
             for (let i = 1; i < f.keys.length; i++) {
               const [p0, t0] = f.keys[i - 1], [p1, t1] = f.keys[i];
-              // smoothstep: soft start and stop at each pause, at most 1.5x the average speed in between (a cubic ease peaks at 3x)
-              if (P <= p1) { const u = span(P, p0, p1); target = p1 > p0 ? mix(t0, t1, u * u * (3 - 2 * u)) : t1; break; }
+              if (P <= p1) { const k = span(P, p0, p1); target = p1 > p0 ? mix(t0, t1, k * k * (3 - 2 * k)) : t1; break; }
             }
             const dt = Math.min(.05, (now - (f.last || now)) / 1000);
             f.t = f.last ? f.t + (target - f.t) * (1 - Math.exp(-dt * 10)) : target; f.last = now;
@@ -4733,30 +6135,30 @@ void main(){
             if (!v.paused && f.primed && v.currentTime > .2) v.pause();
             if (!v.seeking && Math.abs(v.currentTime - f.t) > .02) v.currentTime = f.t;
           }
-          // captions: words rise in, hold while the video pauses, then part to the sides
+          // captions: the opening one comes in as the white clears; the others rise in at their pause and part to the sides after it
           let dim = 0, n = 0;
-          const fp = FADE * H / Math.max(1, f.sec.offsetHeight - H);   // FADE as a share of this film's scroll
+          const fp = FADE / f.screens;   // FADE as a share of this film's scroll
           f.beats.forEach((b, i) => {
             const fd = Math.min(fp, (b.b - b.a) / 3);
-            // the opening caption comes in as the film slides up into view; the others as their pause begins
-            const kin = b.a <= 0 ? span(1 - f.sec.getBoundingClientRect().top / H, .35, 1) : span(P, b.a, b.a + fd);
-            const lv = b.b > 1 ? 0 : span(P, b.b - fd, b.b);
+            const kin = b.a <= 0 ? span(o, .6, 1) : span(P, b.a, b.a + fd);
+            const lv = b.b >= 1 ? 0 : span(P, b.b - fd, b.b);
             if (P >= b.a) n = i;
             dim = Math.max(dim, Math.min(kin, 1 - lv));
-            filmBeat(b, kin, lv);
+            filmBeat(b, c > 0 ? 0 : kin, lv);   // closing: captions gone before the white returns
           });
           f.box.style.setProperty('--dim', ease(dim).toFixed(3));
           f.vid.style.setProperty('--zoom', (1.08 - .08 * P).toFixed(4));
           f.bar.style.setProperty('--p', P.toFixed(4));
           if (n !== f.n) { f.n = n; f.count.textContent = String(n + 1).padStart(2, '0'); }
         });
+        window.heroCover = cover;   // the globe stops drawing while a film fills the screen
       }
 
       /* =============== scroll reveal across the site =============== */
       (() => {
         const SEL = ['section:not(.hero) .eyebrow', 'section:not(.hero) h2', 'section:not(.hero) h3', 'section:not(.hero):not(.svc) p',
           '.stat', '.btn-row', '.accordion-item', '.marquee', 'footer .foot > div', 'footer .foot__bottom'].join(',');
-        const skip = el => el.closest('#hero, .film, .rv, #lead, .bento, .panels') || el.id === 'lead';
+        const skip = el => el.closest('#hero, .hfilm, .rv, #lead, .bento, .panels') || el.id === 'lead';
         let items = [...document.querySelectorAll(SEL)].filter(el => !skip(el));
         items = items.filter(el => !items.some(o => o !== el && o.contains(el)));   // reveal a block once, not its children as well
         if (reduce) return;
