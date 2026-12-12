@@ -1,13 +1,27 @@
 // Section A: batch silos, inclined batch conveyor, regenerative furnace with molten-glass glow,
 // forehearth and heat haze.
 import * as THREE from "three";
-import { FURNACE, SILOS } from "../layout.js";
+import { FURNACE, SILOS, BUILDING } from "../layout.js";
 
 export function createFurnace(ctx) {
   const { assets, mats } = ctx;
   const group = new THREE.Group();
   group.name = "furnace";
-  assets.place("furnace", group, FURNACE.x, 0, FURNACE.z);
+  const furnace = assets.place("furnace", group, FURNACE.x, 0, FURNACE.z);
+  // the chimney model is 12.5 m: extend it in brick so it still rises through the (taller) roof
+  furnace.updateMatrixWorld(true);
+  let chim = null;
+  furnace.traverse((o) => { if (o.isMesh && o.material.name === "chimney_brick") chim = o; });
+  if (chim) {
+    const bb = new THREE.Box3().setFromObject(chim), c = bb.getCenter(new THREE.Vector3());
+    const top = BUILDING.wallH + 4.5, h = top - bb.max.y + 0.05;
+    if (h > 0.1) {
+      const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, h, 32), chim.material);
+      ext.position.set(c.x, bb.max.y - 0.05 + h / 2, c.z);
+      ext.castShadow = ext.receiveShadow = true;
+      group.add(ext);
+    }
+  }
   for (const s of SILOS) assets.place("silo", group, s.x, 0, s.z);
 
   // Inclined batch belt: silo outlets -> charger hopper above the doghouse (west end of the melter).

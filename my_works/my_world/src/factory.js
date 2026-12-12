@@ -12,6 +12,8 @@ const B = BUILDING;
 const COL_X = [-24, -18, -12, -6, 0, 6, 12, 18, 24];
 const COL_Z = [-14.6, 12.6];
 const TRUSS_Z = -1;
+const H = B.wallH;            // eaves / truss bottom chord height (the roof sits 1.9 m above it)
+const COL_SY = H / 10;        // the column model is 10 m tall: stretch it to the building height
 
 /** Floor areas of each manufacturing section (x0, z0, x1, z1), used for the focus highlight. */
 export const SECTION_AREAS = {
@@ -57,7 +59,7 @@ function boxes(list, mat, parent, { cast = true } = {}) {
 function instanced(assets, name, list, parent, opts) {
   const ia = new InstancedAsset(assets.models[name], list.length, opts);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
-  list.forEach(([x, y, z, r = 0], i) => ia.set(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r), one)));
+  list.forEach(([x, y, z, r = 0, sy = 1], i) => ia.set(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r), sy === 1 ? one : new THREE.Vector3(1, sy, 1))));
   ia.commit();
   parent.add(ia.group);
   return ia;
@@ -128,19 +130,24 @@ export function createFactory(ctx) {
 
   // ---------------------------------------------------------------- steel structure
   const cols = [];
-  for (const x of COL_X) for (const z of COL_Z) cols.push([x, 0, z, Math.PI / 2]);
-  for (const z of [-8.6, -1, 6.6]) { cols.push([B.x0 + 0.4, 0, z, 0]); cols.push([B.x1 - 0.4, 0, z, 0]); }
+  for (const x of COL_X) for (const z of COL_Z) cols.push([x, 0, z, Math.PI / 2, COL_SY]);
+  for (const z of [-8.6, -1, 6.6]) { cols.push([B.x0 + 0.4, 0, z, 0, COL_SY]); cols.push([B.x1 - 0.4, 0, z, 0, COL_SY]); }
   instanced(assets, "column", cols, root);
-  instanced(assets, "truss", COL_X.map((x) => [x, 10, TRUSS_Z, 0]), root);
+  instanced(assets, "truss", COL_X.map((x) => [x, H, TRUSS_Z, 0]), root);
   // eaves beams, purlins, bracing
   const steel = [];
-  for (const z of COL_Z) steel.push([0, 10.1, z, 49, 0.4, 0.22]);
-  for (let z = -14; z <= 12.5; z += 2.2) steel.push([0, 11.78, z, 49.2, 0.16, 0.1]);
+  for (const z of COL_Z) steel.push([0, H + 0.1, z, 49, 0.4, 0.22]);
+  for (let z = -14; z <= 12.5; z += 2.2) steel.push([0, H + 1.78, z, 49.2, 0.16, 0.1]);
   boxes(steel, mats.paintBlue, root);
   for (let i = 0; i < COL_X.length - 1; i += 4) {
     const x0 = COL_X[i], x1 = COL_X[i + 1], z = -14.6;
-    tube([[x0, 0.4, z + 0.05], [x1, 9.6, z + 0.05]], 0.03, mats.paintBlue, root, 6);
-    tube([[x1, 0.4, z + 0.05], [x0, 9.6, z + 0.05]], 0.03, mats.paintBlue, root, 6);
+    // X-bracing, one X per storey of about 10 m
+    const n = Math.max(1, Math.round(H / 10)), hh = (H - 0.8) / n;
+    for (let k = 0; k < n; k++) {
+      const ya = 0.4 + k * hh, yb = ya + hh;
+      tube([[x0, ya, z + 0.05], [x1, yb, z + 0.05]], 0.03, mats.paintBlue, root, 6);
+      tube([[x1, ya, z + 0.05], [x0, yb, z + 0.05]], 0.03, mats.paintBlue, root, 6);
+    }
   }
 
   // ---------------------------------------------------------------- roof (toggle) with skylights
@@ -148,9 +155,9 @@ export function createFactory(ctx) {
   for (let i = 0; i < 4; i++) {
     const z0 = B.z0 - 0.3 + i * 7.15;
     const pz = z0 + (i === 1 ? 2.5 : 3.55);
-    const panel = box(B.x1 - B.x0 + 0.8, 0.08, i === 1 ? 5.0 : 7.1, roofMat, cx, 11.9, pz, roof, { uv: [3, 3, cx, 0, pz] });
+    const panel = box(B.x1 - B.x0 + 0.8, 0.08, i === 1 ? 5.0 : 7.1, roofMat, cx, H + 1.9, pz, roof, { uv: [3, 3, cx, 0, pz] });
     panel.castShadow = true;
-    if (i === 1) box(B.x1 - B.x0 + 0.8, 0.04, 2.1, mats.windowGlass, cx, 11.92, z0 + 6.1, roof, { cast: false });
+    if (i === 1) box(B.x1 - B.x0 + 0.8, 0.04, 2.1, mats.windowGlass, cx, H + 1.92, z0 + 6.1, roof, { cast: false });
   }
 
   // ---------------------------------------------------------------- clad walls with window bands (toggle)
@@ -176,11 +183,19 @@ export function createFactory(ctx) {
       u = o1;
     }
     span(u, len, 0, 1.2, mats.wallBase); span(u, len, 1.2, 6.2, cl);
-    span(0, len, 8.4, 10.3, cl);
-    span(0, len, 6.2, 8.4, mats.windowGlass);
+    // window bands: the 6.2 m one, plus a clerestory band near the eaves on a tall building
+    const bands = [[6.2, 8.4]];
+    if (H > 14) bands.push([H - 4.8, H - 2.6]);
+    let y = 8.4;
     const mull = [];
-    for (let k = 0; k <= len; k += 3) mull.push([k, 7.3, 0.04, 0.08, 2.2, 0.1]);
-    mull.push([len / 2, 6.25, 0.04, len, 0.1, 0.12], [len / 2, 8.35, 0.04, len, 0.1, 0.12]);
+    for (const [b0, b1] of bands) {
+      if (b0 > y) span(0, len, y, b0, cl);
+      span(0, len, b0, b1, mats.windowGlass);
+      for (let k = 0; k <= len; k += 3) mull.push([k, (b0 + b1) / 2, 0.04, 0.08, b1 - b0, 0.1]);
+      mull.push([len / 2, b0 + 0.05, 0.04, len, 0.1, 0.12], [len / 2, b1 - 0.05, 0.04, len, 0.1, 0.12]);
+      y = Math.max(y, b1);
+    }
+    span(0, len, y, H + 0.3, cl);
     boxes(mull, mats.mullion, g);
     return g;
   }
@@ -261,9 +276,9 @@ export function createFactory(ctx) {
   root.add(util);
   const ductX = [LEHR.x - 3.5, LEHR.x + 0.5, LEHR.x + 4.5];
   tube([[LEHR.x - 4.5, 8.2, LEHR.z], [LEHR.x + 7.8, 8.2, LEHR.z]], 0.45, mats.duct, util, 20);
-  tube([[LEHR.x + 7.8, 8.2, LEHR.z], [LEHR.x + 8.0, 8.25, LEHR.z], [LEHR.x + 8.05, 9.0, LEHR.z], [LEHR.x + 8.05, 12.8, LEHR.z]], 0.45, mats.duct, util, 20);
+  tube([[LEHR.x + 7.8, 8.2, LEHR.z], [LEHR.x + 8.0, 8.25, LEHR.z], [LEHR.x + 8.05, 9.0, LEHR.z], [LEHR.x + 8.05, H + 2.8, LEHR.z]], 0.45, mats.duct, util, 20);
   for (const x of ductX) tube([[x, 3.55, LEHR.z - 0.2], [x, 8.0, LEHR.z - 0.2]], 0.22, mats.duct, util, 16);
-  for (const x of [LEHR.x - 2, LEHR.x + 3]) box(0.08, 4.2, 0.08, mats.paintGrey, x, 10.1 - 2.1 + 0.0, LEHR.z, util);
+  for (const x of [LEHR.x - 2, LEHR.x + 3]) box(0.08, H + 0.1 - 8.2, 0.08, mats.paintGrey, x, (H + 0.1 + 8.2) / 2, LEHR.z, util);
   const pipeRun = (y, z, r, mat) => tube([[-11, y, z], [24.5, y, z]], r, mat, util, 12);
   pipeRun(6.0, B.z0 + 0.45, 0.12, mats.pipeBlue);
   pipeRun(6.4, B.z0 + 0.45, 0.09, mats.pipeGrey);
@@ -279,19 +294,19 @@ export function createFactory(ctx) {
   tray.push([-12.6, 7.6, 1.2 + (-6.2 - 1.2) / 2, 0.45, 0.06, 7.4]);
   boxes(tray, mats.grating, util);
   const hang = [];
-  for (let x = -18; x <= 21; x += 3) for (const z of [-6.2, 1.2]) hang.push([x, 8.8, z, 0.03, 2.4, 0.03]);
+  for (let x = -18; x <= 21; x += 3) for (const z of [-6.2, 1.2]) hang.push([x, (7.6 + H) / 2, z, 0.03, H - 7.6, 0.03]);
   boxes(hang, mats.paintGrey, util, { cast: false });
   tube([[-1.4, 7.6, -6.2], [-1.4, 7.6, -13.9], [-1.4, 2.0, -13.9]], 0.05, mats.cable, util, 8);
   tube([[4.2, 7.6, 1.2], [4.2, 2.6, 1.2], [4.2, 2.0, 0.9]], 0.04, mats.cable, util, 8);
   // silo fill pipes up through the roof
-  for (const s of SILOS) tube([[s.x, 7.55, s.z], [s.x, 12.6, s.z]], 0.1, mats.pipeGrey, util, 10);
+  for (const s of SILOS) tube([[s.x, 7.55, s.z], [s.x, H + 2.6, s.z]], 0.1, mats.pipeGrey, util, 10);
 
   // ---------------------------------------------------------------- high-bay lighting
   const lampGeo = new THREE.CylinderGeometry(0.28, 0.42, 0.32, 20, 1, true);
   const discGeo = new THREE.CircleGeometry(0.4, 20);
   discGeo.rotateX(Math.PI / 2);
   const lamps = [];
-  for (const x of COL_X.slice(0, -1).map((x) => x + 3)) for (const z of [-11, -5, 1, 7, 11.5]) lamps.push([x, 8.9, z]);
+  for (const x of COL_X.slice(0, -1).map((x) => x + 3)) for (const z of [-11, -5, 1, 7, 11.5]) lamps.push([x, H - 1.1, z]);   // just under the trusses
   const lampIm = new THREE.InstancedMesh(lampGeo, mats.lampHousing, lamps.length);
   const discIm = new THREE.InstancedMesh(discGeo, mats.lamp, lamps.length);
   const mm = new THREE.Matrix4();

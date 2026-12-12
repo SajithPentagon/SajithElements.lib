@@ -11,7 +11,7 @@ export const BOTTLE_H = 0.3;
 export const CARTON = { x: 0.385, z: 0.26, h: 0.34, cell: 0.125 };
 export const PALLET = { x: 1.2, z: 0.8, h: 0.144, cartons: 12 };
 
-export const BUILDING = { x0: -26, x1: 26, z0: -15, z1: 13, wallH: 10 };
+export const BUILDING = { x0: -26, x1: 26, z0: -15, z1: 13, wallH: 20 };
 
 export const FURNACE = { x: -19, z: -10 };
 export const FORMING = { x: -9.1, z: -10, n: 6, x0: -2.5, pitch: 1.0, mouldY: 1.15 };
