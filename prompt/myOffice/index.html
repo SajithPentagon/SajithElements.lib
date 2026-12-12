@@ -851,7 +851,7 @@
       font-size: 80px;
       font-weight: 700;
       line-height: 1.1;
-      color: #fff;   /* the names show once the zoom has landed, over the blue map */
+      color: var(--navy);   /* the names show once the zoom has landed, over the white map */
       transform: translateY(-50%)
     }
 
@@ -861,17 +861,15 @@
       font-weight: 500;
       letter-spacing: .08em;
       text-transform: uppercase;
-      color: var(--sky);
+      color: var(--blue);
       margin-bottom: 4px
     }
 
-    .gpin--r span {
-      left: 20px
-    }
-
+    /* both names run to the right of their dot: Marina sits on the left of the zoomed map, so a name to its left
+       would run off the screen */
+    .gpin--r span,
     .gpin--l span {
-      right: 20px;
-      text-align: right
+      left: 20px
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -884,6 +882,13 @@
     @media (max-width:760px) {
       .gpin span {
         font-size: 26px
+      }
+
+      /* phones: Downtown sits near the right edge, so its name runs to the left of its dot */
+      .gpin--r span {
+        left: auto;
+        right: 20px;
+        text-align: right
       }
     }
 
@@ -3030,6 +3035,111 @@
       pointer-events: auto
     }
 
+    /* opening as a box: the circle from the dot becomes a rounded box on the left (video paused on its first frame),
+       the location's name sits on the right; scrolling on, the box grows to fill the screen while the video plays.
+       While .is-box is on, the film is not clipped: the box itself (--bx/--by/--bw/--bh/--br, set from JS) frames the video */
+    .hfilm.is-box {
+      clip-path: none;
+      -webkit-clip-path: none;
+      /* the map behind fades to plain white as the circle settles into the half-screen box (--mo set from JS) */
+      background: rgba(255, 255, 255, var(--mo, 0))
+    }
+
+    .hfilm.is-box .film__box {
+      inset: auto;
+      left: var(--bx);
+      top: var(--by);
+      width: var(--bw);
+      height: var(--bh);
+      border-radius: var(--br);
+      clip-path: none;
+      -webkit-clip-path: none;
+      box-shadow: 0 30px 80px rgba(1, 40, 60, calc(.28 * var(--bs, 0)))
+    }
+
+    /* the resting box: where the circle settles before it grows (measured from JS; never seen) */
+    .hfilm__frame {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      visibility: hidden;
+      pointer-events: none
+    }
+
+    /* the location's name, on the right of the box */
+    .hfilm__side {
+      position: absolute;
+      left: calc(50% + var(--pad));
+      right: var(--pad);
+      top: 50%;
+      color: var(--navy);
+      opacity: var(--so, 0);
+      transform: translate(calc((1 - var(--so, 0)) * 40px), -50%);
+      pointer-events: none
+    }
+
+    .hfilm__side small {
+      display: block;
+      margin-bottom: 14px;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--blue)
+    }
+
+    .hfilm__side strong {
+      display: block;
+      font-size: clamp(48px, 7vw, 132px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -.02em
+    }
+
+    .hfilm__side p {
+      margin: 28px 0 0;
+      font-size: 15px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgba(1, 40, 60, .55)
+    }
+
+    /* the film's own controls and title only show once it fills the screen */
+    .hfilm .film__top,
+    .hfilm .film__bar,
+    .hfilm .film__speed {
+      transition: opacity .45s
+    }
+
+    .hfilm:not(.is-full) .film__top,
+    .hfilm:not(.is-full) .film__bar,
+    .hfilm:not(.is-full) .film__speed {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    /* while a film is opening, the map's own location names step aside (the film shows its name on the right) */
+    .hero.is-filming .gpin span {
+      opacity: 0
+    }
+
+    @media (max-width:760px) {
+      .hfilm__frame {
+        left: var(--pad);
+        top: 15vh;
+        width: calc(100% - var(--pad) * 2);
+        height: 46vh
+      }
+
+      .hfilm__side {
+        left: var(--pad);
+        top: calc(15vh + 46vh + 28px);
+        transform: translateY(calc((1 - var(--so, 0)) * 30px))
+      }
+    }
+
     /* the white the circle opens as; it fades away to show the video, and comes back before the circle closes */
     /* a navy (#01283c) overlay over the video, faded in once the circle has fully opened (--tint set from JS) */
     .film__tint {
@@ -3730,6 +3840,8 @@
           <button class="film__speed is-fast" type="button" aria-label="Scroll speed">1.5x</button>
         </div>
         <button class="hfilm__skip" type="button">Skip Tour</button>
+        <div class="hfilm__frame" aria-hidden="true"></div>
+        <div class="hfilm__side" aria-hidden="true"><small>Dubai Marina</small><strong>Marina Plaza</strong><p>Scroll to step inside</p></div>
         <div class="hfilm__white" aria-hidden="true"></div>
       </div>
       <div class="hfilm" id="film-downtown" data-screens="26.1" role="region" aria-label="Boulevard Plaza, Downtown Dubai">
@@ -3776,6 +3888,8 @@
           <button class="film__speed is-fast" type="button" aria-label="Scroll speed">1.5x</button>
         </div>
         <button class="hfilm__skip" type="button">Skip Tour</button>
+        <div class="hfilm__frame" aria-hidden="true"></div>
+        <div class="hfilm__side" aria-hidden="true"><small>Downtown Dubai</small><strong>Boulevard Plaza</strong><p>Scroll to step inside</p></div>
         <div class="hfilm__white" aria-hidden="true"></div>
       </div>
     </div>
@@ -4236,9 +4350,7 @@
             float fr = pow(1. - clamp(f, 0., 1.), 1.5) * shadeAmt;   /* lower power: the rim haze reaches further in */
             surf = mix(surf, uAtmo, fr * .55);   /* a light blue haze at the edge */
             dotCol *= mix(1., mix(.72, 1., smoothstep(-.2, .7, lit)), shadeAmt);   /* dots dim a little on the shadow side */
-            /* as the zoom lands, the map background turns blue and the dots white */
-            surf = mix(surf, uSeaZ, uZoom);
-            dotCol = mix(dotCol, uColZ, uZoom);
+            /* zoomed in: the map keeps the globe's colours (white, blue dots) */
             gl_FragColor = vec4(mix(surf, dotCol, k * face * dotA), 1.);
           }`
       });
@@ -4308,14 +4420,15 @@
         cam.updateMatrixWorld();
         v3.set(...toV(T.lat, T.lon)).applyMatrix4(cam.matrixWorldInverse);
         const yT = v3.z < -1e-6 ? (1 - v3.y / -v3.z / Math.tan(cam.fov * rad / 2)) / 2 * h : h / 2;   // where they'd sit with no offset
-        let off = 1 - rise, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .12;
+        const lw = 1 - sm(span(z, .6, 1));   // the mouse lean fades out as the zoom lands: the zoomed map and its names hold still
+        let off = 1 - rise, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .12 * lw;
         // as the zoom lands, the map slides so Dubai Marina sits on the left (about a quarter across); phones keep it as is
         const mk = w < 760 ? 0 : sm(span(z, .65, 1));
         if (mk > 0) {
           v3.set(...toV(MARINA.lat, MARINA.lon)).applyMatrix4(cam.matrixWorldInverse);
           if (v3.z < -1e-6) dx += mk * (w * .25 - (v3.x / -v3.z / (Math.tan(cam.fov * rad / 2) * cam.aspect) + 1) / 2 * w);
         }
-        const dy = (GY - .5) * h * off + rise * (h / 2 - yT) + lean.y * h * .12;
+        const dy = (GY - .5) * h * off + rise * (h / 2 - yT) + lean.y * h * .12 * lw;
         cam.setViewOffset(w, h, -dx, -dy, w, h); cam.updateProjectionMatrix();
         // grid spacing: the level whose dots sit GAP px apart at the centre of the view; the next level's extra dots fade in
         const pxPerDeg = h / (2 * Math.tan(cam.fov * rad / 2)) * rad / alt;
@@ -6119,12 +6232,14 @@ void main(){
       }
       // the location films live inside the pinned hero, one after the other (Marina, then Downtown), after the globe intro:
       // [circle opens out of the dot, white -> video] [video scrubbed by scroll, captions in the gaps] [video -> white, circle closes into the dot]
-      const OPEN = 2, GAPS = .2;   // screens of scroll for the circle to open (and again to close); pause between two films
+      const OPEN = 2, GAPS = .2;
+      const BOX_IN = .3, BOX_GROW = .6;   // shares of the opening: the circle has become the box by BOX_IN; the box starts to fill the screen at BOX_GROW
+      let heroFilming = false;   // screens of scroll for the circle to open (and again to close); pause between two films
       let filmEnd = HERO_INTRO;
       const films = [...document.querySelectorAll('.hfilm')].map(el => {
         const f = {
           el, vid: el.querySelector('.film__vid'), box: el.querySelector('.film__box'),
-          count: el.querySelector('.film__count b'), bar: el.querySelector('.film__bar'),
+          count: el.querySelector('.film__count b'), bar: el.querySelector('.film__bar'), frame: el.querySelector('.hfilm__frame'),
           pin: document.querySelector(`.gpin[data-film="${el.id}"]`),
           beats: [...el.querySelectorAll('.film__beat')].map(b => ({ el: b, a: +b.dataset.a, b: +b.dataset.b, parts: filmParts(b), key: '' })),
           screens: +el.dataset.screens || 16, t: 0, last: 0, n: -1, primed: false, on: false, full: false
@@ -6183,7 +6298,7 @@ void main(){
       const stage = hero.querySelector('.hero__stage');
       function filmFrame(now) {
         const u = -hero.getBoundingClientRect().top / H;   // screens scrolled into the hero
-        let cover = false;
+        let cover = false, filming = false;
         films.forEach(f => {
           const s0 = f.s, s1 = s0 + OPEN, s2 = s1 + f.screens, s3 = s2 + OPEN;
           // start loading a film a little before its turn; prime it so iOS paints frames when seeking
@@ -6191,16 +6306,33 @@ void main(){
           const on = u > s0 && u < s3;
           if (on !== f.on) { f.on = on; f.el.classList.toggle('is-on', on); }
           if (!on) { f.last = 0; if (f.full) { f.full = false; f.el.classList.remove('is-full'); } return; }
-          // the video starts moving as soon as the circle starts to open
           const o = span(u, s0, s1), c = span(u, s2, s3), P = span(u, s0, s2);
-          // circle: grows out of the dot over the first 90% of the opening, shrinks back over the last 60% of the closing;
-          // the white fades to the video as the circle nears full size, and comes back before it shrinks
-          const grow = c > 0 ? 1 - ease(span(c, .4, 1)) : ease(span(o, 0, .9));
+          // opening (o): the circle comes out of the dot and settles as a box on the left (BOX_IN), holds there with the
+          // video paused on its first frame and the name on the right, then grows to fill the screen (from BOX_GROW) as the video plays.
+          // closing (c): as before, white returns and the circle shrinks back into the dot
+          const grow = c > 0 ? 1 - ease(span(c, .4, 1)) : ease(span(o, BOX_GROW, 1));
           const white = c > 0 ? span(c, 0, .45) : 0;   // opening: the video shows in the circle from the start; closing: white returns before it shrinks
           const sr = stage.getBoundingClientRect();
           let x = sr.width / 2, y = sr.height / 2;
           if (f.pin) { const pr = f.pin.firstElementChild.getBoundingClientRect(); x = pr.left + pr.width / 2 - sr.left; y = pr.top + pr.height / 2 - sr.top; }
           // no ring: the video fills the whole circle (the white only shows while the video is still fading in)
+          const boxing = c <= 0;
+          if (boxing !== f.boxing) { f.boxing = boxing; f.el.classList.toggle('is-box', boxing); }
+          if (boxing) {
+            const fr = f.frame.getBoundingClientRect(), fx = fr.left - sr.left, fy = fr.top - sr.top;
+            const k1 = ease(span(o, 0, BOX_IN)), k2 = grow, d0 = 8;
+            // circle (d0 wide, at the dot) -> resting box -> the whole screen
+            let bx = mix(x - d0 / 2, fx, k1), by = mix(y - d0 / 2, fy, k1), bw = mix(d0, fr.width, k1), bh = mix(d0, fr.height, k1);
+            bx = mix(bx, 0, k2); by = mix(by, 0, k2); bw = mix(bw, sr.width, k2); bh = mix(bh, sr.height, k2);
+            const br = mix(mix(d0 / 2, Math.min(fr.width, fr.height) / 2, 1 - k1 * k1) * (1 - k1) + (sr.width < 760 ? 24 : 0) * k1, 0, k2);   // desktop: the half-screen box sits square on the edges
+            const st = f.el.style;
+            st.setProperty('--bx', bx.toFixed(1) + 'px'); st.setProperty('--by', by.toFixed(1) + 'px');
+            st.setProperty('--bw', bw.toFixed(1) + 'px'); st.setProperty('--bh', bh.toFixed(1) + 'px');
+            st.setProperty('--mo', k1.toFixed(3));   // hides the map behind as the box settles
+            st.setProperty('--br', br.toFixed(1) + 'px'); st.setProperty('--bs', (k1 * (1 - k2)).toFixed(3));
+            // the name on the right: in as the box settles, out as it starts to grow
+            st.setProperty('--so', (span(o, BOX_IN * .5, BOX_IN) * (1 - span(o, BOX_GROW, BOX_GROW + .15))).toFixed(3));
+          }
           const far = Math.hypot(Math.max(x, sr.width - x), Math.max(y, sr.height - y)) + 2;
           const rr = mix(4, far, grow), ring = 0;
           f.el.style.setProperty('--x', x.toFixed(1) + 'px'); f.el.style.setProperty('--y', y.toFixed(1) + 'px');
@@ -6211,13 +6343,17 @@ void main(){
           // blue overlay: fades in as the circle finishes opening, and out as closing begins
           f.el.style.setProperty('--tint', (c > 0 ? 1 - span(c, 0, .25) : span(o, .85, 1)).toFixed(3));
           const full = grow >= 1 && white < .5;
+          filming = filming || (c <= 0 && o > 0);
           if (full !== f.full) { f.full = full; f.el.classList.toggle('is-full', full); }
           if (grow >= 1 && white <= 0) cover = true;
           // video: follows the scroll, holding on each caption's data-t frame while that caption is up
           const v = f.vid, dur = v.duration;
           if (dur) {
             if (!f.keys) {
-              f.keys = [[0, 0]];
+              // the videos open with a fade from white (picture from about 1 s), so the box holds the 1 s frame while it waits on the left;
+              // the video then plays 2 seconds (1 s -> 3 s) while the box grows to the full screen
+              const HOLD = Math.min(1, dur - .05);
+              f.keys = [[0, HOLD], [BOX_GROW * OPEN / (OPEN + f.screens), HOLD], [OPEN / (OPEN + f.screens), Math.min(HOLD + 2, dur - .05)]];
               f.beats.forEach(b => { const t = Math.min(+b.el.dataset.t || 0, dur - .05); f.keys.push([Math.max(0, b.a), t], [Math.min(1, b.b), t]); });
               f.keys.push([1, dur - .05]); f.keys.sort((p, q) => p[0] - q[0]);
             }
@@ -6249,6 +6385,7 @@ void main(){
           if (n !== f.n) { f.n = n; f.count.textContent = String(n + 1).padStart(2, '0'); }
         });
         window.heroCover = cover;   // the globe stops drawing while a film fills the screen
+        if (filming !== heroFilming) { heroFilming = filming; hero.classList.toggle('is-filming', filming); }
       }
 
       /* =============== scroll reveal across the site =============== */
