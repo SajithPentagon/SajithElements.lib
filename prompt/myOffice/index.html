@@ -1114,6 +1114,84 @@
       }
     }
 
+    /* ===== hero layout: a centred stack at the top (subtitle, two-line title, buttons); the globe's top shows below ===== */
+    .hero__copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: clamp(104px, 15vh, 160px) var(--pad) 0
+    }
+
+    .hx__list,
+    .hx__rate {
+      display: none
+    }
+
+    .hx__note {
+      position: static;
+      width: min(460px, 90vw);
+      text-align: center;
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.55;
+      text-transform: none;
+      color: rgba(1, 40, 60, .78)
+    }
+
+    .hx__title {
+      position: static;
+      margin: clamp(18px, 3vh, 32px) 0 0;
+      font-size: clamp(44px, min(7.2vw, 11.5vh), 140px);
+      line-height: 1;
+      letter-spacing: -.03em
+    }
+
+    .hx__title .hl {
+      justify-content: center;
+      gap: .25em
+    }
+
+    .hx__cta .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: clamp(20px, 3.4vh, 34px);
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 1.4s ease 1.9s, transform 1.8s cubic-bezier(.16, 1, .3, 1) 1.9s
+    }
+
+    html:not(.is-loading) .hx__cta .btn-row {
+      opacity: 1;
+      transform: none
+    }
+
+    .hx__cta .btn {
+      text-transform: none;
+      letter-spacing: 0
+    }
+
+    @media (max-width:760px) {
+      .hero__copy {
+        padding-top: 96px
+      }
+
+      .hx__note {
+        font-size: 13px;
+        bottom: auto
+      }
+
+      .hx__title {
+        font-size: 11vw
+      }
+
+      .hx__title .hl {
+        flex-wrap: nowrap
+      }
+    }
+
     .counter {
       position: absolute;
       left: var(--pad);
@@ -3587,6 +3665,14 @@
           </div>
           <div class="hx__note" data-split="r">
             <p>Premium business centres that help you set up and operate with confidence <u>across Dubai.</u></p>
+          </div>
+          <h1 class="hx__title">
+            <span class="hl"><span class="hp" data-split="l"><span class="w"><span>Flexible</span></span></span><span
+                class="hp" data-split="r"><span class="w"><span>Offices</span></span></span></span>
+            <span class="hl"><span class="hp" data-split="l"><span class="w"><span>&amp; Business</span></span></span><span
+                class="hp" data-split="r"><span class="w"><span>Solutions</span></span></span></span>
+          </h1>
+          <div class="hx__cta" data-split="l">
             <div class="btn-row">
               <a class="btn btn--blue" href="#contact">Get in touch <svg viewBox="0 0 16 16" fill="none"
                   stroke="currentColor" stroke-width="1.6">
@@ -3595,13 +3681,6 @@
               <a class="btn btn--ghost" href="#services">Explore more</a>
             </div>
           </div>
-          <h1 class="hx__title">
-            <span class="hl"><span class="hp" data-split="l"><span class="w"><span>Flexible</span></span></span></span>
-            <span class="hl"><span class="hp" data-split="l"><span class="w"><span>Offices</span></span></span><span
-                class="hp" data-split="r"><span class="w"><span>&amp; Business</span></span></span></span>
-            <span class="hl hl--end"><span class="hp" data-split="r"><span
-                  class="w"><span>Solutions</span></span></span></span>
-          </h1>
         </div>
       </div>
       <!-- location films: a circle opens out of the location dot, turns white, then the video plays with the scroll; at the end
@@ -4166,10 +4245,13 @@
       scene.add(new THREE.Mesh(new THREE.SphereGeometry(R, 160, 120), mat));
       const pins = [...document.querySelectorAll('#heroPins .gpin')].map(el => ({ el, v: new THREE.Vector3(...toV(+el.dataset.lat, +el.dataset.lon)) }));
       const T = { lat: 25.141, lon: 55.211 };            // final view: centred between the two centres
-      const ALT0 = 2.6, ALT1 = .0085;                    // camera height above the surface (Earth radius = 1): whole globe (radius ~46% of the height) -> about 30 km across
+      const MARINA = { lat: 25.087, lon: 55.146 };       // Marina Plaza (left pin): slid to the left of the screen at the end of the zoom
+      const ALT0 = 1.12, ALT1 = .0085;                   // camera height above the surface (Earth radius = 1): big globe (radius ~85% of the height) -> about 30 km across
       const HERO_INTRO = 2.4;                            // screens of scroll for the globe intro (the films follow); the main script uses the same
-      const TILT = 23.4;                                 // globe tilt in degrees (positive leans the north pole to the right)
-      const GX = .5, GY = .5;                            // where the globe's centre sits at the start, as a fraction of the hero (centred)
+      const TILT = 0;                                    // globe tilt in degrees (positive leans the north pole to the right); none, so the points sit where set below
+      const LAT0 = -22;                                  // start view: puts the two Dubai points on the upper right of the globe's visible top
+      const lon0 = () => w < 760 ? 46 : 22;              // (16:9: about 78% across, 74% down; phones: about 84% across, so they stay on the narrow screen)
+      const GX = .5, GY = 1.42;                          // where the globe's centre sits at the start, as a fraction of the hero: below the screen, so only its top shows under the title
       const BASE = 4;                                    // grid spacing in degrees at zoom level 0
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), span = (t, a, b) => clamp((t - a) / (b - a));
@@ -4204,22 +4286,36 @@
         // zoom follows the scroll, eased so notched wheels still glide
         const goal = span(P, .02, .62), dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
         z += (goal - z) * (1 - Math.exp(-dt * 6)); if (Math.abs(goal - z) < .0003) z = goal;
-        const e = sm(z), t = now / 1000;
-        // before the zoom the globe sways gently; it turns to Dubai as the zoom runs
-        const turn = sm(span(z, 0, .55));
+        const t = now / 1000;
+        // at rest the Dubai points sit on the upper right of the globe's visible top. Scrolling:
+        // 1) the globe rotates so they come round to the centre of its top (spinP),
+        // 2) it rises from under the title to the centre of the screen and turns to face Dubai (rise, turn),
+        // 3) it zooms in (e)
+        const spinP = sm(span(z, 0, .3)), rise = sm(span(z, .25, .6)), turn = sm(span(z, .25, .65)), e = sm(span(z, .3, 1));
         // the globe leans toward the pointer (as the discs do): it drifts a little that way and turns the pointed-at side to face you
         const lk = 1 - Math.exp(-dt * 3), dprL = U.uDpr.value;
         const ltx = hov.on && !reduce ? hov.x / (w * dprL) - .5 : 0, lty = hov.on && !reduce ? .5 - hov.y / (h * dprL) : 0;   // y: down is +
         lean.x += (ltx - lean.x) * lk; lean.y += (lty - lean.y) * lk;
-        const lat = mix(14 + (reduce ? 0 : Math.sin(t * .2) * 3) - lean.y * 28, T.lat, turn);
-        const lon = mix(18 + (reduce ? 0 : Math.sin(t * .13) * 14) + lean.x * 45, T.lon, turn);
+        const lat = mix(LAT0 + (reduce ? 0 : Math.sin(t * .2) * 1.5) - lean.y * 14, T.lat, turn);
+        const lon = mix(lon0() + (reduce ? 0 : Math.sin(t * .13) * 3) + lean.x * 20, T.lon, spinP);
         const alt = Math.exp(mix(Math.log(ALT0), Math.log(ALT1), e));
         cam.position.set(...toV(lat, lon, R + alt)); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0);
         // tilt: the globe leans like Earth's axis (23.4 degrees) and straightens as the zoom turns it to Dubai
         cam.rotateZ(TILT * rad * (1 - turn));
         cam.near = alt * .3; cam.far = alt + 2.2;
-        // the globe starts low on the right and glides to the centre as it turns to Dubai (phones: centred horizontally)
-        const off = 1 - turn, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .12, dy = (GY - .5) * h * off + lean.y * h * .12;
+        // the globe starts low (only its top showing) and rises to the centre. The rise is anchored to the Dubai points:
+        // their height on screen blends from where they rest to the centre, so the globe never carries them off the screen
+        cam.updateMatrixWorld();
+        v3.set(...toV(T.lat, T.lon)).applyMatrix4(cam.matrixWorldInverse);
+        const yT = v3.z < -1e-6 ? (1 - v3.y / -v3.z / Math.tan(cam.fov * rad / 2)) / 2 * h : h / 2;   // where they'd sit with no offset
+        let off = 1 - rise, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .12;
+        // as the zoom lands, the map slides so Dubai Marina sits on the left (about a quarter across); phones keep it as is
+        const mk = w < 760 ? 0 : sm(span(z, .65, 1));
+        if (mk > 0) {
+          v3.set(...toV(MARINA.lat, MARINA.lon)).applyMatrix4(cam.matrixWorldInverse);
+          if (v3.z < -1e-6) dx += mk * (w * .25 - (v3.x / -v3.z / (Math.tan(cam.fov * rad / 2) * cam.aspect) + 1) / 2 * w);
+        }
+        const dy = (GY - .5) * h * off + rise * (h / 2 - yT) + lean.y * h * .12;
         cam.setViewOffset(w, h, -dx, -dy, w, h); cam.updateProjectionMatrix();
         // grid spacing: the level whose dots sit GAP px apart at the centre of the view; the next level's extra dots fade in
         const pxPerDeg = h / (2 * Math.tan(cam.fov * rad / 2)) * rad / alt;
@@ -4232,13 +4328,13 @@
         // along a slow automatic path around the globe, whose clock only runs while the mouse is out
         const m = U.uMouse.value, dpr = U.uDpr.value;
         if (!hov.on) autoT += dt;
-        const ftx = hov.on ? hov.x : w * dpr * (.5 + .22 * Math.cos(autoT * .5)), fty = hov.on ? hov.y : h * dpr * (.5 + .2 * Math.sin(autoT * .8));
+        const ftx = hov.on ? hov.x : w * dpr * (.5 + .22 * Math.cos(autoT * .5)), fty = hov.on ? hov.y : h * dpr * (mix(.24, .5, rise) + mix(.1, .2, rise) * Math.sin(autoT * .8));   // y up: at rest it wanders over the globe's top
         if (!focInit) { m.set(ftx, fty); focInit = true; }
         const fk = 1 - Math.exp(-dt * (hov.on ? 7 : 1.6));   // quick to the mouse, a slow glide back to the path
         m.set(m.x + (ftx - m.x) * fk, m.y + (fty - m.y) * fk);
         U.uTime.value = reduce ? 0 : t;
         U.uLight.value.set(-.55, .6, .58).normalize().applyQuaternion(cam.quaternion);   // light fixed to the view: from the upper left, a little in front
-        U.uRes.value.set(w * U.uDpr.value, h * U.uDpr.value); U.uZoom.value = sm(span(z, .15, .7));   // the screen-edge fade comes in with the zoom
+        U.uRes.value.set(w * U.uDpr.value, h * U.uDpr.value); U.uZoom.value = sm(span(z, .4, .8));   // the screen-edge fade comes in with the zoom
         hov.a += (hov.on - hov.a) * (1 - Math.exp(-dt * 6)); U.uHov.value = reduce ? hov.a : 1;   // reduced motion: no wandering, the warp only follows the mouse
         renderer.render(scene, cam);
         // the two centres: their dots are always shown, the labels once the zoom has nearly landed
