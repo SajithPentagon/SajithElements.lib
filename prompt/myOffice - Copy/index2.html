@@ -1,0 +1,4539 @@
+<!DOCTYPE html>
+<html lang="en" class="is-loading">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>myOffice - Premium Business Centres in Dubai</title>
+  <meta name="description"
+    content="Serviced offices, virtual offices, coworking, meeting rooms and business setup at Boulevard Plaza, Downtown Dubai and Dubai Marina Plaza.">
+  <link rel="icon" href="images/mark.svg">
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&display=swap">
+  <style>
+    :root {
+      --navy: #01283c;
+      --ink: #06141d;
+      --blue: #1277bd;
+      --blue-d: #015fa5;
+      --sky: #9ac9e2;
+      --mist: #edf2f5;
+      --paper: #f6f8fa;
+      --line: rgba(1, 40, 60, .12);
+      --grey: #6d6e70;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+      --pad: clamp(20px, 4vw, 64px);
+      --sec: clamp(56px, 7vw, 100px);
+      /* one vertical gap between every section */
+      --bs-font-sans-serif: 'Google Sans Flex', 'Google Sans', system-ui, sans-serif;
+      /* Bootstrap parts use Google Sans too */
+      --bs-body-font-family: 'Google Sans Flex', 'Google Sans', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%
+    }
+
+    html.is-loading {
+      overflow: hidden
+    }
+
+    body {
+      font-family: 'Google Sans Flex', 'Google Sans', system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden
+    }
+
+    img {
+      display: block;
+      max-width: 100%
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    p,
+    ul,
+    figure,
+    address {
+      margin: 0
+    }
+
+    ul {
+      padding: 0
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer
+    }
+
+    em,
+    .serif {
+      font-style: normal;
+      font-weight: 300
+    }
+
+    .wrap {
+      padding: 0 var(--pad)
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      color: var(--blue)
+    }
+
+    .btn {
+      --bs-btn-padding-x: 24px;
+      --bs-btn-padding-y: 0;
+      --bs-btn-font-size: 15px;
+      --bs-btn-font-weight: 500;
+      --bs-btn-border-radius: 99px;
+      --bs-btn-border-width: 1px;
+      --bs-btn-focus-box-shadow: 0 0 0 3px rgba(18, 119, 189, .35);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 50px;
+      transition: background-color .35s, color .35s, border-color .35s, transform .35s var(--ease)
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      transition: transform .35s var(--ease)
+    }
+
+    .btn:hover svg {
+      transform: translateX(3px) rotate(-45deg)
+    }
+
+    .btn--blue {
+      --bs-btn-color: #fff;
+      --bs-btn-bg: var(--blue);
+      --bs-btn-border-color: var(--blue);
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-bg: var(--blue-d);
+      --bs-btn-hover-border-color: var(--blue-d);
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: var(--blue-d);
+      --bs-btn-active-border-color: var(--blue-d)
+    }
+
+    .btn--ghost {
+      --bs-btn-color: #fff;
+      --bs-btn-bg: transparent;
+      --bs-btn-border-color: rgba(255, 255, 255, .35);
+      --bs-btn-hover-color: var(--navy);
+      --bs-btn-hover-bg: #fff;
+      --bs-btn-hover-border-color: #fff;
+      --bs-btn-active-color: var(--navy);
+      --bs-btn-active-bg: #fff;
+      --bs-btn-active-border-color: #fff
+    }
+
+    .btn--dark {
+      --bs-btn-color: #fff;
+      --bs-btn-bg: var(--navy);
+      --bs-btn-border-color: var(--navy);
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-bg: var(--blue);
+      --bs-btn-hover-border-color: var(--blue);
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-bg: var(--blue);
+      --bs-btn-active-border-color: var(--blue)
+    }
+
+    h2.title {
+      font-size: clamp(36px, 5.4vw, 84px);
+      line-height: .98;
+      font-weight: 500;
+      letter-spacing: -.035em
+    }
+
+    h2.title em {
+      color: var(--blue)
+    }
+
+    /* the sections from "Work. Meet. Unwind." down use the same, calmer heading size as the locations section */
+    .voices .title,
+    .steps .title,
+    .faq .title {
+      font-size: clamp(34px, 3.6vw, 60px)
+    }
+
+    /* ---------- header ---------- */
+    .top {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 76px;
+      padding: 0 var(--pad);
+      color: #fff;
+      transition: transform .5s var(--ease), background .4s, color .4s, height .4s;
+      opacity: 0
+    }
+
+    html:not(.is-loading) .top {
+      opacity: 1;
+      transition: opacity .8s, transform .5s var(--ease), background .4s, color .4s, height .4s, top .4s var(--ease), padding .4s var(--ease)
+    }
+
+    .top:not(.is-solid) {
+      top: 12px;
+      padding: 0 calc(12px + clamp(20px, 2.5vw, 40px))
+    }
+
+    @media (max-width:760px) {
+      .top:not(.is-solid) {
+        padding: 0 calc(12px + 18px)
+      }
+    }
+
+    .top.is-solid {
+      background: rgba(246, 248, 250, .86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--ink);
+      height: 66px;
+      box-shadow: 0 1px 0 var(--line)
+    }
+
+    .top.is-hidden {
+      transform: translateY(-100%)
+    }
+
+    /* logo: the myOffice wordmark from myoffice.ae, one colour (follows the text colour) */
+    .logo {
+      display: flex;
+      align-items: center;
+      color: inherit
+    }
+
+    .logo svg {
+      display: block;
+      width: auto;
+      height: 26px;
+      fill: currentColor
+    }
+
+    /* header logo */
+    .top .logo svg {
+      height: 36px
+    }
+
+    .nav {
+      display: flex;
+      gap: 28px;
+      font-size: 16px;
+      font-weight: 500
+    }
+
+    .nav a {
+      position: relative;
+      opacity: .85
+    }
+
+    .nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform .4s var(--ease)
+    }
+
+    .nav a:hover::after {
+      transform: scaleX(1);
+      transform-origin: left
+    }
+
+    .top__r {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 14px;
+      font-weight: 500
+    }
+
+    /* phone number and button each carry a small icon before the text */
+    .top__r .phone {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: inherit;
+      text-decoration: none
+    }
+
+    .top__r .phone svg {
+      width: 16px;
+      height: 16px;
+      flex: none
+    }
+
+    .top__r .btn:hover .top__msg {
+      transform: scale(1.12)   /* a small pop instead of the arrow's turn */
+    }
+
+    .top__r .btn {
+      height: 47px;
+      --bs-btn-padding-x: 20px;
+      --bs-btn-font-size: 14px
+    }
+
+    .burger {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      position: relative
+    }
+
+    .burger i {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 1.5px;
+      background: currentColor;
+      transition: transform .4s var(--ease)
+    }
+
+    .burger i:first-child {
+      top: 16px
+    }
+
+    .burger i:last-child {
+      top: 24px
+    }
+
+    @media (max-width:1080px) {
+
+      .nav,
+      .top__r .phone {
+        display: none
+      }
+
+      .burger {
+        display: block
+      }
+    }
+
+    @media (max-width:560px) {
+      .top__r .btn {
+        display: none
+      }
+    }
+
+    .menu.offcanvas {
+      --bs-offcanvas-width: min(440px, 100vw);
+      --bs-offcanvas-bg: var(--navy);
+      --bs-offcanvas-color: #fff;
+      --bs-offcanvas-padding-x: var(--pad);
+      --bs-offcanvas-padding-y: 26px;
+      border-left: 0
+    }
+
+    .menu .offcanvas-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px
+    }
+
+    .menu .offcanvas-body a {
+      font-size: clamp(30px, 8vw, 46px);
+      letter-spacing: -.03em;
+      font-weight: 500;
+      transition: color .3s, transform .4s var(--ease)
+    }
+
+    .menu .offcanvas-body a:hover {
+      color: var(--sky);
+      transform: translateX(8px)
+    }
+
+    .menu small {
+      margin-top: 30px;
+      opacity: .6;
+      font-size: 14px
+    }
+
+    .offcanvas-backdrop {
+      --bs-backdrop-bg: #01141e;
+      --bs-backdrop-opacity: .6
+    }
+
+
+    /* ---------- mega menu ---------- */
+    .nav {
+      align-items: center
+    }
+
+    .nav__item {
+      position: static
+    }
+
+    .nav .mega .mega__link::after,
+    .nav .mega .mega__more::after {
+      display: none
+    }
+
+    /* no nav underline inside the dropdown */
+    .nav .mega a {
+      opacity: 1
+    }
+
+    .nav__btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      opacity: .85;
+      cursor: pointer
+    }
+
+    .nav__btn:hover,
+    .nav__item.open .nav__btn {
+      opacity: 1
+    }
+
+    .nav__chev {
+      width: 12px;
+      height: 12px;
+      transition: transform .4s var(--ease)
+    }
+
+    .nav__item.open .nav__chev {
+      transform: rotate(180deg)
+    }
+
+    .mega {
+      position: absolute;
+      left: 100px;
+      right: 100px;
+      top: calc(100% + 10px);
+      display: grid;
+      grid-template-columns: 1fr 2.2fr 1.15fr;
+      gap: 28px;
+      padding: 30px;
+      border-radius: 28px;
+      color: var(--ink);
+      background: #fff;
+      box-shadow: 0 40px 80px -30px rgba(1, 30, 45, .35), 0 0 0 1px rgba(1, 40, 60, .06);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity .35s ease, transform .5s var(--ease), visibility 0s .35s
+    }
+
+    .mega--loc {
+      grid-template-columns: 1fr 1.35fr 1.35fr
+    }
+
+    .nav__item.open .mega {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      pointer-events: auto;
+      transition: opacity .35s ease, transform .5s var(--ease), visibility 0s
+    }
+
+    .mega>* {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .5s ease, transform .7s var(--ease)
+    }
+
+    .nav__item.open .mega>* {
+      opacity: 1;
+      transform: none
+    }
+
+    .nav__item.open .mega> :nth-child(2) {
+      transition-delay: .06s
+    }
+
+    .nav__item.open .mega> :nth-child(3) {
+      transition-delay: .12s
+    }
+
+    .mega__aside {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 10px
+    }
+
+    .mega__aside .eyebrow {
+      color: var(--blue)
+    }
+
+    .mega__aside .mega__title {
+      color: inherit;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 500;
+      letter-spacing: -.02em
+    }
+
+    .mega__aside p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--grey)
+    }
+
+    .mega__more {
+      margin-top: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--blue)
+    }
+
+    .mega__more svg,
+    .mega__fbtn svg {
+      width: 14px;
+      height: 14px;
+      transition: transform .4s var(--ease)
+    }
+
+    .mega__more:hover svg,
+    .mega__feature:hover .mega__fbtn svg {
+      transform: translateX(4px)
+    }
+
+    .mega__links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 14px;
+      align-content: start
+    }
+
+    .mega__link {
+      display: flex;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      transition: background .3s
+    }
+
+    .mega__link:hover {
+      background: var(--mist)
+    }
+
+    .mega__link:hover b {
+      color: var(--blue)
+    }
+
+    .mega__link b {
+      transition: color .3s
+    }
+
+    .mega__n {
+      font-size: 11px;
+      color: var(--blue);
+      opacity: .7;
+      padding-top: 4px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .mega__link b {
+      display: block;
+      font-size: 15px;
+      font-weight: 500
+    }
+
+    .mega__link small {
+      display: block;
+      margin-top: 3px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--grey)
+    }
+
+    .mega__feature,
+    .mega__loc {
+      position: relative;
+      display: block;
+      min-height: 260px;
+      border-radius: 20px;
+      overflow: hidden
+    }
+
+    .mega__feature img,
+    .mega__loc img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 1.2s var(--ease)
+    }
+
+    .mega__feature:hover img,
+    .mega__loc:hover img {
+      transform: scale(1.05)
+    }
+
+    /* black overlay on the dropdown photos, deeper at the bottom for the text */
+    .nav .mega .mega__feature::after,
+    .nav .mega .mega__loc::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      height: auto;
+      bottom: 0;
+      transform: none;
+      background: linear-gradient(rgba(0, 0, 0, .3), rgba(0, 0, 0, .35) 40%, rgba(0, 0, 0, .8))
+    }
+
+    .mega__ftxt,
+    .mega__loc>span {
+      color: #fff;
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 18px;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .mega__ftxt small,
+    .mega__loc small {
+      font-size: 11px;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      color: var(--sky)
+    }
+
+    .mega__ftxt b,
+    .mega__loc b {
+      font-size: 18px;
+      line-height: 1.2;
+      font-weight: 500
+    }
+
+    .mega__loc em {
+      font-style: normal;
+      font-size: 13px;
+      opacity: .7
+    }
+
+    .mega__fbtn {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500
+    }
+
+    @media (max-width:1280px) {
+      .mega {
+        grid-template-columns: 1fr 2.2fr
+      }
+
+      .mega__feature {
+        display: none
+      }
+    }
+
+    /* mobile menu groups */
+    .menu .grp {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      text-align: left;
+      font-size: clamp(30px, 8vw, 46px);
+      letter-spacing: -.03em;
+      font-weight: 500
+    }
+
+    .menu .grp .nav__chev {
+      width: 18px;
+      height: 18px;
+      opacity: .6
+    }
+
+    .menu .grp:not(.collapsed) .nav__chev {
+      transform: rotate(180deg)
+    }
+
+    .menu .subs {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 0 12px 4px
+    }
+
+    .menu .offcanvas-body a.sub {
+      font-size: 17px;
+      letter-spacing: 0;
+      opacity: .75
+    }
+
+    /* ---------- loader + hero orbit ---------- */
+    .hero {
+      position: relative;
+      height: 100vh;   /* index2: not pinned, the banner scrolls away like a normal section */
+      height: 100svh;
+      background: var(--paper);
+      --hm: 8px
+    }
+
+    .hero__stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      color: #fff
+    }
+
+    .hero__box {
+      position: absolute;
+      inset: var(--hm);
+      border-radius: 30px;
+      overflow: hidden;
+      background: var(--navy);
+      isolation: isolate
+    }
+
+    @media (max-width:760px) {
+      .hero__box {
+        border-radius: 24px
+      }
+    }
+
+    .hero__bg {
+      position: absolute;
+      inset: 0;
+      transform: scale(1.08);
+      transition: transform 2.4s var(--ease);
+      background: var(--navy)
+    }
+
+    html:not(.is-loading) .hero__bg {
+      transform: scale(1)
+    }
+
+    .hero__front,
+    .hero__bg canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    /* gradient over the first video (the WebGL layer draws the same one in its shader: keep both in step) */
+    .hero__front::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(0, 45, 64, 1), rgba(0, 45, 64, .6));
+      opacity: var(--tint, 1);
+      transition: opacity .3s linear;
+      pointer-events: none
+    }
+
+    .hero__front img,
+    .hero__bg .hero__front video {
+      position: static;
+      visibility: visible;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .hero__bg .is-on {
+      opacity: 1
+    }
+
+    .hero__bg video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      visibility: hidden
+    }
+
+    .hero__vshade {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: .5;   /* black overlay over video 2 */
+      pointer-events: none
+    }
+
+    /* darkens the video only; the blueprint canvas sits above it */
+    .lr {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      pointer-events: none
+    }
+
+    .lr svg {
+      display: block
+    }
+
+    .hero__copy {
+      position: absolute;
+      inset: 0;
+      pointer-events: none
+    }
+
+    .hero__copy [data-split] {
+      will-change: transform
+    }
+
+    /* small uppercase labels at mid-height: a list on the left, a statement on the right */
+    .hx__list,
+    .hx__note {
+      position: absolute;
+      top: 39%;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0;
+      line-height: 1.65;
+      text-transform: uppercase
+    }
+
+    /* labels drift up and fade in line by line after the title */
+    .hx__list>li,
+    .hx__note>* {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.16, 1, .3, 1)
+    }
+
+    html:not(.is-loading) .hx__list>li,
+    html:not(.is-loading) .hx__note>* {
+      opacity: 1;
+      transform: none
+    }
+
+    .hx__list>li:nth-child(1) {
+      transition-delay: 1.5s
+    }
+
+    .hx__list>li:nth-child(2) {
+      transition-delay: 1.62s
+    }
+
+    .hx__list>li:nth-child(3) {
+      transition-delay: 1.74s
+    }
+
+    .hx__list>li:nth-child(4) {
+      transition-delay: 1.86s
+    }
+
+    .hx__list>li:nth-child(5) {
+      transition-delay: 2.05s
+    }
+
+    .hx__note>p {
+      transition-delay: 1.6s
+    }
+
+    .hx__note>.btn-row {
+      transition-delay: 1.9s
+    }
+
+    .hx__list {
+      left: var(--pad);
+      list-style: none
+    }
+
+    .hx__note {
+      right: var(--pad);
+      width: min(430px, 38vw);
+      text-align: right
+    }
+
+    .hx__note u {
+      text-decoration: none;
+      border-bottom: 2px solid var(--sky);
+      padding-bottom: 1px
+    }
+
+    .hx__note .btn {
+      text-transform: none;
+      letter-spacing: 0
+    }
+
+    .hx__note .btn-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      text-shadow: none
+    }
+
+    /* Google rating: bottom-left corner of the banner, under the big title */
+    .hx__rate {
+      position: absolute;
+      left: var(--pad);
+      bottom: clamp(20px, 3.6vh, 40px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, .85);
+      opacity: 0;
+      transition: opacity 1.4s ease 2.1s
+    }
+
+    html:not(.is-loading) .hx__rate {
+      opacity: 1
+    }
+
+    /* huge uppercase title anchored to the bottom, staggered left / split / right */
+    .hx__title {
+      position: absolute;
+      left: var(--pad);
+      right: var(--pad);
+      bottom: calc(clamp(20px, 3.6vh, 40px) + 34px);
+      margin: 0;
+      font-size: clamp(44px, min(7.4vw, 13vh), 150px);
+      line-height: .95;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      /* inside border only (SVG filter #hxOutline: the letter shape minus itself shrunk by 1.5px,
+         so overlapping glyph contours never show); a solid white copy (.hx__title--fill) shows inside the reveal circle */
+      color: #fff;
+      filter: url(#hxOutline);
+      /* the border is hidden inside the reveal circle (same circle as the fill copy, inverted) */
+      -webkit-mask-image: radial-gradient(circle var(--cr, 0px) at var(--cx, 50%) var(--cy, 50%), transparent calc(100% - 1.5px), #000);
+      mask-image: radial-gradient(circle var(--cr, 0px) at var(--cx, 50%) var(--cy, 50%), transparent calc(100% - 1.5px), #000)
+    }
+
+    .hx__title.is-full {
+      opacity: 0   /* not visibility: the real heading stays readable to screen readers */
+    }
+
+    .hx__title--fill.is-full {
+      opacity: 1;
+      -webkit-mask-image: none !important;
+      mask-image: none !important
+    }
+
+    .hx__title--fill {
+      color: #fff;
+      filter: none;
+      pointer-events: none;
+      -webkit-mask-image: radial-gradient(circle var(--cr, 0px) at var(--cx, 50%) var(--cy, 50%), #000 calc(100% - 1.5px), transparent);
+      mask-image: radial-gradient(circle var(--cr, 0px) at var(--cx, 50%) var(--cy, 50%), #000 calc(100% - 1.5px), transparent)
+    }
+
+    .hl {
+      display: flex;
+      justify-content: space-between;
+      gap: .5em
+    }
+
+    .hl--end {
+      justify-content: flex-end
+    }
+
+    .hp {
+      display: block
+    }
+
+    .w {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: top;
+      padding-bottom: .08em
+    }
+
+    /* title words rise slowly out of their line masks, one after another */
+    .w>span {
+      display: inline-block;
+      transform: translateY(105%);
+      opacity: 0;
+      transition: transform 2s cubic-bezier(.16, 1, .3, 1) .7s, opacity 1.4s ease .7s;
+      will-change: transform
+    }
+
+    html:not(.is-loading) .w>span {
+      transform: none;
+      opacity: 1
+    }
+
+    .hl:nth-child(2) .w>span {
+      transition-delay: .95s
+    }
+
+    .hl:nth-child(2) .hp+.hp .w>span {
+      transition-delay: 1.2s
+    }
+
+    .hl:nth-child(3) .w>span {
+      transition-delay: 1.45s
+    }
+
+    @media (max-width:760px) {
+      .hx__list {
+        top: 96px;
+        font-size: 11px
+      }
+
+      .hx__note {
+        right: var(--pad);
+        top: auto;
+        bottom: calc(25vw * 2.7 + 64px);
+        width: calc(100% - var(--pad) * 2);
+        font-size: 11px
+      }
+
+      .hx__note .btn-row {
+        display: none
+      }
+
+      .hx__title {
+        font-size: 12.5vw
+      }
+
+      .hl {
+        flex-wrap: wrap
+      }
+    }
+
+    .counter {
+      position: absolute;
+      left: var(--pad);
+      bottom: clamp(20px, 5vh, 48px);
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      transition: opacity .6s
+    }
+
+    html:not(.is-loading) .counter {
+      opacity: 0
+    }
+
+    .digits {
+      display: flex;
+      font-size: clamp(64px, 10vw, 150px);
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -.05em;
+      height: 1em;
+      overflow: hidden
+    }
+
+    .digit {
+      display: flex;
+      flex-direction: column
+    }
+
+    .digit span {
+      height: 1em
+    }
+
+    .counter small {
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      opacity: .6;
+      padding-bottom: 12px
+    }
+
+    .hint {
+      position: absolute;
+      right: var(--pad);
+      bottom: 28px;
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 1s 1s;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    html:not(.is-loading) .hint {
+      opacity: .6
+    }
+
+    .hint i {
+      width: 1px;
+      height: 34px;
+      background: linear-gradient(#fff, transparent);
+      animation: drip 1.8s infinite
+    }
+
+    @keyframes drip {
+      0% {
+        transform: scaleY(0);
+        transform-origin: top
+      }
+
+      50% {
+        transform: scaleY(1);
+        transform-origin: top
+      }
+
+      51% {
+        transform-origin: bottom
+      }
+
+      100% {
+        transform: scaleY(0);
+        transform-origin: bottom
+      }
+    }
+
+    /* ---------- intro + odometer ---------- */
+    .intro {
+      padding-top: var(--sec);
+      padding-bottom: var(--sec)
+    }
+
+    .intro__lead {
+      font-size: clamp(28px, 3.6vw, 58px);
+      line-height: 1.12;
+      letter-spacing: -.03em;
+      font-weight: 500;
+      max-width: 27ch
+    }
+
+    .intro__lead span {
+      opacity: .14;
+      transition: opacity .25s
+    }
+
+    .intro__lead span.on {
+      opacity: 1
+    }
+
+    .intro__lead em {
+      color: var(--blue)
+    }
+
+    .stats {
+      margin-top: clamp(60px, 8vw, 120px);
+      border-top: 1px solid var(--line)
+    }
+
+    .stat {
+      padding: 28px 24px 26px 0
+    }
+
+    .stat+.stat {
+      padding-left: 24px;
+      border-left: 1px solid var(--line)
+    }
+
+    .odo {
+      display: flex;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(54px, 7vw, 112px);
+      font-weight: 500;
+      letter-spacing: -.05em;
+      line-height: 1;
+      height: 1em;
+      overflow: hidden;
+      color: var(--navy)
+    }
+
+    .odo .ocol {
+      display: flex;
+      flex-direction: column;
+      transition: transform 2.2s var(--ease)
+    }
+
+    .odo .ocol span {
+      height: 1em
+    }
+
+    .odo .sym {
+      color: var(--blue)
+    }
+
+    .stat p {
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #4a5963;
+      max-width: 22ch
+    }
+
+    @media (max-width:991.98px) {
+      .stat {
+        border-bottom: 1px solid var(--line)
+      }
+
+      .stat:nth-child(3) {
+        padding-left: 0;
+        border-left: 0
+      }
+    }
+
+    /* ---------- services wheel ---------- */
+    .svc {
+      position: relative;
+      background: var(--ink);
+      color: #fff
+    }
+
+    /* the active service's picture fills the section behind everything, faint and flared; pictures crossfade as the wheel turns */
+    .svc__bg {
+      position: absolute;
+      inset: -4%;   /* oversized so the parallax shift never shows an edge */
+      pointer-events: none;
+      will-change: transform
+    }
+
+    .svc__bg canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0
+    }
+
+    .svc__ring {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 255, 255, .16);
+      pointer-events: none
+    }
+
+    .svc__stage {
+      position: sticky;
+      top: 0;
+      background: linear-gradient(180deg, #163445 0%, var(--ink) 75%);
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden
+    }
+
+    .svc__copy {
+      position: absolute;
+      left: var(--pad);
+      top: 50%;
+      transform: translateY(-50%);
+      width: min(520px, 42vw);
+      z-index: 2
+    }
+
+    .svc__copy .eyebrow {
+      color: var(--sky)
+    }
+
+    .svc__copy h2 {
+      font-size: clamp(30px, 3.4vw, 52px);
+      line-height: 1;
+      font-weight: 500;
+      letter-spacing: -.035em;
+      margin: 16px 0 30px
+    }
+
+    .svc__list {
+      list-style: none
+    }
+
+    /* plain text, no rules; the active item fills with a gradient that sweeps in from the left */
+    .svc__list li {
+      width: fit-content;
+      padding: 9px 0;
+      font-size: clamp(28px, calc(2.3vw + 6px), 40px);
+      line-height: 1.2;
+      letter-spacing: -.025em;
+      color: rgb(255 255 255 / 57%);
+      /* Google Sans Flex is variable (100-900): set the weight axis directly too */
+      font-weight: 100;
+      font-variation-settings: 'wght' 100;
+      transition: padding .5s var(--ease), font-variation-settings .6s var(--ease);
+      cursor: pointer
+    }
+
+    /* the name itself carries the gradient (a plain inline span, so the text clipping always works) */
+    .svc__txt {
+      background: linear-gradient(90deg, #fff 0%, var(--sky) 45%, var(--blue) 100%) 0 0 / 0% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      transition: color .5s, background-size .9s var(--ease)
+    }
+
+    .svc__list li.on .svc__txt {
+      color: transparent;
+      background-size: 100% 100%
+    }
+
+    .svc__lnk {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      color: inherit;
+      text-decoration: none
+    }
+
+    /* arrow beside the active name only; drawn in sky blue because the name's own text colour is transparent (gradient) */
+    .svc__arrow {
+      flex: none;
+      width: .8em;
+      height: .8em;
+      stroke: var(--sky);
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: opacity .4s, transform .6s var(--ease)
+    }
+
+    .svc__list li.on .svc__arrow {
+      opacity: 1;
+      transform: none
+    }
+
+    .svc__list li.on .svc__lnk:hover .svc__arrow {
+      transform: translateX(6px)
+    }
+
+    .svc__list li.on {
+      color: #fff;
+      font-weight: 900;
+      font-variation-settings: 'wght' 900;
+      padding-left: 10px
+    }
+
+    .svc__detail {
+      margin-top: 26px;
+      min-height: 120px
+    }
+
+    .svc__detail p {
+      font-size: 16px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, .72);
+      max-width: 40ch
+    }
+
+    .svc__detail .meta {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sky);
+      letter-spacing: .02em
+    }
+
+    .svc__detail>* {
+      transition: opacity .35s, transform .45s var(--ease)
+    }
+
+    .svc__detail.swap>* {
+      opacity: 0;
+      transform: translateY(10px)
+    }
+
+    .wheel {
+      position: absolute;
+      inset: 0
+    }
+
+    .wc--blank {
+      /* blue-tinted frosted glass, no border */
+      background: linear-gradient(160deg, rgba(24, 120, 200, .42), rgba(1, 40, 60, .55));
+      backdrop-filter: blur(14px) saturate(1.3);
+      -webkit-backdrop-filter: blur(14px) saturate(1.3);
+      border: 0;
+      box-shadow: none
+    }
+
+    .wc>img,
+    .wc>figcaption,
+    .wc::after {
+      opacity: var(--co, 1)
+    }
+
+    .wc__flare {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      transition: opacity .7s cubic-bezier(.22, 1, .36, 1)
+    }
+
+    .wc--blank::after {
+      display: none
+    }
+
+    .wc {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      will-change: transform, opacity;
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .7)
+    }
+
+    .wc img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .wc figcaption {
+      position: absolute;
+      left: 18px;
+      bottom: 16px;
+      right: 18px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between
+    }
+
+    .wc::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(transparent 55%, rgba(0, 0, 0, .6))
+    }
+
+    .wc figcaption {
+      z-index: 1
+    }
+
+    .svc__prog {
+      position: absolute;
+      right: var(--pad);
+      bottom: 34px;
+      font-size: 13px;
+      letter-spacing: 0;
+      color: rgba(255, 255, 255, .55);
+      font-variant-numeric: tabular-nums
+    }
+
+    /* phones (portrait): no pinned wheel, no picture circle; just the heading and the services as plain links */
+    @media (orientation:portrait) and (max-width:900px) {
+      .svc {
+        height: auto !important
+      }
+
+      .svc__stage {
+        position: relative;
+        height: auto;
+        padding: var(--sec) var(--pad)
+      }
+
+      .wheel,
+      .svc__bg,
+      .svc__prog,
+      .svc__detail {
+        display: none
+      }
+
+      .svc__copy {
+        position: static;
+        transform: none;
+        width: auto
+      }
+
+      .svc__copy h2 {
+        margin: 10px 0 22px
+      }
+
+      .svc__list li,
+      .svc__list li.on {
+        width: auto;
+        padding: 12px 0;
+        font-size: 24px;
+        color: #fff;
+        font-weight: 400;
+        font-variation-settings: 'wght' 400
+      }
+
+      .svc__list li.on .svc__txt {
+        color: inherit;
+        background-size: 0% 100%
+      }
+
+      .svc__lnk {
+        display: flex;
+        justify-content: space-between
+      }
+
+      .svc__arrow,
+      .svc__list li.on .svc__arrow {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .svc__mtitle {
+      display: none;
+      font-weight: inherit
+    }
+
+    /* ---------- locations: pinned two-step switcher ---------- */
+    .fu {
+      position: relative;
+      height: 280vh;
+      margin-top: var(--sec)
+    }
+
+    .fu__stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      min-height: 640px;
+      display: grid;
+      grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      gap: clamp(30px, 4vw, 70px);
+      padding: 12px 12px 12px var(--pad)
+    }
+
+    .fu__side {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(20px, 3.4vh, 38px);
+      padding: clamp(70px, 10vh, 100px) 0 clamp(16px, 3vh, 32px);
+      min-width: 0
+    }
+
+    .fu__head .title {
+      margin-top: 14px;
+      font-size: clamp(34px, min(3.6vw, 6vh), 60px)
+    }
+
+    .fu__head p {
+      margin-top: 14px;
+      max-width: 46ch;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #4a5963
+    }
+
+    .fu__names {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line)
+    }
+
+    .fu__names li {
+      border-bottom: 1px solid var(--line)
+    }
+
+    .fu__names button {
+      all: unset;
+      box-sizing: border-box;
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+      padding: clamp(10px, 1.6vh, 16px) 0;
+      cursor: pointer;
+      font-size: clamp(26px, min(2.6vw, 4.4vh), 44px);
+      font-weight: 500;
+      letter-spacing: -.035em;
+      line-height: 1.05;
+      color: rgba(6, 20, 29, .2);
+      transition: color .6s
+    }
+
+    .fu__names i {
+      font-style: normal;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: .02em;
+      transition: color .6s
+    }
+
+    .fu__names li:not(.is-on) button:hover {
+      color: rgba(6, 20, 29, .45)
+    }
+
+    .fu__names li.is-on button {
+      color: var(--ink)
+    }
+
+    /* the active name turns bold and fills with a navy -> blue gradient that sweeps in from the left */
+    .fu__nm {
+      background: linear-gradient(90deg, var(--navy) 0%, var(--blue) 60%, #3fa9e6 100%) 0 0 / 0% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      font-variation-settings: 'wght' 500;
+      transition: color .6s, background-size .9s var(--ease), font-variation-settings .6s var(--ease)
+    }
+
+    .fu__names li.is-on .fu__nm {
+      color: transparent;
+      background-size: 100% 100%;
+      font-weight: 800;
+      font-variation-settings: 'wght' 800
+    }
+
+    .fu__names li.is-on i {
+      color: var(--blue)
+    }
+
+    .fu__info {
+      display: grid
+    }
+
+    .fu__panel {
+      grid-area: 1 / 1;
+      will-change: opacity, transform
+    }
+
+    .fu__panel[aria-hidden="true"] {
+      pointer-events: none
+    }
+
+    .fu__panel .tag {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: rgba(18, 119, 189, .08);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .04em
+    }
+
+    .fu__panel p {
+      margin: 14px 0 0;
+      max-width: 48ch;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #4a5963
+    }
+
+    .fu__facts {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: start;
+      gap: clamp(24px, 3vw, 52px);
+      margin: clamp(16px, 2.6vh, 26px) 0
+    }
+
+    .fu__facts b {
+      display: block;
+      font-size: clamp(26px, min(2.4vw, 4vh), 40px);
+      font-weight: 500;
+      letter-spacing: -.04em;
+      line-height: 1.05
+    }
+
+    .fu__facts span {
+      font-size: 12px;
+      color: #6b7a84
+    }
+
+    .fu__addr {
+      display: flex;
+      gap: 10px;
+      max-width: 50ch;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #4a5963
+    }
+
+    .fu__addr svg {
+      flex: none;
+      margin-top: 3px;
+      color: var(--blue)
+    }
+
+    .fu__cta {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-top: clamp(16px, 2.6vh, 26px)
+    }
+
+    .fu__tel {
+      font-weight: 500;
+      color: var(--ink)
+    }
+
+    .fu__tel:hover {
+      color: var(--blue)
+    }
+
+    .fu__media {
+      position: relative;
+      border-radius: 40px;
+      overflow: hidden;
+      background: var(--navy)
+    }
+
+    .fu__img {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      overflow: hidden;
+      isolation: isolate
+    }
+
+    .fu__img>img:first-child {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.1);
+      will-change: transform
+    }
+
+    .fu__img::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, .3), rgba(0, 0, 0, 0) 28%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .45));
+      pointer-events: none
+    }
+
+    .fu__img[data-i="1"] {
+      clip-path: circle(0% at 50% 55%)
+    }
+
+
+
+
+    .fu__bar {
+      position: absolute;
+      z-index: 2;
+      right: 32px;
+      bottom: 36px;
+      width: 120px;
+      height: 2px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, .25)
+    }
+
+    .fu__bar span {
+      display: block;
+      height: 100%;
+      background: #fff;
+      transform-origin: 0 50%;
+      transform: scaleX(0)
+    }
+
+
+
+
+    .fu__mimg,
+    .fu__mname {
+      display: none
+    }
+
+    @media (min-width: 992px) and (max-height: 820px) {
+      .fu__stage {
+        min-height: 600px
+      }
+
+      .fu__head p {
+        display: none
+      }
+
+      .fu__side {
+        gap: 18px;
+        padding-top: 64px
+      }
+
+      .fu__panel p {
+        margin-top: 10px;
+        font-size: 14px
+      }
+
+      .fu__facts {
+        margin: 12px 0
+      }
+
+      .fu__cta {
+        margin-top: 14px
+      }
+    }
+
+    @media (max-width: 991.98px) {
+      .fu {
+        height: auto
+      }
+
+      .fu__stage {
+        position: static;
+        height: auto;
+        min-height: 0;
+        display: block;
+        padding: 0 var(--pad)
+      }
+
+      .fu__side {
+        padding: 0;
+        gap: 36px
+      }
+
+      .fu__names,
+      .fu__media {
+        display: none
+      }
+
+      .fu__info {
+        display: flex;
+        flex-direction: column;
+        gap: 56px
+      }
+
+      .fu__panel {
+        opacity: 1 !important;
+        transform: none !important;
+        pointer-events: auto !important
+      }
+
+      .fu__mimg {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border-radius: 24px;
+        margin-bottom: 20px
+      }
+
+      .fu__mname {
+        display: block;
+        margin-top: 14px;
+        font-size: clamp(32px, 8vw, 48px);
+        font-weight: 500;
+        letter-spacing: -.04em;
+        line-height: 1
+      }
+
+      .fu__mname em {
+        display: block;
+        font-style: normal;
+        font-size: .5em;
+        color: var(--blue);
+        margin-top: 6px
+      }
+
+      .fu__facts {
+        grid-template-columns: repeat(3, 1fr)
+      }
+    }
+
+    /* ---------- life at myOffice: bento photo grid ---------- */
+    .life {
+      position: relative;
+      margin-top: var(--sec);
+      padding: var(--sec) var(--pad);
+      background: var(--navy);
+      color: #fff;
+      overflow: hidden
+    }
+
+    .life__txt {
+      text-align: center;
+      margin-bottom: clamp(40px, 5vw, 72px)
+    }
+
+    .life__txt h2 {
+      font-size: clamp(34px, 3.6vw, 60px);
+      line-height: .98;
+      font-weight: 500;
+      letter-spacing: -.035em
+    }
+
+    .life__txt h2 em {
+      font-weight: 300
+    }
+
+    .life__txt p {
+      margin: 24px auto 0;
+      max-width: 44ch;
+      font-size: 16px;
+      line-height: 1.6;
+      opacity: .8
+    }
+
+    /* each tile gets --e (0-1) on scroll: it rises in and its photo settles from a slight zoom */
+    .bento {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      grid-auto-rows: clamp(220px, 21vw, 340px);
+      gap: clamp(12px, 1.4vw, 20px)
+    }
+
+    .bento__tile {
+      --e: 0;
+      position: relative;
+      margin: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, .06);
+      opacity: calc(.15 + var(--e) * .85);
+      transform: translateY(calc((1 - var(--e)) * 60px))
+    }
+
+    .bento__tile--big {
+      grid-row: span 2
+    }
+
+    .bento__tile--wide {
+      grid-column: span 2
+    }
+
+    .bento__tile img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(calc(1.18 - var(--e) * .18))
+    }
+
+    .bento__tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0) 55%);
+      pointer-events: none
+    }
+
+    .bento__tile figcaption {
+      position: absolute;
+      left: clamp(18px, 2vw, 28px);
+      right: clamp(18px, 2vw, 28px);
+      bottom: clamp(16px, 1.8vw, 26px);
+      z-index: 1
+    }
+
+    .bento__tile h3 {
+      font-size: clamp(20px, 1.9vw, 30px);
+      font-weight: 500;
+      letter-spacing: -.03em
+    }
+
+    .bento__tile p {
+      margin-top: 6px;
+      max-width: 36ch;
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, .78)
+    }
+
+    /* tablets: two columns, the big tile spans the top */
+    @media (max-width: 900px) {
+      .bento {
+        grid-template-columns: 1fr 1fr;
+        grid-auto-rows: clamp(200px, 40vw, 300px)
+      }
+
+      .bento__tile--big {
+        grid-column: span 2;
+        grid-row: span 1
+      }
+    }
+
+    /* phones: one column */
+    @media (max-width: 560px) {
+      .bento {
+        grid-template-columns: 1fr;
+        grid-auto-rows: 240px
+      }
+
+      .bento__tile--big,
+      .bento__tile--wide {
+        grid-column: auto
+      }
+    }
+
+    /* ---------- testimonials: stacked swipe cards ---------- */
+    .voices {
+      position: relative;
+      overflow: hidden;
+      background: var(--navy);   /* same navy as the "Work. Meet. Unwind." section above */
+      color: #fff;
+      padding-top: var(--sec);
+      padding-bottom: var(--sec)
+    }
+
+    /* cursor reveal: WebGL draws the video only inside the liquid patch; the <video> itself stays hidden
+       unless WebGL can't read it (e.g. page opened from disk), then a soft CSS mask follows the cursor instead */
+    .voices__vid,
+    .voices__cv {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none
+    }
+
+    .voices__vid {
+      object-fit: cover;
+      opacity: .03   /* a faint trace of the video across the whole section; the cursor patch shows it fully */
+    }
+
+    .voices.vrev--css .voices__vid {
+      opacity: max(.03, var(--vp, 0));
+      -webkit-mask-image: radial-gradient(circle var(--vr, 220px) at var(--mx, -999px) var(--my, -999px), #000 15%, transparent 100%);
+      mask-image: radial-gradient(circle var(--vr, 220px) at var(--mx, -999px) var(--my, -999px), #000 15%, transparent 100%)
+    }
+
+    .voices.vrev--css .voices__cv {
+      display: none
+    }
+
+    /* navy fades over the top and bottom of the section, so the revealed video melts into the background there */
+    .voices::before,
+    .voices::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 42%;
+      z-index: 1;
+      pointer-events: none
+    }
+
+    .voices::before {
+      top: 0;
+      background: linear-gradient(to bottom, var(--navy), rgba(1, 40, 60, 0))
+    }
+
+    .voices::after {
+      bottom: 0;
+      background: linear-gradient(to top, var(--navy), rgba(1, 40, 60, 0))
+    }
+
+    .voices__grid {
+      position: relative;
+      z-index: 2
+    }
+
+    .voices .eyebrow {
+      color: var(--sky)
+    }
+
+    .voices .title em {
+      color: var(--sky)
+    }
+
+
+
+    /* stacked: heading and text centred on top, the quote list below */
+    .voices__grid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(36px, 5vw, 64px)
+    }
+
+    .voices__head {
+      text-align: center
+    }
+
+    .voices__head p {
+      margin-top: 22px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, .75);
+      max-width: 52ch;
+      margin-left: auto;
+      margin-right: auto
+    }
+
+    /* simple slider: two quotes in view (one on phones); the arrows move one quote at a time */
+    .qslider {
+      width: 100%;
+      max-width: 1180px
+    }
+
+    .qtrack {
+      --gap: clamp(20px, 3vw, 40px);
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - var(--gap)) / 2);
+      gap: var(--gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none
+    }
+
+    .qtrack::-webkit-scrollbar {
+      display: none
+    }
+
+    .qslide {
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 32px;
+      padding: clamp(26px, 3vw, 40px);
+      border-radius: 20px;
+      background: #fff;
+      color: var(--ink);
+      transition: background .5s, color .5s, backdrop-filter .5s
+    }
+
+    /* pointer over the section: the slides turn to frosted glass, so the revealed video blurs through them */
+    .voices:hover .qslide {
+      background: #ffffff0d;
+      color: #f2f5f7;
+      -webkit-backdrop-filter: blur(21px);
+      backdrop-filter: blur(21px)
+    }
+
+    .voices:hover .qslide q,
+    .voices:hover .qslide__who span {
+      color: #f2f5f7
+    }
+
+    .qslide q {
+      font-size: clamp(17px, 1.5vw, 21px);
+      line-height: 1.5;
+      letter-spacing: -.01em;
+      color: #2b3a44;
+      transition: color .5s;
+      quotes: "“" "”"
+    }
+
+    .qslide__who {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .qslide__who img,
+    .qslide__who i {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: top
+    }
+
+    .qslide__who i {
+      display: grid;
+      place-items: center;
+      font-style: normal;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--mist);
+      color: var(--navy)
+    }
+
+    .qslide__who b {
+      display: block;
+      font-size: 15px;
+      font-weight: 600
+    }
+
+    .qslide__who span {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #6a7780
+    }
+
+    .qslide__who .stars {
+      display: inline;
+      color: #f5a623
+    }
+
+    .qnav {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: clamp(24px, 3vw, 36px)
+    }
+
+    .qnav button {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .25);
+      background: transparent;
+      color: #fff;
+      transition: background .3s, border-color .3s, opacity .3s
+    }
+
+    .qnav button:hover:not(:disabled) {
+      background: var(--blue);
+      border-color: var(--blue)
+    }
+
+    .qnav button:disabled {
+      opacity: .3;
+      cursor: default
+    }
+
+    .qnav svg {
+      width: 18px;
+      height: 18px
+    }
+
+    @media (max-width: 760px) {
+      .qtrack {
+        grid-auto-columns: 86%
+      }
+    }
+
+    /* ---------- getting started: expanding panels ---------- */
+    /* desktop: the section pins while you scroll through it; each third of the scroll opens the next panel */
+    .steps {
+      padding-bottom: var(--sec)
+    }
+
+    .steps__head {
+      text-align: center;
+      margin-bottom: clamp(28px, 4vw, 56px)
+    }
+
+    .steps__head h2 {
+      margin-top: 16px
+    }
+
+    .panels {
+      display: flex;
+      gap: clamp(10px, 1.2vw, 16px);
+      height: min(62vh, 600px)
+    }
+
+    .panel {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--navy);
+      color: #fff;
+      cursor: pointer;
+      transition: flex 1.1s var(--ease)
+    }
+
+    .panel:nth-child(2) {
+      background: #0b3b56
+    }
+
+    .panel:nth-child(3) {
+      background: var(--blue)
+    }
+
+    .panel.on {
+      flex: 5.5 1 0;
+      cursor: default
+    }
+
+    .panel__img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(1.12);
+      transition: opacity .9s, transform 1.6s var(--ease)
+    }
+
+    .panel.on .panel__img {
+      opacity: 1;
+      transform: none
+    }
+
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, .8), rgba(0, 0, 0, 0) 60%);
+      opacity: 0;
+      transition: opacity .9s;
+      pointer-events: none
+    }
+
+    .panel.on::after {
+      opacity: 1
+    }
+
+
+
+    /* collapsed: the title runs up the side */
+    .panel__label {
+      position: absolute;
+      left: clamp(20px, 2.4vw, 32px);
+      bottom: clamp(20px, 2.4vw, 32px);
+      z-index: 2;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      font-size: 28px;
+      font-weight: 100;
+      font-variation-settings: 'wght' 100;   /* Google Sans Flex is variable (100-900) */
+      color: rgba(255, 255, 255, .8);
+      transition: opacity .4s
+    }
+
+    .panel.on .panel__label {
+      opacity: 0
+    }
+
+    /* open: fixed width so the text does not reflow while the panel grows */
+    .panel__body {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      z-index: 2;
+      width: clamp(320px, 46vw, 640px);
+      padding: clamp(24px, 3vw, 44px);
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .4s, transform .6s var(--ease)
+    }
+
+    .panel.on .panel__body {
+      opacity: 1;
+      transform: none;
+      transition: opacity .7s .4s, transform 1s .4s var(--ease)
+    }
+
+    .panel h3 {
+      font-size: clamp(28px, 3.2vw, 48px);
+      font-weight: 500;
+      letter-spacing: -.035em;
+      line-height: 1
+    }
+
+    .panel p {
+      margin-top: 14px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, .8);
+      max-width: 42ch
+    }
+
+    @media (min-width: 761px) {
+      .steps {
+        height: 300vh
+      }
+
+      .steps__pin {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center
+      }
+    }
+
+    /* phones: no pinning, every panel open in a column */
+    @media (max-width: 760px) {
+      .steps {
+        padding-top: var(--sec)   /* the pinned layout centres itself on desktop; here it needs the usual section space */
+      }
+
+      .panels {
+        flex-direction: column;
+        height: auto
+      }
+
+      .panel,
+      .panel.on {
+        flex: none;
+        min-height: 440px;
+        cursor: default
+      }
+
+      .panel .panel__img,
+      .panel::after,
+      .panel .panel__body {
+        opacity: 1;
+        transform: none
+      }
+
+
+      .panel__label {
+        display: none
+      }
+
+      .panel__body {
+        width: 100%
+      }
+    }
+
+    /* ---------- clients ---------- */
+    .clients {
+      padding: var(--sec) 0;
+      overflow: hidden;
+      background: #fff
+    }
+
+    .clients__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 34px;
+      flex-wrap: wrap
+    }
+
+    .clients__head h2 {
+      font-size: clamp(22px, 2.2vw, 32px);
+      font-weight: 500;
+      letter-spacing: -.03em
+    }
+
+    .marquee {
+      display: flex;
+      width: max-content;
+      animation: mq 34s linear infinite
+    }
+
+    .marquee:hover {
+      animation-play-state: paused
+    }
+
+    .marquee img {
+      height: clamp(54px, 6vw, 80px);
+      width: auto;
+      margin: 0 clamp(20px, 3vw, 46px);
+      mix-blend-mode: multiply;
+      filter: grayscale(1);
+      opacity: .62;
+      transition: filter .4s, opacity .4s
+    }
+
+    .marquee img:hover {
+      filter: none;
+      opacity: 1
+    }
+
+    @keyframes mq {
+      to {
+        transform: translateX(-50%)
+      }
+    }
+
+    /* ---------- faq ---------- */
+    .faq {
+      padding-top: var(--sec);
+      padding-bottom: var(--sec);
+    }
+
+    .faq h2 {
+      margin-top: 16px
+    }
+
+    .faq__aside p {
+      margin-top: 24px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #4a5963;
+      max-width: 34ch
+    }
+
+    .faq__aside .btn {
+      margin-top: 28px
+    }
+
+    .accordion {
+      --bs-accordion-bg: transparent;
+      --bs-accordion-color: inherit;
+      --bs-accordion-border-color: var(--line);
+      --bs-accordion-border-radius: 0;
+      --bs-accordion-inner-border-radius: 0;
+      --bs-accordion-btn-padding-x: 0;
+      --bs-accordion-btn-padding-y: 26px;
+      --bs-accordion-btn-color: var(--ink);
+      --bs-accordion-btn-bg: transparent;
+      --bs-accordion-active-bg: transparent;
+      --bs-accordion-active-color: var(--ink);
+      --bs-accordion-btn-focus-box-shadow: none;
+      --bs-accordion-body-padding-x: 0;
+      --bs-accordion-body-padding-y: 0
+    }
+
+    .qa {
+      border-left: 0 !important;
+      border-right: 0 !important
+    }
+
+    .qa .accordion-button {
+      gap: 20px;
+      justify-content: space-between;
+      font-size: clamp(18px, 1.6vw, 22px);
+      font-weight: 500;
+      letter-spacing: -.02em
+    }
+
+    .qa .accordion-button::after {
+      display: none
+    }
+
+    .qa .accordion-button i {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      position: relative;
+      transition: background .4s, border-color .4s, color .4s
+    }
+
+    .qa .accordion-button i::before,
+    .qa .accordion-button i::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12px;
+      height: 1.5px;
+      background: currentColor;
+      transform: translate(-50%, -50%)
+    }
+
+    .qa .accordion-button i::after {
+      transform: translate(-50%, -50%) rotate(90deg);
+      transition: transform .5s var(--ease)
+    }
+
+    /* no divider line under the open question (Bootstrap draws one with an inset shadow) */
+    .qa .accordion-button:not(.collapsed) {
+      box-shadow: none
+    }
+
+    .qa .accordion-button:not(.collapsed) i {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff
+    }
+
+    .qa .accordion-button:not(.collapsed) i::after {
+      transform: translate(-50%, -50%) rotate(0)
+    }
+
+    .qa .accordion-body p {
+      padding: 0 60px 26px 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: #4a5963
+    }
+
+    /* ---------- cta (dot grid) + footer ---------- */
+    .cta {
+      position: relative;
+      margin: 0 var(--pad);
+      border-radius: 32px;
+      overflow: hidden;
+      background: var(--navy);
+      color: #fff;
+      text-align: center;
+      padding: var(--sec) var(--pad)
+    }
+
+    .cta canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%
+    }
+
+    .cta__in {
+      position: relative;
+      pointer-events: none
+    }
+
+    .cta__in .btn,
+    .cta__in a {
+      pointer-events: auto
+    }
+
+    .cta h2 {
+      font-size: clamp(38px, 5vw, 84px);
+      line-height: .92;
+      font-weight: 500;
+      letter-spacing: -.05em
+    }
+
+    .cta h2 em {
+      color: var(--sky)
+    }
+
+    .cta p {
+      margin: 24px auto 0;
+      max-width: 44ch;
+      font-size: 17px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, .75)
+    }
+
+    .cta .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 34px;
+      flex-wrap: wrap
+    }
+
+    footer {
+      padding: var(--sec) var(--pad) 30px
+    }
+
+    .foot h2 {
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      color: #7a8890;
+      margin-bottom: 18px;
+      font-weight: 600
+    }
+
+    .foot li {
+      list-style: none;
+      margin-bottom: 10px;
+      font-size: 15px
+    }
+
+    .foot li a:hover {
+      color: var(--blue)
+    }
+
+    .foot address {
+      font-style: normal;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #4a5963;
+      margin-bottom: 18px
+    }
+
+    .foot address b {
+      display: block;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 15px   /* same size as the footer menu links */
+    }
+
+    .legal {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px 32px;
+      flex-wrap: wrap;
+      margin-top: 0;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: #6a7780
+    }
+
+    /* ---------- footer: get connected on social ---------- */
+    .social {
+      position: relative;
+      margin-top: clamp(50px, 7vw, 60px);
+      padding: clamp(40px, 6vw, 90px) 0 clamp(30px, 4vw, 60px);
+      text-align: center;
+      overflow: hidden
+    }
+
+    /* huge faint wordmark behind, fading out toward the bottom */
+    .social__big {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      font-size: clamp(110px, 20vw, 340px);
+      font-weight: 700;
+      line-height: .9;
+      letter-spacing: -.06em;
+      white-space: nowrap;
+      padding: 0 .1em;   /* the tight letter spacing pulls the box in past the last letter; the clipped gradient would cut the "e" */
+      color: transparent;
+      /* flare: a band of light sweeps across the faint letters every few seconds (bright blue core with a soft white halo) */
+      background: linear-gradient(105deg,
+          rgba(1, 40, 60, .05) 0%, rgba(1, 40, 60, .05) 38%,
+          rgba(255, 255, 255, .9) 45%, rgba(18, 119, 189, .55) 50%, rgba(255, 255, 255, .9) 55%,
+          rgba(1, 40, 60, .05) 62%, rgba(1, 40, 60, .05) 100%) 0 0 / 300% 100% no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: socialFlare 11s cubic-bezier(.45, 0, .2, 1) infinite;
+      -webkit-mask-image: linear-gradient(#000 30%, transparent 85%);
+      mask-image: linear-gradient(#000 30%, transparent 85%);
+      pointer-events: none;
+      user-select: none
+    }
+
+    @keyframes socialFlare {
+      0% { background-position: 100% 0 }
+      55%, 100% { background-position: 0% 0 }
+    }
+
+    /* pointer over the footer block: the band sweeps once from the start of the word to the end (again on every new hover) */
+    @keyframes socialFlareOnce {
+      from { background-position: 100% 0 }
+      to { background-position: 0% 0 }
+    }
+
+    @media (hover: hover) {
+      .social:hover .social__big {
+        animation: socialFlareOnce 2.4s cubic-bezier(.45, 0, .2, 1) forwards
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .social__big,
+      .social:hover .social__big {
+        animation: none;
+        background-position: 100% 0
+      }
+    }
+
+    /* "my" thin, "Office" bold */
+    .social__my {
+      font-weight: 100;
+      font-variation-settings: 'wght' 100
+    }
+
+    .social__in {
+      position: relative
+    }
+
+    .social__mark {
+      display: inline-grid;
+      place-items: center;
+      width: 64px;
+      height: 64px
+    }
+
+    .social__mark svg {
+      width: 46px;
+      height: 48px;
+      overflow: visible
+    }
+
+    .social__title {
+      margin-top: 12px;
+      font-size: clamp(20px, 1.8vw, 26px);
+      font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: -.02em;
+      color: var(--ink)
+    }
+
+    .social__sub {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #6a7780
+    }
+
+    .social__links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: clamp(28px, 3.4vw, 44px)
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px 8px 8px;
+      border-radius: 16px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: transform .4s var(--ease)
+    }
+
+    .pill:hover {
+      transform: translateY(-3px)
+    }
+
+    .pill__ic {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #fff;
+      transition: background .3s
+    }
+
+    .pill:hover .pill__ic {
+      background: var(--blue)
+    }
+
+    .pill__ic svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .legal__top {
+      color: inherit;
+      text-decoration: none
+    }
+
+    .legal__top:hover {
+      color: var(--ink)
+    }
+
+    /* ---------- reveal ---------- */
+    .rv {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 1s var(--ease), transform 1.2s var(--ease)
+    }
+
+    .rv.in {
+      opacity: 1;
+      transform: none
+    }
+
+    /* site-wide scroll reveal: elements fade up into place as they enter the screen */
+    .sr {
+      opacity: 0;
+      transform: translate3d(0, 42px, 0);
+      transition: opacity 1.6s cubic-bezier(.22, 1, .36, 1), transform 2s cubic-bezier(.22, 1, .36, 1)
+    }
+
+    .sr.in {
+      opacity: 1;
+      transform: none
+    }
+
+    /* ---------- squish cursor ---------- */
+    .cur {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 24px;
+      height: 24px;
+      margin: -12px 0 0 -12px;
+      border-radius: 50%;
+      background: #fff;
+      mix-blend-mode: difference;
+      pointer-events: none;
+      z-index: 300;
+      opacity: 0;
+      transition: width .35s var(--ease), height .35s var(--ease), margin .35s var(--ease), background .35s, opacity .3s
+    }
+
+    .cur.on {
+      opacity: 1
+    }
+
+    .cur.big {
+      width: 112px;
+      height: 112px;
+      margin: -56px 0 0 -56px
+    }
+
+    .cur.off {
+      opacity: 0
+    }
+
+    @media (hover:none),
+    (pointer:coarse) {
+      .cur {
+        display: none
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .marquee {
+        animation: none
+      }
+
+      .rv,
+      .sr {
+        opacity: 1;
+        transform: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- intro: the site is seen through the logo; the two pieces drift together in the wind, then the logo grows to reveal the page -->
+  <div class="lr" id="lr" aria-hidden="true">
+    <svg width="100%" height="100%">
+      <defs>
+        <mask id="lrMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <rect width="100%" height="100%" fill="#fff" />
+          <g id="lrAll" visibility="hidden">
+            <!-- shown by the script once it is centred, so it never flashes top-left -->
+            <g id="lrA">
+              <path
+                d="M13.9 3.9s80 8.3 87.999 12.3c.3 3.7 1 15.7 1 15.7s-47.3 7-48.3 7.7c-.3 1.7-6.3 88.3-5.3 101.7H3S1.6 47.9 13.9 3.9"
+                fill="#000" />
+            </g>
+            <g id="lrB">
+              <path d="M125.3 32.2s11.7 45 8 108.3H52.6s5-88 5.3-98c6.4-.3 67.4-10.3 67.4-10.3" fill="#000" />
+            </g>
+          </g>
+        </mask>
+      </defs>
+      <rect width="100%" height="100%" fill="#f6f8fa" mask="url(#lrMask)" />
+    </svg>
+  </div>
+
+  <!-- ================= header ================= -->
+  <header class="top" id="top">
+    <a class="logo" href="#" aria-label="myOffice home">
+      <svg viewBox="0 0 92 24" aria-hidden="true">
+        <path fill="currentColor"
+          d="M 26.289 9.886 L 27.03 9.886 L 27.03 11.301 C 27.53 10.48 28.236 9.712 29.632 9.712 C 30.994 9.712 31.838 10.498 32.252 11.424 C 32.751 10.533 33.596 9.712 35.061 9.712 C 36.905 9.712 38.059 11.022 38.059 13.013 L 38.059 17.799 L 37.318 17.799 L 37.318 13.083 C 37.318 11.371 36.439 10.393 35.009 10.393 C 33.699 10.393 32.545 11.424 32.545 13.188 L 32.545 17.782 L 31.804 17.782 L 31.804 13.031 C 31.804 11.389 30.925 10.376 29.529 10.376 C 28.133 10.376 27.047 11.616 27.047 13.205 L 27.047 17.764 L 26.306 17.764 L 26.306 9.886 Z M 45.383 9.886 L 46.21 9.886 L 42.833 18.061 C 42.143 19.721 41.351 20.314 40.231 20.314 C 39.627 20.314 39.214 20.21 38.68 19.965 L 38.938 19.301 C 39.352 19.511 39.679 19.598 40.265 19.598 C 41.075 19.598 41.609 19.127 42.195 17.747 L 38.456 9.904 L 39.334 9.904 L 42.574 16.961 Z M 47.606 12.262 L 47.606 12.227 C 47.606 9.17 49.864 6.498 53.19 6.498 C 56.516 6.498 58.756 9.135 58.756 12.192 L 58.756 12.227 C 58.756 15.284 56.499 17.956 53.173 17.956 C 49.847 17.956 47.606 15.319 47.606 12.262 Z M 57.481 12.262 L 57.481 12.227 C 57.481 9.712 55.671 7.651 53.173 7.651 C 50.674 7.651 48.899 9.677 48.899 12.192 L 48.899 12.227 C 48.899 14.742 50.708 16.803 53.207 16.803 C 55.706 16.803 57.481 14.777 57.481 12.262 Z M 60.669 10.672 L 59.566 10.672 L 59.566 9.607 L 60.669 9.607 L 60.669 8.891 C 60.669 7.965 60.928 7.249 61.376 6.777 C 61.789 6.358 62.375 6.148 63.116 6.148 C 63.685 6.148 64.047 6.218 64.443 6.358 L 64.443 7.424 C 64.012 7.301 63.685 7.214 63.271 7.214 C 62.341 7.214 61.858 7.79 61.858 8.961 L 61.858 9.624 L 64.426 9.624 L 64.426 10.672 L 61.875 10.672 L 61.875 17.782 L 60.669 17.782 Z M 66.425 10.672 L 65.322 10.672 L 65.322 9.607 L 66.425 9.607 L 66.425 8.891 C 66.425 7.965 66.666 7.249 67.114 6.777 C 67.528 6.358 68.114 6.148 68.855 6.148 C 69.424 6.148 69.803 6.218 70.182 6.358 L 70.182 7.424 C 69.768 7.301 69.424 7.214 69.027 7.214 C 68.079 7.214 67.614 7.79 67.614 8.961 L 67.614 9.624 L 70.165 9.624 L 70.165 10.672 L 67.614 10.672 L 67.614 17.782 L 66.425 17.782 Z M 71.733 6.463 L 73.094 6.463 L 73.094 7.808 L 71.733 7.808 Z M 71.819 9.59 L 73.025 9.59 L 73.025 17.782 L 71.819 17.782 Z M 74.369 13.729 L 74.369 13.694 C 74.369 11.389 76.145 9.415 78.505 9.415 C 80.039 9.415 80.987 10.061 81.745 10.865 L 80.953 11.721 C 80.315 11.039 79.591 10.48 78.505 10.48 C 76.868 10.48 75.61 11.895 75.61 13.642 L 75.61 13.677 C 75.61 15.459 76.886 16.856 78.574 16.856 C 79.608 16.856 80.401 16.332 81.039 15.633 L 81.797 16.367 C 80.987 17.293 80.022 17.956 78.505 17.956 C 76.162 17.974 74.369 16.017 74.369 13.729 Z M 82.366 13.712 L 82.366 13.677 C 82.366 11.319 84.003 9.415 86.243 9.415 C 88.639 9.415 90 11.354 90 13.729 C 90 13.886 90 13.991 89.983 14.131 L 83.572 14.131 C 83.744 15.913 84.985 16.908 86.415 16.908 C 87.518 16.908 88.311 16.454 88.966 15.755 L 89.724 16.437 C 88.914 17.362 87.932 17.974 86.398 17.974 C 84.175 17.974 82.366 16.245 82.366 13.712 Z M 88.776 13.24 C 88.656 11.755 87.811 10.445 86.191 10.445 C 84.778 10.445 83.727 11.633 83.572 13.24 Z M 1.887 0 C 1.887 0 15.673 1.45 17.052 2.148 C 17.104 2.795 17.224 4.891 17.224 4.891 C 17.224 4.891 9.073 6.114 8.901 6.236 C 8.849 6.533 7.815 21.659 7.987 24 L 0.008 24 C 0.008 24 -0.233 7.686 1.887 0 Z" />
+        <path fill="#1277BD" transform="translate(8.513 4.88)"
+          d="M 12.529 0 C 12.529 0 14.545 7.86 13.907 18.917 L 0 18.917 C 0 18.917 0.862 3.546 0.913 1.799 C 2.016 1.747 12.529 0 12.529 0 Z" />
+      </svg>
+    </a>
+    <nav class="nav">
+      <div class="nav__item">
+        <button class="nav__btn" type="button" aria-expanded="false" aria-controls="megaSvc">Services <svg
+            class="nav__chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"
+            aria-hidden="true">
+            <path d="M3 4.5l3 3 3-3" />
+          </svg></button>
+        <div class="mega" id="megaSvc">
+          <div class="mega__aside">
+            <span class="eyebrow">Workspace solutions</span>
+            <p class="mega__title">Everything your business needs to operate in Dubai</p>
+            <p>Premium offices, flexible desks and full business setup support, under one roof.</p>
+            <a class="mega__more" href="#services">View all services <svg viewBox="0 0 16 16" fill="none"
+                stroke="currentColor" stroke-width="1.6">
+                <path d="M2 8h12M9 3l5 5-5 5" />
+              </svg></a>
+          </div>
+          <div class="mega__links"><a class="mega__link" href="#services" data-svc="0"><span
+                class="mega__n">01</span><span><b>Serviced Offices</b><small>Private, fully furnished offices ready from
+                  day one.</small></span></a><a class="mega__link" href="#services" data-svc="1"><span
+                class="mega__n">02</span><span><b>Virtual Offices</b><small>A prestigious Dubai address for your trade
+                  licence.</small></span></a><a class="mega__link" href="#services" data-svc="2"><span
+                class="mega__n">03</span><span><b>Coworking Spaces</b><small>Hot and dedicated desks for growing
+                  teams.</small></span></a><a class="mega__link" href="#services" data-svc="4"><span
+                class="mega__n">04</span><span><b>Company Formation</b><small>End-to-end licensing for your market
+                  entry.</small></span></a><a class="mega__link" href="#services" data-svc="5"><span
+                class="mega__n">05</span><span><b>Managed Offices</b><small>Custom-built space at Boulevard
+                  Plaza.</small></span></a><a class="mega__link" href="#services" data-svc="3"><span
+                class="mega__n">06</span><span><b>Meeting Rooms</b><small>Four to 14 seats, bookable by the
+                  hour.</small></span></a><a class="mega__link" href="#services" data-svc="4"><span
+                class="mega__n">07</span><span><b>PRO Services</b><small>Visas, permits and government paperwork
+                  handled.</small></span></a></div>
+          <a class="mega__feature" href="#contact">
+            <img src="images/private-office.webp" alt="" loading="lazy" decoding="async">
+            <span class="mega__ftxt"><small>Move in today</small><b>Fully furnished offices, ready in 60
+                minutes</b><span class="mega__fbtn">Book a tour <svg viewBox="0 0 16 16" fill="none"
+                  stroke="currentColor" stroke-width="1.6">
+                  <path d="M2 8h12M9 3l5 5-5 5" />
+                </svg></span></span>
+          </a>
+        </div>
+      </div>
+      <div class="nav__item">
+        <button class="nav__btn" type="button" aria-expanded="false" aria-controls="megaLoc">Locations <svg
+            class="nav__chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"
+            aria-hidden="true">
+            <path d="M3 4.5l3 3 3-3" />
+          </svg></button>
+        <div class="mega mega--loc" id="megaLoc">
+          <div class="mega__aside">
+            <span class="eyebrow">Our locations</span>
+            <p class="mega__title">Two landmark towers, one network</p>
+            <p>Positioned in the region’s most sought-after commercial hubs for easy connectivity.</p>
+            <a class="mega__more" href="#locations">See both locations <svg viewBox="0 0 16 16" fill="none"
+                stroke="currentColor" stroke-width="1.6">
+                <path d="M2 8h12M9 3l5 5-5 5" />
+              </svg></a>
+          </div>
+          <a class="mega__loc" href="#locations"><img loading="lazy" decoding="async" src="images/reception-marina.webp" alt=""
+              loading="lazy" decoding="async"><span><small>Dubai Marina</small><b>Dubai Marina Plaza</b><em>Waterfront views · Metro
+                &amp; tram access</em></span></a>
+          <a class="mega__loc" href="#locations"><img loading="lazy" decoding="async" src="images/reception-boulevard.webp" alt=""
+              loading="lazy" decoding="async"><span><small>Downtown Dubai</small><b>Boulevard Plaza</b><em>Next to Burj Khalifa · Managed
+                offices</em></span></a>
+        </div>
+      </div>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="top__r">
+      <a class="phone" href="tel:80069633423"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>800 69633423</a>
+      <a class="btn btn--blue" href="#contact"><svg class="top__msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg>Get in touch</a>
+      <button class="burger" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu"
+        aria-label="Menu"><i></i><i></i></button>
+    </div>
+  </header>
+  <div class="offcanvas offcanvas-end menu" tabindex="-1" id="menu" aria-label="Menu">
+    <div class="offcanvas-header">
+      <span class="logo" role="img" aria-label="myOffice"><svg viewBox="0 0 92 24" aria-hidden="true">
+          <path fill="currentColor"
+            d="M 26.289 9.886 L 27.03 9.886 L 27.03 11.301 C 27.53 10.48 28.236 9.712 29.632 9.712 C 30.994 9.712 31.838 10.498 32.252 11.424 C 32.751 10.533 33.596 9.712 35.061 9.712 C 36.905 9.712 38.059 11.022 38.059 13.013 L 38.059 17.799 L 37.318 17.799 L 37.318 13.083 C 37.318 11.371 36.439 10.393 35.009 10.393 C 33.699 10.393 32.545 11.424 32.545 13.188 L 32.545 17.782 L 31.804 17.782 L 31.804 13.031 C 31.804 11.389 30.925 10.376 29.529 10.376 C 28.133 10.376 27.047 11.616 27.047 13.205 L 27.047 17.764 L 26.306 17.764 L 26.306 9.886 Z M 45.383 9.886 L 46.21 9.886 L 42.833 18.061 C 42.143 19.721 41.351 20.314 40.231 20.314 C 39.627 20.314 39.214 20.21 38.68 19.965 L 38.938 19.301 C 39.352 19.511 39.679 19.598 40.265 19.598 C 41.075 19.598 41.609 19.127 42.195 17.747 L 38.456 9.904 L 39.334 9.904 L 42.574 16.961 Z M 47.606 12.262 L 47.606 12.227 C 47.606 9.17 49.864 6.498 53.19 6.498 C 56.516 6.498 58.756 9.135 58.756 12.192 L 58.756 12.227 C 58.756 15.284 56.499 17.956 53.173 17.956 C 49.847 17.956 47.606 15.319 47.606 12.262 Z M 57.481 12.262 L 57.481 12.227 C 57.481 9.712 55.671 7.651 53.173 7.651 C 50.674 7.651 48.899 9.677 48.899 12.192 L 48.899 12.227 C 48.899 14.742 50.708 16.803 53.207 16.803 C 55.706 16.803 57.481 14.777 57.481 12.262 Z M 60.669 10.672 L 59.566 10.672 L 59.566 9.607 L 60.669 9.607 L 60.669 8.891 C 60.669 7.965 60.928 7.249 61.376 6.777 C 61.789 6.358 62.375 6.148 63.116 6.148 C 63.685 6.148 64.047 6.218 64.443 6.358 L 64.443 7.424 C 64.012 7.301 63.685 7.214 63.271 7.214 C 62.341 7.214 61.858 7.79 61.858 8.961 L 61.858 9.624 L 64.426 9.624 L 64.426 10.672 L 61.875 10.672 L 61.875 17.782 L 60.669 17.782 Z M 66.425 10.672 L 65.322 10.672 L 65.322 9.607 L 66.425 9.607 L 66.425 8.891 C 66.425 7.965 66.666 7.249 67.114 6.777 C 67.528 6.358 68.114 6.148 68.855 6.148 C 69.424 6.148 69.803 6.218 70.182 6.358 L 70.182 7.424 C 69.768 7.301 69.424 7.214 69.027 7.214 C 68.079 7.214 67.614 7.79 67.614 8.961 L 67.614 9.624 L 70.165 9.624 L 70.165 10.672 L 67.614 10.672 L 67.614 17.782 L 66.425 17.782 Z M 71.733 6.463 L 73.094 6.463 L 73.094 7.808 L 71.733 7.808 Z M 71.819 9.59 L 73.025 9.59 L 73.025 17.782 L 71.819 17.782 Z M 74.369 13.729 L 74.369 13.694 C 74.369 11.389 76.145 9.415 78.505 9.415 C 80.039 9.415 80.987 10.061 81.745 10.865 L 80.953 11.721 C 80.315 11.039 79.591 10.48 78.505 10.48 C 76.868 10.48 75.61 11.895 75.61 13.642 L 75.61 13.677 C 75.61 15.459 76.886 16.856 78.574 16.856 C 79.608 16.856 80.401 16.332 81.039 15.633 L 81.797 16.367 C 80.987 17.293 80.022 17.956 78.505 17.956 C 76.162 17.974 74.369 16.017 74.369 13.729 Z M 82.366 13.712 L 82.366 13.677 C 82.366 11.319 84.003 9.415 86.243 9.415 C 88.639 9.415 90 11.354 90 13.729 C 90 13.886 90 13.991 89.983 14.131 L 83.572 14.131 C 83.744 15.913 84.985 16.908 86.415 16.908 C 87.518 16.908 88.311 16.454 88.966 15.755 L 89.724 16.437 C 88.914 17.362 87.932 17.974 86.398 17.974 C 84.175 17.974 82.366 16.245 82.366 13.712 Z M 88.776 13.24 C 88.656 11.755 87.811 10.445 86.191 10.445 C 84.778 10.445 83.727 11.633 83.572 13.24 Z M 1.887 0 C 1.887 0 15.673 1.45 17.052 2.148 C 17.104 2.795 17.224 4.891 17.224 4.891 C 17.224 4.891 9.073 6.114 8.901 6.236 C 8.849 6.533 7.815 21.659 7.987 24 L 0.008 24 C 0.008 24 -0.233 7.686 1.887 0 Z" />
+          <path fill="#1277BD" transform="translate(8.513 4.88)"
+            d="M 12.529 0 C 12.529 0 14.545 7.86 13.907 18.917 L 0 18.917 C 0 18.917 0.862 3.546 0.913 1.799 C 2.016 1.747 12.529 0 12.529 0 Z" />
+        </svg></span>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <nav class="offcanvas-body" id="mNav">
+      <button class="grp collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mSvc"
+        aria-expanded="false">Services <svg class="nav__chev" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+          stroke-width="1.6" aria-hidden="true">
+          <path d="M3 4.5l3 3 3-3" />
+        </svg></button>
+      <div class="collapse" id="mSvc" data-bs-parent="#mNav">
+        <div class="subs"><a class="sub" href="#services" data-svc="0">Serviced Offices</a><a class="sub"
+            href="#services" data-svc="1">Virtual Offices</a><a class="sub" href="#services" data-svc="2">Coworking
+            Spaces</a><a class="sub" href="#services" data-svc="4">Company Formation</a><a class="sub" href="#services"
+            data-svc="5">Managed Offices</a><a class="sub" href="#services" data-svc="3">Meeting Rooms</a><a class="sub"
+            href="#services" data-svc="4">PRO Services</a></div>
+      </div>
+      <button class="grp collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mLoc"
+        aria-expanded="false">Locations <svg class="nav__chev" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+          stroke-width="1.6" aria-hidden="true">
+          <path d="M3 4.5l3 3 3-3" />
+        </svg></button>
+      <div class="collapse" id="mLoc" data-bs-parent="#mNav">
+        <div class="subs"><a class="sub" href="#locations">Dubai Marina Plaza</a><a class="sub"
+            href="#locations">Boulevard Plaza</a></div>
+      </div>
+      <a href="#about">About</a>
+      <a href="#voices">Clients</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+      <small>800 69633423 · sales@myoffice.ae</small>
+    </nav>
+  </div>
+
+  <!-- ================= hero: loader + orbit ring ================= -->
+  <section class="hero" id="hero">
+    <div class="hero__stage">
+      <div class="hero__box" id="heroBox">
+        <div class="hero__bg"><video id="heroVid" src="video/video3.mp4" muted playsinline preload="auto"
+            aria-hidden="true"></video>
+          <div class="hero__vshade" aria-hidden="true"></div>
+          <div class="hero__front" id="heroFront" aria-hidden="true"><video id="heroFirst" src="video/first_video.mp4"
+              muted playsinline preload="auto"></video></div>
+          <canvas id="heroReveal" aria-hidden="true"></canvas>
+        </div>
+        <div class="hero__copy" id="heroCopy">
+          <ul class="hx__list" data-split="l">
+            <li>Serviced offices</li>
+            <li>Virtual offices</li>
+            <li>Coworking</li>
+            <li>Meeting rooms</li>
+          </ul>
+          <div class="hx__rate gbadge" data-split="l"><span class="stars">★★★★★</span><b>4.9</b> 242 Google reviews
+          </div>
+          <div class="hx__note" data-split="r">
+            <p>Premium business centres that help you set up and operate with confidence <u>across Dubai.</u></p>
+            <div class="btn-row">
+              <a class="btn btn--blue" href="#contact">Get in touch <svg viewBox="0 0 16 16" fill="none"
+                  stroke="currentColor" stroke-width="1.6">
+                  <path d="M2 8h12M9 3l5 5-5 5" />
+                </svg></a>
+              <a class="btn btn--ghost" href="#services">Explore more</a>
+            </div>
+          </div>
+          <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+            <filter id="hxOutline" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+              <!-- full-strength letter shape, so fading words (opacity < 1) never leave a faint fill inside -->
+              <feComponentTransfer in="SourceAlpha" result="shape"><feFuncA type="linear" slope="40" /></feComponentTransfer>
+              <!-- smooth (anti-aliased) shrink: blur the shape, keep only its solid middle with a soft cut -->
+              <feGaussianBlur in="shape" stdDeviation="1.8" result="soft" />
+              <feComponentTransfer in="soft" result="core"><feFuncA type="linear" slope="12" intercept="-10.6" /></feComponentTransfer>
+              <feComposite in="shape" in2="core" operator="out" result="ring" />
+              <feFlood flood-color="#fff" />
+              <feComposite in2="ring" operator="in" result="white" />
+              <!-- keep the words' fade and the smooth outer edge -->
+              <feComposite in="white" in2="SourceAlpha" operator="in" />
+            </filter>
+          </svg>
+          <h1 class="hx__title">
+            <span class="hl"><span class="hp" data-split="l"><span class="w"><span>Flexible</span></span></span></span>
+            <span class="hl"><span class="hp" data-split="l"><span class="w"><span>Offices</span></span></span><span
+                class="hp" data-split="r"><span class="w"><span>&amp; Business</span></span></span></span>
+            <span class="hl hl--end"><span class="hp" data-split="r"><span
+                  class="w"><span>Solutions</span></span></span></span>
+          </h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= intro + odometer stats ================= -->
+  <section class="intro wrap" id="about">
+    <div class="row g-4">
+      <div class="col-lg-3"><span class="eyebrow">Tailored workspace</span></div>
+      <div class="col-lg-9">
+        <h2 class="intro__lead" id="lead">Our workspaces combine enterprise-grade facilities with essential support
+          services, reducing administrative complexity so your team can focus on <em>what matters.</em></h2>
+      </div>
+    </div>
+    <div class="row g-0 stats">
+      <div class="col-6 col-lg-3 stat">
+        <div class="odo" data-odo="144"></div>
+        <p>Private suites across two landmark towers</p>
+      </div>
+      <div class="col-6 col-lg-3 stat">
+        <div class="odo" data-odo="4.9"></div>
+        <p>Google rating from 242 client reviews</p>
+      </div>
+      <div class="col-6 col-lg-3 stat">
+        <div class="odo" data-odo="15+"></div>
+        <p>Years of workspace leadership in the Middle East</p>
+      </div>
+      <div class="col-6 col-lg-3 stat">
+        <div class="odo" data-odo="60"></div>
+        <p>Minutes to move in - fully furnished and ready</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= services: pinned wheel ================= -->
+  <section class="svc" id="services">
+    <div class="svc__stage">
+      <div class="svc__bg" id="svcBg" aria-hidden="true"></div>
+      <div class="wheel" id="wheel"></div>
+      <div class="svc__copy">
+        <span class="eyebrow">What we offer</span>
+        <h2>Workspace options<br>for every <em class="serif">stage</em></h2>
+        <ul class="svc__list" id="svcList"></ul>
+        <div class="svc__detail" id="svcDetail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= locations: pinned two-step switcher ================= -->
+  <section class="fu" id="locations">
+    <div class="fu__stage">
+      <div class="fu__side">
+        <div class="fu__head">
+          <span class="eyebrow">Find us</span>
+          <h2 class="title">Two addresses. <em>One</em> network.</h2>
+          <p>We are based in the region’s most sought-after commercial hubs, positioned to align your business with key
+            markets for easy connectivity and efficiency.</p>
+        </div>
+        <ol class="fu__names">
+          <li class="is-on"><button type="button" data-go="0"><span class="fu__nm">Boulevard Plaza</span><i>Downtown Dubai</i></button></li>
+          <li><button type="button" data-go="1"><span class="fu__nm">Dubai Marina</span><i>Marina Plaza</i></button></li>
+        </ol>
+        <div class="fu__info">
+          <div class="fu__panel" data-i="0">
+            <img class="fu__mimg" src="images/reception-boulevard.webp" alt="Boulevard Plaza" loading="lazy" decoding="async">
+            <span class="tag">Managed Offices · Boulevard Plaza only</span>
+            <h3 class="fu__mname">Boulevard Plaza<em>Downtown Dubai</em></h3>
+            <p>At the city’s financial district, with immediate access to corporate headquarters, government entities
+              and influential professional networks.</p>
+            <div class="fu__facts">
+              <div><b>79</b><span>Private offices</span></div>
+              <div><b>1-8</b><span>Workstations</span></div>
+              <div><b>3 &amp; 14</b><span>Floors</span></div>
+            </div>
+            <div class="fu__addr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg><span>Level 3 &amp; 14, Boulevard Plaza Tower One, Sheikh Mohammed bin Rashid Blvd · Mon-Fri
+                8:30-5:30</span></div>
+            <div class="fu__cta"><a class="btn btn--blue" href="#contact">Book a tour</a><a class="fu__tel"
+                href="tel:+97144558555">+971 4 455 8555</a></div>
+          </div>
+          <div class="fu__panel" data-i="1" aria-hidden="true">
+            <img class="fu__mimg" src="images/marina-skyline.webp" alt="Dubai Marina" loading="lazy" decoding="async">
+            <span class="tag">Head office · Waterfront</span>
+            <h3 class="fu__mname">Dubai Marina<em>Marina Plaza</em></h3>
+            <p>A prestigious waterfront address with a refined working environment for organisations seeking a regional
+              and international gateway.</p>
+            <div class="fu__facts">
+              <div><b>65</b><span>Private offices</span></div>
+              <div><b>3-17</b><span>Workstations</span></div>
+              <div><b>27 &amp; 32</b><span>Floors</span></div>
+            </div>
+            <div class="fu__addr"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg><span>Level 27 &amp; 32, Marina Plaza, Dubai Marina · 2 min to Marina Walk · Mon-Fri
+                8:30-5:30</span></div>
+            <div class="fu__cta"><a class="btn btn--blue" href="#contact">Book a tour</a><a class="fu__tel"
+                href="tel:+97144245000">+971 4 424 5000</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="fu__media" aria-hidden="false">
+        <figure class="fu__img" data-i="0">
+          <img src="images/reception-boulevard.webp" alt="Boulevard Plaza, Downtown Dubai" loading="lazy" decoding="async">
+        </figure>
+        <figure class="fu__img" data-i="1">
+          <img src="images/marina-skyline.webp" alt="Dubai Marina, Marina Plaza" loading="lazy" decoding="async">
+        </figure>
+        <div class="fu__bar"><span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="life" id="life">
+    <div class="life__txt">
+      <h2>Work. Meet. <em>Unwind.</em></h2>
+      <p>Staffed receptions, myCafe, lounges and breakout areas - everything around your desk is taken care of.</p>
+    </div>
+    <!-- bento photo grid: each tile rises in and its photo settles as the section scrolls into view -->
+    <div class="bento" id="bento">
+      <figure class="bento__tile bento__tile--big">
+        <img src="images/reception-boulevard-2.webp" alt="Staffed reception at myOffice" loading="lazy" decoding="async">
+        <figcaption>
+          <h3>Reception</h3>
+          <p>A staffed front desk greets you and your guests.</p>
+        </figcaption>
+      </figure>
+      <figure class="bento__tile">
+        <img src="images/cafe-counter.webp" alt="myCafe counter" loading="lazy" decoding="async">
+        <figcaption>
+          <h3>myCafe</h3>
+          <p>Coffee and lunch a few steps away.</p>
+        </figcaption>
+      </figure>
+      <figure class="bento__tile">
+        <img src="images/lounge-sofa.webp" alt="Lounge with sofas" loading="lazy" decoding="async">
+        <figcaption>
+          <h3>Lounges</h3>
+          <p>Comfortable spaces to reset.</p>
+        </figcaption>
+      </figure>
+      <figure class="bento__tile bento__tile--wide">
+        <img src="images/lounge-people.webp" alt="People talking in a breakout area" loading="lazy" decoding="async">
+        <figcaption>
+          <h3>Breakout</h3>
+          <p>Open areas for quick catch-ups and informal meetings.</p>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= testimonials: stacked swipe cards ================= -->
+  <section class="voices wrap" id="voices">
+    <!-- background video, shown only in a liquid patch under the cursor -->
+    <video class="voices__vid" id="voicesVid" src="video/testimonials.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+    <canvas class="voices__cv" id="voicesCv" aria-hidden="true"></canvas>
+    <div class="voices__grid">
+      <div class="voices__head">
+        <span class="eyebrow">Expertise you can trust</span>
+        <h2 class="title" style="margin-top:16px">Teams that <em>grew</em> with us</h2>
+        <p>Whether you’re scaling a startup or supporting an established enterprise, we provide the workspace foundation
+          essential for your success in Dubai.</p>
+      </div>
+      <div class="qslider rv">
+        <ul class="qtrack" id="qtrack" aria-label="Client testimonials">
+          <li class="qslide">
+            <q>We’ve been with myOffice at Marina Plaza for four years and it’s been a wonderful home for eXp Realty Dubai. As a cloud-based brokerage, flexibility matters to us and having a professional, welcoming base has been a real asset.</q>
+            <div class="qslide__who"><img src="images/person-dounia.webp" alt="Dounia Fadi" loading="lazy" decoding="async">
+              <div><b>Dounia Fadi</b><span>Managing Director &amp; Country Leader, eXp Realty Dubai</span></div>
+            </div>
+          </li>
+          <li class="qslide">
+            <q>Since 2021, myOffice has been an important and reliable partner in the development of our business. myOffice has supported our professional growth as we expanded from a one-person setup into a full organisation.</q>
+            <div class="qslide__who"><img src="images/person-dennis.webp" alt="Dennis de Goeij" loading="lazy" decoding="async">
+              <div><b>Dennis de Goeij</b><span>General Manager, IMEA, Eurotainer SA</span></div>
+            </div>
+          </li>
+          <li class="qslide">
+            <q>We’re now in our fifth year with myOffice, and their serviced offices continue to stand out. Every detail is carefully considered, ensuring the workspaces are designed to meet the needs of a modern, evolving business.</q>
+            <div class="qslide__who"><img src="images/person-husna.webp" alt="Husna B" loading="lazy" decoding="async">
+              <div><b>Husna B.</b><span>Client since 2021</span></div>
+            </div>
+          </li>
+          <li class="qslide">
+            <q>Working with them has always been straightforward. As our business needs have changed, moving to a larger or smaller office has been effortless.</q>
+            <div class="qslide__who"><i aria-hidden="true">AJ</i>
+              <div><b>Alexander John</b><span>Manager, OutSystems · <span class="stars">★★★★★</span></span></div>
+            </div>
+          </li>
+        </ul>
+        <div class="qnav">
+          <button type="button" id="qPrev" aria-label="Previous testimonials"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 8H2M7 3 2 8l5 5" /></svg></button>
+          <button type="button" id="qNext" aria-label="Next testimonials"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8h12M9 3l5 5-5 5" /></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= steps: expanding panels ================= -->
+  <section class="steps" id="steps">
+    <div class="steps__pin wrap">
+      <div class="steps__head">
+        <span class="eyebrow">Getting started</span>
+        <h2 class="title">Your move, in <em>three</em> steps</h2>
+      </div>
+      <div class="panels" id="panels">
+        <article class="panel" tabindex="0">
+          <img class="panel__img" src="images/meeting-round.webp" alt="" loading="lazy" decoding="async">
+          <span class="panel__label" aria-hidden="true">Assessing your needs</span>
+          <div class="panel__body">
+            <h3>Assessing your needs</h3>
+            <p>We begin by understanding your business operations to identify the workspace solution that meets your
+              specific requirements.</p>
+          </div>
+        </article>
+        <article class="panel" tabindex="0">
+          <img class="panel__img" src="images/meeting-room.webp" alt="" loading="lazy" decoding="async">
+          <span class="panel__label" aria-hidden="true">Quoting &amp; proposal</span>
+          <div class="panel__body">
+            <h3>Quoting &amp; proposal</h3>
+            <p>Following our consultation, we provide a transparent quotation outlining terms, pricing and space options
+              tailored to your objectives.</p>
+          </div>
+        </article>
+        <article class="panel" tabindex="0">
+          <img class="panel__img" src="images/private-office.webp" alt="" loading="lazy" decoding="async">
+          <span class="panel__label" aria-hidden="true">Finalising your move</span>
+          <div class="panel__body">
+            <h3>Finalising your move</h3>
+            <p>Once terms are confirmed, we complete the documentation and manage the logistics to ensure a seamless
+              transition into your new office.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= clients ================= -->
+  <section class="clients">
+    <div class="clients__head wrap">
+      <h2>Thinking of joining? You’re in good company.</h2><span class="eyebrow">Our clients</span>
+    </div>
+    <div class="marquee" id="marquee"></div>
+  </section>
+
+  <!-- ================= faq ================= -->
+  <section class="faq wrap" id="faq">
+    <div class="row g-5">
+      <div class="col-lg-5 faq__aside">
+        <span class="eyebrow">Service clarifications</span>
+        <h2 class="title">Frequently asked <em>questions</em></h2>
+        <p>Can’t find what you’re looking for? Our team replies within one business day.</p>
+        <a class="btn btn--dark" href="mailto:sales@myoffice.ae">sales@myoffice.ae <svg viewBox="0 0 16 16" fill="none"
+            stroke="currentColor" stroke-width="1.6">
+            <path d="M2 8h12M9 3l5 5-5 5" />
+          </svg></a>
+      </div>
+      <div class="col-lg-7">
+        <div class="accordion" id="qas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= cta + footer ================= -->
+  <section class="cta" id="contact">
+    <canvas id="dots"></canvas>
+    <div class="cta__in">
+      <span class="eyebrow" style="color:var(--sky)">Where productivity begins</span>
+      <h2 style="margin-top:20px">Experience a <em>better</em><br>way to work</h2>
+      <p>Get everything your business needs to operate, grow and succeed - all in one place. Book a tour, request a
+        custom quote or ask for a callback.</p>
+      <div class="btn-row">
+        <a class="btn btn--blue" href="mailto:sales@myoffice.ae">Contact us <svg viewBox="0 0 16 16" fill="none"
+            stroke="currentColor" stroke-width="1.6">
+            <path d="M2 8h12M9 3l5 5-5 5" />
+          </svg></a>
+        <a class="btn btn--ghost" href="tel:80069633423">Call 800 69633423</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="row g-5 foot">
+      <div class="col-12 col-lg-5">
+        <h2>Locations</h2>
+        <address><b>Dubai Marina Plaza - Head Office</b>Level 27 &amp; 32, Marina Plaza, Dubai Marina, UAE<br>+971 4 424
+          5000</address>
+        <address><b>Boulevard Plaza, Downtown Dubai</b>Level 3 &amp; 14, Boulevard Plaza Tower One, Sheikh Mohammed bin
+          Rashid Blvd<br>+971 4 455 8555</address>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h2>Services</h2>
+        <ul>
+          <li><a href="#services">Serviced Offices</a></li>
+          <li><a href="#services">Virtual Offices</a></li>
+          <li><a href="#services">Coworking Spaces</a></li>
+          <li><a href="#services">Meeting Rooms</a></li>
+          <li><a href="#services">Business Setup</a></li>
+          <li><a href="#services">Managed Offices</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="#about">About</a></li>
+          <li><a href="#locations">Locations</a></li>
+          <li><a href="#voices">Clients</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#contact">Partner with us</a></li>
+        </ul>
+      </div>
+      <div class="col-12 col-lg-3">
+        <h2>Contact</h2>
+        <ul>
+          <li><a href="tel:80069633423">800 69633423</a></li>
+          <li><a href="mailto:sales@myoffice.ae">sales@myoffice.ae</a></li>
+          <li>Mon-Fri, 8:30 AM - 5:30 PM</li>
+        </ul>
+      </div>
+    </div>
+    <!-- social: get connected -->
+    <div class="social">
+      <span class="social__big" aria-hidden="true"><span class="social__my">my</span>Office</span>
+      <div class="social__in">
+        <span class="social__mark" aria-hidden="true"><svg viewBox="0 0 137 143"><path class="sm-a" fill="#6D6E70" d="M13.9 3.9s80 8.3 87.999 12.3c.3 3.7 1 15.7 1 15.7s-47.3 7-48.3 7.7c-.3 1.7-6.3 88.3-5.3 101.7H3S1.6 47.9 13.9 3.9"/><path class="sm-b" fill="#1277BD" d="M125.3 32.2s11.7 45 8 108.3H52.6s5-88 5.3-98c6.4-.3 67.4-10.3 67.4-10.3"/></svg></span>
+        <h2 class="social__title">Get connected<br>with myOffice on social</h2>
+        <p class="social__sub">Don’t miss our latest workspace news and updates.</p>
+        <div class="social__links">
+          <a class="pill" href="#"><span class="pill__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.19L2 3h6.33l4.37 5.78L17.75 3Zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43Z"/></svg></span>Twitter / X</a>
+          <a class="pill" href="#"><span class="pill__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.5h2.53l.38-2.94H13.5V8.68c0-.85.24-1.43 1.46-1.43h1.55V4.62a20.7 20.7 0 0 0-2.27-.12c-2.25 0-3.79 1.37-3.79 3.9v2.16H7.9v2.94h2.55V21h3.05Z"/></svg></span>Facebook</a>
+          <a class="pill" href="#"><span class="pill__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4Zm0 7.75a3.05 3.05 0 1 1 0-6.1 3.05 3.05 0 0 1 0 6.1Zm5.98-7.94a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0ZM12 4.6c2.4 0 2.69 0 3.64.05 2.44.11 3.58 1.27 3.69 3.69.04.95.05 1.24.05 3.66s0 2.7-.05 3.65c-.11 2.42-1.25 3.58-3.69 3.69-.95.04-1.23.05-3.64.05s-2.7 0-3.65-.05c-2.45-.11-3.58-1.27-3.69-3.69-.04-.95-.05-1.24-.05-3.65s0-2.7.05-3.66c.11-2.42 1.25-3.58 3.69-3.69.95-.04 1.24-.05 3.65-.05ZM12 3c-2.44 0-2.75 0-3.71.05-3.27.15-5.09 1.96-5.24 5.24C3 9.25 3 9.56 3 12s0 2.75.05 3.71c.15 3.27 1.96 5.09 5.24 5.24.96.04 1.27.05 3.71.05s2.75 0 3.71-.05c3.27-.15 5.09-1.96 5.24-5.24.04-.96.05-1.27.05-3.71s0-2.75-.05-3.71c-.15-3.27-1.96-5.09-5.24-5.24C14.75 3 14.44 3 12 3Z"/></svg></span>Instagram</a>
+          <a class="pill" href="#"><span class="pill__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.94 8.5H3.56V20h3.38V8.5ZM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.4c0-3.1-.67-5.15-4.29-5.15-1.74 0-2.9.95-3.38 1.86h-.05V8.5H9.48V20h3.38v-5.7c0-1.5.28-2.95 2.14-2.95 1.83 0 1.85 1.71 1.85 3.05V20h3.38l.21-6.6Z"/></svg></span>LinkedIn</a>
+        </div>
+      </div>
+    </div>
+    <div class="legal"><span>Terms &amp; Conditions · Privacy Policy</span><span>© 2026 myOffice. All rights reserved.</span><a class="legal__top" href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
+  </footer>
+
+  <div class="cur" id="cur"></div>
+
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  <script>
+    (() => {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const span = (t, a, b) => clamp((t - a) / (b - a));
+      const mix = (a, b, t) => a + (b - a) * t;
+      const out = t => 1 - Math.pow(1 - t, 3);
+      const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const back = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+      const D2R = Math.PI / 180;
+      let W = innerWidth, H = innerHeight;
+      const progress = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - H)); };
+      const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > -50 && r.top < H + 50; };
+
+      /* =============== HERO: white office render; a liquid blob under the cursor reveals the colour render beneath =============== */
+      const hero = document.getElementById('hero'), heroBox = document.getElementById('heroBox');
+      const heroFront = document.getElementById('heroFront'), heroCv = document.getElementById('heroReveal');
+      let t0 = 0, loaded = false, openAt = 0;
+      let revealGo = false, heroSeen = true, heroFill = 0, heroGL = false;
+      // both layers wait at opacity 0 until the logo intro fills the screen
+      // the banner's first video plays once when the loader fills the screen, then stays on its last frame
+      const heroFirst = document.getElementById('heroFirst');
+      heroFirst.defaultPlaybackRate = heroFirst.playbackRate = 2;   // the first video plays at 2x speed
+      // overlay strength over the first video: starts at 40% of the full gradient and eases up to 100% as the video reaches its end
+      const heroTint = () => { const d = heroFirst.duration; return reduce ? 1 : mix(.4, 1, ease(d ? clamp(heroFirst.currentTime / d) : 0)); };
+      const heroTintCss = () => heroFront.style.setProperty('--tint', heroTint().toFixed(3));
+      heroFirst.addEventListener('timeupdate', heroTintCss); heroFirst.addEventListener('ended', heroTintCss); heroTintCss();
+      /* as soon as the first video ends, the circle opens by itself to reveal the second video (scrolling can still open it sooner) */
+      let heroAutoAt = 0;
+      heroFirst.addEventListener('ended', () => { if (!reduce && !heroAutoAt) heroAutoAt = performance.now(); });
+      function startHeroVideo() {
+        revealGo = true; heroFront.classList.add('is-on'); heroCv.classList.add('is-on');
+        const p = heroFirst.play(); if (p) p.catch(() => { });
+      }
+      if (reduce) { heroFront.classList.add('is-on'); }
+      new IntersectionObserver(es => { heroSeen = es[0].isIntersecting; }).observe(hero);
+
+      const RV = {                // tweak the reveal here
+        style: 'liquid',           // 'pixel' (crumbling dots) or 'liquid' (smooth edge with refraction)
+        radius: 170, maxRadius: 225, edgeSoftness: 2.5, noiseStrength: .12, noiseSpeed: .8,
+        distortion: .035, velocityInfluence: .65, trailLength: 8, trailStrength: .7,
+        smoothing: .25, spring: .10, damping: .62, trailFollow: .3,
+        enter: .45, exit: .65, pixelSize: 4, pixelScatter: .32, maxDpr: 2
+      };
+      const heroReveal = (() => {
+        const gl = !reduce && heroCv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+        heroGL = !!gl;
+        if (!gl) return () => { };
+        const FS = `precision highp float;
+#define MAX_TRAIL 16
+uniform sampler2D uFront, uBack; uniform vec2 uFrontSize, uBackSize, uRes, uMouse, uVel;
+uniform vec2 uTrail[MAX_TRAIL]; uniform int uTrailCount; uniform float uTint, uNoiseTime, uRadius, uSoft, uNoise, uDist, uTrailS, uVelI, uProg, uPixel, uPixelSize, uScatter;
+varying vec2 vUv;
+float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;} vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);} vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289(i);
+vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);
+vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+float smin(float a,float b,float k){if(k<=.0001)return min(a,b);float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+vec2 coverUv(vec2 uv,vec2 res,vec2 img){float rs=res.x/res.y,ri=img.x/img.y;vec2 sc=rs>ri?vec2(1.,ri/rs):vec2(rs/ri,1.);return clamp((uv-.5)*sc+.5,0.,1.);}
+float field(vec2 p){
+  float r=uRadius*uProg; float speed=length(uVel); float sf=clamp(speed/40.,0.,1.);
+  vec2 dir=speed>.01?uVel/speed:vec2(1.,0.); vec2 rel=p-uMouse;
+  float along=dot(rel,dir), across=dot(rel,vec2(-dir.y,dir.x)); float stretch=1.+sf*.35*uVelI;
+  float d=length(vec2(along/stretch,across*(1.+sf*.1*uVelI)))-r;
+  float ts=sqrt(clamp(uTrailS,0.,1.5)); float kBase=r*(.35+.45*clamp(uTrailS,0.,1.5)); float n=float(uTrailCount); vec2 prev=uMouse;
+  for(int i=0;i<MAX_TRAIL;i++){ if(i>=uTrailCount)break; vec2 tp=uTrail[i]; float t=(float(i)+1.)/(n+1.);
+    float ri=r*(1.-.78*t)*ts; float di=length(p-tp)-ri; float k=kBase*smoothstep(0.,r*.6+1.,length(tp-prev)); d=smin(d,di,k); prev=tp; }
+  vec2 relN=rel/(length(rel)+1e-3); float t=uNoiseTime; float ang=t*.35; mat2 rot=mat2(cos(ang),-sin(ang),sin(ang),cos(ang)); vec2 rn=rot*relN;
+  float nShape=snoise(vec3(rn*.85,t*.55))*.72+snoise(vec3(rn*1.7+4.2,t*.8+3.1))*.28; float nWorld=snoise(vec3(p*.0035,t*.45+11.));
+  d+=mix(nShape,nWorld,.3)*uNoise*r*(1.+sf*.9*uVelI); return d; }
+vec3 tintedFront(vec2 uv){
+  // first video + the #002D40 gradient, two stops: top 100% -> bottom 60%; keep in step with .hero__front::after
+  // uTint (0-1) scales the whole overlay: lighter while the video plays, full strength on its last frame
+  float a=mix(.6,1.,vUv.y)*uTint;
+  return mix(texture2D(uFront,uv).rgb,vec3(0.,45./255.,64./255.),a);
+}
+void main(){
+  vec2 fUv=coverUv(vUv,uRes,uFrontSize);
+  if(uProg<=.0005){gl_FragColor=vec4(tintedFront(fUv),1.);return;}
+  vec2 p=vUv*uRes; float r=uRadius*uProg;
+  if(uPixel>.5){
+    float S=max(uPixelSize,2.); vec2 cell=floor(p/S); float dc=field((cell+.5)*S); float B=max(r*uScatter,S);
+    vec3 front=tintedFront(fUv);
+    if(dc>B*1.6){gl_FragColor=vec4(front,1.);return;}
+    float aa=.75; vec2 cc=(cell+.5)*S; float dist=length(p-cc); float d=field(p); float core=1.-smoothstep(-aa,aa,d+B*.1);
+    float t=hash12(cell+17.); float thr=pow(t,2.4)*1.2*B-B*.1; float m=1.-smoothstep(-B*.16,B*.16,dc-thr); m*=1.-.5*smoothstep(0.,B*1.1,dc);
+    float rad=sqrt(m)*S*.47; float dots=(1.-smoothstep(rad-aa,rad+aa,dist))*step(.001,m);
+    float h2=hash12(cell+91.); float inBand=smoothstep(-B*.45,-B*.2,dc)*(1.-smoothstep(-B*.12,-B*.05,dc)); float holeR=S*.42*inBand*step(.8,h2);
+    float hole=(1.-smoothstep(holeR-aa,holeR+aa,dist))*step(.001,holeR);
+    gl_FragColor=vec4(front,1.-max(core,dots)*(1.-hole)); return; }
+  float d=field(p); float w=clamp(r*.24,6.,55.); vec2 offs=vec2(0.); vec2 g=vec2(0.); float band=0.;
+  if(abs(d)<w*3.){ vec2 e=vec2(1.5,0.); g=vec2(field(p+e.xy)-field(p-e.xy),field(p+e.yx)-field(p-e.yx)); g/=(length(g)+1e-5);
+    band=exp(-(d*d)/(w*w)); float sf=clamp(length(uVel)/40.,0.,1.); float amt=uDist*min(uRes.x,uRes.y)*.5*(1.+sf*uVelI); offs=g*band*amt-uVel*band*.3*uVelI; }
+  vec2 o=offs/uRes; vec3 front=tintedFront(coverUv(vUv+o,uRes,uFrontSize));
+  front*=1.+band*.055*dot(g,normalize(vec2(-.55,.85)));
+  gl_FragColor=vec4(front,smoothstep(-max(uSoft,.5),max(uSoft,.5),d)); }`;
+        const VS = 'attribute vec2 a; varying vec2 vUv; void main(){ vUv = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }';
+        const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+        const prog = gl.createProgram();
+        try { gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); }
+        catch (err) { console.warn('hero reveal:', err); return () => { }; }
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+        const U = {};['uTint', 'uFront', 'uBack', 'uFrontSize', 'uBackSize', 'uRes', 'uMouse', 'uVel', 'uTrail', 'uTrailCount', 'uNoiseTime', 'uRadius', 'uSoft', 'uNoise', 'uDist', 'uTrailS', 'uVelI', 'uProg', 'uPixel', 'uPixelSize', 'uScatter'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+        let ready = 0;
+        // front layer = the first video: its current frame is copied into the texture whenever it changes
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.uniform1i(U.uFront, 0);
+        let frontT = -1;
+        function frontUpload() {
+          if (heroFirst.readyState < 2 || heroFirst.currentTime === frontT) return;
+          try {
+            gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, heroFirst);
+          } catch (e) {          // e.g. page opened straight from disk: the browser blocks video frames in WebGL, so fall back to a fade
+            heroGL = false; heroCv.style.display = 'none'; return;
+          }
+          frontT = heroFirst.currentTime;
+          gl.uniform1f(U.uTint, heroTint());
+          gl.uniform2f(U.uFrontSize, heroFirst.videoWidth, heroFirst.videoHeight); ready = 1; dirty = true;
+        }
+
+        // physics state (px, origin bottom-left of the banner)
+        const st = {
+          w: 1, h: 1, cx: -1e5, cy: -1e5, tx: 0, ty: 0, sx: 0, sy: 0, x: 0, y: 0, vx: 0, vy: 0, svx: 0, svy: 0, px: 0, py: 0,
+          hover: false, burstUntil: 0, inside: false, moved: -1e9, mx: 0, my: 0, wt: 0, pl: 0, prog: 0, radius: RV.radius, speedF: 0, time: 0, noiseTime: 0, clock: null, last: 0
+        };
+        const trail = Array.from({ length: 16 }, () => [0, 0]), trailBuf = new Float32Array(32);
+        let dirty = true;
+        function size() {
+          const d = Math.min(devicePixelRatio || 1, RV.maxDpr);
+          st.w = Math.max(1, heroBox.clientWidth); st.h = Math.max(1, heroBox.clientHeight);
+          heroCv.width = Math.round(st.w * d); heroCv.height = Math.round(st.h * d);
+          gl.viewport(0, 0, heroCv.width, heroCv.height); dirty = true; locate();
+        }
+        function locate() {
+          const r = heroBox.getBoundingClientRect(), lx = st.cx - r.left, ly = st.cy - r.top;
+          const inside = lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height;
+          st.mx = lx; st.my = r.height - ly; st.inside = inside;
+        }
+        // which target the blob follows: the cursor while it moves over the banner, otherwise a slow wandering path
+        // no cursor blob: the liquid opening sits at the centre of the banner and only scrolling grows it
+        function steer() { st.tx = st.w * .5; st.ty = st.h * .5; st.hover = heroFill > .001; }
+        addEventListener('pointermove', e => { st.cx = e.clientX; st.cy = e.clientY; locate(); if (st.inside) st.moved = performance.now(); }, { passive: true });
+        addEventListener('pointerdown', e => { st.cx = e.clientX; st.cy = e.clientY; locate(); if (st.inside) st.moved = performance.now(); }, { passive: true });
+        addEventListener('scroll', locate, { passive: true });
+        document.documentElement.addEventListener('mouseleave', () => { st.cx = st.cy = -1e5; st.inside = false; });
+        new ResizeObserver(size).observe(heroBox); size();
+
+        function physics(dt) {
+          const f = Math.min(dt * 60, 4), goal = st.hover ? 1 : 0, dur = Math.max(goal ? RV.enter : RV.exit, .001);
+          st.pl = goal > st.pl ? Math.min(1, st.pl + dt / dur) : Math.max(0, st.pl - dt / dur);
+          const p = st.pl; st.prog = goal ? 1 - Math.pow(1 - p, 3) : p * p * (3 - 2 * p);
+          st.px = st.x; st.py = st.y;
+          const sm = 1 - Math.pow(1 - RV.smoothing, f); st.sx += (st.tx - st.sx) * sm; st.sy += (st.ty - st.sy) * sm;
+          const k = RV.spring * f, damp = Math.pow(RV.damping, f);
+          st.vx = (st.vx + (st.sx - st.x) * k) * damp; st.vy = (st.vy + (st.sy - st.y) * k) * damp;
+          st.x += st.vx * f; st.y += st.vy * f;
+          const vs = 1 - Math.pow(.86, f);
+          st.svx += ((st.x - st.px) / f - st.svx) * vs; st.svy += ((st.y - st.py) / f - st.svy) * vs;
+          if (!Number.isFinite(st.svx + st.svy + st.x + st.y)) { st.x = st.tx; st.y = st.ty; st.vx = st.vy = st.svx = st.svy = 0; }
+          const sp = Math.hypot(st.svx, st.svy); if (sp > 80) { st.svx *= 80 / sp; st.svy *= 80 / sp; }
+          const fol = 1 - Math.pow(1 - RV.trailFollow, f);
+          for (let i = 0; i < RV.trailLength; i++) { const a = trail[i], b = i ? trail[i - 1] : [st.x, st.y]; a[0] += (b[0] - a[0]) * fol; a[1] += (b[1] - a[1]) * fol; }
+          st.speedF += (Math.min(Math.hypot(st.svx, st.svy) / 40, 1) - st.speedF) * (1 - Math.pow(.92, f));
+          // a click on empty banner space floods the whole banner with colour for 3s, then it shrinks back
+          const burst = performance.now() < st.burstUntil;
+          const goalR = burst ? Math.hypot(st.w, st.h) * 1.3 : RV.radius + (RV.maxRadius - RV.radius) * st.speedF * RV.velocityInfluence;
+          st.radius += (goalR - st.radius) * (1 - Math.pow(burst ? .93 : .955, f));
+          st.time += dt;
+          const rate = RV.noiseSpeed * (.55 + st.speedF * .45); st.clock = st.clock == null ? rate : st.clock + (rate - st.clock) * (1 - Math.pow(.95, f));
+          st.noiseTime += dt * st.clock;
+        }
+        function draw() {
+          const breath = Math.sin(st.time * 1.1) * .025 + Math.sin(st.time * .47 + 1.3) * .015;
+          for (let i = 0; i < 16; i++) { trailBuf[i * 2] = trail[i][0]; trailBuf[i * 2 + 1] = trail[i][1]; }
+          gl.uniform2f(U.uRes, st.w, st.h); gl.uniform2f(U.uMouse, st.x, st.y); gl.uniform2f(U.uVel, st.svx, st.svy);
+          gl.uniform2fv(U.uTrail, trailBuf); gl.uniform1i(U.uTrailCount, RV.trailLength);
+          gl.uniform1f(U.uNoiseTime, st.noiseTime); gl.uniform1f(U.uRadius, Math.hypot(st.w, st.h) * .64 * heroFill * (1 + breath * (1 - heroFill))); gl.uniform1f(U.uProg, heroFill > .001 ? 1 : 0);
+          gl.uniform1f(U.uSoft, RV.edgeSoftness); gl.uniform1f(U.uNoise, RV.noiseStrength); gl.uniform1f(U.uDist, RV.distortion);
+          gl.uniform1f(U.uTrailS, RV.trailStrength); gl.uniform1f(U.uVelI, RV.velocityInfluence);
+          gl.uniform1f(U.uPixel, RV.style === 'pixel' ? 1 : 0); gl.uniform1f(U.uPixelSize, RV.pixelSize); gl.uniform1f(U.uScatter, RV.pixelScatter);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        return now => {
+          let dt = (now - (st.last || now)) / 1000; st.last = now; if (!(dt > .0005)) dt = 1 / 60; dt = Math.min(dt, .05);
+          if (!heroGL) return;
+          frontUpload();
+          if (!ready || !heroGL || !heroSeen) return;
+          if (!st.started) { st.started = true; steer(); st.x = st.sx = st.px = st.tx; st.y = st.sy = st.py = st.ty; trail.forEach(v => { v[0] = st.tx; v[1] = st.ty; }); }
+          steer();
+          physics(dt);
+          if (st.hover || st.drawn !== false) { draw(); }   // sleeps (no redraw) once the opening has closed
+          st.drawn = st.hover ? true : (dirty ? null : false); dirty = false;
+        };
+      })();
+      function heroLayout() { }
+      // scrolling the hero: a round liquid opening grows from the centre until the colour image fills the banner, holds, then the page scrolls on
+      let heroFillRaw = 0, heroSplitRaw = 0, heroT = 0, heroSplitX = '';
+      const heroVid = document.getElementById('heroVid');
+      let vidT = 0, vidLast = 0;
+      // scrub the video toward the scroll position, eased so it glides between wheel steps
+      let heroVidAuto = false;   // index2: once the circle opens by itself, the second video plays on a loop (no scroll scrubbing)
+      function heroScrub(u, now) {
+        const dur = heroVid.duration;
+        if (heroVidAuto || !dur || !heroSeen) return;
+        const target = u * (dur - .05), dt = Math.min(.05, (now - (vidLast || now)) / 1000); vidLast = now;
+        vidT += (target - vidT) * (1 - Math.exp(-dt * 8));
+        if (Math.abs(target - vidT) < .002) vidT = target;
+        if (!heroVid.seeking && Math.abs(heroVid.currentTime - vidT) > .02) heroVid.currentTime = vidT;
+      }
+      /* solid white copy of the title, shown only inside the reveal circle (the original stays as an outline) */
+      const heroTitleO = document.querySelector('.hx__title'), heroFillT = heroTitleO.cloneNode(true);
+      heroFillT.classList.add('hx__title--fill'); heroFillT.setAttribute('aria-hidden', 'true');
+      heroTitleO.after(heroFillT); let heroTitleF = '';
+      const heroFillParts = [...heroFillT.querySelectorAll('[data-split]')];
+      const heroSplitAll = [...document.querySelectorAll('#heroCopy [data-split]')].filter(e => !heroFillT.contains(e))
+        .map(e => [e, e.dataset.split === 'l' ? -1 : 1]);   // DOM order sets who leaves first
+      { let j = 0; heroSplitAll.forEach(a => { if (heroTitleO.contains(a[0])) a.push(heroFillParts[j++]); }); }
+      function heroFrame(now) {
+        if (!loaded && now >= openAt) { loaded = true; document.documentElement.classList.remove('is-loading'); }
+        // eased toward the scroll position so the growth stays smooth even with notched mouse wheels
+        // the circle grows quickly over the first .45 screen of scroll (text stays put), then the video scrubs with scroll
+        // with the text held in place until the video is halfway, then the text parts to the sides; once the video ends the page scrolls on
+        /* index2: no pinning; P is how far the banner has scrolled up, as a share of one screen */
+        const P = clamp(-hero.getBoundingClientRect().top / H), A = .35;
+        const autoP = heroAutoAt ? clamp((now - heroAutoAt) / 2000) : 0;   // the automatic opening takes 2s
+        const goal = revealGo ? Math.max(span(P, 0, A), autoP) : 0;
+        /* index2: as soon as the automatic opening starts (and the visitor has not scrolled into the banner), the second video plays on a loop */
+        if (autoP > 0 && !heroVidAuto && P < .02) {
+          heroVidAuto = true; heroVid.currentTime = 0; heroVid.loop = true;   // plays on a loop
+          const pv = heroVid.play(); if (pv) pv.catch(() => { heroVidAuto = false; });
+        }
+        // the video starts as soon as the circle starts to open, and plays on while it grows
+        const S = 0;
+        heroScrub(revealGo ? span(P, S, 1) : 0, now);
+        const k = 1 - Math.exp(-Math.min(.05, (now - (heroT || now)) / 1000) * 9); heroT = now;
+        heroFillRaw += (goal - heroFillRaw) * k;
+        if (Math.abs(goal - heroFillRaw) < .0005) heroFillRaw = goal;
+        const g = ease(heroFillRaw);
+        heroFill = g;
+        // the blueprint shows from the first frame of the load; the static layer would block the hole: hide it once the opening starts (or fade it if WebGL is unavailable)
+        heroFront.style.opacity = heroGL ? (g > .001 ? 0 : '') : 1 - g;
+        heroVid.style.visibility = g > .001 ? 'visible' : '';   // the video stays hidden until the circle starts to open
+        /* title: the solid white copy is masked to the reveal circle (same centre and radius as the shader) */
+        /* once the circle has opened fully the masks are dropped (a mask only covers the title's own box, so the pieces
+           sliding out to the sides would be cut at its edge); the solid copy then shows on its own */
+        const full = g > .995; heroFillT.classList.toggle('is-full', full); heroTitleO.classList.toggle('is-full', full);
+        if (g > .001 || heroTitleF) {
+          const c = heroCv.parentElement.getBoundingClientRect(), t = heroFillT.getBoundingClientRect();   /* the canvas box (it is hidden when WebGL is off) */
+          const cr = (Math.hypot(c.width, c.height) * .64 * g).toFixed(1);
+          const key = cr + '|' + Math.round(t.left) + '|' + Math.round(t.top);
+          if (key !== heroTitleF) {
+            heroTitleF = g > .001 ? key : '';
+            const cx = (c.left + c.width / 2 - t.left).toFixed(1) + 'px', cy = (c.top + c.height / 2 - t.top).toFixed(1) + 'px';
+            [heroTitleO, heroFillT].forEach(e => { e.style.setProperty('--cr', cr + 'px'); e.style.setProperty('--cx', cx); e.style.setProperty('--cy', cy); });
+          }
+        }
+        // text: stays still until the video reaches half its length, then left pieces slide left and right pieces slide right
+        const splitGoal = revealGo ? span(P, 0, .6) : 0;   // index2: the text parts to the sides as soon as scrolling starts
+        heroSplitRaw += (splitGoal - heroSplitRaw) * k; if (Math.abs(splitGoal - heroSplitRaw) < .0005) heroSplitRaw = splitGoal;
+        // each piece leaves in turn: it gathers speed (ease-in), leans into its direction while moving fast, blurs and fades
+        const key = heroSplitRaw.toFixed(4);
+        if (key !== heroSplitX) {
+          heroSplitX = key;
+          const n = heroSplitAll.length, d = .09, len = 1 - (n - 1) * d;
+          heroSplitAll.forEach((a, i) => {
+            const [e0, dir, e1] = a;
+            const t = span(heroSplitRaw, i * d, i * d + len);
+            const els = e1 ? [e0, e1] : [e0];
+            if (t <= 0) {
+              els.forEach(e => e.style.transform = e.style.opacity = e.style.filter = '');
+              /* resting place: how far this piece must travel to leave the screen completely on its side */
+              const r = e0.getBoundingClientRect(); a.dist = (dir < 0 ? r.right : W - r.left) + 60;
+              return;
+            }
+            const dist = a.dist || W * 1.1;
+            const m = Math.pow(t, 2.4), lean = Math.sin(t * Math.PI) * 14;
+            const tf = `translate3d(${(dir * m * dist).toFixed(1)}px, ${(-t * 24).toFixed(1)}px, 0) skewX(${(-dir * lean).toFixed(2)}deg)`;
+            /* stays visible until it is past the edge; only a light blur while it moves fast */
+            const op = (1 - span(t, .85, 1)).toFixed(3), fl = `blur(${(span(t, .3, 1) * 6).toFixed(2)}px)`;
+            els.forEach(e => {
+              e.style.transition = 'none';   // the load-in fades must not lag behind the scroll
+              e.style.transform = tf; e.style.opacity = op; e.style.filter = fl;
+            });
+          });
+        }
+        heroReveal(now);
+      }
+
+      /* =============== INTRO: word-by-word reveal on scroll =============== */
+      const lead = document.getElementById('lead');
+      (function splitWords(el) {
+        const walk = node => [...node.childNodes].forEach(n => {
+          if (n.nodeType === 3) {
+            const frag = document.createDocumentFragment();
+            n.textContent.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s+$/.test(w)) frag.append(w); else { const s = document.createElement('span'); s.textContent = w; frag.append(s); } });
+            n.replaceWith(frag);
+          } else if (n.tagName === 'EM') { const s = document.createElement('span'); n.replaceWith(s); s.append(n); }
+        });
+        walk(el);
+      })(lead);
+      const leadWords = [...lead.querySelectorAll(':scope > span')];
+      function leadFrame() {
+        const r = lead.getBoundingClientRect();
+        const p = clamp((H * .85 - r.top) / (r.height + H * .35));
+        const n = Math.round(p * leadWords.length);
+        leadWords.forEach((w, i) => w.classList.toggle('on', reduce || i < n));
+      }
+
+      /* =============== ODOMETER stats (from "lumen") =============== */
+      document.querySelectorAll('[data-odo]').forEach(el => {
+        const v = el.dataset.odo;
+        el.innerHTML = [...v].map((ch, i) => /\d/.test(ch)
+          ? `<div class="ocol" data-n="${ch}" style="transition-delay:${i * 120}ms">${Array.from({ length: 20 }, (_, k) => `<span>${k % 10}</span>`).join('')}</div>`
+          : `<span class="sym">${ch}</span>`).join('');
+      });
+      const odoIO = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.querySelectorAll('.ocol').forEach(c => c.style.transform = `translateY(${-(10 + +c.dataset.n)}em)`);
+        odoIO.unobserve(e.target);
+      }), { threshold: .6 });
+      document.querySelectorAll('[data-odo]').forEach(el => odoIO.observe(el));
+
+      /* =============== SERVICES: pinned photo wheel (from "benefits-Wheel") =============== */
+      const SVC = [
+        ['Serviced Offices', 'private-office', 'Private, high-performance offices - fully furnished, fully managed and ready from day one.', 'From AED 2,000 / workstation / month'],
+        ['Virtual Offices', 'virtual-desk', 'Establish a prestigious corporate presence in Dubai from anywhere, with an address you can use for your trade licence.', 'From AED 197 / month'],
+        ['Coworking Spaces', 'open-plan', 'Shared work environments for high-growth teams and individuals who want flexibility without compromise.', 'Hot desks & dedicated desks'],
+        ['Meeting Rooms', 'meeting-room', 'Structured professional settings for decisive and meaningful discussions, from four-person huddles to 14-seat boardrooms.', 'From AED 145 / hour · 5 rooms'],
+        ['Business Setup', 'meeting-team', 'End-to-end licensing and PRO support to simplify and speed up your regional market entry.', 'Licensing · PRO · Ejari'],
+        ['Managed Offices', 'managed-office', 'Custom-built workspaces designed around your organisation - available only at Boulevard Plaza, Downtown Dubai.', 'Boulevard Plaza exclusive'],
+      ];
+      const svc = document.getElementById('services'), wheel = document.getElementById('wheel');
+      const SVC_PAGE = ['serviced-offices-dubai', 'virtual-office-dubai', 'coworking-spaces-dubai', 'meeting-room-dubai', 'company-formation', 'managed-offices'];   // myoffice.ae inner pages, in SVC order (not linked yet)
+      /* flare (from premotio-hero's distortion lens): zoom streaks out of the centre, a slight colour split and a glow
+         where the picture is bright. Drawn once per card into a canvas that fades in as the card goes inactive. */
+      function svcFlare(fig, src) {
+        const cv = document.createElement('canvas'); cv.className = 'wc__flare'; cv.width = 400; cv.height = 512;
+        fig.insertBefore(cv, fig.querySelector('figcaption'));
+        paintFlare(cv, src, .16, .012, .95);
+      }
+      // premotio's flare at amount a: zoom = .07a, colour split = .004a (+ the card's extra split), glow = .45a
+      function paintFlare(cv, src, ZF, PR, GLOW) {
+        const im = new Image();
+        im.onload = () => {
+          const W2 = cv.width, H2 = cv.height, mk = () => { const c = document.createElement('canvas'); c.width = W2; c.height = H2; return c; };
+          const sc = Math.max(W2 / im.width, H2 / im.height), sw = W2 / sc, sh = H2 / sc, sx = (im.width - sw) / 2, sy = (im.height - sh) / 2;
+          const N = 10;
+          // one colour channel, zoom-blurred: N copies scaled toward the centre, averaged
+          const chan = (col, shift) => {
+            const c = mk(), g = c.getContext('2d'); g.globalAlpha = 1 / N; g.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < N; k++) {
+              const t = k / (N - 1), z = 1 / (1 - ZF * t) * (1 + shift * (.6 + t)), w = W2 * z, h = H2 * z;
+              g.drawImage(im, sx, sy, sw, sh, (W2 - w) / 2, (H2 - h) / 2, w, h);
+            }
+            g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, W2, H2);
+            return c;
+          };
+          const a = mk(), ga = a.getContext('2d'); ga.globalCompositeOperation = 'lighter';
+          ga.drawImage(chan('#f00', PR), 0, 0); ga.drawImage(chan('#0f0', 0), 0, 0); ga.drawImage(chan('#00f', -PR), 0, 0);
+          // glow: col += col * col * k
+          const sq = mk(), gs = sq.getContext('2d'); gs.drawImage(a, 0, 0); gs.globalCompositeOperation = 'multiply'; gs.drawImage(a, 0, 0);
+          const g = cv.getContext('2d'); g.drawImage(a, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, GLOW); g.drawImage(sq, 0, 0);
+          if (GLOW > 1) { g.globalAlpha = GLOW - 1; g.drawImage(sq, 0, 0); }
+        };
+        im.src = src;
+      }
+      const svcBgEl = document.getElementById('svcBg'), svcBgs = [], SVC_BG = .06;   // background strength at the active picture
+      // parallax: the background drifts against the pointer while it is over the section, and eases back when it leaves
+      const svcPar = { x: 0, y: 0, tx: 0, ty: 0 };
+      if (fine && !reduce) {
+        svc.addEventListener('pointermove', e => { svcPar.tx = (e.clientX / W - .5) * -2; svcPar.ty = (e.clientY / H - .5) * -2; });
+        svc.addEventListener('pointerleave', () => { svcPar.tx = svcPar.ty = 0; });
+      }
+      const svcMob = matchMedia('(orientation: portrait) and (max-width: 900px)');   /* phones: plain link list, no wheel */
+      const svcRing = document.createElement('div'); svcRing.className = 'svc__ring'; wheel.appendChild(svcRing);
+      const svcList = document.getElementById('svcList'), svcDetail = document.getElementById('svcDetail');
+      svc.style.height = ((SVC.length - 1) * 42 + 100) + 'vh';   // 42vh of scroll per slide
+      const wcs = SVC.map(([name, img], i) => {
+        const f = document.createElement('figure'); f.className = 'wc';
+        f.innerHTML = `<img src="images/${img}.webp" alt="${name}" loading="lazy" decoding="async"><figcaption><span>${name}</span></figcaption>`;
+        svcFlare(f, `images/${img}.webp`);
+        // full-section background copy of the picture with the flare at 200% (amount 2: zoom .14, split .008, glow .9)
+        const bg = document.createElement('canvas'); bg.width = 1280; bg.height = 760; svcBgEl.appendChild(bg);
+        paintFlare(bg, `images/${img}.webp`, .14, .008, .9);
+        svcBgs.push(bg);
+        wheel.appendChild(f);
+        // each name is a link to its page on myoffice.ae; only the active one follows it, the others bring their slide forward
+        const li = document.createElement('li'), a = document.createElement('a');
+        a.className = 'svc__lnk'; a.href = '#';   // placeholder for now; the real page is SVC_PAGE[i] on myoffice.ae
+        a.innerHTML = '<span class="svc__txt"></span>'; a.firstChild.textContent = name;
+        a.insertAdjacentHTML('beforeend', '<svg class="svc__arrow" viewBox="0 0 16 16" fill="none" stroke-width="1.8" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5" /></svg>');
+        a.addEventListener('click', e => { if (svcMob.matches) { if (a.getAttribute('href') === '#') e.preventDefault(); return; } if (!li.classList.contains('on') || a.getAttribute('href') === '#') e.preventDefault(); if (!li.classList.contains('on')) goSvc(i); });
+        li.appendChild(a); svcList.appendChild(li);
+        return f;
+      });
+      // one blank card before the first service and one after the last, so the arc never ends abruptly
+      const svcBlanks = [-1, SVC.length].map(slot => { const b = document.createElement('figure'); b.className = 'wc wc--blank'; b.setAttribute('aria-hidden', 'true'); wheel.appendChild(b); return { el: b, slot }; });
+      function goSvc(i) {
+        const top = svc.getBoundingClientRect().top + scrollY;
+        if (svcMob.matches) { scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' }); return; }   /* phones: the list is not pinned */
+        scrollTo({ top: top + (i / (SVC.length - 1)) * (svc.offsetHeight - H) + 2, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      document.querySelectorAll('[data-svc]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goSvc(+a.dataset.svc); }));
+
+      /* stepped scrolling: while the wheel is pinned, one wheel turn / swipe / key press glides to exactly the next service and stops there */
+      const svcStep = (() => {
+        const n = SVC.length, posOf = i => svc.getBoundingClientRect().top + scrollY + (i / (n - 1)) * (svc.offsetHeight - H);
+        let anim = null, lockUntil = 0, idle = 0, animTo = 0, animAt = 0;
+        const pinned = () => { if (svcMob.matches) return false; const r = svc.getBoundingClientRect(); return r.top <= 1 && r.bottom >= H - 1; };
+        const at = () => progress(svc) * (n - 1);
+        function glide(i) {
+          if (window.smoothScroll) smoothScroll.stop();
+          const from = scrollY, to = Math.round(posOf(i)), t0 = performance.now(), dur = 420;
+          if (anim) cancelAnimationFrame(anim);
+          animTo = i; animAt = t0;
+          const tick = now => {
+            const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3);   // starts at speed, eases into the slide
+            scrollTo({ top: from + (to - from) * e, behavior: 'instant' });
+            if (u < 1) anim = requestAnimationFrame(tick); else { anim = null; lockUntil = performance.now() + 60; }
+          };
+          anim = requestAnimationFrame(tick);
+        }
+        // returns true if the gesture was used for a step (and the native scroll must be blocked)
+        function step(dir) {
+          if (reduce || !pinned()) return false;
+          if (anim) {                                                  // still moving: chain straight on to the following slide
+            const nx = animTo + dir;
+            if (nx >= 0 && nx <= n - 1 && performance.now() - animAt > 170) glide(nx);
+            return true;
+          }
+          const f = at(), cur = dir > 0 ? Math.floor(f + .05) : Math.ceil(f - .05), next = cur + dir;
+          if (next < 0 || next > n - 1) return false;                 // first / last service: let the page scroll on
+          if (performance.now() > lockUntil) glide(next);
+          return true;
+        }
+        addEventListener('wheel', e => {
+          if (Math.abs(e.deltaY) < 2) return;
+          if (!anim && performance.now() < lockUntil && pinned()) { e.preventDefault(); return; }
+          if (step(Math.sign(e.deltaY))) e.preventDefault();
+        }, { passive: false });
+        let ty = null;
+        addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+        addEventListener('touchmove', e => {
+          if (ty === null || !pinned()) return;
+          const dy = ty - e.touches[0].clientY;
+          if (anim || performance.now() < lockUntil) { e.preventDefault(); return; }
+          if (Math.abs(dy) > 30) { if (step(Math.sign(dy))) { e.preventDefault(); ty = null; } }
+          else { const f = at(), next = (dy > 0 ? Math.floor(f + .05) : Math.ceil(f - .05)) + Math.sign(dy || 1); if (next >= 0 && next <= n - 1) e.preventDefault(); }
+        }, { passive: false });
+        addEventListener('keydown', e => {
+          const k = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key];
+          if (k && !e.target.closest('input,textarea,select') && step(e.shiftKey && e.key === ' ' ? -1 : k)) e.preventDefault();
+        });
+        // if a fast scroll lands between two services, settle on the nearest one
+        addEventListener('scroll', () => {
+          clearTimeout(idle);
+          idle = setTimeout(() => { if (!anim && !reduce && pinned()) { const f = at(); if (Math.abs(f - Math.round(f)) > .01) glide(Math.round(f)); } }, 160);
+        }, { passive: true });
+      })();
+      let svcActive = -1;
+      function setDetail(i) {
+        svcActive = i;
+        [...svcList.children].forEach((li, k) => li.classList.toggle('on', k === i));
+        svcDetail.classList.add('swap');
+        setTimeout(() => {
+          const [name, , txt, meta] = SVC[i];
+          svcDetail.innerHTML = `<h3 class="svc__mtitle">${name}</h3><p>${txt}</p><span class="meta">${meta}</span>`;
+          requestAnimationFrame(() => svcDetail.classList.remove('swap'));
+        }, svcActive === -1 ? 0 : 220);
+      }
+      function svcFrame() {
+        if (!onScreen(svc) || svcMob.matches) return;
+        const sp = progress(svc), f = sp * (SVC.length - 1);
+        const act = Math.round(f); if (act !== svcActive) setDetail(act);
+        // background: each picture fades in as its card turns to the front and out as it leaves (a crossfade between neighbours)
+        svcBgs.forEach((c, i) => { const o = clamp(1 - Math.abs(i - f)) * SVC_BG; c.style.opacity = o > .001 ? o.toFixed(3) : 0; });
+        svcPar.x += (svcPar.tx - svcPar.x) * .06; svcPar.y += (svcPar.ty - svcPar.y) * .06;   // up to 3% of the screen each way
+        svcBgEl.style.transform = `translate3d(${(svcPar.x * W * .03).toFixed(1)}px, ${(svcPar.y * H * .03).toFixed(1)}px, 0)`;
+        const mob = H > W && W < 900;
+        const cwid = mob ? Math.min(W * .62, 300) : clamp(W * .21, 230, 360), chei = cwid * 1.28;
+        // a huge wheel whose centre sits far below the screen: only its top arc shows, so the cards travel sideways
+        // around the rim (each pointing out from the centre) while the whole wheel turns with scroll
+        const R = mob ? W * 1.05 : Math.max(H * 1.5, W * .78);
+        const cx = mob ? W / 2 : W * .7, cy = mob ? H * .62 + R : H * .46 + R;
+        const STEPA = mob ? 34 : (cwid * 1.16 / R) / D2R, base = -90;
+        // dashed tick ring just inside the cards, turning with them
+        const GAP = mob ? 26 : 44, rr = R - chei * .5 - GAP;
+        svcRing.style.cssText = `width:${rr * 2}px;height:${rr * 2}px;transform:translate3d(${cx - rr}px,${cy - rr}px,0) rotate(${-f * STEPA}deg)`;
+        [...wcs.map((el, i) => ({ el, slot: i })), ...svcBlanks].forEach(({ el, slot: i }) => {
+          const d = i - f, th = (base + d * STEPA) * D2R;
+          const ad = Math.abs(d), sc = 1 - Math.min(ad, 1) * .2 - Math.max(0, Math.min(ad, 2) - 1) * .06;   // active full size, others smaller
+          const Rc = rr + GAP + chei * sc / 2;   // every card's bottom edge sits the same gap above the tick ring, whatever its size
+          const x = cx + Math.cos(th) * Rc, y = cy + Math.sin(th) * Rc;
+          el.style.width = cwid + 'px'; el.style.height = chei + 'px';
+          // active 100%, others 70%; on desktop the cards fade out before they reach the text on the left
+          const left = mob ? 1 : clamp(1 - (-d - 1) / .5);
+          const op = (ad > 2.6 ? Math.max(0, .2 - (ad - 2.6) * .4) : 1 - Math.min(ad, 1) * .8) * left;   // active 100%, inactive 20%
+          if (i < 0 || i >= SVC.length) el.style.opacity = Math.min(op, .2);   // the blank placeholders stay at 20%
+          else {   // dim only the picture, so the light flare over an inactive card stays bright
+            const gate = left * (ad > 2.6 ? clamp(1 - (ad - 2.6) * 2) : 1);
+            el.style.opacity = gate; el.style.setProperty('--co', gate > .001 ? (op / gate).toFixed(3) : 0);
+            const fl = el.querySelector('.wc__flare'); if (fl) fl.style.opacity = (Math.min(ad, 1) * .3).toFixed(3);
+          }
+          el.style.zIndex = 10 - Math.round(ad);
+          el.style.transform = `translate3d(${x - cwid / 2}px,${y - chei / 2}px,0) rotate(${d * STEPA}deg) scale(${sc})`;
+        });
+      }
+
+      /* =============== LOCATIONS: pinned two-step switcher; the second address opens as a circle over the first =============== */
+      const fu = document.getElementById('locations');
+      const fuImgs = [...fu.querySelectorAll('.fu__img')], fuPanels = [...fu.querySelectorAll('.fu__panel')], fuNames = [...fu.querySelectorAll('.fu__names li')];
+      const fuBar = fu.querySelector('.fu__bar span');
+      const fuDesk = matchMedia('(min-width: 992px)');
+      let fuT = 0, fuOn = 0;
+      fu.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+        const top = fu.getBoundingClientRect().top + scrollY, sp = fu.offsetHeight - H;
+        scrollTo({ top: top + sp * (+b.dataset.go ? .85 : .12), behavior: reduce ? 'auto' : 'smooth' });
+      }));
+      function fuFrame(dt) {
+        if (!fuDesk.matches || !onScreen(fu)) return;
+        const sp = Math.max(1, fu.offsetHeight - H), p = clamp(-fu.getBoundingClientRect().top / sp);
+        const g = span(p, .36, .64), goal = g * g * (3 - 2 * g);
+        fuT += (goal - fuT) * (reduce ? 1 : 1 - Math.exp(-dt * 7));
+        const t = fuT;
+        fuImgs[1].style.clipPath = `circle(${(t * 76).toFixed(2)}% at 50% 55%)`;
+        fuImgs[0].firstElementChild.style.transform = `scale(${(1.12 - p * .06 + t * .08).toFixed(4)})`;
+        fuImgs[1].firstElementChild.style.transform = `scale(${(1.3 - t * .2 - p * .04).toFixed(4)})`;
+        fuImgs.forEach((fg, i) => { const k = i ? 1 - t : t; fg.lastElementChild.style.transform = `translate3d(0,${(k * 60).toFixed(1)}px,0)`; fg.lastElementChild.style.opacity = 1 - k; fg.lastElementChild.style.pointerEvents = k > .5 ? 'none' : ''; });
+        const a = clamp(1 - t * 2), b = clamp(t * 2 - 1);
+        fuPanels[0].style.opacity = a; fuPanels[0].style.transform = `translate3d(0,${(-(1 - a) * 26).toFixed(1)}px,0)`;
+        fuPanels[1].style.opacity = b; fuPanels[1].style.transform = `translate3d(0,${((1 - b) * 26).toFixed(1)}px,0)`;
+        fuBar.style.transform = `scaleX(${p.toFixed(4)})`;
+        const on = t > .5 ? 1 : 0;
+        if (on !== fuOn) {
+          fuOn = on;
+          fuNames.forEach((li, i) => li.classList.toggle('is-on', i === on));
+          fuPanels.forEach((pn, i) => pn.setAttribute('aria-hidden', i === on ? 'false' : 'true'));
+        }
+      }
+
+      /* =============== LIFE: bento grid - each tile rises in and its photo settles from a zoom as it scrolls into view =============== */
+      const life = document.getElementById('life'), tiles = [...document.querySelectorAll('.bento__tile')];
+      function lifeFrame() {
+        if (!onScreen(life)) return;
+        tiles.forEach(t => {
+          const e = reduce ? 1 : out(clamp((H - t.getBoundingClientRect().top) / (H * .55)));
+          t.style.setProperty('--e', e.toFixed(4));
+        });
+      }
+
+      /* =============== TESTIMONIALS: simple slider - arrows move one quote; they dim at either end =============== */
+      (() => {
+        const track = document.getElementById('qtrack'), prev = document.getElementById('qPrev'), next = document.getElementById('qNext');
+        const step = () => { const a = track.children[0], b = track.children[1]; return b ? b.offsetLeft - a.offsetLeft : track.clientWidth; };
+        const atEnd = () => track.scrollLeft > track.scrollWidth - track.clientWidth - 4;
+        const sync = () => {
+          prev.disabled = track.scrollLeft < 4; next.disabled = atEnd();
+        };
+        const go = d => track.scrollBy({ left: d * step(), behavior: reduce ? 'auto' : 'smooth' });
+        prev.addEventListener('click', () => { go(-1); arm(); });
+        next.addEventListener('click', () => { go(1); arm(); });
+        track.addEventListener('scroll', sync, { passive: true }); addEventListener('resize', sync); sync();
+        // auto-slide every 4s, back to the start after the last; paused while pointed at or off screen
+        let timer = 0, hover = false, inView = false;
+        function arm() { clearTimeout(timer); if (!reduce) timer = setTimeout(tick, 4000); }
+        function tick() {
+          if (inView && !hover && !document.hidden) atEnd() ? track.scrollTo({ left: 0, behavior: 'smooth' }) : go(1);
+          arm();
+        }
+        const box = track.parentElement;
+        box.addEventListener('pointerenter', () => hover = true);
+        box.addEventListener('pointerleave', () => { hover = false; arm(); });
+        new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) arm(); }, { threshold: .4 }).observe(track);
+      })();
+
+      /* =============== placeholder links (href="#") do nothing for now instead of jumping to the top =============== */
+      document.querySelectorAll('.pill[href="#"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+
+      /* =============== FOOTER: back to top =============== */
+      document.querySelectorAll('.legal__top').forEach(a => a.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }));
+
+      /* =============== TESTIMONIALS: background video revealed under the cursor =============== */
+      // liquid mask from Cursor_show_below_image (its second section's settings): a springy head with a trailing tail,
+      // smooth-min blended, with noisy edges, a soft feather and a little refraction at the rim
+      (() => {
+        const sec = document.getElementById('voices'), vid = document.getElementById('voicesVid'), cv = document.getElementById('voicesCv');
+        if (!fine) { vid.remove(); cv.remove(); return; }   // touch screens have no cursor: keep the section plain
+        const O = { r: 440, rMax: 600, trail: 10, trailS: .7, follow: .3, noise: .12, noiseSpeed: .8, soft: 120, dist: .02, velI: .65, smooth: .25, spring: .1, damp: .62, enter: .45, exit: .65 };
+        const MAXT = 16;
+        let useGL = true, gl = null, U = {}, w = 1, h = 1, dpr = 1;
+        try {
+          gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+          if (!gl) throw 0;
+          const FS = `precision highp float;
+#define MAX_TRAIL ${MAXT}
+uniform sampler2D uVid; uniform vec2 uVidSize, uRes, uMouse, uVel; uniform vec2 uTrail[MAX_TRAIL]; uniform int uTrailCount;
+uniform float uNoiseTime, uRadius, uSoft, uNoise, uDist, uTrailS, uVelI, uProg; varying vec2 vUv;
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;} vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);} vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+ vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
+ i=mod289(i);vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+ float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
+ vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
+ vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+ vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+float smin(float a,float b,float k){if(k<=.0001)return min(a,b);float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+vec2 coverUv(vec2 uv,vec2 res,vec2 img){float rs=res.x/res.y,ri=img.x/img.y;vec2 sc=rs>ri?vec2(1.,ri/rs):vec2(rs/ri,1.);return clamp((uv-.5)*sc+.5,0.,1.);}
+float field(vec2 p){ float r=uRadius*uProg; float speed=length(uVel); float sf=clamp(speed/40.,0.,1.);
+  vec2 dir=speed>.01?uVel/speed:vec2(1.,0.); vec2 rel=p-uMouse;
+  float along=dot(rel,dir), across=dot(rel,vec2(-dir.y,dir.x)); float stretch=1.+sf*.35*uVelI;
+  float d=length(vec2(along/stretch,across*(1.+sf*.1*uVelI)))-r;
+  float ts=sqrt(clamp(uTrailS,0.,1.5)); float kBase=r*(.35+.45*clamp(uTrailS,0.,1.5)); float n=float(uTrailCount); vec2 prev=uMouse;
+  for(int i=0;i<MAX_TRAIL;i++){ if(i>=uTrailCount)break; vec2 tp=uTrail[i]; float t=(float(i)+1.)/(n+1.);
+    float ri=r*(1.-.78*t)*ts; float di=length(p-tp)-ri; float k=kBase*smoothstep(0.,r*.6+1.,length(tp-prev)); d=smin(d,di,k); prev=tp; }
+  vec2 relN=rel/(length(rel)+1e-3); float t=uNoiseTime; float ang=t*.35; mat2 rot=mat2(cos(ang),-sin(ang),sin(ang),cos(ang)); vec2 rn=rot*relN;
+  float nShape=snoise(vec3(rn*.85,t*.55))*.72+snoise(vec3(rn*1.7+4.2,t*.8+3.1))*.28; float nWorld=snoise(vec3(p*.0035,t*.45+11.));
+  d+=mix(nShape,nWorld,.3)*uNoise*r*(1.+sf*.9*uVelI); return d; }
+void main(){
+  if(uProg<=.0005){gl_FragColor=vec4(0.);return;}
+  vec2 p=vUv*uRes; float r=uRadius*uProg; float d=field(p);
+  float soft=max(uSoft,.5); if(d>soft*1.2){gl_FragColor=vec4(0.);return;}
+  float w=clamp(r*.24,6.,55.); vec2 offs=vec2(0.);
+  if(abs(d)<w*3.){ vec2 e=vec2(1.5,0.); vec2 g=vec2(field(p+e.xy)-field(p-e.xy),field(p+e.yx)-field(p-e.yx)); g/=(length(g)+1e-5);
+    float band=exp(-(d*d)/(w*w)); float sf=clamp(length(uVel)/40.,0.,1.);
+    offs=g*band*uDist*min(uRes.x,uRes.y)*.5*(1.+sf*uVelI)-uVel*band*.3*uVelI; }
+  vec3 col=texture2D(uVid,coverUv(vUv-offs/uRes*.6,uRes,uVidSize)).rgb;
+  float a=1.-smoothstep(-soft,soft,d);
+  gl_FragColor=vec4(col*a,a); }`;
+          const VS = 'attribute vec2 a; varying vec2 vUv; void main(){ vUv = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }';
+          const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+          const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw gl.getProgramInfoLog(prog);
+          gl.useProgram(prog);
+          const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+          ['uVid', 'uVidSize', 'uRes', 'uMouse', 'uVel', 'uTrail', 'uTrailCount', 'uNoiseTime', 'uRadius', 'uSoft', 'uNoise', 'uDist', 'uTrailS', 'uVelI', 'uProg'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+          const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.uniform1i(U.uVid, 0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        } catch (err) { console.warn('testimonials reveal:', err); useGL = false; }
+        const toCss = () => { useGL = false; sec.classList.add('vrev--css'); };
+        if (!useGL) toCss();
+
+        // physics state (CSS px, origin bottom-left like the shader)
+        const V = () => ({ x: 0, y: 0 });
+        const tgt = V(), st = V(), pos = V(), prev = V(), vel = V(), sv = V(), trail = Array.from({ length: MAXT }, V);
+        const tBuf = new Float32Array(MAXT * 2);
+        let client = { x: -1e5, y: -1e5 }, hover = false, pl = 0, progE = 0, radius = O.r, spF = 0, time = 0, nT = Math.random() * 100, rate = 0, breath = 0;
+        let inView = false, raf = 0, last = 0;
+        function size() {
+          w = Math.max(1, sec.clientWidth); h = Math.max(1, sec.clientHeight); dpr = Math.min(2, devicePixelRatio || 1);
+          if (useGL) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); gl.viewport(0, 0, cv.width, cv.height); }
+        }
+        function track() {
+          const r = sec.getBoundingClientRect(), lx = client.x - r.left, ly = client.y - r.top;
+          const inside = lx >= 0 && ly >= 0 && lx <= r.width && ly <= r.height;
+          tgt.x = lx; tgt.y = r.height - ly;
+          if (inside && !hover && pl < .02) {   // entering fresh: the liquid starts right under the cursor
+            for (const v of [pos, st, prev, ...trail]) { v.x = tgt.x; v.y = tgt.y; }
+            vel.x = vel.y = sv.x = sv.y = 0;
+          }
+          hover = inside; if (inside) wake();
+        }
+        addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; client.x = e.clientX; client.y = e.clientY; track(); }, { passive: true });
+        addEventListener('scroll', () => { if (client.x > -1e4) track(); }, { passive: true });
+        document.documentElement.addEventListener('mouseleave', () => { client.x = client.y = -1e5; hover = false; });
+        new ResizeObserver(size).observe(sec); size();
+        new IntersectionObserver(es => {
+          inView = es[0].isIntersecting;
+          if (inView) { const p = vid.play(); if (p) p.catch(() => { }); wake(); } else vid.pause();
+        }, { rootMargin: '100px' }).observe(sec);
+        // fetch the video a little before the section scrolls in (it is 2.3 MB, so not at page load)
+        new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { vid.preload = 'auto'; o.disconnect(); } }, { rootMargin: '800px' }).observe(sec);
+
+        function physics(dt) {
+          const f = Math.min(dt * 60, 4);
+          const goal = hover ? 1 : 0, dur = goal ? O.enter : O.exit;
+          pl = goal ? Math.min(1, pl + dt / dur) : Math.max(0, pl - dt / dur);
+          progE = goal ? 1 - Math.pow(1 - pl, 3) : pl * pl * (3 - 2 * pl);
+          prev.x = pos.x; prev.y = pos.y;
+          const sm = 1 - Math.pow(1 - O.smooth, f); st.x += (tgt.x - st.x) * sm; st.y += (tgt.y - st.y) * sm;
+          const k = O.spring * f, dm = Math.pow(O.damp, f);
+          vel.x = (vel.x + (st.x - pos.x) * k) * dm; vel.y = (vel.y + (st.y - pos.y) * k) * dm;
+          pos.x += vel.x * f; pos.y += vel.y * f;
+          const vs = 1 - Math.pow(.86, f); sv.x += ((pos.x - prev.x) / f - sv.x) * vs; sv.y += ((pos.y - prev.y) / f - sv.y) * vs;
+          const sl = Math.hypot(sv.x, sv.y); if (sl > 80) { sv.x *= 80 / sl; sv.y *= 80 / sl; }
+          const fo = 1 - Math.pow(1 - O.follow, f);
+          for (let i = 0; i < O.trail; i++) { const a = i ? trail[i - 1] : pos; trail[i].x += (a.x - trail[i].x) * fo; trail[i].y += (a.y - trail[i].y) * fo; }
+          spF += (Math.min(Math.hypot(sv.x, sv.y) / 40, 1) - spF) * (1 - Math.pow(.92, f));
+          radius += (O.r + (O.rMax - O.r) * spF * O.velI - radius) * (1 - Math.pow(.94, f));
+          time += dt; breath = Math.sin(time * 1.1) * .025 + Math.sin(time * .47 + 1.3) * .015;
+          const cr = O.noiseSpeed * (.55 + spF * .45); rate += (cr - rate) * (1 - Math.pow(.95, f)); nT += dt * rate;
+        }
+        function draw() {
+          if (!useGL) {   // CSS fallback: a soft round mask that follows the same smoothed head
+            sec.style.setProperty('--mx', pos.x.toFixed(1) + 'px'); sec.style.setProperty('--my', (h - pos.y).toFixed(1) + 'px');
+            sec.style.setProperty('--vr', (radius * (1 + breath) * 1.25).toFixed(1) + 'px'); sec.style.setProperty('--vp', progE.toFixed(3));
+            return;
+          }
+          if (vid.readyState >= 2) {
+            try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid); }
+            catch (e) { toCss(); return draw(); }   // the browser won't hand video frames to WebGL here (e.g. opened from disk)
+            gl.uniform2f(U.uVidSize, vid.videoWidth, vid.videoHeight);
+          }
+          for (let i = 0; i < MAXT; i++) { tBuf[i * 2] = trail[i].x; tBuf[i * 2 + 1] = trail[i].y; }
+          gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uMouse, pos.x, pos.y); gl.uniform2f(U.uVel, sv.x, sv.y);
+          gl.uniform2fv(U.uTrail, tBuf); gl.uniform1i(U.uTrailCount, O.trail);
+          gl.uniform1f(U.uNoiseTime, nT); gl.uniform1f(U.uRadius, radius * (1 + breath)); gl.uniform1f(U.uProg, vid.readyState >= 2 ? progE : 0);
+          gl.uniform1f(U.uSoft, O.soft); gl.uniform1f(U.uNoise, O.noise); gl.uniform1f(U.uDist, O.dist);
+          gl.uniform1f(U.uTrailS, O.trailS); gl.uniform1f(U.uVelI, O.velI);
+          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        // the loop only runs while the patch is showing (or fading out) and the section is on screen
+        function tick(now) {
+          raf = 0;
+          let dt = (now - last) / 1000; if (!(dt > .0005)) dt = 1 / 60; dt = Math.min(dt, .05); last = now;
+          physics(dt); draw();
+          if ((hover || pl > 0) && inView) raf = requestAnimationFrame(tick);
+        }
+        function wake() { if (!raf && inView) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+      })();
+
+      /* =============== STEPS: expanding panels - the pinned scroll picks the open panel; a click scrolls to it =============== */
+      const stepsSec = document.getElementById('steps'), panels = [...document.querySelectorAll('.panel')];
+      const stepsMob = matchMedia('(max-width: 760px)');
+      let stepOn = -1;
+      function setStep(i) {
+        if (i === stepOn) return; stepOn = i;
+        panels.forEach((p, j) => { p.classList.toggle('on', j === i); p.setAttribute('aria-expanded', j === i); });
+      }
+      setStep(0);
+      function stepFrame() {
+        if (stepsMob.matches || !onScreen(stepsSec)) return;
+        setStep(Math.min(panels.length - 1, Math.floor(progress(stepsSec) * panels.length)));
+      }
+      const goStep = i => {
+        if (stepsMob.matches) return;
+        const top = scrollY + stepsSec.getBoundingClientRect().top + (i + .5) / panels.length * (stepsSec.offsetHeight - H);
+        scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+      };
+      panels.forEach((p, i) => {
+        p.addEventListener('click', () => goStep(i));
+        p.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goStep(i); } });
+      });
+
+      /* =============== CLIENTS marquee =============== */
+      const LOGOS = ['jimmy-choo', 'outsystems', 'les-mills', 'arena', 'gulf-law', 'carter-stephenson', 'losberger', 'moshi'];
+      document.getElementById('marquee').innerHTML = [...LOGOS, ...LOGOS].map(l => `<img src="images/logos/${l}.webp" alt="${l.replace('-', ' ')} logo" loading="lazy" decoding="async">`).join('');
+
+      /* =============== FAQ =============== */
+      const QA = [
+        ['How quickly can I move into my office?', 'Our serviced offices are fully furnished and operationally ready. Once documentation is finalised, we can facilitate your move-in immediately, ensuring zero disruption to your business productivity.'],
+        ['Is it possible to upgrade my workspace?', 'Yes, we facilitate seamless transitions between office sizes and locations within our network as your team grows.'],
+        ['What is the minimum contract term for a serviced office?', 'Flexibility is central to our model. We provide short-term and long-term agreements starting at one month to suit your business requirements.'],
+        ['Are there hidden costs for utilities or maintenance?', 'All service charges, including electricity, high-speed internet, cleaning and maintenance, are fully inclusive in your monthly fee.'],
+        ['Can I register my business at your address?', 'Yes, our centres are fully compliant with DED regulations, allowing you to use our professional address for your trade licence and official business registration.'],
+        ['Is personalisation allowed?', 'While our offices are provided fully furnished for immediate use, you may coordinate with our operations team regarding minor adjustments to suit your branding.'],
+      ];
+      const qas = document.getElementById('qas');
+      qas.innerHTML = QA.map(([q, a], i) => `<div class="accordion-item qa">
+  <h3 class="accordion-header"><button class="accordion-button${i ? ' collapsed' : ''}" type="button" data-bs-toggle="collapse" data-bs-target="#qa${i}" aria-expanded="${!i}" aria-controls="qa${i}">${q}<i></i></button></h3>
+  <div id="qa${i}" class="accordion-collapse collapse${i ? '' : ' show'}" data-bs-parent="#qas"><div class="accordion-body"><p>${a}</p></div></div>
+</div>`).join('');
+
+      /* =============== CTA: dot grid warp field (from "dotgrid") =============== */
+      const cta = document.getElementById('contact'), cvs = document.getElementById('dots'), g = cvs.getContext('2d');
+      let dots = [], dpr = 1, ptr = { x: -999, y: -999, on: 0, t: 0 }, foc = null, autoT = 0;   // foc: the smoothed point the dots gather around
+      function dotsLayout() {
+        dpr = Math.min(2, devicePixelRatio || 1);
+        const r = cta.getBoundingClientRect(); cvs.width = r.width * dpr; cvs.height = r.height * dpr;
+        const gap = W < 700 ? 22 : 28; dots = [];
+        // centre the grid so the leftover space is shared by both edges instead of piling up on the right
+        const x0 = (r.width % gap) / 2 + gap / 2, y0 = (r.height % gap) / 2 + gap / 2;
+        for (let y = y0; y < r.height; y += gap) for (let x = x0; x < r.width; x += gap) dots.push({ x, y, ox: 0, oy: 0, vx: 0, vy: 0 });
+      }
+      // the CTA changes size after load (scrollbar appears when the loader ends, fonts swap in): rebuild the grid whenever it does
+      if ('ResizeObserver' in window) new ResizeObserver(() => dotsLayout()).observe(cta);
+      if (fine) {
+        cta.addEventListener('pointermove', e => { const r = cta.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = 1; });
+        // on leaving, jump the path's clock to the spot on the path nearest the focus, so the automatic motion starts from there
+        cta.addEventListener('pointerleave', () => {
+          ptr.on = 0; if (!foc) return;
+          const r = cta.getBoundingClientRect(); let best = autoT, bd = Infinity;
+          for (let i = 0; i < 640; i++) {   // the path repeats every 20 pi seconds
+            const t = autoT + i * (20 * Math.PI / 640), dx = r.width * (.5 + .38 * Math.cos(t * .5)) - foc.x, dy = r.height * (.5 + .34 * Math.sin(t * .8)) - foc.y, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = t; }
+          }
+          autoT = best;
+        });
+      }
+      function dotsFrame(now, dt) {
+        if (!onScreen(cta)) return;
+        const r = cta.getBoundingClientRect();
+        // the focus glides to its target instead of jumping: to the mouse while it is inside, otherwise along the automatic path
+        // the path's clock only runs while the mouse is out, so the automatic motion carries on from where it was
+        if (!ptr.on) autoT += dt;
+        const tx = ptr.on ? ptr.x : r.width * (.5 + .38 * Math.cos(autoT * .5)), ty = ptr.on ? ptr.y : r.height * (.5 + .34 * Math.sin(autoT * .8));
+        if (!foc) foc = { x: tx, y: ty };
+        const fk = 1 - Math.exp(-dt * (ptr.on ? 7 : 1.6));   // quick to the mouse, a slow glide back to the path
+        foc.x += (tx - foc.x) * fk; foc.y += (ty - foc.y) * fk;
+        const px = foc.x, py = foc.y;
+        const RAD = Math.min(220, r.width * .25);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+        // dots near the pointer travel in and gather around it in a ring; the rest stay home
+        const RING = RAD * .22;
+        for (const d of dots) {
+          const hx = d.x - px, hy = d.y - py, hd = Math.hypot(hx, hy) || 1;
+          let tx = 0, ty = 0;
+          if (hd < RAD && !reduce) {
+            const w = Math.pow(1 - hd / RAD, 1.3), to = mix(hd, RING + hd * .3, w);   // new distance from the pointer
+            const k = (to - hd) * .4;   // only 40% of the way: a gentle gather, not a jump
+            tx = hx / hd * k; ty = hy / hd * k;
+          }
+          d.vx += (tx - d.ox) * 70 * dt; d.vy += (ty - d.oy) * 70 * dt; d.vx *= Math.pow(.001, dt); d.vy *= Math.pow(.001, dt);   // heavier damping: no springy overshoot
+          d.ox += d.vx * dt; d.oy += d.vy * dt;
+          const n = clamp(1 - Math.hypot(d.x + d.ox - px, d.y + d.oy - py) / RAD);
+          g.fillStyle = n > 0 ? `rgba(${mix(255, 154, n) | 0},${mix(255, 201, n) | 0},${mix(255, 226, n) | 0},${.18 + n * .8})` : 'rgba(255,255,255,.24)';
+          g.beginPath(); g.arc(d.x + d.ox, d.y + d.oy, 1.3 + n * n * 4.2, 0, 6.283); g.fill();
+        }
+      }
+
+      /* =============== squish cursor (from "squish") =============== */
+      const cur = document.getElementById('cur');
+      const cp = { x: W / 2, y: H / 2, tx: W / 2, ty: H / 2 };
+      if (fine) {
+        addEventListener('pointermove', e => { cp.tx = e.clientX; cp.ty = e.clientY; cur.classList.add('on'); }, { passive: true });
+        document.addEventListener('pointerleave', () => cur.classList.remove('on'));
+        document.addEventListener('pointerover', e => { const link = !!e.target.closest('a,button,.svc__list li') && !e.target.closest('.top, .mega'); cur.classList.toggle('big', link); cur.classList.toggle('off', !link && !!e.target.closest('#heroBox')); });
+      }
+      function curFrame(dt) {
+        if (!fine) return;
+        const k = 1 - Math.exp(-dt * 18), px = cp.x, py = cp.y;
+        cp.x += (cp.tx - cp.x) * k; cp.y += (cp.ty - cp.y) * k;
+        const vx = (cp.x - px) / dt, vy = (cp.y - py) / dt, v = Math.min(Math.hypot(vx, vy) / 2400, .6);
+        cur.style.transform = `translate(${cp.x}px,${cp.y}px) rotate(${Math.atan2(vy, vx)}rad) scale(${1 + v},${1 - v * .6})`;
+      }
+
+      /* =============== header behaviour + reveals =============== */
+      const top = document.getElementById('top');
+      let lastY = 0;
+      function headerFrame() {
+        const y = scrollY;
+        top.classList.toggle('is-solid', y > hero.offsetHeight - H * .6);
+        // the header stays put while the banner is pinned (circle + video); after that it hides on scroll down and returns on scroll up
+        const pinEnd = hero.offsetHeight - H;
+        if (y <= pinEnd) top.classList.remove('is-hidden');
+        else if (y > lastY + 2) top.classList.add('is-hidden');
+        else if (y < lastY - 2) top.classList.remove('is-hidden');
+        lastY = y;
+      }
+      // offcanvas menu: close first, then scroll to the section once the page is unlocked
+
+      /* =============== mega menu =============== */
+      (() => {
+        const items = [...document.querySelectorAll('.nav__item')];
+        let closeT = 0;
+        const set = (it, on) => { it.classList.toggle('open', on); it.querySelector('.nav__btn').setAttribute('aria-expanded', on); };
+        const open = it => { clearTimeout(closeT); items.forEach(o => set(o, o === it)); };
+        const closeAll = () => items.forEach(o => set(o, false));
+        items.forEach(it => {
+          const btn = it.querySelector('.nav__btn');
+          btn.addEventListener('click', () => it.classList.contains('open') ? closeAll() : open(it));
+          if (fine) {
+            it.addEventListener('pointerenter', () => open(it));
+            it.addEventListener('pointerleave', () => { clearTimeout(closeT); closeT = setTimeout(closeAll, 180); });
+          }
+          it.querySelectorAll('a').forEach(a => a.addEventListener('click', closeAll));
+        });
+        addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+        document.addEventListener('pointerdown', e => { if (!e.target.closest('.nav__item')) closeAll(); });
+        // close when the header slides away
+        new MutationObserver(() => { if (top.classList.contains('is-hidden')) closeAll(); }).observe(top, { attributes: true, attributeFilter: ['class'] });
+      })();
+      const menuEl = document.getElementById('menu'), menuOC = bootstrap.Offcanvas.getOrCreateInstance(menuEl);
+      menuEl.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+        e.preventDefault();
+        menuEl.addEventListener('hidden.bs.offcanvas', () => document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), { once: true });
+        menuOC.hide();
+      }));
+      const rvIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rvIO.unobserve(e.target); } }), { threshold: .12 });
+      document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = '0ms'; rvIO.observe(el); });
+
+      /* =============== LOGO REVEAL: pieces blow together in the wind, then the logo opens over the site =============== */
+      const lr = document.getElementById('lr'), lrAll = document.getElementById('lrAll'), lrA = document.getElementById('lrA'), lrB = document.getElementById('lrB');
+      const FLY = .7, HOLD = .3, GROW = .575;                  // seconds (2x faster than the original 1.4 / .6 / 1.15)
+      let lrStart = 0, lrDone = false;
+      // morph: two equal rectangles turn into the two logo pieces (outlines sampled into matching point lists)
+      const NPTS = 180;
+      const lrPA = lrA.querySelector('path'), lrPB = lrB.querySelector('path');
+      const lrDA0 = lrPA.getAttribute('d'), lrDB0 = lrPB.getAttribute('d');
+      // corner-locked pairing: each rectangle corner is pinned to the logo outline point nearest the matching corner of the
+      // logo piece's bounding box, and each edge is resampled evenly between its two pins - so points never slide along the outline
+      function pairRectToPath(path, rx, ry, rw, rh) {
+        const L = path.getTotalLength(), DN = 1200, dense = [];
+        for (let i = 0; i < DN; i++) { const q = path.getPointAtLength(L * i / DN); dense.push([q.x, q.y, L * i / DN]); }
+        const xs = dense.map(p => p[0]), ys = dense.map(p => p[1]);
+        const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+        const boxC = [[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]];              // TL, TR, BR, BL (clockwise, like the path)
+        const rectC = [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]];
+        const pin = boxC.map(c => { let bi = 0, bd = Infinity; dense.forEach((p, i) => { const d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2; if (d < bd) { bd = d; bi = i; } }); return dense[bi][2]; });
+        const per = 2 * (rw + rh), edge = [rw, rh, rw, rh];
+        const counts = edge.map(e => Math.round(NPTS * e / per)); counts[3] = NPTS - counts[0] - counts[1] - counts[2];
+        const R = [], P = [];
+        for (let k = 0; k < 4; k++) {
+          const a = rectC[k], b = rectC[(k + 1) % 4];
+          let la = pin[k], lb = pin[(k + 1) % 4]; if (lb <= la) lb += L;
+          for (let j = 0; j < counts[k]; j++) {
+            const u = j / counts[k];
+            R.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+            const q = path.getPointAtLength((la + (lb - la) * u) % L); P.push([q.x, q.y]);
+          }
+        }
+        return [R, P];
+      }
+      const RW = 58, RH = 118, RY = 22;                          // two rectangles of the same size
+      const [lrRectA, lrLogoA] = pairRectToPath(lrPA, 6, RY, RW, RH);
+      const [lrRectB, lrLogoB] = pairRectToPath(lrPB, 74, RY, RW, RH);
+      // outline = rectangle->logo blend (both outlines sampled into matching point lists)
+      function morphD(A, B, m) {
+        let d = '';
+        for (let i = 0; i < NPTS; i++) d += (i ? 'L' : 'M') + (A[i][0] + (B[i][0] - A[i][0]) * m).toFixed(2) + ' ' + (A[i][1] + (B[i][1] - A[i][1]) * m).toFixed(2);
+        return d + 'Z';
+      }
+      let lrMorphed = false;
+
+      /* =============== FOOTER LOGO: the loader's intro, played once (slowly) each time the footer comes into view - two rectangles
+         blow in from the sides, morph into the two logo pieces as they travel, hit with a springy squash, then stay =============== */
+      (() => {
+        const mk = document.querySelector('.social__mark svg'); if (!mk) return;
+        const pA = mk.querySelector('.sm-a'), pB = mk.querySelector('.sm-b');
+        const dA = pA.getAttribute('d'), dB = pB.getAttribute('d');
+        if (reduce) return;   // keep the finished logo
+        const [rA, lA] = pairRectToPath(pA, 6, RY, RW, RH), [rB, lB] = pairRectToPath(pB, 74, RY, RW, RH);
+        const F_FLY = .6, END = F_FLY + 1;   // seconds: the flight, then time for the squash to settle
+        const SQ = { k: 240, c: 6, kick: 3.3, startKick: -2.2 };   // the loader's original (slower) impact squash
+        let inView = false, raf = 0, t0 = 0, prevT = 0, sq = 0, sqv = 0, hit = false, morphed = false, cycle = -1;
+        function frame(now) {
+          raf = 0; if (!inView) return;
+          if (!t0) t0 = now;
+          const t = (now - t0) / 1000;
+          if (cycle < 0) { cycle = 0; sq = 0; sqv = SQ.startKick; hit = false; morphed = false; prevT = 0; }
+          // both rectangles start stacked on one spot (the middle, x 69: A is 34 units left of it, B 34 right) and slide apart into place
+          const p = clamp(t / F_FLY), e = p * (1.5 - .5 * p), wind = 1 - e;
+          const dt = clamp(t - prevT, 1 / 240, 1 / 30); prevT = t;
+          if (t >= F_FLY && !hit) { hit = true; sqv = SQ.kick; }
+          for (let i = 0; i < 4; i++) { sqv += (-SQ.k * sq - SQ.c * sqv) * dt / 4; sq += sqv * dt / 4; }
+          const sx = 1 - sq;   // width only, toward the contact edge
+          pA.setAttribute('transform', `translate(${34 * wind} 0) translate(51 141) scale(${sx} 1) translate(-51 -141)`);
+          pB.setAttribute('transform', `translate(${-34 * wind} 0) translate(54 141) scale(${sx} 1) translate(-54 -141)`);
+          // rectangles -> logo pieces over the flight, on a long gentle sine
+          const mu = span(t, .05, F_FLY), m = .5 - .5 * Math.cos(Math.PI * mu);
+          if (t < F_FLY) { pA.setAttribute('d', morphD(rA, lA, m)); pB.setAttribute('d', morphD(rB, lB, m)); morphed = false; }
+          else if (!morphed) { morphed = true; pA.setAttribute('d', dA); pB.setAttribute('d', dB); }   // exact curves while it holds
+          mk.style.opacity = span(t, 0, .4).toFixed(3);   // fade in at the start of the flight
+          if (t < END) raf = requestAnimationFrame(frame);
+          else { pA.setAttribute('transform', ''); pB.setAttribute('transform', ''); }   // finished: the logo stays
+        }
+        new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView && !raf) { t0 = 0; cycle = -1; raf = requestAnimationFrame(frame); } }, { threshold: .6 }).observe(mk);
+      })();
+      // impact squash: when the pieces hit, both get a little narrower (and a touch taller), then spring back to full width
+      const SQ = { k: 960, c: 12, kick: 6.6, startKick: -4.4 };   // spring sped up 2x to match the faster intro (k x4, damping and kicks x2)
+      let sq = 0, sqv = SQ.startKick, sqHit = false, lrPrevT = 0;   // starts with a springy stretch
+      function revealFrame(now) {
+        if (lrDone) return;
+        if (reduce) { lrDone = true; lr.remove(); startHeroVideo(); return; }   // no intro animation: open the site straight away
+        const t = (now - lrStart) / 1000;
+        const s = Math.min(W, H) * .26 / 137;                     // logo size on screen
+        const Px = 95, Py = 88;                                   // grow from inside the blue piece
+        const Qx = W / 2 + (Px - 68.5) * s, Qy = H / 2 + (Py - 71.5) * s;
+        // two equal rectangles slide in from left and right and become the two logo pieces
+        const p = clamp(t / FLY), e = p * (1.5 - .5 * p), wind = 1 - e;       // quick start, still moving when they "hit"
+        const dt = clamp(t - lrPrevT, 1 / 240, 1 / 30); lrPrevT = t;
+        if (t >= FLY && !sqHit) { sqHit = true; sqv = SQ.kick; }
+        for (let n = 0; n < 4; n++) { sqv += (-SQ.k * sq - SQ.c * sqv) * dt / 4; sq += sqv * dt / 4; }
+        const sx = 1 - sq, sy = 1;                                             // width only: squash toward the contact edge, height stays
+        lrA.setAttribute('transform', `translate(${-90 * wind} 0) translate(51 141) scale(${sx} ${sy}) translate(-51 -141)`);
+        lrB.setAttribute('transform', `translate(${90 * wind} 0) translate(54 141) scale(${sx} ${sy}) translate(-54 -141)`);
+        const mu = span(t, .05, FLY), m = .5 - .5 * Math.cos(Math.PI * mu);   // long, gentle sine ease
+        if (t < FLY) { lrPA.setAttribute('d', morphD(lrRectA, lrLogoA, m)); lrPB.setAttribute('d', morphD(lrRectB, lrLogoB, m)); }
+        else if (!lrMorphed) { lrMorphed = true; lrPA.setAttribute('d', lrDA0); lrPB.setAttribute('d', lrDB0); }   // exact curves for the big grow
+        // then the joined logo grows until the blue piece covers the whole screen
+        const u = clamp((t - FLY - HOLD) / GROW);
+        const g = Math.exp(Math.log(80) * Math.pow(u, 2.2));
+        lrAll.setAttribute('transform', `translate(${Qx} ${Qy}) scale(${s * g}) translate(${-Px} ${-Py})`);
+        lrAll.removeAttribute('visibility');
+        lr.style.opacity = 1 - span(u, .8, 1);
+        if (u >= 1) { lrDone = true; lr.remove(); startHeroVideo(); }
+      }
+
+      /* =============== loop =============== */
+      /* =============== smooth wheel scrolling (inertia) =============== */
+      window.smoothScroll = (() => {
+        if (reduce || !fine) return null;                    // touch devices keep their native scrolling
+        let target = scrollY, cur = scrollY, raf = 0, ours = -1;
+        const max = () => document.documentElement.scrollHeight - innerHeight;
+        function tick() {
+          cur += (target - cur) * .085;
+          if (Math.abs(target - cur) < .4) cur = target;
+          ours = Math.round(cur); scrollTo({ top: cur, behavior: 'instant' });   // instant: Bootstrap sets scroll-behavior:smooth on :root
+          raf = cur === target ? 0 : requestAnimationFrame(tick);
+        }
+        addEventListener('wheel', e => {
+          if (e.defaultPrevented || e.ctrlKey || e.target.closest('.offcanvas') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // stepped sections / zoom / open menu keep their own handling
+          e.preventDefault();
+          if (!raf) target = cur = scrollY;
+          const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+          target = clamp(target + d, 0, max());
+          if (!raf) raf = requestAnimationFrame(tick);
+        }, { passive: false });
+        // anything else that scrolls the page (keys, links, the services glide) takes over
+        addEventListener('scroll', () => { if (raf && Math.abs(scrollY - ours) > 3) { cancelAnimationFrame(raf); raf = 0; } }, { passive: true });
+        return { stop() { if (raf) cancelAnimationFrame(raf); raf = 0; } };
+      })();
+
+      /* =============== scroll reveal across the site =============== */
+      (() => {
+        const SEL = ['section:not(.hero) .eyebrow', 'section:not(.hero) h2', 'section:not(.hero) h3', 'section:not(.hero):not(.svc) p',
+          '.stat', '.btn-row', '.accordion-item', '.marquee', 'footer .foot > div', 'footer .foot__bottom'].join(',');
+        const skip = el => el.closest('#hero, .rv, #lead, .bento, .panels') || el.id === 'lead';
+        let items = [...document.querySelectorAll(SEL)].filter(el => !skip(el));
+        items = items.filter(el => !items.some(o => o !== el && o.contains(el)));   // reveal a block once, not its children as well
+        if (reduce) return;
+        items.forEach(el => el.classList.add('sr'));
+        const io = new IntersectionObserver(es => {
+          es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+            .forEach((e, i) => {
+              e.target.style.transitionDelay = Math.min(i, 6) * 140 + 'ms'; e.target.classList.add('in'); io.unobserve(e.target);
+              setTimeout(() => e.target.style.transitionDelay = '', 2400 + i * 140);
+            });
+        }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+        items.forEach(el => io.observe(el));
+      })();
+
+      function layout() { W = innerWidth; H = innerHeight; heroLayout(); dotsLayout(); }
+      addEventListener('resize', layout);
+      layout();
+      let prev = 0;
+      function loop(now) {
+        if (!t0) {                                              // site opens as the logo grows; ring pops right after
+          lrStart = now;
+          openAt = reduce ? now : now + (FLY + HOLD + GROW * .15) * 1000;
+          t0 = reduce ? now : now + (FLY + HOLD + GROW * .3) * 1000;
+        }
+        revealFrame(now);
+        const dt = prev ? Math.min(.05, (now - prev) / 1000) : .016; prev = now;
+        heroFrame(now); leadFrame(); svcFrame(); fuFrame(dt); lifeFrame(now); stepFrame(); dotsFrame(now, dt); curFrame(dt); headerFrame();
+        requestAnimationFrame(loop);
+      }
+      history.scrollRestoration = 'manual'; scrollTo(0, 0);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+
+</html>
