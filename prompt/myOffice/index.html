@@ -3229,9 +3229,9 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), inset 0 1px 1px rgba(255, 255, 255, .6), 0 4px 14px rgba(0, 0, 0, .25);
       color: #fff;
       font: inherit;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
-      letter-spacing: 1px;
+      letter-spacing: 0;
       font-variant-numeric: tabular-nums;
       cursor: pointer;
       transition: transform .2s, background .2s
@@ -3648,7 +3648,7 @@
             <a class="btn btn--blue" href="#contact">Book a tour</a>
           </div>
           <div class="film__bar" aria-hidden="true"><span></span><i class="film__knob"></i></div>
-          <button class="film__speed is-fast" type="button" aria-label="Scroll speed">2x</button>
+          <button class="film__speed is-fast" type="button" aria-label="Scroll speed">1.5x</button>
         </div>
         <button class="hfilm__skip" type="button">Skip Tour</button>
         <div class="hfilm__white" aria-hidden="true"></div>
@@ -3694,7 +3694,7 @@
             <a class="btn btn--blue" href="#contact">Book a tour</a>
           </div>
           <div class="film__bar" aria-hidden="true"><span></span><i class="film__knob"></i></div>
-          <button class="film__speed is-fast" type="button" aria-label="Scroll speed">2x</button>
+          <button class="film__speed is-fast" type="button" aria-label="Scroll speed">1.5x</button>
         </div>
         <button class="hfilm__skip" type="button">Skip Tour</button>
         <div class="hfilm__white" aria-hidden="true"></div>
@@ -6070,12 +6070,13 @@ void main(){
         bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
         bar.addEventListener('click', e => e.stopPropagation());
       });
-      // scroll speed button (under each film's progress bar): starts at 2x, then 3x -> 1x -> 2x; the wheel moves that much faster while a film is on
-      let filmSpeed = 2;   // starts at 2x
+      // scroll speed button (under each film's progress bar): starts at 1.5x, then 2x -> 3x -> 1x -> 1.5x; the wheel moves that much faster while a film is on
+      const SPEEDS = [1, 1.5, 2, 3];
+      let filmSpeed = 1.5;   // starts at 1.5x
       const speedBtns = films.map(f => f.el.querySelector('.film__speed')).filter(Boolean);
       speedBtns.forEach(btn => btn.addEventListener('click', e => {
         e.stopPropagation();
-        filmSpeed = filmSpeed % 3 + 1;
+        filmSpeed = SPEEDS[(SPEEDS.indexOf(filmSpeed) + 1) % SPEEDS.length];
         speedBtns.forEach(b => { b.textContent = filmSpeed + 'x'; b.classList.toggle('is-fast', filmSpeed > 1); });
       }));
       window.filmBoost = () => {
