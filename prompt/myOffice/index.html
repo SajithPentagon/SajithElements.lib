@@ -4899,7 +4899,7 @@
     const HOT_LOGW = 0.494;
     const SKIRT_ANCHOR = [0.023, 0.162, 0.183, -1.659];
     let DARK = document.documentElement.dataset.theme === 'dark';   // dark theme (index2.html default; the theme switch flips it live)
-    const SKIRTS = [[0.97, 0.98, 1], [0.06, 0.09, 0.13]];   // light / dark
+    const SKIRTS = [[0.97, 0.98, 1], [0.036, 0.054, 0.078]];   // light / dark
     let SKIRT = SKIRTS[+DARK];   // soft skirt under the bright core (peach in the original; near-white here)
     const SHADE_A = 1.012;
     const SHADE_B = -0.036;
@@ -5680,11 +5680,11 @@
     // white palette: soft cool off-whites (pure white would leave the paper shading nothing to darken), so the discs read as white paper
     const PALETTES = [null, {
       // dark theme: near-black paper with a faint blue glow
-      background: "#020305", baseColor: "#06090D", accentColor: "#0E1620",
+      background: "#020305", baseColor: "#06090D", accentColor: "#080D13",
       advanced: {
         ...__originkitPresetProps.advanced,
-        cornerColor: "#010203", outerColor: "#04070A", magentaColor: "#0A1119", pinkColor: "#0F1925",
-        washColor: "#111C29", cyanColor: "#0B1520", edgePinkColor: "#09111A", glowColor: "#16263A"
+        cornerColor: "#010203", outerColor: "#04070A", magentaColor: "#060A0F", pinkColor: "#090F16",
+        washColor: "#0A1119", cyanColor: "#070D13", edgePinkColor: "#050A10", glowColor: "#0D1723"
       }
     }];
     PALETTES[0] = {
