@@ -836,7 +836,7 @@
       position: absolute;
       inset: -2px;
       border-radius: 50%;
-      border: 2px solid #d3d3d3;   /* light gray ring */
+      border: 2px solid var(--sky);
       animation: gpin 3.2s cubic-bezier(.2, .7, .3, 1) infinite
     }
 
@@ -3031,7 +3031,7 @@
 
     /* the circle is white; the video fills it once it has faded in (--ri: the video's circle, set from JS) */
     .hfilm {
-      background: #fff
+      background: #e6e6e6   /* light gray circle */
     }
 
     .hfilm .film__box {
@@ -3062,7 +3062,7 @@
     .hfilm__white {
       position: absolute;
       inset: 0;
-      background: #fff;
+      background: #e6e6e6;
       opacity: var(--w, 1);
       pointer-events: none
     }
