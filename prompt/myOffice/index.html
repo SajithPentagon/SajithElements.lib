@@ -4581,17 +4581,17 @@
 
             float k = max(kFull, kNew);
             float f = dot(n, normalize(cameraPosition - vW));
-            float face = clamp(f * 3., 0., 1.);   /* dots dim toward the rim */
+            float face = clamp(f * 5., 0., 1.);   /* dots dim toward the rim */
             /* depth: dots facing the viewer are dark, they lighten toward the edge where the globe turns away */
-            /* blue and solid in front, fading to light grey and faint (about 15%) toward the edge */
-            float depth = smoothstep(.4, 1., f);
+            /* blue and solid in front, fading to light grey and faint (about 35%) toward the edge */
+            float depth = smoothstep(.1, .85, f);
             /* zoomed in, the land faces the camera everywhere: then the dots fade toward the edges of the screen instead */
             vec2 hc = uRes * .5;
             float sd = length(gl_FragCoord.xy - hc) / length(hc);          /* 0 at the centre of the screen, 1 in the corners */
             depth = min(depth, mix(1., 1. - smoothstep(.05, .7, sd), uZoom));
             depth = max(depth, nMax);                                       /* dots gathered at the focus show in full colour */
             vec3 dotCol = mix(uColFar, uCol, depth);
-            float dotA = mix(.08, 1., depth);
+            float dotA = mix(.35, 1., depth);
             /* a lit sphere instead of a flat disc: soft light from the upper left, a shaded far side and atmospheric haze at the rim
                (all fade away as the zoom lands, so the close-up stays clean) */
             float lit = dot(n, uLight), shadeAmt = 1. - uZoom;
