@@ -5550,8 +5550,8 @@
             pressY = ty;
             pressAge = 0;
           } else if (pressAge <= PRESS_LIFE) pressAge += dt;
-          const kp = 1 - Math.exp(-dt / 0.08);
-          const kh = 1 - Math.exp(-dt / 0.15);
+          const kp = 1 - Math.exp(-dt / 0.4);   // the discs follow the pointer slowly
+          const kh = 1 - Math.exp(-dt / 0.4);
           mx += (tx - mx) * kp;
           my += (ty - my) * kp;
           hov += (over - hov) * kh;
