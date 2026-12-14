@@ -4084,7 +4084,7 @@
            data-a / data-b on a .film__beat = the part of the video's scroll (0-1) where that text shows -->
       <div class="hfilm" id="film-marina" data-screens="24.6" role="region" aria-label="Marina Plaza, Dubai Marina">
         <div class="film__box">
-          <video class="film__vid" src="video/buildings/marina-entry.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
+          <video class="film__vid" src="video/buildings/marina-entry.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
           <div class="film__tint" aria-hidden="true"></div>
           <div class="film__shade" aria-hidden="true"></div>
           <div class="film__top">
@@ -4131,7 +4131,7 @@
       </div>
       <div class="hfilm" id="film-downtown" data-screens="26.1" role="region" aria-label="Boulevard Plaza, Downtown Dubai">
         <div class="film__box">
-          <video class="film__vid" src="video/buildings/downtown-entry.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
+          <video class="film__vid" src="video/buildings/downtown-entry.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
           <div class="film__tint" aria-hidden="true"></div>
           <div class="film__shade" aria-hidden="true"></div>
           <div class="film__top">
@@ -6682,8 +6682,8 @@ void main(){
         let cover = false;
         films.forEach(f => {
           const s0 = f.s, s1 = s0 + OPEN, s2 = s1 + f.screens, s3 = s2 + f.close;
-          // start loading a film a little before its turn; prime it so iOS paints frames when seeking
-          if (!f.primed && u > s0 - 1.5) { f.primed = true; f.vid.preload = 'auto'; const pr = f.vid.play(); if (pr) pr.then(() => f.vid.pause()).catch(() => { }); }
+          // load the films as the page loads, not when they come up; prime it so iOS paints frames when seeking
+          if (!f.primed) { f.primed = true; f.vid.preload = 'auto'; const pr = f.vid.play(); if (pr) pr.then(() => f.vid.pause()).catch(() => { }); }
           const on = u > s0 && (f.end || u < s3);   // the last film stays up (white) to the end of the hero, so the map never shows again
           if (on !== f.on) { f.on = on; f.el.classList.toggle('is-on', on); }
           if (!on) { f.last = 0; if (f.full) { f.full = false; f.el.classList.remove('is-full'); } return; }
