@@ -4662,11 +4662,11 @@
         // 3) it zooms in (e)
         const spinP = sm(span(z, 0, .6)), rise = sm(span(z, .25, .6)), turn = sm(span(z, .25, .65)), e = sm(span(z, .3, 1));
         // the globe leans toward the pointer (as the discs do): it drifts a little that way and turns the pointed-at side to face you
-        const lk = 1 - Math.exp(-dt * 1.2), dprL = U.uDpr.value;
+        const lk = 1 - Math.exp(-dt * 2), dprL = U.uDpr.value;
         const ltx = hov.on && !reduce ? hov.x / (w * dprL) - .5 : 0, lty = hov.on && !reduce ? .5 - hov.y / (h * dprL) : 0;   // y: down is +
         lean.x += (ltx - lean.x) * lk; lean.y += (lty - lean.y) * lk;
-        const lat = mix(LAT0 + (reduce ? 0 : Math.sin(t * .2) * 1.5) - lean.y * 6, T.lat, turn);
-        const lon = mix(lon0() - (1 - giSpin) * 320 + (reduce ? 0 : Math.sin(t * .13) * 3) + lean.x * 8, T.lon, spinP);
+        const lat = mix(LAT0 + (reduce ? 0 : Math.sin(t * .2) * 1.5) - lean.y * 10, T.lat, turn);
+        const lon = mix(lon0() - (1 - giSpin) * 320 + (reduce ? 0 : Math.sin(t * .13) * 3) + lean.x * 14, T.lon, spinP);
         const altZ = Math.exp(mix(Math.log(ALT0), Math.log(ALT1), e));
         const alt = gi < 1 ? Math.exp(mix(Math.log(ALT_S), Math.log(altZ), giGrow)) : altZ;
         cam.position.set(...toV(lat, lon, R + alt)); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0);
@@ -4679,14 +4679,14 @@
         v3.set(...toV(T.lat, T.lon)).applyMatrix4(cam.matrixWorldInverse);
         const yT = v3.z < -1e-6 ? (1 - v3.y / -v3.z / Math.tan(cam.fov * rad / 2)) / 2 * h : h / 2;   // where they'd sit with no offset
         const lw = 1 - sm(span(z, .6, 1));   // the mouse lean fades out as the zoom lands: the zoomed map and its names hold still
-        let off = 1 - rise, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .05 * lw;
+        let off = 1 - rise, dx = (w < 760 ? 0 : GX - .5) * w * off + lean.x * w * .08 * lw;
         // as the zoom lands, the map slides so Dubai Marina sits on the left (about a quarter across); phones keep it as is
         const mk = w < 760 ? 0 : sm(span(z, .65, 1));
         if (mk > 0) {
           v3.set(...toV(MARINA.lat, MARINA.lon)).applyMatrix4(cam.matrixWorldInverse);
           if (v3.z < -1e-6) dx += mk * (w * .25 - (v3.x / -v3.z / (Math.tan(cam.fov * rad / 2) * cam.aspect) + 1) / 2 * w);
         }
-        const dy = (GY - .5) * h * off * giPos + rise * (h / 2 - yT) + lean.y * h * .05 * lw;
+        const dy = (GY - .5) * h * off * giPos + rise * (h / 2 - yT) + lean.y * h * .08 * lw;
         cam.setViewOffset(w, h, -dx, -dy, w, h); cam.updateProjectionMatrix();
         // grid spacing: the level whose dots sit GAP px apart at the centre of the view; the next level's extra dots fade in
         const pxPerDeg = h / (2 * Math.tan(cam.fov * rad / 2)) * rad / alt;
