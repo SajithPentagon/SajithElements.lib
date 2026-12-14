@@ -965,9 +965,75 @@
       }
     }
   </style>
+  <!-- password lock: the page stays hidden until the password is entered (remembered until the tab is closed).
+       Only a SHA-256 hash of the password is stored here. -->
+  <script>
+    (() => { try { if (sessionStorage.getItem('lib-unlocked') !== '1') document.documentElement.classList.add('locked'); } catch (e) { document.documentElement.classList.add('locked'); } })();
+  </script>
+  <style>
+    html.locked body > :not(#gate) { display: none !important }
+    html.locked, html.locked body { overflow: hidden }
+    #gate { display: none }
+    html.locked #gate {
+      position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; padding: 24px;
+      background: radial-gradient(ellipse at 50% 30%, #10226a 0%, #050d2b 55%, #020617 100%);
+      font-family: "Inter Tight", "Segoe UI", system-ui, sans-serif; color: #f3f6ff
+    }
+    #gate form {
+      width: min(380px, 100%); padding: 34px 30px; border-radius: 22px; text-align: center;
+      background: rgba(12, 24, 74, .55); border: 1px solid rgba(140, 165, 255, .26);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .45)
+    }
+    #gate h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: -.01em }
+    #gate p { margin: 0 0 22px; color: #9aa7d4; font-size: 14px }
+    #gate input {
+      width: 100%; padding: 13px 16px; border-radius: 12px; font: inherit; font-size: 15px; color: #f3f6ff;
+      background: rgba(2, 6, 23, .6); border: 1px solid rgba(140, 165, 255, .26); outline: none
+    }
+    #gate input:focus { border-color: #7f98ff; box-shadow: 0 0 0 3px rgba(58, 92, 255, .3) }
+    #gate button {
+      width: 100%; margin-top: 12px; padding: 13px 16px; border: 0; border-radius: 12px; cursor: pointer;
+      font: inherit; font-size: 15px; font-weight: 600; color: #fff; background: #3a5cff; transition: background .2s
+    }
+    #gate button:hover { background: #4169e1 }
+    #gate .err { min-height: 20px; margin: 12px 0 0; color: #ff8a8a; font-size: 13px }
+    #gate.shake form { animation: gateShake .4s }
+    @keyframes gateShake { 25% { transform: translateX(-8px) } 50% { transform: translateX(8px) } 75% { transform: translateX(-4px) } }
+  </style>
 </head>
 
 <body>
+  <div id="gate">
+    <form autocomplete="off">
+      <h1>Sajith'sElements Library</h1>
+      <p>Enter the password to continue</p>
+      <input type="password" aria-label="Password" placeholder="Password" required>
+      <button type="submit">Unlock</button>
+      <div class="err" role="alert"></div>
+    </form>
+  </div>
+  <script>
+    (() => {
+      const HASH = '2010fc71f0c597040eb0342d7cdde89b15f42927ac38dbc6c0efbb517d23c0a6';
+      const gate = document.getElementById('gate'), form = gate.querySelector('form'), input = gate.querySelector('input'), err = gate.querySelector('.err');
+      if (!document.documentElement.classList.contains('locked')) return;
+      input.focus();
+      const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (await sha(input.value) === HASH) {
+          try { sessionStorage.setItem('lib-unlocked', '1'); } catch (x) { }
+          document.documentElement.classList.remove('locked');
+          dispatchEvent(new Event('resize'));   // let the page lay itself out now that it is visible
+        } else {
+          err.textContent = 'Wrong password';
+          input.value = ''; input.focus();
+          gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+        }
+      });
+    })();
+  </script>
 
   <!-- background "P": decorative, behind everything -->
   <div class="bg-p" aria-hidden="true">
