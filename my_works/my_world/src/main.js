@@ -17,6 +17,7 @@ import { createFactory, createHighlight } from "./factory.js";
 import { createSite, outside, height } from "./site.js";
 import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
+import { createWildfire } from "./wildfire.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
 import { createFurnace } from "./stations/furnace.js";
@@ -209,6 +210,9 @@ async function boot() {
     clearTimeout(saveT);   // debounced: the time-lapse changes the hour every frame
     saveT = setTimeout(() => { try { localStorage.setItem("lumen-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
   });
+  // a summer wildfire in the forest beyond the runway (only burns in summer)
+  const wildfire = createWildfire({ scene, seasons, height });
+  scene.add(wildfire.root);
   renderer.compile(scene, camera);
 
   const director = new CameraDirector({ camera, controls, sim, shipping, highlight });
@@ -233,6 +237,7 @@ async function boot() {
     site.update(realT);
     seasons.update(dt);
     airport.update(dt);
+    wildfire.update(dt);
     highlight.update(realT, dt);
     director.update(dt);
     controls.update(dt);
@@ -244,7 +249,7 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, gtao, site, airport, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, gtao, site, airport, wildfire, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
   // opening: from a wide shot of the plant and the airport, fly in to the airport; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
