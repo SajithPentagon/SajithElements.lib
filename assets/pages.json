@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "swell-ocean",
+    "href": "my_works/swell ocean/index.html",
+    "title": "Swell Ocean",
+    "desc": "Six real-time FFT oceans at sunset, noon and dusk: choppy swell, a widening sun-glitter path, backlit crests and foam; hover for a gust, hold for a squall, tap for a ring",
+    "category": "WebGL / 3D",
+    "tags": [
+      "hero",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A Tessendorf FFT ocean with sky reflection and sun glitter",
+    "prompt": "Build a real-time FFT ocean in plain JS and raw WebGL2, no libraries. Use two Tessendorf cascades (a swell patch and a detail patch about 7x smaller, 128x128 each) split by wavenumber so they do not overlap. Seed a Phillips spectrum with mulberry32 Gaussians and normalise it to a target rms height from the wind. Every frame advance h0(k)e^{iwt} + conj(h0(-k))e^{-iwt} in a fragment shader, packing height, choppy displacement, slopes and Jacobian terms two-for-one into complex pairs across two MRT float targets, then invert with 7 + 7 Stockham radix-2 passes (rows then columns). Assemble a mipmapped half-float displacement texture and a surface texture of slopes, Jacobian and foam, where foam builds where the Jacobian folds and fades each frame. Draw the sea as a projected grid whose rows are spaced evenly by elevation angle to the horizon, displaced in the vertex shader with a distance-based mip level. Shade with Fresnel sky reflection, a Beckmann sun-glitter lobe whose roughness grows with distance, light glowing through backlit crests and haze into the horizon; paint a gradient sky with a horizon band, sun disc and halo and fbm cloud streaks, and tone-map with ACES. Hovering adds a cat's-paw patch of fine ruffles under the pointer, holding raises a squall (rougher water, more foam, faster darker clouds), tapping sends an expanding ring; the view turns slightly toward the pointer and the sea rises into view on load."
+  },
+  {
     "slug": "still-sunset-meadow",
     "href": "my_works/still sunset meadow/index.html",
     "title": "Still Sunset Meadow",
