@@ -64,7 +64,7 @@
     <a class="back" href="../../index.html">All elements</a>
   </header>
   <h1>Water that <span>answers back.</span></h1>
-  <p class="lead">Six backgrounds running a real damped wave simulation on a half-float grid. Drag across one and the drops spread, bounce off the edges and interfere; the slopes catch studio light and bend the haze underneath. Click a card to open it with its controls.</p>
+  <p class="lead">Six backgrounds running a real damped wave simulation on a half-float grid. Move the pointer across one and the ripples spread, bounce off the edges and interfere; the slopes catch studio light and bend the haze underneath. Click a card to open it with its controls.</p>
   <div class="grid" id="grid"></div>
   <p class="hint">Move the pointer over a card to stir it. Each card pauses while it is off screen.</p>
   <footer>Built from scratch in raw WebGL after the look and controls of Originkit's “Elemental Water” component (its source is not published).</footer>
@@ -74,10 +74,10 @@
   <div class="stage" id="viewStage"></div>
   <div class="bar">
     <h2 id="viewTitle"></h2>
-    <span><button class="btn" id="calm" type="button">Splash</button> <button class="btn" id="togglePanel" type="button">Controls</button> <button class="btn" id="close" type="button">Close ✕</button></span>
+    <span><button class="btn" id="togglePanel" type="button">Controls</button> <button class="btn" id="close" type="button">Close ✕</button></span>
   </div>
   <div class="panel" id="panel"></div>
-  <div class="tip">Drag to stir · press to drop · Esc to close</div>
+  <div class="tip">Move the pointer to stir · Esc to close</div>
 </div>
 
 <script src="water.js"></script>
@@ -88,17 +88,17 @@
   /* ---------- the six elements ---------- */
   const ELEMENTS = [
     { name: "Deep", tag: "Base · navy", props: {} },
-    { name: "Mercury", tag: "Silver · glint", props: { background: "#0b0d10", baseColor: "#e9eef5", rain: 70, water: { ripple: 130, glint: 140, haze: 70 } } },
+    { name: "Mercury", tag: "Silver · glint", props: { background: "#0b0d10", baseColor: "#e9eef5", water: { ripple: 130, glint: 140, haze: 70 } } },
     { name: "Lagoon", tag: "Teal · haze", props: { background: "#012024", baseColor: "#7ff3e2", zoom: 80, water: { haze: 140, refraction: 140 } } },
-    { name: "Violet Ink", tag: "Purple · slow", props: { background: "#07040f", baseColor: "#a98bff", speed: 32, rain: 30, water: { damping: 990 } } },
-    { name: "Molten", tag: "Amber · fast", props: { background: "#120502", baseColor: "#ffb067", speed: 75, rain: 80, water: { ripple: 120, glint: 120 } } },
-    { name: "Hero", tag: "Background · text", overlay: ["Make some waves", "Elemental Water as a hero background"], props: { background: "#030a14", baseColor: "#bcd6ff", rain: 35, water: { haze: 120 } } },
+    { name: "Violet Ink", tag: "Purple · slow", props: { background: "#07040f", baseColor: "#a98bff", speed: 32, water: { damping: 990 } } },
+    { name: "Molten", tag: "Amber · fast", props: { background: "#120502", baseColor: "#ffb067", speed: 75, water: { ripple: 120, glint: 120 } } },
+    { name: "Hero", tag: "Background · text", overlay: ["Make some waves", "Elemental Water as a hero background"], props: { background: "#030a14", baseColor: "#bcd6ff", water: { haze: 120 } } },
   ];
 
   /* ---------- grid of live cards, paused while off screen ---------- */
   const gridEl = document.getElementById("grid");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const motion = (p) => (calm ? { ...p, rain: 0, speed: Math.min(p.speed || 50, 30) } : p);
+  const motion = (p) => (calm ? { ...p, speed: Math.min(p.speed || 50, 30) } : p);
   const overlay = (el) => (el.overlay ? `<div class="over"><b>${el.overlay[0]}</b><span>${el.overlay[1]}</span></div>` : "");
   const cards = ELEMENTS.map((el, i) => {
     const fig = document.createElement("figure");
@@ -106,7 +106,7 @@
     fig.setAttribute("aria-label", "Open " + el.name);
     fig.innerHTML = `<div class="stage">${overlay(el)}</div><figcaption><b>${el.name}</b><small>${el.tag}</small></figcaption>`;
     gridEl.append(fig);
-    const water = ElementalWater.mount(fig.querySelector(".stage"), { ...motion(el.props), resolution: 256, seed: 11 + i * 17, paused: true });
+    const water = ElementalWater.mount(fig.querySelector(".stage"), { ...motion(el.props), resolution: 256, paused: true });
     let downAt = null;
     fig.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY, performance.now()]));
     // a still click opens; a drag across the card just stirs the water
@@ -133,7 +133,6 @@
     ["zoom", "Zoom %", "range", 30, 250],
     ["Animation"],
     ["speed", "Speed", "range", 0, 100],
-    ["rain", "Rain", "range", 0, 100],
     ["Water"],
     ["water.ripple", "Ripple", "range", 0, 200],
     ["water.refraction", "Refraction", "range", 0, 200],
@@ -177,7 +176,7 @@
     document.body.style.overflow = "hidden";
     document.getElementById("viewTitle").textContent = el.name;
     stage.innerHTML = overlay(el);
-    big = ElementalWater.mount(stage, { ...motion(el.props), seed: 3 + i });
+    big = ElementalWater.mount(stage, { ...motion(el.props) });
     buildPanel();
     document.getElementById("close").focus();
   }
@@ -196,10 +195,6 @@
   const fromHash = () => { const i = ELEMENTS.findIndex((el) => "#" + slug(el) === location.hash); if (i >= 0 && !viewOpen) open(i); };
   addEventListener("hashchange", fromHash);
   fromHash();
-  document.getElementById("calm").addEventListener("click", () => {
-    if (!big) return;
-    for (let k = 0; k < 5; k++) big.drop(0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5, 0.03 + Math.random() * 0.04, 2 + Math.random() * 1.5);
-  });
   document.getElementById("close").addEventListener("click", close);
   document.getElementById("togglePanel").addEventListener("click", () => panel.classList.toggle("hide"));
   addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
