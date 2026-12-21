@@ -351,14 +351,14 @@ body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 72px); }
 @keyframes ld-turn { to { transform: rotateZ(360deg); } }
 .ld-planet { position: absolute; left: 50%; top: 0; border-radius: 50%; transform-style: preserve-3d; animation: ld-upright linear infinite; animation-duration: inherit; }
 @keyframes ld-upright { from { transform: translate(-50%, -50%) rotateZ(0) rotateX(-70deg); } to { transform: translate(-50%, -50%) rotateZ(-360deg) rotateX(-70deg); } }
-.mercury { width: 6px; height: 6px; background: radial-gradient(circle at 35% 35%, #d9d4cc, #8a847c); }
-.venus { width: 10px; height: 10px; background: radial-gradient(circle at 35% 35%, #fff1c9, #d6a85c); box-shadow: 0 0 8px rgba(255, 220, 150, 0.4); }
-.earth { width: 12px; height: 12px; background: radial-gradient(circle at 35% 35%, #9fe0ff, #2a7fd6 55%, #1c4f8f); box-shadow: inset -2px -1px 0 rgba(60, 170, 90, 0.8), 0 0 10px rgba(90, 170, 255, 0.55); }
-.mars { width: 9px; height: 9px; background: radial-gradient(circle at 35% 35%, #ffb08a, #c2502a); }
-.jupiter { width: 22px; height: 22px; background: repeating-linear-gradient(0deg, #d9b48a 0 3px, #b9824f 3px 5px, #efd8b8 5px 7px); box-shadow: inset -4px -3px 6px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 200, 140, 0.35); }
-.saturn { width: 17px; height: 17px; background: radial-gradient(circle at 35% 35%, #fbe7b5, #caa15c); }
-.saturn::after { content: ""; position: absolute; left: -9px; right: -9px; top: 50%; height: 6px; margin-top: -3px; border-radius: 50%; border: 2px solid rgba(235, 210, 160, 0.75); transform: rotate(-18deg); }
-.ld-sun { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; border-radius: 50%; transform: rotateX(-70deg); background: radial-gradient(circle at 40% 40%, #fffbe6, #ffd34d 40%, #ff8a1f 75%, #e0520c); box-shadow: 0 0 30px 8px rgba(255, 170, 60, 0.65), 0 0 90px 30px rgba(255, 120, 30, 0.25); animation: ld-sun 3s ease-in-out infinite; }
+.mercury { width: 4px; height: 4px; background: radial-gradient(circle at 35% 35%, #d9d4cc, #8a847c); }
+.venus { width: 6px; height: 6px; background: radial-gradient(circle at 35% 35%, #fff1c9, #d6a85c); box-shadow: 0 0 8px rgba(255, 220, 150, 0.4); }
+.earth { width: 7px; height: 7px; background: radial-gradient(circle at 35% 35%, #9fe0ff, #2a7fd6 55%, #1c4f8f); box-shadow: inset -1px -1px 0 rgba(60, 170, 90, 0.8), 0 0 7px rgba(90, 170, 255, 0.55); }
+.mars { width: 5px; height: 5px; background: radial-gradient(circle at 35% 35%, #ffb08a, #c2502a); }
+.jupiter { width: 13px; height: 13px; background: repeating-linear-gradient(0deg, #d9b48a 0 2px, #b9824f 2px 3px, #efd8b8 3px 4px); box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 200, 140, 0.35); }
+.saturn { width: 10px; height: 10px; background: radial-gradient(circle at 35% 35%, #fbe7b5, #caa15c); }
+.saturn::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 4px; margin-top: -2px; border-radius: 50%; border: 1.5px solid rgba(235, 210, 160, 0.75); transform: rotate(-18deg); }
+.ld-sun { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border-radius: 50%; transform: rotateX(-70deg); background: radial-gradient(circle at 40% 40%, #fffbe6, #ffd34d 40%, #ff8a1f 75%, #e0520c); box-shadow: 0 0 30px 8px rgba(255, 170, 60, 0.65), 0 0 90px 30px rgba(255, 120, 30, 0.25); animation: ld-sun 3s ease-in-out infinite; }
 @keyframes ld-sun { 50% { box-shadow: 0 0 40px 12px rgba(255, 180, 70, 0.75), 0 0 120px 40px rgba(255, 120, 30, 0.3); } }
 #loader .loader-title { font-size: 34px; font-weight: 300; letter-spacing: -0.02em; color: #fff; }
 #loader .loader-title b { font-weight: 600; background: linear-gradient(90deg, #7cc4ff, #ffb36b); -webkit-background-clip: text; background-clip: text; color: transparent; }
