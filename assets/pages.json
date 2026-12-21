@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "cursor-ring-field",
+    "href": "my_works/cursor ring field/index.html",
+    "title": "Cursor Ring Field",
+    "desc": "Six fields of scattered capsules: a soft ring trails the pointer, lighting the points it crosses and shoving them outward before they drift back; with no pointer the ring wanders",
+    "category": "WebGL / Particles",
+    "tags": [
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A field of capsules lit and pushed by a soft ring that trails the pointer",
+    "prompt": "Build a cursor ring field in plain JS and raw WebGL2, no libraries. Scatter capsules on a jittered grid covering the frame (homes in an RG32F texture). Keep per-point state in a half-float texture that ping-pongs every frame: the outward push and the brightness, each keeping 80% of the last frame (at 60 fps) so points are shoved as the ring passes and drift back instead of snapping. The ring is not geometry: it is smoothsteps of each point's home distance to the ring centre (a dim inside, a lit band, a mid-bright outside), with a slow noise wobbling its edge, so it stays circular however fast it moves. Draw the capsules as instanced quads with an anti-aliased capsule SDF, sized by brightness, each rotated to face the ring centre with a little noise on the angle so the alignment never bands into spokes. The pointer moves the ring with an eased follow; with no pointer it wanders on two slow value-noise walks. Colour each point from value noise drifting over time, mapped through up to five evenly spaced stops (default aqua, teal, green, lime on #04050A). Fall back to the same maths without memory when float render targets are missing. Props: background, density, dotSize, cameraDistance, ring (radius, softness, push, ripple), speed and colors. Show six variants in a grid of live cards that pause off screen; clicking one opens it full screen with controls for every prop."
+  },
+  {
     "slug": "sleepy-cube",
     "href": "my_works/sleepy cube/index.html",
     "title": "Sleepy Cube",
