@@ -134,6 +134,13 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
   };
   places.addEventListener("click", (e) => { const b = e.target.closest("button[data-place]"); if (b) goSite(b.dataset.place); });
 
+  // ---- side menu: seasons, weather, time of day and the playback controls
+  const menuBtn = $("menu-btn");
+  menuBtn.addEventListener("click", () => {
+    const open = document.body.classList.toggle("menu-open");
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+
   // ---- views row: under the places, the views of the place picked
   const viewsNav = $("views");
   const VIEWS = {

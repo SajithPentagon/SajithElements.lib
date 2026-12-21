@@ -42,6 +42,7 @@ window.__bootTimes = [];
 const progress = (k, text) => {
   window.__bootTimes.push([Math.round(performance.now() - bootT0), text || ""]);
   $("loader-fill").style.width = `${Math.round(k * 100)}%`;
+  if ($("loader-pct")) $("loader-pct").textContent = `${Math.round(k * 100)}%`;
   if (text) $("loader-step").textContent = text;
 };
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -219,7 +220,7 @@ async function boot() {
   const firecopter = createFireCopter({ assets, scene, seasons, height, wildfire });
   scene.add(firecopter.root);
   // my office: a multi-storey tower across the road, its 6th floor built from the office seating plan
-  const office = createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height });
+  const office = createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets });
   scene.add(office.root);
   renderer.compile(scene, camera);
 

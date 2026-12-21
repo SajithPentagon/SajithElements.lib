@@ -6,19 +6,26 @@
   <title>My World Tour · Office, Airport &amp; Glass Factory</title>
   <meta name="description" content="Interactive 3D digital twin of a glass bottle manufacturing plant: melting, forming, annealing, inspection, labelling, packing, palletising and shipping." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23ffffff%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-family=%22Georgia%22 font-size=%2236%22 font-weight=%22700%22 fill=%22%23111827%22 text-anchor=%22middle%22%3EL%3C/text%3E%3C/svg%3E" />
-  <script type="module" crossorigin src="./assets/index-ld9nyC3p.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BtwMIqbv.css">
+  <script type="module" crossorigin src="./assets/index-CBBF_DAH.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DoCbCOz8.css">
 </head>
 <body class="minimal">
   <canvas id="scene"></canvas>
 
   <div id="loader">
+    <div class="ld-sky" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="loader-inner">
-      <div class="brand-mark">W</div>
-      <div class="loader-title">My World Tour</div>
-      <div class="loader-sub">Opening the airport and the glass factory</div>
+      <div class="ld-orbit" aria-hidden="true">
+        <span class="ld-ring r1"></span><span class="ld-ring r2"></span><span class="ld-ring r3"></span>
+        <span class="ld-dot d1"></span><span class="ld-dot d2"></span><span class="ld-dot d3"></span>
+        <div class="ld-core"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/></svg></div>
+      </div>
+      <div class="loader-title">My World <b>Tour</b></div>
+      <div class="loader-sub">
+        <span class="ld-chip">My office</span><span class="ld-sep"></span><span class="ld-chip">Airport</span><span class="ld-sep"></span><span class="ld-chip">Glass factory</span>
+      </div>
       <div class="loader-bar"><span id="loader-fill"></span></div>
-      <div class="loader-step" id="loader-step">Preparing</div>
+      <div class="ld-foot"><span class="loader-step" id="loader-step">Preparing</span><span class="ld-pct" id="loader-pct">0%</span></div>
     </div>
   </div>
 
@@ -29,6 +36,8 @@
       <div class="brand-sub"><i class="live"></i>Live office, airport &amp; glass factory</div>
     </div>
   </header>
+
+  <button class="menu-btn glass" id="menu-btn" title="Seasons, weather and controls" aria-expanded="false" aria-controls="env"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 
   <nav class="places glass" id="places" aria-label="Locations">
     <button data-place="office" title="My office (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4.5h10V21M15 9h4v12M3 21h18M8 8h4M8 11.5h4M8 15h4"/></svg><span>My office</span></button>

@@ -26,29 +26,27 @@ const PLATE = [15, 15, 1905, 1425];               // the floor plate (plan px)
 // ---------------------------------------------------------------- the plan's walls and rooms (plan px)
 // [x0, y0, x1, y1, kind]  kind: "w" painted wall, "g" glass partition (doorways are cut where the plan has doors)
 const WALLS = [
-  [15, 245, 475, 245, "w"], [475, 15, 475, 445, "w"],                                  // call centre room
+  [15, 245, 475, 245, "g"], [475, 15, 475, 445, "w"],                                  // call centre room
   [480, 180, 745, 180, "w"], [745, 15, 745, 180, "w"],                                 // dry pantry
   [480, 245, 605, 245, "w"], [605, 180, 605, 245, "w"],                                // server store
-  [750, 180, 942, 180, "g"], [944, 15, 944, 180, "w"], [946, 180, 1208, 180, "g"],     // Hiroshima, Kawasaki
+  [750, 180, 942, 180, "g"], [944, 15, 944, 180, "g"], [946, 180, 1208, 180, "g"],     // Hiroshima, Kawasaki
   [1208, 15, 1208, 365, "w"], [1377, 15, 1377, 365, "w"], [1208, 365, 1377, 365, "w"], // building pantry
   [480, 365, 1208, 365, "w"], [1380, 365, 1380, 445, "w"],                             // HR area / corridor
   [1615, 15, 1615, 340, "w"], [1615, 340, 1905, 340, "w"],                             // pantry
   [1687, 345, 1687, 432, "w"], [1687, 432, 1905, 432, "w"],                            // server room
   [1687, 432, 1687, 712, "g"], [1687, 712, 1905, 712, "w"],                            // Tokyo
   [1687, 712, 1687, 900, "g"], [1687, 900, 1905, 900, "w"],                            // Osaka
-  [425, 1045, 425, 1125, "w"], [1343, 1045, 1343, 1125, "w"], [425, 1125, 1378, 1125, "w"],   // lower corridor
+  [425, 1045, 425, 1125, "w"], [1343, 1045, 1343, 1125, "w"], [425, 1125, 1125, 1125, "w"], [1125, 1125, 1378, 1125, "g"],   // lower corridor
   [1125, 1125, 1125, 1425, "g"], [1378, 1125, 1378, 1425, "g"],                        // reception waiting area
-  [15, 1122, 237, 1122, "w"], [237, 1122, 237, 1425, "g"],                             // GM room
-  [240, 1230, 410, 1230, "w"], [410, 1230, 410, 1425, "g"],                            // AGM room
-  [1700, 1278, 1905, 1278, "w"], [1700, 1278, 1700, 1425, "g"],                        // HR room
+  [15, 1122, 237, 1122, "g"], [237, 1122, 237, 1425, "g"],                             // GM room
+  [240, 1230, 410, 1230, "g"], [410, 1230, 410, 1425, "g"],                            // AGM room
+  [1700, 1278, 1905, 1278, "g"], [1700, 1278, 1700, 1425, "g"],                        // HR room
   // the core (open, no roof): stairs at the top, the fire stair, washrooms and a store along the bottom
   [430, 450, 990, 450, "w"], [430, 450, 430, 1040, "w"], [990, 450, 990, 1040, "w"], [430, 1040, 990, 1040, "w"],
   [430, 745, 990, 745, "w"], [710, 450, 710, 745, "w"], [615, 745, 615, 1040, "w"], [835, 745, 835, 1040, "w"],
 ];
 // doorways the seat map does not mark (into the stairs, the washrooms and the store)
 const EXTRA_DOORS = [{ x: 655, y: 450, along: "x" }, { x: 765, y: 450, along: "x" }, { x: 802, y: 1040, along: "x" }, { x: 940, y: 1040, along: "x" }];
-// stairs: [x0, y0, x1, y1 (plan px), direction the first flight climbs: "s" (+y) or "n" (-y)]
-const STAIRS = [[440, 460, 600, 740, "s"], [820, 460, 980, 740, "s"], [440, 750, 605, 1035, "n"]];
 // solid blocks: [x0, y0, x1, y1, height, kind]
 const BLOCKS = [
   [1240, 450, 1378, 1040, WALL_H, "lifts"],
@@ -67,12 +65,43 @@ const ZONES = [
   [15, 1122, 237, 1425, "exec"], [237, 1230, 410, 1425, "exec"], [1700, 1278, 1905, 1425, "exec"],
 ];
 // room names, as on the plan: [text, x, y, size, on top of (height), light text]
+// stairs down to the floor below: [room x0, y0, x1, y1 (plan px), the side the door is on: "n" (y0) or "s" (y1)]
+const STAIR_ROOMS = [[430, 450, 710, 745, "n"], [710, 450, 990, 745, "n"], [430, 745, 615, 1040, "s"]];
+const ST = { N: 12, TREAD: 0.28, FW: 1.2, LAND: 1.3, ENTRY: 1.2 };
+/** The stairwell of a stair room, in world x/z: the opening in the floor and where the first flight starts. */
+function stairWell([x0, y0, x1, y1, door]) {
+  const sgn = door === "n" ? 1 : -1, cx = wx((x0 + x1) / 2), start = door === "n" ? wz(y0) + ST.ENTRY : wz(y1) - ST.ENTRY;
+  const len = ST.N * ST.TREAD + ST.LAND, end = start + sgn * len, hw = ST.FW + 0.1;
+  return { cx, sgn, start, end, x0: cx - hw, x1: cx + hw, z0: Math.min(start, end), z1: Math.max(start, end) };
+}
+const WELLS = STAIR_ROOMS.map(stairWell);
+/** A flat shape (world x/z) with rectangular holes, as a horizontal plane at y, or as a slab of thickness th under y. */
+function holedGeo(x0, z0, x1, z1, holes, y, th = 0) {
+  const sh = new THREE.Shape();
+  sh.moveTo(x0, -z0); sh.lineTo(x1, -z0); sh.lineTo(x1, -z1); sh.lineTo(x0, -z1); sh.closePath();
+  for (const h of holes) {
+    if (h.x0 <= x0 || h.x1 >= x1 || h.z0 <= z0 || h.z1 >= z1) continue;
+    const p = new THREE.Path(); p.moveTo(h.x0, -h.z0); p.lineTo(h.x0, -h.z1); p.lineTo(h.x1, -h.z1); p.lineTo(h.x1, -h.z0); p.closePath();
+    sh.holes.push(p);
+  }
+  const g = th ? new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }) : new THREE.ShapeGeometry(sh);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y - th, 0);
+  return th ? g.toNonIndexed() : g.toNonIndexed();
+}
+// wall-mounted TVs from the plan's background drawing: centre (plan px), length (plan px), the way the screen faces
+const TVS = [
+  { x: 936, y: 78.5, len: 51, face: "-x" }, { x: 955.5, y: 78.5, len: 51, face: "+x" },      // Hiroshima | Kawasaki
+  { x: 68.5, y: 1135.5, len: 77, face: "+y" },                                              // GM room
+  { x: 395.5, y: 1342, len: 76, face: "-x" }, { x: 420, y: 1317, len: 122, face: "+x" },    // AGM room | managers
+  { x: 1839, y: 701.5, len: 122, face: "-y" }, { x: 1839, y: 731, len: 122, face: "+y" },   // Tokyo | Osaka
+];
 const LABELS = [
   ["Call Center Room", 125, 125, 1, 0, 1], ["Claims Call Center Side", 355, 128, 0.85, 0, 1], ["Dry Pantry", 612, 92, 1, 0, 0],
   ["Hiroshima", 845, 140, 1, 0, 1], ["Kawasaki", 1075, 140, 1, 0, 1], ["Building Pantry", 1292, 190, 1, 0, 0], ["Pantry", 1757, 255, 1.2, 0, 0],
   ["Server Store", 542, 215, 0.8, 0, 1], ["HR Desk", 1110, 312, 0.9, 0, 1], ["Server Room", 1795, 388, 1, 0, 1], ["Tokyo", 1741, 574, 1.2, 0, 1],
   ["Osaka", 1742, 811, 1.2, 0, 1], ["Sapporo", 386, 706, 0.8, 0, 1], ["Reception", 1050, 625, 1, 0, 0], ["Lifts", 1309, 745, 1.3, WALL_H, 0],
-  ["Washrooms", 725, 1075, 0.9, 0, 1], ["Fire Stairs", 522, 1012, 0.7, 0, 0], ["Stairs", 655, 600, 0.8, 0, 0], ["Stairs", 765, 600, 0.8, 0, 0], ["Store", 912, 890, 0.8, 0, 1], ["POD 1 PAX", 1421, 985, 0.7, 0, 1], ["Standing Desk", 1652, 1085, 0.9, 0, 1],
+  ["Washrooms", 725, 1075, 0.9, 0, 1], ["Stairs down", 570, 478, 0.6, 0, 0], ["Stairs down", 850, 478, 0.6, 0, 0], ["Fire stairs", 522, 1014, 0.55, 0, 0], ["Store", 912, 890, 0.8, 0, 1], ["POD 1 PAX", 1421, 985, 0.7, 0, 1], ["Standing Desk", 1652, 1085, 0.9, 0, 1],
   ["Senior Managers", 215, 1043, 0.9, 0, 1], ["GM Room", 120, 1268, 1, 0, 1], ["AGM Room", 321, 1300, 1, 0, 1], ["Reception Waiting Area", 1219, 1215, 0.8, 0, 0],
   ["POD 2-4 PAX", 1328, 1354, 0.7, 0, 1], ["HR Room", 1760, 1300, 1, 0, 1], ["Cupboards", 406, 585, 0.6, 2.0, 0], ["Cupboards", 1400, 630, 0.6, 2.0, 0],
 ];
@@ -183,7 +212,7 @@ function personGeos() {
 }
 
 // ---------------------------------------------------------------- the office
-export function createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height }) {
+export function createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets }) {
   const root = new THREE.Group();
   root.name = "office";
   const std = (props, preset) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0, ...props }); if (preset) applySurface(m, preset, mats.detailTex); return m; };
@@ -248,6 +277,34 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     const s = new THREE.SphereGeometry(0.75, 12, 8); s.scale(1.6, 0.7, 0.7); s.translate(x, Y + 0.85, 56.5); shrubs.push(s);
   }
   merged([...kerb, ...planters], M.slab, root);
+  // visitor parking either side of the entrance: painted bays and a few parked cars, noses to the building
+  {
+    const CX = (plate.x0 + plate.x1) / 2;
+    const lines = [], bayW = 2.7, pz0 = 50.2, pz1 = 55.4, cars = [];
+    const rows = [[plate.x0 + 1.5, CX - 9], [CX + 9, plate.x1 - 1.5]];
+    let k = 0;
+    for (const [a, b] of rows) {
+      const n = Math.floor((b - a) / bayW);
+      for (let i = 0; i <= n; i++) lines.push(boxGeo(a + i * bayW, Y + 0.035, (pz0 + pz1) / 2 + 0.6, 0.1, 0.01, pz1 - pz0 - 1.2));
+      for (let i = 0; i < n; i++) if ((i * 7 + k++ * 3) % 5 < 3) cars.push(a + (i + 0.5) * bayW);
+    }
+    merged(lines, std({ color: 0xf4f4f0, roughness: 0.8 }), root, { cast: false });
+    if (assets) {
+      const models = ["car_sedan", "car_suv", "car_hatch", "car_pickup"].filter((n) => assets.models[n]);
+      const pal = [0xf2f2f0, 0x18191b, 0x9aa0a6, 0x1d2e52, 0x7a1616, 0x5f6670];
+      cars.forEach((x, i) => {
+        const car = assets.models[models[i % models.length]].clone(true);
+        car.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = true; o.receiveShadow = true;
+          if (o.material?.name === "car_paint") { o.material = o.material.clone(); o.material.color.setHex(pal[(i * 5) % pal.length]); }
+        });
+        car.position.set(x, Y, (pz0 + pz1) / 2 + 0.3);
+        car.rotation.y = -Math.PI / 2 + ((i * 37) % 7 - 3) * 0.012;
+        root.add(car);
+      });
+    }
+  }
   merged(shrubs, std({ color: 0x4f7a3a, roughness: 1 }), root);
 
   // forest round the tower (the airport's and the plant's woods stop short of it)
@@ -276,7 +333,8 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     const mat = (m) => (isUp ? forUpper(m) : m);
     const y0 = Y + s * H;
     // slab with its exposed edge (spandrel band)
-    merged([boxGeo(CX, y0 + (s === 0 ? 0.05 : -0.26), CZ, W + 0.5, s === 0 ? 0.3 : 0.5, D + 0.5)], mat(s === 0 ? M.slab : M.spandrel), grp);   // top just under the floor finishes
+    if (isOffice) merged([holedGeo(CX - W / 2 - 0.25, CZ - D / 2 - 0.25, CX + W / 2 + 0.25, CZ + D / 2 + 0.25, WELLS, y0 - 0.01, 0.5)], M.spandrel, grp);
+    else merged([boxGeo(CX, y0 + (s === 0 ? 0.05 : -0.26), CZ, W + 0.5, s === 0 ? 0.3 : 0.5, D + 0.5)], mat(s === 0 ? M.slab : M.spandrel), grp);   // top just under the floor finishes
     // glass: one plane per facade per storey (uv → lit-window map by night)
     const glassGeos = [], mull = [];
     let u0 = s * 37;
@@ -300,7 +358,8 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     if (isOffice) gm.renderOrder = 1;
     merged(mull, mat(M.mullion), grp);
     // dark interior behind the glass of the other storeys (no empty boxes seen through it)
-    if (!isOffice && s > 0) merged([boxGeo(CX, y0 + H / 2 - 0.2, CZ, W - 1.2, H - 0.6, D - 1.2)], mat(M.dark), grp, { cast: false });
+    if (s === OFFICE.floor - 1) merged([holedGeo(CX - W / 2 + 0.6, CZ - D / 2 + 0.6, CX + W / 2 - 0.6, CZ + D / 2 - 0.6, WELLS.map((w) => ({ x0: w.x0 - 0.2, x1: w.x1 + 0.2, z0: w.z0 - 0.2, z1: w.z1 + 0.2 })), y0 + H - 0.5, H - 0.6)], M.dark, grp, { cast: false });
+    else if (!isOffice && s > 0) merged([boxGeo(CX, y0 + H / 2 - 0.2, CZ, W - 1.2, H - 0.6, D - 1.2)], mat(M.dark), grp, { cast: false });
   }
   // roof: parapet, plant, lift overrun
   const ry = Y + OFFICE.storeys * H;
@@ -312,7 +371,35 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   // entrance canopy and doors on the road side
   merged([boxGeo(CX, Y + 3.6, plate.z0 - 2.2, 12, 0.3, 4.6)], M.spandrel, lower);
   merged([boxGeo(CX - 5.6, Y + 1.8, plate.z0 - 4.2, 0.25, 3.6, 0.25), boxGeo(CX + 5.6, Y + 1.8, plate.z0 - 4.2, 0.25, 3.6, 0.25)], M.mullion, lower);
-  merged([boxGeo(CX, Y + 1.25, plate.z0 - 0.05, 5, 2.5, 0.12)], std({ color: 0x1f2a31, roughness: 0.2, metalness: 0.4 }), lower);
+  // wide glass entrance: a 10 m glazed front with a pair of sliding doors in the middle
+  {
+    const EW = 10, EH = 3.3, VD = 2.2, ez = plate.z0 - VD, frame = [], panes = [], bars = [];   // a glazed lobby standing out under the canopy
+    panes.push(boxGeo(CX, Y + EH / 2, ez, EW, EH, 0.03));
+    frame.push(boxGeo(CX, Y + EH + 0.06, ez, EW + 0.3, 0.14, 0.16), boxGeo(CX, Y + 0.03, ez, EW + 0.3, 0.06, 0.16), boxGeo(CX, Y + 2.62, ez, EW, 0.08, 0.12));
+    for (let i = 0; i <= 5; i++) { const x = CX - EW / 2 + i * (EW / 5); if (i !== 0 && i !== 5 && Math.abs(x - CX) < 0.1) continue; frame.push(boxGeo(x, Y + EH / 2, ez, 0.09, EH, 0.14)); }
+    // the doors: framed leaves meeting in the centre, long push bars, a mat in front
+    for (const sx of [-1, 1]) {
+      const dx = CX + sx * 1.0;
+      frame.push(boxGeo(CX + sx * 2.0, Y + 1.3, ez - 0.09, 0.07, 2.6, 0.06), boxGeo(dx, Y + 2.58, ez - 0.09, 2.0, 0.07, 0.06), boxGeo(dx, Y + 0.05, ez - 0.09, 2.0, 0.07, 0.06));
+      bars.push(boxGeo(CX + sx * 0.18, Y + 1.15, ez - 0.16, 0.04, 1.3, 0.04));
+    }
+    frame.push(boxGeo(CX, Y + 1.3, ez - 0.09, 0.05, 2.6, 0.06));
+    // glass sides and a roof slab, so the lobby reads as a glass box
+    for (const sx of [-1, 1]) {
+      panes.push(boxGeo(CX + sx * EW / 2, Y + EH / 2, ez + VD / 2, 0.03, EH, VD));
+      frame.push(boxGeo(CX + sx * EW / 2, Y + EH / 2, plate.z0 - 0.15, 0.12, EH, 0.12), boxGeo(CX + sx * EW / 2, Y + EH + 0.06, ez + VD / 2, 0.16, 0.14, VD));
+    }
+    frame.push(boxGeo(CX, Y + EH + 0.16, ez + VD / 2, EW + 0.3, 0.08, VD + 0.1));
+    merged(panes, new THREE.MeshStandardMaterial({ color: 0xbfd8e2, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35, depthWrite: false }), lower, { cast: false });
+    merged(frame, M.mullion, lower);
+    merged(bars, M.steel, lower);
+    // the lobby inside, lit, seen through the glass
+    merged([boxGeo(CX, Y + EH / 2, plate.z0 - 0.2, EW - 0.2, EH, 0.08)], std({ color: 0xeeeae2, roughness: 0.7, emissive: 0xfff3dc, emissiveIntensity: 0.3 }), lower);   // lit lobby wall
+    merged([boxGeo(CX, Y + 0.03, ez + VD / 2, EW - 0.1, 0.04, VD - 0.1)], std({ color: 0xd8d2c6, roughness: 0.35 }, "floor"), lower, { cast: false });
+    merged([boxGeo(CX + 3, Y + 0.55, plate.z0 - 0.75, 2.4, 1.1, 0.6)], M.wood, lower);    // reception desk
+    merged([boxGeo(CX - 3.2, Y + 0.25, plate.z0 - 0.9, 1.8, 0.45, 0.7)], M.sofa, lower);   // lobby sofa
+    merged([boxGeo(CX, Y + 0.035, ez - 1.0, 4.2, 0.03, 1.6)], std({ color: 0x2c3034, roughness: 1 }), lower, { cast: false });
+  }
 
   // ======== the office floor (inside, shown when the tower opens)
   const floor = new THREE.Group();
@@ -320,7 +407,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   root.add(floor);
   // floor finishes
   {
-    const g = new THREE.PlaneGeometry(W, D); g.rotateX(-Math.PI / 2); g.translate(CX, 0.01, CZ);
+    const g = holedGeo(CX - W / 2, CZ - D / 2, CX + W / 2, CZ + D / 2, WELLS, 0.01);
     const m = new THREE.Mesh(g, M.carpet); m.receiveShadow = true; floor.add(m);
     const zoneMat = {
       meet: M.carpet, tile: std({ color: 0xe4ebdf, roughness: 0.5 }, "floor"), server: std({ color: 0x5a6066, roughness: 0.6 }, "floor"),
@@ -328,7 +415,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     };
     const byKind = {};
     for (const [x0, y0, x1, y1, k] of ZONES) {
-      const zg = new THREE.PlaneGeometry((x1 - x0) * S, (y1 - y0) * S); zg.rotateX(-Math.PI / 2); zg.translate(wx((x0 + x1) / 2), 0.02, wz((y0 + y1) / 2));
+      const zg = holedGeo(wx(x0), wz(y0), wx(x1), wz(y1), WELLS, 0.02);
       (byKind[k] ||= []).push(zg);
     }
     for (const [k, list] of Object.entries(byKind)) merged(list, zoneMat[k], floor, { cast: false });
@@ -398,46 +485,47 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     merged(mirror, std({ color: 0xd9e4ea, roughness: 0.05, metalness: 0.9 }), floor, { cast: false });
   }
 
-  // stairs: dog-leg concrete stairs (a flight up to the half landing, a flight back up to the floor above)
+  // stairs down: a dog-leg in a well cut through the floor (down to a half landing, then back down to the floor below)
   {
-    const steps = [], rails = [], N = 12, RISE = H / 2 / N, TREAD = 0.28, FW = 1.2;
-    for (const [x0, y0, x1, y1, dir] of STAIRS) {
-      const sgn = dir === "s" ? 1 : -1;
-      const cx = wx((x0 + x1) / 2), start = sgn > 0 ? wz(y0) + 1.2 : wz(y1) - 1.2;   // entry landing by the door
-      const run = N * TREAD;
+    const steps = [], liner = [], rails = [], base = [], { N, TREAD, FW, LAND } = ST, RISE = H / 2 / N, run = N * TREAD;
+    for (const w of WELLS) {
+      const { cx, sgn, start, end } = w, xa = cx - FW / 2 - 0.08, xb = cx + FW / 2 + 0.08;   // flight 1 / flight 2 centre lines
       for (let i = 0; i < N; i++) {
-        // first flight: solid steps from the floor
-        const top = (i + 1) * RISE, z = start + sgn * (i + 0.5) * TREAD;
-        steps.push(boxGeo(cx - FW / 2 - 0.08, top / 2, z, FW, top, TREAD));
-        // second flight: floating steps on a sloping slab, climbing back
-        const top2 = H / 2 + (i + 1) * RISE, z2 = start + sgn * (run - (i + 0.5) * TREAD);
-        steps.push(boxGeo(cx + FW / 2 + 0.08, top2 - 0.12, z2, FW, 0.24, TREAD));
+        const t1 = -(i + 1) * RISE, z1 = start + sgn * (i + 0.5) * TREAD;
+        steps.push(boxGeo(xa, (t1 - H) / 2, z1, FW, H + t1, TREAD));                       // flight 1: solid steps down to the landing
+        const t2 = -H / 2 - (i + 1) * RISE, z2 = start + sgn * (run - (i + 0.5) * TREAD);
+        steps.push(boxGeo(xb, (t2 - H) / 2, z2, FW, H + t2, TREAD));                       // flight 2: back down to the floor below
       }
-      // half landing, the second flight's slab, the wall between the flights, handrails
-      const lz = start + sgn * (run + 0.65);
-      steps.push(boxGeo(cx, H / 2 - 0.12, lz, 2 * FW + 0.16, 0.24, 1.3));
-      const slab = new THREE.BoxGeometry(FW, 0.2, Math.hypot(run, H / 2));
-      slab.rotateX(sgn * Math.atan2(H / 2, run));
-      slab.translate(cx + FW / 2 + 0.08, H * 0.75 - 0.32, start + sgn * run / 2);
-      steps.push(slab);
-      steps.push(boxGeo(cx, 0.55, start + sgn * run / 2, 0.16, 1.1, run));
-      const rail = (x, y0r, y1r, za, zb) => {
-        const g = new THREE.BoxGeometry(0.05, 0.05, Math.hypot(zb - za, y1r - y0r));
-        g.rotateX(-Math.atan2(y1r - y0r, zb - za));
-        g.translate(x, (y0r + y1r) / 2, (za + zb) / 2);
+      steps.push(boxGeo(cx, -H / 2 - 0.12, start + sgn * (run + LAND / 2), 2 * FW + 0.16, 0.24, LAND));   // half landing
+      steps.push(boxGeo(cx, -H / 2 + 0.45, start + sgn * run / 2, 0.16, H / 2 + 0.9 > 0 ? 0.9 : 0.9, run)); // wall between the flights (top part)
+      base.push(boxGeo(cx, -H + 0.01, (start + end) / 2, 2 * FW + 0.2, 0.02, Math.abs(end - start) + 0.6));
+      // the shaft lining, floor to the floor below
+      const hx = (w.x1 - w.x0) / 2, hz = (w.z1 - w.z0) / 2, mz = (w.z0 + w.z1) / 2;
+      liner.push(boxGeo(w.x0 - 0.05, -H / 2, mz, 0.1, H, w.z1 - w.z0), boxGeo(w.x1 + 0.05, -H / 2, mz, 0.1, H, w.z1 - w.z0));
+      liner.push(boxGeo(cx, -H / 2, end + sgn * 0.05, 2 * hx + 0.2, H, 0.1));
+      liner.push(boxGeo(xb, -H / 4 - 0.02, start - sgn * 0.05, FW + 0.2, H / 2 - 0.04, 0.1));   // under the entry, beside flight 1
+      void hz;
+      // guard rail round the opening (open where flight 1 starts), and handrails down both flights
+      const post = (x, z, y = 0) => rails.push(boxGeo(x, y + 0.5, z, 0.04, 1.0, 0.04));
+      const bar = (xa_, za, xb_, zb, ya = 1.0, yb = 1.0) => {
+        const len = Math.hypot(xb_ - xa_, zb - za, yb - ya), g = new THREE.BoxGeometry(0.05, 0.05, len);
+        g.lookAt(new THREE.Vector3(xb_ - xa_, yb - ya, zb - za));
+        g.translate((xa_ + xb_) / 2, (ya + yb) / 2, (za + zb) / 2);
         rails.push(g);
       };
-      rail(cx - FW - 0.12, 0.95, H / 2 + 0.95, start, start + sgn * run);
-      rail(cx + FW + 0.12, H + 0.95, H / 2 + 0.95, start, start + sgn * run);
-      for (let i = 0; i <= 6; i++) {
-        const z = start + sgn * run * (i / 6);
-        rails.push(boxGeo(cx - FW - 0.12, (i / 6) * H / 2 + 0.47, z, 0.03, 0.95, 0.03));
-        rails.push(boxGeo(cx + FW + 0.12, H - (i / 6) * H / 2 + 0.47 - 0.12, z, 0.03, 0.95, 0.03));
-      }
+      bar(w.x0 - 0.02, start, w.x0 - 0.02, end); bar(w.x1 + 0.02, start, w.x1 + 0.02, end); bar(w.x0, end, w.x1, end);
+      bar(cx, start, w.x1, start);
+      for (let i = 0; i <= 6; i++) { const z = start + (end - start) * (i / 6); post(w.x0 - 0.02, z); post(w.x1 + 0.02, z); }
+      for (const x of [cx, (cx + w.x1) / 2, w.x1]) post(x, start);
+      bar(cx - 0.1, start, cx - 0.1, start + sgn * run, 0.95, -H / 2 + 0.95);          // handrail down flight 1
+      bar(cx + 0.1, start + sgn * run, cx + 0.1, start, -H / 2 + 0.95, -H + 0.95);     // and down flight 2
     }
-    merged(steps, std({ color: 0xc9c7c1, roughness: 0.85 }, "concrete"), floor);
+    merged(steps, std({ color: 0xcfcdc7, roughness: 0.85 }, "concrete"), floor);
+    merged(liner, M.wall, floor);
+    merged(base, std({ color: 0xbdb9b1, roughness: 0.8 }, "floor"), floor, { cast: false });
     merged(rails, M.leg, floor);
   }
+
   // booths and their sofas
   const podG = [];
   for (const [x0, y0, x1, y1, open] of PODS) {
@@ -555,6 +643,24 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     else { appG.appliance.push(boxGeo(x, 0.45, z, 0.6, 0.9, 0.6)); appG.dark.push(boxGeo(x, 1.05, z, 0.42, 0.3, 0.36)); }
   }
   merged(appG.appliance, M.appliance, floor); merged(appG.dark, M.dark, floor); merged(appG.steel, M.steel, floor);
+  // TVs on the walls: a slim dark panel with a silver bezel, its screen glowing softly
+  {
+    const body = [], screen = [];
+    for (const t of TVS) {
+      const L = t.len * S * 0.96, h = L * 0.5625, cy = L > 2 ? 1.55 : 1.45;
+      const alongX = t.face[1] === "y", sgn = t.face[0] === "+" ? 1 : -1;
+      const x = wx(t.x), z = wz(t.y);
+      if (alongX) {
+        body.push(boxGeo(x, cy, z + sgn * 0.04, L + 0.04, h + 0.04, 0.05));
+        screen.push(boxGeo(x, cy, z + sgn * 0.066, L - 0.03, h - 0.03, 0.006));
+      } else {
+        body.push(boxGeo(x + sgn * 0.04, cy, z, 0.05, h + 0.04, L + 0.04));
+        screen.push(boxGeo(x + sgn * 0.066, cy, z, 0.006, h - 0.03, L - 0.03));
+      }
+    }
+    merged(body, std({ color: 0xa9aeb2, roughness: 0.3, metalness: 0.7 }, "metal"), floor);
+    merged(screen, std({ color: 0x0d1116, roughness: 0.15, metalness: 0.1, emissive: 0x24476a, emissiveIntensity: 0.55 }), floor, { cast: false });
+  }
   merged(appG.water, M.water, floor, { cast: false });
 
   // room names on the floor
