@@ -227,8 +227,8 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     roof: std({ color: 0xb9b8b2, roughness: 0.95 }, "concrete"),
     plant: std({ color: 0xc4c7c9, roughness: 0.55, metalness: 0.3 }, "metal"),
     carpet: std({ color: 0x4a4e52, roughness: 1 }),   // plain dark grey floor mat
-    wall: std({ color: 0xffffff, roughness: 0.9 }, "paint"),   // white walls
-    core: std({ color: 0xf7f7f5, roughness: 0.9 }, "paint"),
+    wall: std({ color: 0xffffff, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.28 }),   // plain white walls (no texture, lifted so shading stays white)
+    core: std({ color: 0xffffff, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.28 }),
     liftDoor: std({ color: 0xc7ccd0, roughness: 0.3, metalness: 0.7 }, "metal"),
     cupboard: std({ color: 0xe6eff3, roughness: 0.6 }, "paint"),
     pod: std({ color: 0x1b7ea5, roughness: 0.8 }),

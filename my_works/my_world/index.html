@@ -43,29 +43,8 @@
     const R = Math.random;
     // stars flying slowly towards us from the centre
     const stars = Array.from({ length: 900 }, () => ({ x: (R() - 0.5) * 2, y: (R() - 0.5) * 2, z: R() }));
-    // a spiral galaxy: two arms of dust and stars, turning slowly
-    const gal = Array.from({ length: 2600 }, (_, i) => {
-      const arm = i % 3, r = 0.06 + Math.pow(R(), 0.85) * 0.94, a = arm * 2.094 + Math.log(r) * 2.6 + (R() - 0.5) * 0.55;
-      return { r, a, s: R() < 0.06 ? 2 : 1, c: r < 0.18 ? "255,236,200" : R() < 0.5 ? "170,200,255" : "255,190,230", o: 0.25 + R() * 0.6 };
-    });
-    const t0 = performance.now();
     const frame = (now) => {
-      const t = (now - t0) / 1000;
       g.fillStyle = "#03050c"; g.fillRect(0, 0, W, H);
-      // nebula glow
-      const neb = g.createRadialGradient(W * 0.72, H * 0.3, 0, W * 0.72, H * 0.3, Math.max(W, H) * 0.55);
-      neb.addColorStop(0, "rgba(90,60,160,0.35)"); neb.addColorStop(0.5, "rgba(30,50,120,0.18)"); neb.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = neb; g.fillRect(0, 0, W, H);
-      // galaxy
-      const gx = W * 0.74, gy = H * 0.3, gs = Math.min(W, H) * 0.42, spin = t * 0.05, tilt = 0.42;
-      const core = g.createRadialGradient(gx, gy, 0, gx, gy, gs * 0.22);
-      core.addColorStop(0, "rgba(255,240,215,0.85)"); core.addColorStop(1, "rgba(255,200,160,0)");
-      g.fillStyle = core; g.beginPath(); g.ellipse(gx, gy, gs * 0.22, gs * 0.22 * tilt * 1.6, -0.5, 0, 7); g.fill();
-      for (const p of gal) {
-        const a = p.a + spin * (1.4 - p.r), x = Math.cos(a) * p.r * gs, y = Math.sin(a) * p.r * gs * tilt;
-        const rx = x * Math.cos(-0.5) - y * Math.sin(-0.5), ry = x * Math.sin(-0.5) + y * Math.cos(-0.5);
-        g.fillStyle = `rgba(${p.c},${p.o})`; g.fillRect(gx + rx, gy + ry, p.s * dpr, p.s * dpr);
-      }
       // star field
       const cx = W / 2, cy = H / 2, f = Math.max(W, H) * 0.5;
       for (const s of stars) {
