@@ -69,13 +69,75 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
   hud.innerHTML = `
     <i class="dh-c tl"></i><i class="dh-c tr"></i><i class="dh-c bl"></i><i class="dh-c br"></i><i class="dh-cross"></i>
     <div class="dh-top"><span class="dh-rec"><b></b>DRONE CAM</span><span class="dh-read"><span>ALT <b id="dh-alt">0</b> m</span><span>SPD <b id="dh-spd">0</b> km/h</span><span>HDG <b id="dh-hdg">0</b>°</span></span>
+      <button class="dh-snd glass" id="dh-snd" title="Sound on / off (M)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <button class="dh-exit glass" id="dh-exit">Exit drone <kbd>Esc</kbd></button></div>
-    <div class="dh-hint glass"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> fly where you look · <span class="dh-turn">move the mouse to turn</span> · <kbd>Space</kbd>/<kbd>C</kbd> up / down · hold the mouse or <kbd>Shift</kbd> to go fast · <kbd>Esc</kbd> exit</div>
+    <div class="dh-hint glass"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> fly where you look · <span class="dh-turn">move the mouse to turn</span> · <kbd>Space</kbd>/<kbd>C</kbd> up / down · hold the mouse or <kbd>Shift</kbd> to go fast · <kbd>M</kbd> sound · <kbd>Esc</kbd> exit</div>
     <div class="dh-pad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
     <div class="dh-lift"><button data-k="u">⤒</button><button data-k="d">⤓</button></div>
     <div class="dh-bump" id="dh-bump"></div>`;
   document.body.appendChild(hud);
   const $h = (id) => hud.querySelector(id);
+
+  // ---- sound: four slightly detuned rotor buzzes, a low body hum and rushing air, all made here (no files);
+  // pitch and air rise with speed. Only while flying the drone's camera.
+  let audio = null, muted = localStorage.getItem("drone-muted") === "1";
+  const sndBtn = $h("#dh-snd");
+  const syncSnd = () => { sndBtn.setAttribute("aria-pressed", String(!muted)); sndBtn.classList.toggle("muted", muted); };
+  syncSnd();
+  function soundOn() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audio) {
+      const ctx = new AC(), master = ctx.createGain(), lp = ctx.createBiquadFilter();
+      master.gain.value = 0; master.connect(ctx.destination);
+      lp.type = "lowpass"; lp.frequency.value = 1500; lp.Q.value = 0.8; lp.connect(master);
+      const rotors = [0, 1, 2, 3].map((i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sawtooth"; o.frequency.value = 168 + i * 6.5; g.gain.value = 0.07;
+        o.connect(g).connect(lp); o.start();
+        return o;
+      });
+      // blade-pass flutter on the buzz
+      const lfo = ctx.createOscillator(), lfoG = ctx.createGain(), am = ctx.createGain();
+      lfo.frequency.value = 31; lfoG.gain.value = 0.25; am.gain.value = 0.8;
+      lp.disconnect(); lp.connect(am).connect(master); lfo.connect(lfoG).connect(am.gain); lfo.start();
+      const hum = ctx.createOscillator(), humG = ctx.createGain();
+      hum.type = "sine"; hum.frequency.value = 84; humG.gain.value = 0.12; hum.connect(humG).connect(master); hum.start();
+      // air: looped noise through a band-pass
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), airG = ctx.createGain();
+      noise.buffer = buf; noise.loop = true; bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.6; airG.gain.value = 0.06;
+      noise.connect(bp).connect(airG).connect(master); noise.start();
+      audio = { ctx, master, lp, rotors, hum, lfo, bp, airG };
+    }
+    audio.ctx.resume?.();
+    audio.master.gain.setTargetAtTime(muted ? 0 : 0.2, audio.ctx.currentTime, 0.25);
+  }
+  function soundOff() {
+    if (!audio) return;
+    audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.2);
+    const ctx = audio.ctx;
+    setTimeout(() => { if (phase !== "flying") ctx.suspend?.(); }, 1200);
+  }
+  function soundUpdate(speed, climb, boost) {
+    if (!audio || muted) return;
+    const now = audio.ctx.currentTime, k = Math.min(1, speed / 40);
+    const f = 168 * (1 + k * 0.5 + Math.max(-0.12, Math.min(0.2, climb * 0.012)) + (boost ? 0.06 : 0));
+    audio.rotors.forEach((o, i) => o.frequency.setTargetAtTime(f + i * 6.5, now, 0.15));
+    audio.hum.frequency.setTargetAtTime(f / 2, now, 0.15);
+    audio.lfo.frequency.setTargetAtTime(28 + k * 22, now, 0.2);
+    audio.lp.frequency.setTargetAtTime(1300 + k * 2200, now, 0.2);
+    audio.bp.frequency.setTargetAtTime(700 + k * 1600, now, 0.2);
+    audio.airG.gain.setTargetAtTime(0.05 + k * 0.22, now, 0.2);
+  }
+  const toggleMute = () => {
+    muted = !muted;
+    try { localStorage.setItem("drone-muted", muted ? "1" : "0"); } catch {}
+    syncSnd();
+    if (audio && phase === "flying") audio.master.gain.setTargetAtTime(muted ? 0 : 0.2, audio.ctx.currentTime, 0.1);
+  };
+  sndBtn.addEventListener("click", toggleMute);
 
   // ---- state
   let phase = "idle";          // idle → intro (flying in) → docked ⇄ flying (drone camera), with a return to the dock
@@ -167,6 +229,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     if (phase !== "flying") return;
     if (e.code === "Escape") { exit(); e.stopImmediatePropagation(); return; }
     if (e.key === "Shift") keys.add("fast");
+    if (e.code === "KeyM") { toggleMute(); e.stopImmediatePropagation(); return; }
     const k = FLY_KEYS[e.code];
     if (k) { keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (/^Key|^Digit/.test(e.code)) e.stopImmediatePropagation();   // no place / mode shortcuts while flying
@@ -258,6 +321,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     hud.hidden = false;
     document.body.classList.add("drone-mode");
     lock();
+    soundOn();
     canvas.classList.remove("drone-hover");
   }
   function exit() {
@@ -266,6 +330,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     returnT = 1.6;
     keys.clear(); pad.clear(); held = false;
+    soundOff();
     hud.hidden = true;
     document.body.classList.remove("drone-mode");
     group.visible = true;
@@ -349,6 +414,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
       // HUD read-outs
       $h("#dh-alt").textContent = Math.max(0, Math.round(pos.y - groundY(pos.x, pos.z)));
       $h("#dh-spd").textContent = Math.round(vel.length() * 3.6);
+      soundUpdate(vel.length(), vel.y, sp > 20);
       $h("#dh-hdg").textContent = Math.round(((-yaw * 180) / Math.PI % 360 + 360) % 360);
       bumped = Math.max(0, bumped - dt);
       $h("#dh-bump").style.opacity = String(bumped * 2);
