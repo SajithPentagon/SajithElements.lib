@@ -1,10 +1,10 @@
 // DOM user interface: section navigator + info panel, live production stats, playback controls,
 // camera modes, environment (season, time of day, wind, weather), roof/wall toggles, quality switch, fullscreen, keyboard shortcuts, scroll journey.
-import { SECTIONS } from "./layout.js";
+import { SECTIONS, OFFICE } from "./layout.js";
 
 const $ = (id) => document.getElementById(id);
 
-export function createUI({ sim, director, factory, setQuality, canvas, seasons, airport, views }) {
+export function createUI({ sim, director, factory, setQuality, canvas, seasons, airport, office, views }) {
   // ---- section navigator
   const nav = $("sections");
   nav.innerHTML = "";
@@ -73,9 +73,40 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
     $("info-text").textContent = "Runway 27 is in use: aircraft land from the east and take off to the west, over the forest behind the plant. One movement at a time has the runway and taxiways, so nothing meets. Drag, scroll and pan to look around.";
     $("info-specs").innerHTML = [["Runway", "27 / 09 · 325 m"], ["Stands", "2 bridges · 2 jet · 1 remote"], ["Hangars", "3"], ["Helipads", "3"]].map(([k, v]) => `<li>${k}<b>${v}</b></li>`).join("");
   };
+  const showOffice = () => {
+    info.hidden = false;
+    $("info-tag").textContent = "▦";
+    $("info-tag").style.background = "var(--ok)";
+    $("info-eyebrow").textContent = `My office · ${OFFICE.floor + 1}th floor`;
+    $("info-title").textContent = "Open-plan office floor";
+    $("info-text").textContent = "The floor of the office seating plan, in 3D. Each ring is a desk: green is free, red is taken. Click a desk to see its number and who sits there. Drag, scroll and pan to look around.";
+    const st = office.stats;
+    $("info-specs").innerHTML = [["Desks", st.seats], ["Free", st.free], ["Taken", st.booked], ["Meeting rooms", "Hiroshima · Kawasaki · Tokyo · Osaka"]].map(([k, v]) => `<li>${k}<b>${v}</b></li>`).join("");
+  };
   let place = null;
+  const goOffice = ({ instant = false } = {}) => {
+    const { tower, office: inside } = OFFICE.views;
+    setModeButtons(null);
+    director.kill();
+    director.mode = "airport";
+    director.highlight.hide();
+    director.onSection(null);
+    showOffice();
+    if (instant) {
+      office.open(true, { instant: true });
+      director.camera.position.set(...inside.pos); director.controls.target.set(...inside.target);
+      return;
+    }
+    // to the tower first, then lift the storeys above the office away and look in
+    const far = !office.at(director.controls.target);
+    const reveal = () => { office.open(true); director.flyTo(inside.pos, inside.target, 3.0); };
+    if (far || !office.isOpen) director.flyTo(tower.pos, tower.target, far ? 3.8 : 1.8, () => setTimeout(() => { if (place === "office") reveal(); }, 500));
+    else reveal();
+  };
   const goSite = (name, { instant = false } = {}) => {
     place = name;
+    if (name !== "office") office.open(false);
+    if (name === "office") return goOffice({ instant });
     if (name === "factory") {
       setMode("overview");
       if (instant) director.tween?.progress(1);
@@ -91,11 +122,11 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
     if (instant) { director.camera.position.set(...v.pos); director.controls.target.set(...v.target); }
     else director.flyTo(v.pos, v.target, director.camera.position.distanceTo(director.controls.target) > 300 || director.controls.target.x < 95 ? 3.6 : 2.2);
   };
-  /** Opening: start on the wide shot of the plant and the airport, then fly in to the airport. */
+  /** Opening: start on the wide shot, fly to the office tower, then open it up to show the office floor. */
   const intro = () => {
     director.camera.position.set(...views.wide.pos);
     director.controls.target.set(...views.wide.target);
-    goSite("airport");
+    goSite("office");
   };
   places.addEventListener("click", (e) => { const b = e.target.closest("button[data-place]"); if (b) goSite(b.dataset.place); });
   modes.addEventListener("click", () => { place = "factory"; });
@@ -195,6 +226,7 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
     else if (e.key === "o" || e.key === "O" || e.key === "Escape") setMode("overview");
     else if (e.key === "a" || e.key === "A") goSite("airport");
     else if (e.key === "g" || e.key === "G") goSite("factory");
+    else if (e.key === "m" || e.key === "M") goSite("office");
     else if (e.key === "t" || e.key === "T") setMode("tour");
     else if (e.key === "b" || e.key === "B") setMode("follow");
     else if (e.key === "s" || e.key === "S") { const order = ["spring", "summer", "autumn", "winter"]; seasons.set(order[(order.indexOf(seasons.name) + 1) % 4]); }
@@ -216,12 +248,18 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
       if (siteAcc > 0.3) {
         siteAcc = 0;
         // highlight the place being looked at: the one picked, until the view wanders off to the other site
-        const t = director.controls.target, site = t.x > 95 ? "airport" : "factory";
-        if ((place === "factory") !== (site === "factory")) place = site;
+        const t = director.controls.target, site = office.at(t) ? "office" : t.x > 95 ? "airport" : "factory";
+        const flying = director.tween?.isActive?.();   // a flight between places passes over others: judge where it lands
+        const group = (p) => (p === "factory" || p === "office" ? p : "airport");
+        if (!flying && group(place) !== site) {
+          place = site;
+          if (site !== "office") office.open(false);
+          if (director.mode === "airport") (site === "office" ? showOffice : site === "airport" ? showAirport : () => {})();
+        }
         for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === place);
         // the bottle line's stats, sections and bottle camera modes only belong to the factory
         document.body.classList.toggle("at-airport", place !== "factory");
-        if (director.mode === "airport") $("info-title").textContent = airport.status.text;
+        if (director.mode === "airport" && place !== "office") $("info-title").textContent = airport.status.text;
       }
       if (director.mode === "scroll") {
         $("journey-fill").style.width = `${(director.journey.u * 100).toFixed(1)}%`;

@@ -276,3 +276,20 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 }
 /* ---------- airport view: hide the bottle plant's throughput card, section bar and camera modes ---------- */
 body.at-airport #stats, body.at-airport #sections, body.at-airport #modes { display: none !important; }
+
+/* ---- office seat card */
+.seat-card { position: fixed; z-index: 30; width: 270px; padding: 14px 16px 12px; pointer-events: auto; }
+.seat-card .sc-head { display: flex; align-items: center; gap: 12px; }
+.seat-card .sc-head > div { flex: 1; min-width: 0; }
+.seat-card h3 { margin: 2px 0 0; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-card .sc-badge { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; }
+.seat-card .sc-badge.free { background: #26b36b; }
+.seat-card .sc-badge.taken { background: #e0484f; }
+.seat-card .sc-close { flex: none; align-self: flex-start; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; opacity: 0.6; padding: 0 2px; }
+.seat-card .sc-close:hover { opacity: 1; }
+.seat-card .sc-status { display: inline-block; margin: 10px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.seat-card .sc-status.free { background: rgba(38, 179, 107, 0.16); color: #1a8a51; }
+.seat-card .sc-status.taken { background: rgba(224, 72, 79, 0.15); color: #c0353c; }
+.seat-card ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.seat-card li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid rgba(0, 0, 0, 0.07); }
+.seat-card li b { font-weight: 600; text-align: right; }

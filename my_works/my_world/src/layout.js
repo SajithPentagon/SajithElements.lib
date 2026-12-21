@@ -132,3 +132,20 @@ export const AIRPORT = {
     helipads: { pos: [196, 42, -18], target: [146, 0, -66] },
   },
 };
+
+// ---------------------------------------------------------------- my office: a multi-storey office tower across the road
+// The office floor is built from the office seating plan (plan px: x → +x, y → +z, 0.022 m per px).
+export const OFFICE = {
+  origin: [450, 63],                     // world x, z of plan px (0, 0)
+  scale: 0.022,                          // metres per plan px (the plan is 1920 × 1439.5 px → 42.2 × 31.7 m)
+  storeys: 8, storeyH: 3.8, floor: 5,    // the office is on the 6th floor (index 5)
+  plot: [424, 49, 522, 128],             // cleared land around the tower
+  views: {
+    tower: { pos: [532, 46, 2], target: [471, 17, 78] },       // the tower from across the road
+    office: { pos: [471, 51, 118], target: [471, 17.8, 80] },  // the opened office floor from above
+  },
+};
+
+// ---------------------------------------------------------------- the pond the fire helicopter fills its bucket from
+// (a meadow in the forest north-west of the runway, ~100 m upwind of the summer wildfire)
+export const POND = { x: 70, z: -292, rx: 21, rz: 13, clearing: [36, -318, 104, -266] };

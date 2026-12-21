@@ -10,7 +10,7 @@ import { YARD_Y } from "./layout.js";
 import { fbm2, rng } from "./forest.js";
 
 const Y = YARD_Y;
-const C = { x: 168, z: -242 };       // centre of the burnt area (north-west of the runway, outside the fence)
+export const C = { x: 168, z: -242 };       // centre of the burnt area (north-west of the runway, outside the fence)
 const RX = 62, RZ = 30;              // burnt area half-extents (it runs downwind, west → east)
 const WIND = new THREE.Vector3(0.94, 0, -0.34).normalize();   // the fire spreads and the smoke drifts this way
 const TERRAIN = { x0: -750, z0: -850, dx: 2000 / 230, dz: 1700 / 196 };   // the site terrain grid (site.js)
@@ -24,7 +24,7 @@ function burnt(x, z) {
   return Math.hypot(u, v) / ragged;
 }
 /** A point on the edge of the burnt area at angle a (0 = downwind, the head of the fire). */
-function edge(a, k = 1) {
+export function edge(a, k = 1) {
   let lo = 0, hi = 2;
   for (let i = 0; i < 18; i++) {
     const m = (lo + hi) / 2;
@@ -154,18 +154,20 @@ export function createWildfire({ scene, seasons, height }) {
   fg.instanceCount = flames.length;
   fg.setAttribute("aBase", new THREE.InstancedBufferAttribute(new Float32Array(flames.flatMap((f) => f.slice(0, 3))), 3));
   fg.setAttribute("aParam", new THREE.InstancedBufferAttribute(new Float32Array(flames.flatMap((f) => f.slice(3))), 3));
-  const flameU = { uTime: { value: 0 }, uLevel: { value: 0 }, uLean: { value: 0.3 }, uDay: { value: 1 }, ...fogU };
+  const flameU = { uTime: { value: 0 }, uLevel: { value: 0 }, uLean: { value: 0.3 }, uDay: { value: 1 }, uDrop: { value: new THREE.Vector4(0, 0, 1, 0) }, ...fogU };
   const flameMat = new THREE.ShaderMaterial({
     uniforms: flameU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       uniform float uTime, uLevel, uLean;
+      uniform vec4 uDrop;   // x, z, radius, strength: where the helicopter's water has knocked the flames down
       attribute vec3 aBase, aParam;
       varying vec2 vUv; varying float vSeed, vFog;
       ${FOG}
       void main() {
         float s = aParam.z;
         float flick = 0.78 + 0.22 * sin(uTime * (6.0 + 4.0 * s) + s * 40.0) * sin(uTime * (2.3 + s) + s * 13.0);
-        float h = aParam.y * flick * uLevel, w = aParam.x * (0.85 + 0.15 * flick) * (0.4 + 0.6 * uLevel);
+        float doused = uDrop.w * (1.0 - smoothstep(uDrop.z * 0.45, uDrop.z, distance(aBase.xz, uDrop.xy)));
+        float h = aParam.y * flick * uLevel * (1.0 - 0.85 * doused), w = aParam.x * (0.85 + 0.15 * flick) * (0.4 + 0.6 * uLevel);
         vec3 toCam = cameraPosition - aBase; toCam.y = 0.0;
         vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x) + 1e-5);
         vec3 p = aBase + right * position.x * w + vec3(0.0, position.y * h, 0.0);
@@ -355,14 +357,18 @@ export function createWildfire({ scene, seasons, height }) {
 
   // ---------------------------------------------------------------- frame
   let time = 0, level = 0;
+  const drop = flameU.uDrop.value;
   root.visible = false;
   const fogC = new THREE.Color();
   return {
     root,
     get level() { return level; },
     center: C,
+    /** Water dropped at (x, z) over radius r: the flames there die down, then slowly come back. */
+    douse(x, z, r = 16) { drop.set(x, z, r, 1); },
     update(dt) {
       time += dt;
+      drop.w *= Math.exp(-dt / 22);
       const summer = seasons.name === "summer";
       const target = summer ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
       level += (target - level) * (1 - Math.exp(-dt * (target > level ? 0.6 : 1.2)));

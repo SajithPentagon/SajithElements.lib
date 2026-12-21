@@ -18,6 +18,8 @@ import { createSite, outside, height } from "./site.js";
 import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
 import { createWildfire } from "./wildfire.js";
+import { createOffice } from "./office.js";
+import { createFireCopter } from "./firecopter.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
 import { createFurnace } from "./stations/furnace.js";
@@ -211,12 +213,18 @@ async function boot() {
     saveT = setTimeout(() => { try { localStorage.setItem("lumen-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
   });
   // a summer wildfire in the forest beyond the runway (only burns in summer)
-  const wildfire = createWildfire({ scene, seasons, height });
+  const wildfire = createWildfire({ scene, seasons, height, assets });
   scene.add(wildfire.root);
+  // a fire helicopter fights it with a bucket of water from the pond
+  const firecopter = createFireCopter({ assets, scene, seasons, height, wildfire });
+  scene.add(firecopter.root);
+  // my office: a multi-storey tower across the road, its 6th floor built from the office seating plan
+  const office = createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height });
+  scene.add(office.root);
   renderer.compile(scene, camera);
 
   const director = new CameraDirector({ camera, controls, sim, shipping, highlight });
-  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, views: AIRPORT });
+  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
   ui.setQualityValue(quality);
 
   addEventListener("resize", () => {
@@ -238,6 +246,8 @@ async function boot() {
     seasons.update(dt);
     airport.update(dt);
     wildfire.update(dt);
+    firecopter.update(dt);
+    office.update(dt);
     highlight.update(realT, dt);
     director.update(dt);
     controls.update(dt);
@@ -249,7 +259,7 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, gtao, site, airport, wildfire, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, gtao, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
   // opening: from a wide shot of the plant and the airport, fly in to the airport; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
