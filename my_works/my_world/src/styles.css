@@ -377,3 +377,39 @@ body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 72px); }
 .ld-orb.o1, .ld-orb.o1 .ld-planet { animation-delay: -0.4s; } .ld-orb.o2, .ld-orb.o2 .ld-planet { animation-delay: -3.1s; }
 .ld-orb.o3, .ld-orb.o3 .ld-planet { animation-delay: -1.2s; } .ld-orb.o4, .ld-orb.o4 .ld-planet { animation-delay: -6.5s; }
 .ld-orb.o5, .ld-orb.o5 .ld-planet { animation-delay: -4s; } .ld-orb.o6, .ld-orb.o6 .ld-planet { animation-delay: -15s; }
+
+/* ---------- drone: the tip under the waiting drone, and the drone-camera HUD ---------- */
+#scene.drone-hover { cursor: pointer; }
+.drone-tip { position: fixed; z-index: 12; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 999px; color: var(--fg); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.drone-tip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.drone-tip:hover { background: var(--solid); color: var(--ink); }
+body.drone-mode .places, body.drone-mode .views, body.drone-mode .menu-btn, body.drone-mode #env, body.drone-mode .dock-ctl, body.drone-mode .seat-card { display: none !important; }
+body.drone-mode #scene { cursor: grab; }
+body.drone-mode #scene:active { cursor: grabbing; }
+.drone-hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; color: #fff; font-size: 12px; letter-spacing: 0.04em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.drone-hud[hidden] { display: none; }
+.dh-c { position: absolute; width: 46px; height: 46px; border: 2px solid rgba(255, 255, 255, 0.75); }
+.dh-c.tl { left: 28px; top: 28px; border-right: 0; border-bottom: 0; } .dh-c.tr { right: 28px; top: 28px; border-left: 0; border-bottom: 0; }
+.dh-c.bl { left: 28px; bottom: 28px; border-right: 0; border-top: 0; } .dh-c.br { right: 28px; bottom: 28px; border-left: 0; border-top: 0; }
+.dh-cross { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.7); }
+.dh-cross::before, .dh-cross::after { content: ""; position: absolute; background: rgba(255, 255, 255, 0.8); }
+.dh-cross::before { left: 50%; top: -10px; bottom: -10px; width: 1.5px; margin-left: -0.75px; } .dh-cross::after { top: 50%; left: -10px; right: -10px; height: 1.5px; margin-top: -0.75px; }
+.dh-top { position: absolute; left: 90px; right: 90px; top: 34px; display: flex; align-items: center; gap: 22px; }
+.dh-rec { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.dh-rec b { width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 10px #ff3b3b; animation: dh-rec 1.2s steps(2) infinite; }
+@keyframes dh-rec { 50% { opacity: 0.2; } }
+.dh-read { display: flex; gap: 18px; font-variant-numeric: tabular-nums; } .dh-read b { font-size: 14px; }
+.dh-exit { position: relative; margin-left: auto; pointer-events: auto; height: 38px; padding: 0 14px; border: 0; border-radius: 999px; color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.dh-exit:hover { background: var(--solid); color: var(--ink); }
+.drone-hud kbd { display: inline-block; min-width: 20px; padding: 1px 5px; margin: 0 1px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.12); font: 600 11px/16px inherit; text-align: center; }
+.dh-hint { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px; white-space: nowrap; color: var(--fg); }
+.dh-bump { position: absolute; inset: 0; box-shadow: inset 0 0 120px rgba(255, 70, 50, 0.65); opacity: 0; transition: opacity 0.1s; }
+.dh-pad, .dh-lift { display: none; position: absolute; bottom: 90px; pointer-events: auto; gap: 6px; }
+.dh-pad { left: 40px; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); }
+.dh-pad [data-k="f"] { grid-column: 2; } .dh-pad [data-k="l"] { grid-column: 1; grid-row: 2; } .dh-pad [data-k="b"] { grid-column: 2; grid-row: 2; } .dh-pad [data-k="r"] { grid-column: 3; grid-row: 2; }
+.dh-lift { right: 40px; flex-direction: column; }
+.dh-pad button, .dh-lift button { width: 52px; height: 52px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(20, 24, 30, 0.45); color: #fff; font-size: 20px; backdrop-filter: blur(8px); touch-action: none; user-select: none; }
+.dh-pad button:active, .dh-lift button:active { background: rgba(255, 255, 255, 0.85); color: #111; }
+@media (pointer: coarse) { .dh-pad { display: grid; } .dh-lift { display: flex; } .dh-hint { display: none; } }
+@media (max-width: 700px) { .dh-read { display: none; } .dh-top { left: 70px; right: 70px; } }
+.drone-tip[hidden] { display: none !important; }

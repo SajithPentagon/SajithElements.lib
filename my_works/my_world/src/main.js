@@ -15,6 +15,7 @@ import { makePaths, OVERVIEW, AIRPORT } from "./layout.js";
 import { Simulation } from "./animations.js";
 import { createFactory, createHighlight } from "./factory.js";
 import { createSite, outside, height } from "./site.js";
+import { createDrone } from "./drone.js";
 import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
 import { createWildfire } from "./wildfire.js";
@@ -227,6 +228,10 @@ async function boot() {
   const director = new CameraDirector({ camera, controls, sim, shipping, highlight });
   const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
   ui.setQualityValue(quality);
+  // a camera drone: flies in on load, waits at the top right; click it to fly its camera
+  const drone = createDrone({ scene, camera, controls, director, canvas, height });
+  scene.add(drone.root);
+  for (const id of ["places", "views"]) $(id).addEventListener("click", () => { if (drone.active) drone.exit(); }, true);
 
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
@@ -250,8 +255,8 @@ async function boot() {
     firecopter.update(dt);
     office.update(dt);
     highlight.update(realT, dt);
-    director.update(dt);
-    controls.update(dt);
+    if (!drone.active) { director.update(dt); controls.update(dt); }
+    drone.update(dt);
     ui.update(dt);
     composer.render(dt);
   };
@@ -260,14 +265,15 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, gtao, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
   // opening: start at the office tower and open it up to show the office floor; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
   { const ov = director.overview(); camera.position.set(...ov.pos); controls.target.set(...ov.target); } // plant fills the screen
   if (params.get("mode")) ui.setMode(params.get("mode"));
   else if (params.get("site")) ui.goSite(params.get("site"), { instant: true });
-  else if (!params.has("capture")) ui.intro();
+  else if (!params.has("capture")) { ui.intro(); drone.intro(); }
+  if (!params.has("capture") && drone.phase === "idle") drone.dock();
   progress(1, "Ready");
   $("loader").classList.add("done");
 }
