@@ -296,7 +296,7 @@ body.at-airport #stats, body.at-airport #sections, body.at-airport #modes { disp
 
 /* ---------- minimal page: only the three places and, under them, the views of the one picked ---------- */
 body.minimal .brand, body.minimal #env, body.minimal #modes, body.minimal .side, body.minimal #info,
-body.minimal .dock-ctl, body.minimal #sections, body.minimal #journey, body.minimal .seat-card { display: none !important; }
+body.minimal .dock-ctl, body.minimal #sections, body.minimal #journey { display: none !important; }
 body.minimal .places { left: 50%; right: auto; transform: translateX(-50%); }
 body.minimal .places button span { display: inline !important; }
 .views { top: calc(var(--gap) + 66px); left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 5px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gap)); overflow-x: auto; scrollbar-width: none; }
