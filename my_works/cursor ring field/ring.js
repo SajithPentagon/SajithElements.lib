@@ -30,7 +30,7 @@
     cameraDistance: 160,     // pull back to shrink the field into frame
     ring: {
       radius: 78,            // % of the frame's half-diagonal
-      softness: 35,          // % edge softness
+      softness: 45,          // % edge softness
       push: 40,              // how hard it shoves points outward
       ripple: 30,            // how much the edge wobbles and the field shimmers
     },
@@ -58,9 +58,7 @@ vec4 ringAt(vec2 home) {
   float a = atan(v.y, v.x);
   float R = uR * (1. + uRipple * .07 * (vnoise(vec2(a * 1.6 + uTime * .35, uTime * .2)) - .5) * 2.);
   float band = smoothstep(R - uW, R, d) * (1. - smoothstep(R, R + uW * 1.6, d));
-  float outside = smoothstep(R, R + uW * 2.5, d);
-  float inner = smoothstep(R * .15, R - uW, d);
-  float vis = .08 + .22 * inner + .7 * max(band, outside * .62);
+  float vis = .11 + .89 * band;                                    // only the band is lit; the rest are faint specks
   vis *= 1. + uRipple * .25 * (vnoise(home * 9. + uTime * .6) - .5);           // ambient shimmer
   return vec4(band, vis, d > 1e-4 ? v / d : vec2(0.));
 }`;
@@ -104,7 +102,7 @@ void main() {
   vec2 v = home - uRing;
   float ang = atan(v.y, v.x) + (hash(home * 31.7) - .5) * .7;
   vec2 ax = vec2(cos(ang), sin(ang)), ay = vec2(-ax.y, ax.x);
-  float len = uSize * (.2 + .9 * vis), wid = len * .52;
+  float len = uSize * (.16 + .9 * vis), wid = len * .52;
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;   // triangle strip
   vec2 off = ax * corner.x * len * .5 + ay * corner.y * wid * .5;
   gl_Position = vec4(pos / uView + off * uAspect, 0., 1.);
@@ -138,7 +136,7 @@ void main() {
   if (a <= 0.) discard;
   float n = vnoise(vHome * 1.3 + vec2(uTime * .05, -uTime * .03)) * .75 + vnoise(vHome * 3.1 - uTime * .04) * .25;
   vec3 c = ramp(smoothstep(.15, .85, n)) * (.35 + .9 * vVis);
-  a *= clamp(.25 + vVis * 1.1, 0., 1.);
+  a *= clamp(.45 + vVis * 1.1, 0., 1.);
   o = vec4(c * a, a);
 }`;
 
@@ -199,7 +197,7 @@ void main() {
       const zoom = P.cameraDistance / 160;
       const aspect = W / H;
       view = [aspect * zoom, zoom];                        // visible half-extent in field units
-      const spacing = 2 / Math.max(4, P.density / 12);     // field units between points (at zoom 1)
+      const spacing = 2 / Math.max(4, P.density / 16);     // field units between points (at zoom 1): ~19 rows at 300
       const ex = view[0] * 1.12, ey = view[1] * 1.12;
       cols = Math.min(400, Math.ceil(2 * ex / spacing));
       rows = Math.min(400, Math.ceil(2 * ey / spacing));
