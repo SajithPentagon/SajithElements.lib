@@ -2,7 +2,7 @@
 //  - On load it flies in over the area and settles at the top right of the screen, where it hovers and rides along
 //    with the view. Clicking it hands you its camera.
 //  - Drone camera: fly with the arrow keys (or W A S D) the way the camera looks (look up and go forward to climb),
-//    turn and tilt it with the mouse (drag), rise and sink straight up/down with Space / E and C / Q,
+//    turn and tilt it by moving the mouse (the pointer is captured while flying; touch screens drag), rise and sink straight up/down with Space / E and C / Q,
 //    Shift to go faster, Esc (or the Exit button) to hand back. On touch screens a pad and up/down buttons appear.
 //  - It never passes through anything: every move is swept against the scene's solid meshes (and the ground),
 //    and slides along whatever it meets.
@@ -70,7 +70,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     <i class="dh-c tl"></i><i class="dh-c tr"></i><i class="dh-c bl"></i><i class="dh-c br"></i><i class="dh-cross"></i>
     <div class="dh-top"><span class="dh-rec"><b></b>DRONE CAM</span><span class="dh-read"><span>ALT <b id="dh-alt">0</b> m</span><span>SPD <b id="dh-spd">0</b> km/h</span><span>HDG <b id="dh-hdg">0</b>°</span></span>
       <button class="dh-exit glass" id="dh-exit">Exit drone <kbd>Esc</kbd></button></div>
-    <div class="dh-hint glass"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> fly where you look · drag the mouse to turn · <kbd>Space</kbd>/<kbd>C</kbd> up / down · <kbd>Shift</kbd> faster</div>
+    <div class="dh-hint glass"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> fly where you look · <span class="dh-turn">move the mouse to turn</span> · <kbd>Space</kbd>/<kbd>C</kbd> up / down · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> exit</div>
     <div class="dh-pad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
     <div class="dh-lift"><button data-k="u">⤒</button><button data-k="d">⤓</button></div>
     <div class="dh-bump" id="dh-bump"></div>`;
@@ -179,7 +179,24 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
   $h("#dh-exit").addEventListener("click", () => exit());
   tip.addEventListener("click", () => enter());
 
-  // drag to look while flying; a click on the docked drone takes its camera
+  // with a mouse the pointer is captured while flying, so just moving the mouse turns the drone;
+  // Esc lets it go and hands the view back. Touch screens drag to look instead.
+  let locked = false;
+  const fineMouse = matchMedia("(pointer: fine)").matches;
+  const lock = () => { if (!fineMouse || !canvas.requestPointerLock) return; try { const r = canvas.requestPointerLock(); r?.catch?.(() => {}); } catch {} };
+  document.addEventListener("pointerlockchange", () => {
+    const now = document.pointerLockElement === canvas;
+    if (locked && !now && phase === "flying") exit();
+    locked = now;
+    hud.classList.toggle("locked", now);
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (phase !== "flying" || !locked) return;
+    yaw -= e.movementX * 0.0024;
+    pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0024, -1.45, 1.2);
+  });
+
+  // drag to look while flying (touch, or no pointer lock); a click on the docked drone takes its camera
   let down = null, look = null;
   const ndc = new THREE.Vector2(), pick = new THREE.Raycaster();
   const onDrone = (e) => {
@@ -190,12 +207,12 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
   };
   canvas.addEventListener("pointerdown", (e) => {
     down = [e.clientX, e.clientY];
-    if (phase === "flying") { look = [e.clientX, e.clientY]; canvas.setPointerCapture?.(e.pointerId); e.stopImmediatePropagation(); }
+    if (phase === "flying") { if (!locked) lock(); look = [e.clientX, e.clientY]; e.stopImmediatePropagation(); }
   }, true);
   canvas.addEventListener("pointermove", (e) => {
     if (phase === "flying") {
       e.stopImmediatePropagation();
-      if (look && e.buttons) {
+      if (look && e.buttons && !locked) {
         yaw -= (e.clientX - look[0]) * 0.0038;
         pitch = THREE.MathUtils.clamp(pitch - (e.clientY - look[1]) * 0.0038, -1.45, 1.2);
         look = [e.clientX, e.clientY];
@@ -234,11 +251,13 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     tip.hidden = true;
     hud.hidden = false;
     document.body.classList.add("drone-mode");
+    lock();
     canvas.classList.remove("drone-hover");
   }
   function exit() {
     if (phase !== "flying") return;
     phase = "docked";
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
     returnT = 1.6;
     keys.clear(); pad.clear();
     hud.hidden = true;
