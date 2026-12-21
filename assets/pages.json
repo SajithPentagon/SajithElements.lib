@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "swell-grid",
+    "href": "my_works/swell grid/index.html",
+    "title": "Swell Grid",
+    "desc": "Six canvas grids of rounded cells lit by a perspective swell that loops every 24 seconds, with a glowing pointer wake that fades behind the cursor",
+    "category": "Canvas / Background",
+    "tags": [
+      "background",
+      "cursor"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A grid of rounded cells whose brightness follows a perspective swell",
+    "prompt": "Build a swell grid in plain JS and Canvas 2D, no libraries. Fill the frame with rounded cells (width, height as a % of width, gap, corner rounding). Treat each row as a viewing elevation between 0.095 and 0.52 rad, so its depth is 1/tan(angle) and the top rows read as far away, and give each column a lateral ground position that spreads with depth. Sum four cosine wave terms at each cell's ground point, with headings fanned around the chosen direction and angular frequencies from sqrt(g*k) snapped to integer harmonics of 2*pi/24, so the motion loops seamlessly every 24 seconds at speed 50. Map the sum to brightness with a contrast control and let the near rows sink into fog. Keep a per-cell trail buffer: a Gaussian pulse under the pointer is max-ed in and decays exponentially, leaving a fading wake. Draw cells into one Path2D per 8-bit alpha bucket (at most 256 fills a frame) in the base colour, whose alpha caps the brightness. Read box metrics only in a ResizeObserver, cap DPR at 2, pause while the tab is hidden and draw one static frame under prefers-reduced-motion."
+  },
+  {
     "slug": "swell-ocean",
     "href": "my_works/swell ocean/index.html",
     "title": "Swell Ocean",

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swell Grid · Cells lit by a swell</title>
+<style>
+  :root { --bg: #0a0a0c; --ink: #f4f4f6; --ink2: #9a9aa3; --line: rgb(255 255 255 / .1); --panel: rgb(20 20 24 / .82); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 56px; }
+  .brand { font-weight: 700; letter-spacing: -.02em; font-size: 18px; text-decoration: none; }
+  .back { font-size: 14px; text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; }
+  .back:hover { background: rgb(255 255 255 / .06); }
+  h1 { margin: 0 0 12px; font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 700; }
+  h1 span { color: var(--ink2); }
+  .lead { margin: 0 0 40px; color: var(--ink2); max-width: 580px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card { margin: 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #111114; cursor: pointer; transition: border-color .2s, transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+  .card:hover { border-color: rgb(255 255 255 / .28); transform: translateY(-3px); }
+  .card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .stage { aspect-ratio: 4 / 3; position: relative; }
+  .card figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
+  .card b { font-weight: 600; }
+  .card small { color: var(--ink2); font: 500 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+  .hint { margin-top: 28px; color: var(--ink2); font-size: 13px; }
+  footer { margin-top: 48px; color: var(--ink2); font-size: 12px; opacity: .7; }
+
+  /* full-screen view */
+  .view { position: fixed; inset: 0; z-index: 10; display: none; background: #000; }
+  .view.open { display: block; }
+  .view .stage { position: absolute; inset: 0; aspect-ratio: auto; }
+  .bar { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 2; }
+  .bar > * { pointer-events: auto; }
+  .bar h2 { margin: 0; font-size: 16px; font-weight: 600; background: var(--panel); backdrop-filter: blur(12px); padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); }
+  .btn { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; cursor: pointer; }
+  .btn:hover { background: rgb(40 40 46 / .9); }
+  .panel { position: absolute; top: 68px; right: 16px; bottom: 16px; width: 290px; overflow: auto; z-index: 2; background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px 18px; }
+  .panel.hide { display: none; }
+  .panel h3 { margin: 16px 0 8px; font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); }
+  .panel h3:first-child { margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .row output { text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row input[type=range] { width: 100%; accent-color: #fff; }
+  .row select, .row input[type=color] { grid-column: 2 / 4; width: 100%; font: inherit; font-size: 13px; color: var(--ink); background: rgb(255 255 255 / .06); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  .row select option { background: #18181c; }
+  .row input[type=color] { height: 30px; padding: 2px; }
+  .tip { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); color: rgb(255 255 255 / .6); font-size: 12px; z-index: 2; pointer-events: none; }
+  @media (max-width: 720px) { .panel { top: auto; left: 16px; width: auto; height: 42vh; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">Swell Grid</a>
+    <a class="back" href="../../index.html">All elements</a>
+  </header>
+  <h1>A swell, <span>in cells.</span></h1>
+  <p class="lead">Six grids of rounded cells lit by a swell seen in perspective: each row is a viewing angle, so the top rows read as far water, and four wave terms loop seamlessly every 24 seconds. The pointer leaves a glowing wake that fades behind it. Click a card to open it with its controls.</p>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Drawn in Canvas 2D: at most 256 fills a frame. Each card pauses while it is off screen.</p>
+  <footer>Built from scratch in Canvas 2D after the look and controls of Originkit's “Swell Grid” component (its source is not published).</footer>
+</div>
+
+<div class="view" id="view" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+  <div class="stage" id="viewStage"></div>
+  <div class="bar">
+    <h2 id="viewTitle"></h2>
+    <span><button class="btn" id="togglePanel" type="button">Controls</button> <button class="btn" id="close" type="button">Close ✕</button></span>
+  </div>
+  <div class="panel" id="panel"></div>
+  <div class="tip">Move the pointer to light a wake · Esc to close</div>
+</div>
+
+<script src="swellgrid.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- the six elements ---------- */
+  const ELEMENTS = [
+    { name: "Swell Grid", tag: "Base · tall cells", props: {} },
+    { name: "Sea Glass", tag: "Teal · capsules", props: { background: "#021014", baseColor: "rgba(110, 230, 215, 0.9)", rounded: 100, size: 8, aspect: 300 } },
+    { name: "Ember Field", tag: "Warm · wide cells", props: { background: "#0b0402", baseColor: "rgba(255, 150, 70, 0.9)", size: 18, aspect: 60, gap: 4, rounded: 30, wave: { direction: 20, contrast: 170 } } },
+    { name: "Fine Mesh", tag: "Small squares · fast", props: { size: 5, aspect: 100, gap: 2, rounded: 20, speed: 90, wave: { length: 70 } } },
+    { name: "Long Swell", tag: "Slow · foggy", props: { baseColor: "rgba(190, 205, 255, 0.86)", background: "#03040a", wave: { length: 190, direction: 110, contrast: 120, fog: 45 }, speed: 30 } },
+    { name: "Hot Trail", tag: "Pink · long wake", props: { background: "#0a0208", baseColor: "rgba(255, 110, 190, 0.92)", size: 11, aspect: 220, cursor: { hover: 150, reach: 60, damping: 4 } } },
+  ];
+
+  /* ---------- grid of live cards, paused while off screen ---------- */
+  const gridEl = document.getElementById("grid");
+  const cards = ELEMENTS.map((el, i) => {
+    const fig = document.createElement("figure");
+    fig.className = "card"; fig.tabIndex = 0; fig.setAttribute("role", "button");
+    fig.setAttribute("aria-label", "Open " + el.name);
+    fig.innerHTML = `<div class="stage"></div><figcaption><b>${el.name}</b><small>${el.tag}</small></figcaption>`;
+    gridEl.append(fig);
+    const t = SwellGrid.mount(fig.querySelector(".stage"), { ...el.props, paused: true });
+    fig.addEventListener("click", () => open(i));
+    fig.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } });
+    return { fig, t, visible: false };
+  });
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    const c = cards.find((c) => c.fig === en.target);
+    c.visible = en.isIntersecting;
+    c.t.set({ paused: !c.visible || viewOpen });
+  }), { rootMargin: "100px" });
+  cards.forEach((c) => io.observe(c.fig));
+
+  /* ---------- full-screen view with controls ---------- */
+  const view = document.getElementById("view"), stage = document.getElementById("viewStage"), panel = document.getElementById("panel");
+  let viewOpen = false, big = null, lastFocus = null;
+
+  const C = [
+    ["Layout"],
+    ["background", "Background", "color"],
+    ["baseColor", "Base colour", "rgba"],
+    ["size", "Size px", "range", 3, 40],
+    ["aspect", "Aspect %", "range", 30, 800],
+    ["gap", "Gap px", "range", 0, 20],
+    ["rounded", "Rounded %", "range", 0, 100],
+    ["speed", "Speed", "range", 0, 150],
+    ["Wave"],
+    ["wave.length", "Length", "range", 20, 300],
+    ["wave.direction", "Direction", "range", 0, 360],
+    ["wave.contrast", "Contrast", "range", 0, 300],
+    ["wave.fog", "Fog", "range", 0, 100],
+    ["Cursor"],
+    ["cursor.hover", "Hover", "range", 0, 200],
+    ["cursor.reach", "Reach", "range", 5, 150],
+    ["cursor.damping", "Damping", "range", 1, 40],
+  ];
+  const BOOL = {};
+  const probe = document.createElement("canvas").getContext("2d");
+  const rgbaParts = (c) => { probe.fillStyle = "#000"; probe.fillStyle = c; const s = probe.fillStyle; if (s[0] === "#") return [s, 1]; const m = s.match(/[\d.]+/g); return ["#" + m.slice(0, 3).map((v) => (+v).toString(16).padStart(2, "0")).join(""), m[3] === undefined ? 1 : +m[3]]; };
+  const getP = (p, key) => key.split(".").reduce((o, k) => o && o[k], p);
+  const patch = (key, v) => { const [a, b] = key.split("."); return b ? { [a]: { [b]: v } } : { [a]: v }; };
+  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? "#" + v.slice(1).split("").map((c) => c + c).join("") : "#ffffff");
+
+  function buildPanel() {
+    const p = big.props;
+    panel.innerHTML = C.map(([key, label, type, a, b, step]) => {
+      if (!label) return `<h3>${key}</h3>`;
+      let v = getP(p, key);
+      if (BOOL[key]) v = BOOL[key][v ? 0 : 1];
+      if (type === "range") return `<label class="row"><span>${label}</span><input type="range" data-k="${key}" min="${a}" max="${b}" step="${step || 1}" value="${v}"><output>${v}</output></label>`;
+      if (type === "select") return `<label class="row"><span>${label}</span><select data-k="${key}">${a.map((o) => `<option${o === v ? " selected" : ""}>${o}</option>`).join("")}</select></label>`;
+      if (type === "rgba") v = rgbaParts(v)[0];
+      return `<label class="row"><span>${label}</span><input type="color" data-k="${key}" value="${hex(v)}"></label>`;
+    }).join("");
+  }
+  panel.addEventListener("input", (e) => {
+    const t = e.target, key = t.dataset.k;
+    if (!key || !big) return;
+    let v = t.type === "range" ? +t.value : t.value;
+    if (BOOL[key]) v = v === BOOL[key][0];
+    if (key === "baseColor") { const a = rgbaParts(big.props.baseColor)[1], n = parseInt(v.slice(1), 16); v = `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${a})`; }
+    if (t.type === "range") t.nextElementSibling.textContent = v;
+    big.set(patch(key, v));
+  });
+
+  const slug = (el) => el.name.toLowerCase().replace(/\s+/g, "-");
+  function open(i) {
+    const el = ELEMENTS[i];
+    if (viewOpen) return;
+    if (location.hash !== "#" + slug(el)) history.replaceState(null, "", "#" + slug(el));
+    lastFocus = document.activeElement;
+    viewOpen = true;
+    cards.forEach((c) => c.t.set({ paused: true }));
+    view.classList.add("open");
+    view.style.background = el.props.background || "#000";
+    document.body.style.overflow = "hidden";
+    document.getElementById("viewTitle").textContent = el.name;
+    big = SwellGrid.mount(stage, el.props);
+    buildPanel();
+    document.getElementById("close").focus();
+  }
+  function close() {
+    if (!viewOpen) return;
+    viewOpen = false;
+    big.destroy(); big = null;
+    view.classList.remove("open");
+    document.body.style.overflow = "";
+    cards.forEach((c) => c.t.set({ paused: !c.visible }));
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    if (lastFocus) lastFocus.focus();
+  }
+  // deep link: index.html#sea-glass opens that element
+  const fromHash = () => { const i = ELEMENTS.findIndex((el) => "#" + slug(el) === location.hash); if (i >= 0 && !viewOpen) open(i); };
+  addEventListener("hashchange", fromHash);
+  fromHash();
+  document.getElementById("close").addEventListener("click", close);
+  document.getElementById("togglePanel").addEventListener("click", () => panel.classList.toggle("hide"));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>
