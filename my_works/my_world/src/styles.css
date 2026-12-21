@@ -293,3 +293,19 @@ body.at-airport #stats, body.at-airport #sections, body.at-airport #modes { disp
 .seat-card ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .seat-card li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid rgba(0, 0, 0, 0.07); }
 .seat-card li b { font-weight: 600; text-align: right; }
+
+/* ---------- minimal page: only the three places and, under them, the views of the one picked ---------- */
+body.minimal .brand, body.minimal #env, body.minimal #modes, body.minimal .side, body.minimal #info,
+body.minimal .dock-ctl, body.minimal #sections, body.minimal #journey, body.minimal .seat-card { display: none !important; }
+body.minimal .places { left: 50%; right: auto; transform: translateX(-50%); }
+body.minimal .places button span { display: inline !important; }
+.views { top: calc(var(--gap) + 66px); left: 50%; transform: translateX(-50%); display: flex; gap: 3px; padding: 5px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gap)); overflow-x: auto; scrollbar-width: none; }
+.views:empty { display: none; }
+.views button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--fg-2); font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; flex: none; transition: background 0.2s, color 0.2s; }
+.views button:hover { background: var(--glass-2); color: var(--fg); }
+.views button.active { background: var(--glass-3); color: var(--fg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+@media (max-width: 600px) {
+  body.minimal .places { left: var(--gap); right: var(--gap); transform: none; justify-content: center; }
+  .views { top: calc(var(--gap) + 54px); left: var(--gap); right: var(--gap); transform: none; }
+  .views button { height: 30px; padding: 0 11px; font-size: 12px; }
+}

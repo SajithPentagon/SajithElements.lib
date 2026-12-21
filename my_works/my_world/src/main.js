@@ -260,7 +260,7 @@ async function boot() {
   });
 
   window.__factory = { THREE, gtao, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
-  // opening: from a wide shot of the plant and the airport, fly in to the airport; the locations bar goes
+  // opening: start at the office tower and open it up to show the office floor; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
   { const ov = director.overview(); camera.position.set(...ov.pos); controls.target.set(...ov.target); } // plant fills the screen

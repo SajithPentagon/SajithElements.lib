@@ -105,6 +105,8 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
   };
   const goSite = (name, { instant = false } = {}) => {
     place = name;
+    viewKey = name;
+    renderViews(name === "factory" || name === "office" ? name : "airport");
     if (name !== "office") office.open(false);
     if (name === "office") return goOffice({ instant });
     if (name === "factory") {
@@ -122,13 +124,49 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
     if (instant) { director.camera.position.set(...v.pos); director.controls.target.set(...v.target); }
     else director.flyTo(v.pos, v.target, director.camera.position.distanceTo(director.controls.target) > 300 || director.controls.target.x < 95 ? 3.6 : 2.2);
   };
-  /** Opening: start on the wide shot, fly to the office tower, then open it up to show the office floor. */
+  /** Opening: start at the office tower, then open it up to show the office floor. */
   const intro = () => {
-    director.camera.position.set(...views.wide.pos);
-    director.controls.target.set(...views.wide.target);
+    const { tower } = OFFICE.views;
+    director.camera.position.set(tower.pos[0] + 30, tower.pos[1] + 25, tower.pos[2] - 30);   // a little further out, then settle in
+    director.controls.target.set(...tower.target);
+    place = "office";
     goSite("office");
   };
   places.addEventListener("click", (e) => { const b = e.target.closest("button[data-place]"); if (b) goSite(b.dataset.place); });
+
+  // ---- views row: under the places, the views of the place picked
+  const viewsNav = $("views");
+  const VIEWS = {
+    office: [["office", "Office floor"], ["tower", "Tower"]],
+    airport: [["airport", "Overview"], ["terminal", "Terminal"], ["runway", "Runway"], ["hangars", "Hangars"], ["helipads", "Helipads"]],
+    factory: [["factory", "Overview"], ...SECTIONS.map((s) => [`sec:${s.key}`, s.name])],
+  };
+  let viewGroup = null, viewKey = null;
+  const markViews = () => { for (const b of viewsNav.children) b.classList.toggle("active", b.dataset.view === viewKey); };
+  const renderViews = (g) => {
+    if (g !== viewGroup) {
+      viewGroup = g;
+      viewsNav.innerHTML = VIEWS[g].map(([k, n]) => `<button data-view="${k}">${n}</button>`).join("");
+    }
+    markViews();
+  };
+  viewsNav.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-view]");
+    if (!b) return;
+    const k = b.dataset.view;
+    if (k === "tower") {
+      const { tower } = OFFICE.views;
+      place = "office"; viewKey = "tower";
+      setModeButtons(null); director.kill(); director.mode = "airport"; director.highlight.hide();
+      office.open(false);
+      director.flyTo(tower.pos, tower.target, 2.4);
+    } else if (k.startsWith("sec:")) {
+      place = "factory"; viewKey = k;
+      setModeButtons(null);
+      director.focus(k.slice(4));
+    } else goSite(k);
+    markViews();
+  });
   modes.addEventListener("click", () => { place = "factory"; });
   canvas.addEventListener("wheel", (e) => {
     if (director.wheel(e.deltaY)) e.preventDefault();
@@ -253,10 +291,12 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
         const group = (p) => (p === "factory" || p === "office" ? p : "airport");
         if (!flying && group(place) !== site) {
           place = site;
+          viewKey = null;
           if (site !== "office") office.open(false);
           if (director.mode === "airport") (site === "office" ? showOffice : site === "airport" ? showAirport : () => {})();
         }
-        for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === place);
+        for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === group(place));
+        renderViews(group(place));
         // the bottle line's stats, sections and bottle camera modes only belong to the factory
         document.body.classList.toggle("at-airport", place !== "factory");
         if (director.mode === "airport" && place !== "office") $("info-title").textContent = airport.status.text;

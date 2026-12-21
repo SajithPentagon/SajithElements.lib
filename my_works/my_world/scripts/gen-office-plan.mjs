@@ -38,22 +38,20 @@ for (const t of dom.tables) {
     title: s.pos && !/Lorem|^TMNF$|^HR Desk$/.test(s.pos) ? s.pos : null,
   }));
   if (/^shape_/.test(type)) {
-    // pinwheel clusters of three: desks radiate from the centre, Y-shaped screens between them
+    // pinwheel clusters of three (as on the plan): three desk bars radiate from the centre; each bar's back
+    // edge is a screen on a line through the centre (together a Y), and each seat sits beside its bar
     let colour = PIN_FIRST[id] || "blue";
     for (let i = 0; i < list.length; i += 3) {
       const g = list.slice(i, i + 3);
       const gx = g.reduce((a, s) => a + s.x, 0) / g.length, gy = g.reduce((a, s) => a + s.y, 0) / g.length;
-      const ang = g.map((s) => Math.atan2(s.y - gy, s.x - gx));
-      for (const [j, s] of g.entries()) {
-        const a = ang[j];
-        seats.push({ ...s, face: r1((a + Math.PI) * 1000) / 1000, kind: "desk" });
-        desks.push({ x: r1(gx + Math.cos(a) * 0.48 * PX), y: r1(gy + Math.sin(a) * 0.48 * PX), w: r1(1.3 * PX), d: r1(0.7 * PX), rot: r1(a * 1000) / 1000, kind: "work" });
-      }
-      const sorted = [...ang].sort((p, q) => p - q);
-      for (let j = 0; j < 3; j++) {
-        const a = sorted[j], b = j < 2 ? sorted[j + 1] : sorted[0] + Math.PI * 2;
-        const m = (a + b) / 2;
-        screens.push({ x: r1(gx), y: r1(gy), ang: r1(m * 1000) / 1000, len: r1(1.55 * PX), colour, from: 0 });
+      for (const s of g) {
+        const a = Math.atan2(s.y - gy, s.x - gx), rho = Math.hypot(s.x - gx, s.y - gy) / PX;
+        const u = a + Math.asin(Math.min(0.98, 0.9 / rho));    // screen line, 0.9 m beside the seat
+        const face = u + Math.PI / 2;                           // the seat faces its desk and screen square on
+        const nx = Math.cos(face), ny = Math.sin(face);
+        seats.push({ ...s, face: r1(face * 1000) / 1000, kind: "desk" });
+        desks.push({ x: r1(gx + (Math.cos(u) * 0.7 - nx * 0.32) * PX), y: r1(gy + (Math.sin(u) * 0.7 - ny * 0.32) * PX), w: r1(1.36 * PX), d: r1(0.62 * PX), rot: r1(face * 1000) / 1000, kind: "work" });
+        screens.push({ x: r1(gx), y: r1(gy), ang: r1(u * 1000) / 1000, len: r1(1.46 * PX), colour, from: 0 });
       }
       colour = colour === "blue" ? "green" : "blue";
     }
