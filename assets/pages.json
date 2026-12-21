@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "still-sunset-meadow",
+    "href": "my_works/still sunset meadow/index.html",
+    "title": "Still Sunset Meadow",
+    "desc": "Six voxel meadows seen from down in the grass: cube blades, block flowers, a square sun, blocky hills and drifting cube clouds, with depth blur and grass that parts around the pointer",
+    "category": "WebGL / 3D",
+    "tags": [
+      "hero",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A voxel meadow at sunset with block flowers, cube clouds and depth blur",
+    "prompt": "Build a voxel meadow in plain JS and raw WebGL2, no libraries, seen from a low camera down in the grass. Draw every grass blade, flower part (stem, yellow centre, four petals, optional top), terrace block, horizon hill block and cloud block as one instance of a unit box with a real depth buffer, so flowers stand inside the grass. Scatter them with a seeded mulberry32 in rows whose spacing grows with distance (and blocks grow with it) so the field stays full to the horizon; leave a narrow checker-tiled path down the middle. Paint the sky as a top-to-horizon gradient with a square sun and glow, pitched so the horizon sits at the chosen percentage, with a vertical field of view that narrows as the frame widens. Place clouds at screen fractions measured off a reference still and let them drift and wrap. Shade boxes per face with warm sun plus ambient, darken low in the grass, and fade to haze with distance. Render to colour + depth, then gather-blur by depth: heavy for the foreground, a light far band, a sharp middle. Sway blades in the wind and part them around the pointer with a grid of damped springs. Add a day cycle that blends night, day and the given sunset palette. Expose flowers, grass, seed, voxel size, sky colours, horizon, depth blur, haze, hover, wind, speed, cloud drift and speed, and day cycle on/time."
+  },
+  {
     "slug": "tornado",
     "href": "my_works/tornado/index.html",
     "title": "Tornado",
