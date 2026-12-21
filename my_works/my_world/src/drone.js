@@ -91,12 +91,14 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     out.set(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
     return out.multiplyScalar(d).add(camera.position);
   };
-  /** Docked pose: hovering at the top right, three-quarter on, its top tipped towards us. */
+  /** Docked pose: hovering level (parallel to the ground) at the top right, turned three-quarter on to the view. */
   const dockPose = (outPos, outQ) => {
     screenPoint(DOCK.x, DOCK.y, DOCK.dist, outPos);
     V2.set(0, 1, 0).applyQuaternion(camera.quaternion);
     outPos.addScaledVector(V2, Math.sin(t * 1.7) * 0.12);
-    outQ.copy(camera.quaternion).multiply(Q.setFromEuler(E.set(0.42 + Math.sin(t * 1.3) * 0.03, Math.PI - 0.75 + Math.sin(t * 0.7) * 0.06, Math.sin(t * 1.1) * 0.04, "YXZ")));
+    V2.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    const camYaw = Math.atan2(-V2.x, -V2.z);
+    outQ.setFromEuler(E.set(Math.sin(t * 1.3) * 0.015, camYaw + Math.PI - 0.75 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 1.1) * 0.02, "YXZ"));
     return outPos;
   };
 
@@ -292,7 +294,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
       // face where it is going, nose down a little; turn to its waiting pose at the end
       const v = V.copy(group.position).sub(lastPos);
       if (v.lengthSq() > 1e-6) {
-        const q = Q.setFromEuler(E.set(-0.18, Math.atan2(-v.x, -v.z), 0, "YXZ"));
+        const q = Q.setFromEuler(E.set(-0.05, Math.atan2(-v.x, -v.z), 0, "YXZ"));   // level, just a hint of nose-down
         group.quaternion.slerp(q, Math.min(1, dt * 4));
       }
       if (u > 0.8) group.quaternion.slerp(dockQ, (u - 0.8) / 0.2);
