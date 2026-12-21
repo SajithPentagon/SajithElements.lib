@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "wave-grid",
+    "href": "my_works/wave grid/index.html",
+    "title": "Wave Grid",
+    "desc": "Six fields of tall blocks that lift into expanding rings wherever the pointer moves or clicks, tinting toward a crest colour, with shadows that deform with the blocks",
+    "category": "WebGL / 3D",
+    "tags": [
+      "cursor",
+      "hero"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A field of tall blocks that ripples outward from the pointer",
+    "prompt": "Build a wave grid in plain JS and raw WebGL2, no libraries. Pack live disturbances (x, z, start time, strength) into a 128x1 RGBA float texture as a ring buffer; add one when the pointer has moved far enough or a short time has passed, and a stronger one on click. In a height pass with one texel per block, treat each disturbance as an expanding ring whose crest travels outward at the wave speed, with an asymmetric window around the front: flat ahead of the crest and a wake behind that lingers with the trail setting. Average overlapping rings by weight instead of summing them, so a fast drag reads as one wake, and ease the result toward a plateau. Draw the blocks as instanced boxes reading that height field: only the top face moves, so blocks stretch upward with their bases planted, and tops tint from the base colour toward the crest colour as they rise. Cast shadows by marching the same height field toward the light, so they deform with the blocks. Look almost straight down with a tilt control and a zoom that keeps the field bleeding off every edge. Expose base and crest colours, grid, gap, lift, wave speed, trail, tilt, shadows and size."
+  },
+  {
     "slug": "swell-grid",
     "href": "my_works/swell grid/index.html",
     "title": "Swell Grid",
