@@ -70,7 +70,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     <i class="dh-c tl"></i><i class="dh-c tr"></i><i class="dh-c bl"></i><i class="dh-c br"></i><i class="dh-cross"></i>
     <div class="dh-top"><span class="dh-rec"><b></b>DRONE CAM</span><span class="dh-read"><span>ALT <b id="dh-alt">0</b> m</span><span>SPD <b id="dh-spd">0</b> km/h</span><span>HDG <b id="dh-hdg">0</b>°</span></span>
       <button class="dh-exit glass" id="dh-exit">Exit drone <kbd>Esc</kbd></button></div>
-    <div class="dh-hint glass"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> fly where you look · <span class="dh-turn">move the mouse to turn</span> · <kbd>Space</kbd>/<kbd>C</kbd> up / down · <kbd>Shift</kbd> faster · <kbd>Esc</kbd> exit</div>
+    <div class="dh-hint glass"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> fly where you look · <span class="dh-turn">move the mouse to turn</span> · <kbd>Space</kbd>/<kbd>C</kbd> up / down · hold the mouse or <kbd>Shift</kbd> to go fast · <kbd>Esc</kbd> exit</div>
     <div class="dh-pad"><button data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
     <div class="dh-lift"><button data-k="u">⤒</button><button data-k="d">⤓</button></div>
     <div class="dh-bump" id="dh-bump"></div>`;
@@ -192,6 +192,10 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     locked = now;
     hud.classList.toggle("locked", now);
   });
+  // holding a mouse button down while flying is the boost
+  let held = false;
+  document.addEventListener("mousedown", () => { if (phase === "flying") held = true; });
+  document.addEventListener("mouseup", () => { held = false; });
   document.addEventListener("mousemove", (e) => {
     if (phase !== "flying" || !locked) return;
     yaw -= e.movementX * 0.0024;
@@ -261,7 +265,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     phase = "docked";
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     returnT = 1.6;
-    keys.clear(); pad.clear();
+    keys.clear(); pad.clear(); held = false;
     hud.hidden = true;
     document.body.classList.remove("drone-mode");
     group.visible = true;
@@ -315,7 +319,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
     } else if (phase === "flying") {
       // input → wanted velocity (level forward / right, plus up)
       const has = (k) => keys.has(k) || pad.has(k);
-      const sp = keys.has("fast") ? 38 : 14;
+      const sp = keys.has("fast") || held ? 40 : 14;   // Shift or a held mouse button: fast
       // forward is where the camera looks: looking up and going forward climbs, looking down dives (back: the opposite)
       fwd.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
       want.set(0, 0, 0)
