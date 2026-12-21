@@ -67,7 +67,7 @@ const ZONES = [
 // room names, as on the plan: [text, x, y, size, on top of (height), light text]
 // stairs down to the floor below: [room x0, y0, x1, y1 (plan px), the side the door is on: "n" (y0) or "s" (y1)]
 const STAIR_ROOMS = [[430, 450, 710, 745, "n"], [710, 450, 990, 745, "n"], [430, 745, 615, 1040, "s"]];
-const ST = { N: 12, TREAD: 0.28, FW: 1.2, LAND: 1.3, ENTRY: 1.2 };
+const ST = { N: 12, TREAD: 0.3, FW: 1.65, LAND: 1.6, ENTRY: 1.0 };
 /** The stairwell of a stair room, in world x/z: the opening in the floor and where the first flight starts. */
 function stairWell([x0, y0, x1, y1, door]) {
   const sgn = door === "n" ? 1 : -1, cx = wx((x0 + x1) / 2), start = door === "n" ? wz(y0) + ST.ENTRY : wz(y1) - ST.ENTRY;
