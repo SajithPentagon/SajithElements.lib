@@ -287,5 +287,12 @@ export function tuneGLBMaterial(mat, mats) {
   if (n === "car_paint") { mat.color.setRGB(1, 1, 1); mat.roughness = 0.2; mat.metalness = 0.45; mat.envMapIntensity = 1.5; }
   if (n === "cab_glass" || n === "car_glass") { mat.color.setRGB(0.02, 0.03, 0.04); mat.roughness = 0.03; mat.metalness = 1.0; mat.envMapIntensity = 2.6; }
   applySurface(mat, presetForGLB(n), mats.detailTex);
+  // satin finish: paint, metal and glass catch the light softly instead of mirroring the sky
+  if (!mat.transparent && !/^lamp_|^beacon_|^runway_lens|^glow_/.test(n)) {
+    const metal = /stainless|steel|alu|chrome|rim|rail|tank/.test(n);
+    mat.roughness = Math.max(mat.roughness, /glass|window/.test(n) ? 0.3 : metal ? 0.45 : 0.55);
+    mat.metalness = Math.min(mat.metalness, metal ? 0.55 : /glass|window/.test(n) ? 0.4 : 0.2);
+    mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 1, metal ? 0.75 : 0.6);
+  }
   return mat;
 }

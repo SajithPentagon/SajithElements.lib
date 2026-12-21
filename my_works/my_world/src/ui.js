@@ -219,6 +219,8 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons, 
         const t = director.controls.target, site = t.x > 95 ? "airport" : "factory";
         if ((place === "factory") !== (site === "factory")) place = site;
         for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === place);
+        // the bottle line's stats, sections and bottle camera modes only belong to the factory
+        document.body.classList.toggle("at-airport", place !== "factory");
         if (director.mode === "airport") $("info-title").textContent = airport.status.text;
       }
       if (director.mode === "scroll") {

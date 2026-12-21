@@ -274,3 +274,5 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .modes { top: calc(var(--gap) + 52px); }
   .side { top: calc(var(--gap) + 104px); }
 }
+/* ---------- airport view: hide the bottle plant's throughput card, section bar and camera modes ---------- */
+body.at-airport #stats, body.at-airport #sections, body.at-airport #modes { display: none !important; }

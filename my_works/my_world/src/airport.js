@@ -14,6 +14,7 @@ import { createVegetation, rng } from "./forest.js";
 import { applySurface } from "./surface.js";
 
 const Y = YARD_Y;
+const CLEAR_AIR = 1.7;          // how much further you see than the seasons' base fog
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -59,7 +60,7 @@ class Route {
       const rr = Math.min(r, l1 * 0.5, l2 * 0.5);
       const p0 = b.clone().addScaledVector(d1, -rr), p2 = b.clone().addScaledVector(d2, rr);
       const R = rr / Math.tan(turn / 2);
-      const m = Math.max(4, Math.ceil(turn * 10));
+      const m = Math.max(6, Math.ceil(turn * 28));
       for (let k = 0; k <= m; k++) {
         const t = k / m, u = 1 - t;
         push(new THREE.Vector2(u * u * p0.x + 2 * u * t * b.x + t * t * p2.x, u * u * p0.y + 2 * u * t * b.y + t * t * p2.y), R);
@@ -86,13 +87,15 @@ class Route {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= s) lo = m; else hi = m; }
     return lo;
   }
+  /** Point at arc length s; open routes continue straight past either end (for look-ahead). */
   at(s, o) {
-    s = this.closed ? ((s % this.length) + this.length) % this.length : clamp(s, 0, this.length);
-    const i = Math.min(this._i(s), this.S.length - 2), j = i + 1;
-    const t = (s - this.S[i]) / Math.max(1e-6, this.S[j] - this.S[i]);
-    o.x = this.xs[i] + (this.xs[j] - this.xs[i]) * t;
-    o.z = this.zs[i] + (this.zs[j] - this.zs[i]) * t;
-    o.yaw = yawOf(this.xs[j] - this.xs[i], this.zs[j] - this.zs[i]);
+    const sc = this.closed ? ((s % this.length) + this.length) % this.length : clamp(s, 0, this.length);
+    const i = Math.min(this._i(sc), this.S.length - 2), j = i + 1;
+    const seg = Math.max(1e-6, this.S[j] - this.S[i]), t = (sc - this.S[i]) / seg;
+    const dx = (this.xs[j] - this.xs[i]) / seg, dz = (this.zs[j] - this.zs[i]) / seg, over = s - sc;
+    o.x = this.xs[i] + (this.xs[j] - this.xs[i]) * t + (this.closed ? 0 : dx * over);
+    o.z = this.zs[i] + (this.zs[j] - this.zs[i]) * t + (this.closed ? 0 : dz * over);
+    o.yaw = yawOf(dx, dz);
     return o;
   }
   limAt(s) {
@@ -104,7 +107,9 @@ class Route {
 
 /** Follows a queue of legs: drive a route (speed-limited by corners, braking to the end speed) or wait. */
 class Mover {
-  constructor() { this.legs = []; this.leg = null; this.s = 0; this.v = 0; this.t = 0; this.x = 0; this.z = 0; this.yaw = 0; this.alt = 0; this.pitch = 0; }
+  /** look: wheelbase (m). The point that far ahead on the route steers (nose wheel on the line, the body
+   *  swinging round behind it); 0 = heading straight from the route. yawRate eases what is left of a turn. */
+  constructor({ look = 0, yawRate = 0 } = {}) { this.legs = []; this.leg = null; this.s = 0; this.v = 0; this.t = 0; this.x = 0; this.z = 0; this.yaw = 0; this.alt = 0; this.pitch = 0; this.accel = 0; this.look = look; this.yawRate = yawRate; this._o = {}; }
   go(leg) { this.legs.push(leg); return this; }
   get busy() { return !!this.leg || this.legs.length > 0; }
   update(dt, blocked = false) {
@@ -122,16 +127,24 @@ class Mover {
     let tgt = Math.min(L.vmax, Math.sqrt(L.vend * L.vend + 2 * L.dec * Math.max(0, len - this.s)), L.route.limAt(this.s));
     if (blocked) tgt = 0;
     else if (len - this.s > 0.05) tgt = Math.max(tgt, 0.3);
+    const v0 = this.v;
     if (this.v < tgt) this.v = Math.min(tgt, this.v + L.acc * dt);
     else this.v = Math.max(tgt, this.v - (L.brake ?? L.dec * 1.6) * dt);
+    if (dt > 0) this.accel += ((this.v - v0) / dt - this.accel) * Math.min(1, dt * 3);
     this.s = Math.min(len, this.s + this.v * dt);
+    const yaw0 = this.yaw;
     this._pose();
+    if (this.yawRate > 0) this.yaw = yaw0 + angDiff(yaw0, this.yaw) * Math.min(1, dt * this.yawRate);
     if (this.s >= len - 1e-3) this._end();
   }
   _pose() {
     const L = this.leg;
     L.route.at(this.s, this);
-    if (L.reverse) this.yaw += Math.PI;
+    if (this.look > 0) {
+      // nose wheel on the line: forward it leads, in a pushback it trails (the route is driven tail first)
+      const o = L.route.at(this.s + (L.reverse ? -this.look : this.look), this._o);
+      this.yaw = yawOf(o.x - this.x, o.z - this.z);
+    } else if (L.reverse) this.yaw += Math.PI;
     this.alt = L.alt ? L.alt(this.s, this) : 0;
     this.pitch = L.pitch ? L.pitch(this.s, this) : 0;
     L.tick?.(this.s / L.route.length, this);
@@ -380,7 +393,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   // ======== perimeter security fence (posts, chain-link mesh, barbed wire); open at the entrance gate
   const [fx0, fz0, fx1, fz1] = AIRPORT.fence, [g0, g1] = AIRPORT.gate;
   const runs = [[fx0, fz1, g0, fz1], [g1, fz1, fx1, fz1], [fx1, fz1, fx1, fz0], [fx1, fz0, fx0, fz0], [fx0, fz0, fx0, fz1]];
-  const posts = [], fenceMesh = new THREE.MeshStandardMaterial({ map: fenceTex(), color: 0xc8ced2, metalness: 0.6, roughness: 0.45, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false });
+  const posts = [], fenceMesh = new THREE.MeshStandardMaterial({ map: fenceTex(), color: 0xc8ced2, metalness: 0.3, roughness: 0.6, alphaTest: 0.35, side: THREE.DoubleSide, transparent: false });
   fenceMesh.map.colorSpace = THREE.NoColorSpace;
   const wires = [];
   for (const [ax, az, bx, bz] of runs) {
@@ -402,7 +415,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   }
   staticModel(M.fence_post, posts, root, { shadows: false });
   {
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8b9196, metalness: 0.8, roughness: 0.4 }), wires.length);
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8b9196, metalness: 0.4, roughness: 0.6 }), wires.length);
     wires.forEach(([x, y, z, sx, sy, sz, yaw], i) => im.setMatrixAt(i, compose(_m, x, y, z, yaw, 0, 0, sx, sy, sz)));
     root.add(im);
   }
@@ -473,7 +486,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       const m = o.material;
       if (!o.isMesh || seen.has(m) || !m.emissive || m.emissive.getHex() === 0) return;
       seen.add(m);
-      glow.push([m, m.emissiveIntensity]);
+      glow.push([m, m.emissiveIntensity, m.name]);
     });
   }
   let streetLed = null;
@@ -484,7 +497,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const planes = [];
   const makePlane = (kind) => {
     const [b, g] = pools[kind];
-    const p = { kind, T: TYPES[kind], body: b.alloc(), gear: g.alloc(), m: new Mover(), gearDown: true, stand: null, alive: true };
+    const p = { kind, T: TYPES[kind], body: b.alloc(), gear: g.alloc(), m: new Mover({ look: kind === "airliner" ? 13.6 : 5.6, yawRate: 3 }), gearDown: true, stand: null, alive: true };
     planes.push(p);
     return p;
   };
@@ -500,7 +513,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   };
   // stand tugs (airliner stands): wait in front of the stand, push the aircraft back, drive home
   const tugs = stands.filter((s) => s.kind === "airliner").map((st) => {
-    const t = { st, idx: tugPool.alloc(), m: new Mover(), attached: null };
+    const t = { st, idx: tugPool.alloc(), m: new Mover({ look: 1.4, yawRate: 5 }), attached: null };
     Object.assign(t.m, { x: st.x, z: st.z + TYPES.airliner.nose + 2.0, yaw: Math.PI / 2 });
     return t;
   });
@@ -512,7 +525,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const status = { text: "Airport open" };
 
   function depart(st) {
-    const p = st.plane, T = p.T, sx = st.x, push = p.kind === "airliner" ? 18 : 14;
+    const p = st.plane, T = p.T, sx = st.x, push = p.kind === "airliner" ? 30 : 18;
     op = { kind: "departure", plane: p };
     st.plane = null; p.stand = null;
     const tug = tugOf(st);
@@ -520,7 +533,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     const name = p.kind === "airliner" ? "Airliner" : "Business jet";
     say(`${name} pushing back from stand ${st.id}`);
     m.go({ wait: 3.5, onStart: () => { if (tug) tug.attached = p; } });
-    m.go({ route: new Route([[sx, st.z], [sx, LANE], [sx - push, LANE]], { r: 12, dec: 0.4 }), reverse: true, vmax: 1.7, acc: 0.35, dec: 0.45 });
+    m.go({ route: new Route([[sx, st.z], [sx, LANE], [sx - push, LANE]], { r: 14, dec: 0.4 }), reverse: true, vmax: 1.7, acc: 0.3, dec: 0.4 });
     m.go({ wait: tug ? 7 : 2, onStart: () => {
       if (!tug) return;
       tug.attached = null;
@@ -530,12 +543,12 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
         .go({ route: new Route([[tx + 6, tz], [sx + 6, -72], [sx, -52], [sx, st.z + T.nose + 2.0]], { r: 6 }), vmax: 4, acc: 1, dec: 1 })
         .go({ wait: 2.5, yawTo: Math.PI / 2 });
     } });
-    m.go({ route: new Route([[sx - push, LANE], [CONN.apE, LANE], [CONN.apE, TWY.z], [CONN.rwyE, TWY.z], [CONN.rwyE, RWY.z], [412, RWY.z]], { r: 10 }),
+    m.go({ route: new Route([[sx - push, LANE], [CONN.apE, LANE], [CONN.apE, TWY.z], [CONN.rwyE, TWY.z], [CONN.rwyE, RWY.z], [408, RWY.z]], { r: 18, alat: 1.1 }),
       vmax: 8.5, acc: 0.6, dec: 0.7, onStart: () => say(`${name} taxiing to runway 27`) });
     m.go({ wait: 4, onStart: () => say(`${name} lined up on runway 27, cleared for take-off`) });
     const sL = (T.vr * T.vr) / (2 * T.accTO);
     m.go({
-      route: new Route([[412, RWY.z], [-470, RWY.z]]), vmax: 80, acc: T.accTO, dec: 1, vend: 80,
+      route: new Route([[408, RWY.z], [-470, RWY.z]]), vmax: 80, acc: T.accTO, dec: 1, vend: 80,
       onStart: () => say(`${name} taking off`),
       alt: (s) => { const d = s - sL; return d <= 0 ? 0 : d < 40 ? (T.climb * d * d) / 80 : T.climb * (d - 20); },
       pitch: (s) => smooth(sL - 40, sL, s) * 0.16 - smooth(sL + 250, sL + 450, s) * 0.04,
@@ -560,7 +573,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       pitch: (s) => { const rem = x0 - xTD - s; return 0.035 + 0.06 * (1 - smooth(0, 40, rem)); },
     });
     m.go({
-      route: new Route([[xTD, RWY.z], [CONN.rwyW, RWY.z], [CONN.rwyW, TWY.z], [CONN.apW, TWY.z], [CONN.apW, LANE], [st.x, LANE], [st.x, st.z]], { r: 10, dec: 0.8 }),
+      route: new Route([[xTD, RWY.z], [CONN.rwyW, RWY.z], [CONN.rwyW, TWY.z], [CONN.apW, TWY.z], [CONN.apW, LANE], [st.x, LANE], [st.x, st.z]], { r: 18, alat: 1.1, dec: 0.8 }),
       vmax: 8.5, acc: 0.6, dec: 0.6, brake: 2.6, onStart: () => say(`${name} landed, vacating the runway`),
       pitch: (s) => 0.095 * (1 - smooth(0, 45, s)),
       tick: (k, mm) => { if (mm.v < 9 && status.text.includes("vacating") && k > 0.5) say(`${name} taxiing to stand ${st.id}`); },
@@ -659,7 +672,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const spawnCar = () => {
     const kind = carModels[(r() * 4) | 0], pool = carPools[kind], idx = pool.alloc(pickColor());
     if (idx === undefined) return;
-    const m = new Mover();
+    const m = new Mover({ look: 2.7, yawRate: 6 });
     m.go({ route: carRoute, vmax: 13, acc: 2, dec: 2, vend: 13 });
     cars.push({ pool, idx, m, stopped: 0, dropped: false });
   };
@@ -741,8 +754,9 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       const m = p.m, [b, g] = pools[p.kind];
       const inHangar = m.z > -27.5 && m.x > 330;
       const y = Y + m.alt + (inHangar ? 0.05 : 0);
-      b.set(p.body, m.x, y, m.z, m.yaw, m.pitch, 0);
-      if (p.gearDown) g.set(p.gear, m.x, y, m.z, m.yaw, m.pitch, 0); else g.hide(p.gear);
+      const pitch = m.pitch + (m.alt < 0.3 ? clamp(m.accel * 0.006, -0.016, 0.008) : 0);   // nose dips under braking
+      b.set(p.body, m.x, y, m.z, m.yaw, pitch, 0);
+      if (p.gearDown) g.set(p.gear, m.x, y, m.z, m.yaw, pitch, 0); else g.hide(p.gear);
     }
     for (const t of tugs) tugPool.set(t.idx, t.m.x, Y, t.m.z, t.m.yaw, 0, 0);
     { // hangar tug leads the business jet by the nose
@@ -765,7 +779,9 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     for (const p of allPools) p.commit();
     radar.rotation.y = time * 1.3;
     sock.rotation.y = 0.35 + Math.sin(time * 0.4) * 0.12;
-    for (const [m, base] of glow) m.emissiveIntensity = base * (1 + night * 5);
+    // anti-collision beacons flash (double flash every 1.3 s); everything else glows brighter at night
+    const ph = (time % 1.3) / 1.3, flash = ph < 0.06 || (ph > 0.14 && ph < 0.2) ? 4 : 0.15;
+    for (const [m, base, name] of glow) m.emissiveIntensity = base * (name === "beacon_red" ? flash * (1 + night * 2) : 1 + night * 5);
   };
 
   // ==================================================================== sun shadow + haze follow the view
@@ -796,9 +812,10 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     // haze: seasons.js sets the fog for a view of the plant; push it back when the camera pulls far out
     const f = scene.fog;
     if (f.near !== fogSet.near || f.far !== fogSet.far) { fogBase.near = f.near; fogBase.far = f.far; }
-    const fk = clamp(dist / 120, 1, 3);
+    // clear air: each season keeps its own haze (winter and rain closer in) but you see far across the land
+    const fk = CLEAR_AIR * clamp(dist / 110, 1, 3);
     f.near = fogSet.near = fogBase.near * fk;
-    f.far = fogSet.far = fogBase.far * fk;
+    f.far = fogSet.far = Math.min(fogBase.far * fk, 1050);
   };
 
   // start: aircraft on S1, B1, B2; S2 free for the first arrival

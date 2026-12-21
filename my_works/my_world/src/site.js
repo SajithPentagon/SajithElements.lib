@@ -151,7 +151,7 @@ export function createSite({ assets, mats, tex }) {
   const r = rng(77);
 
   // ---- terrain (forest floor + grass), with hills away from the site
-  const tg = new THREE.PlaneGeometry(1400, 900, 187, 120);   // x -450 … 950: the plant and the airport
+  const tg = new THREE.PlaneGeometry(2000, 1700, 230, 196);   // x -750 … 1250, z -850 … 850: the plant, the airport and the land around
   tg.rotateX(-Math.PI / 2);
   tg.translate(250, 0, 0);
   const tp = tg.attributes.position, forest = new Float32Array(tp.count);
