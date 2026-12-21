@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elemental Water · Ripple simulation backgrounds</title>
+<style>
+  :root { --bg: #0a0a0c; --ink: #f4f4f6; --ink2: #9a9aa3; --line: rgb(255 255 255 / .1); --panel: rgb(20 20 24 / .82); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 56px; }
+  .brand { font-weight: 700; letter-spacing: -.02em; font-size: 18px; text-decoration: none; }
+  .back { font-size: 14px; text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; }
+  .back:hover { background: rgb(255 255 255 / .06); }
+  h1 { margin: 0 0 12px; font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: -.035em; font-weight: 700; }
+  h1 span { color: var(--ink2); }
+  .lead { margin: 0 0 40px; color: var(--ink2); max-width: 580px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card { margin: 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #111114; cursor: pointer; transition: border-color .2s, transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+  .card:hover { border-color: rgb(255 255 255 / .28); transform: translateY(-3px); }
+  .card:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .stage { aspect-ratio: 4 / 3; position: relative; }
+  .card figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
+  .card b { font-weight: 600; }
+  .card small { color: var(--ink2); font: 500 11px/1.2 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+  .hint { margin-top: 28px; color: var(--ink2); font-size: 13px; }
+  footer { margin-top: 48px; color: var(--ink2); font-size: 12px; opacity: .7; }
+
+  /* full-screen view */
+  .view { position: fixed; inset: 0; z-index: 10; display: none; background: #000; }
+  .view.open { display: block; }
+  .view .stage { position: absolute; inset: 0; aspect-ratio: auto; }
+  .bar { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 2; }
+  .bar > * { pointer-events: auto; }
+  .bar h2 { margin: 0; font-size: 16px; font-weight: 600; background: var(--panel); backdrop-filter: blur(12px); padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); }
+  .btn { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; cursor: pointer; }
+  .btn:hover { background: rgb(40 40 46 / .9); }
+  .panel { position: absolute; top: 68px; right: 16px; bottom: 16px; width: 290px; overflow: auto; z-index: 2; background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px 18px; }
+  .panel.hide { display: none; }
+  .panel h3 { margin: 16px 0 8px; font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); }
+  .panel h3:first-child { margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .row output { text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row input[type=range] { width: 100%; accent-color: #fff; }
+  .row select, .row input[type=color] { grid-column: 2 / 4; width: 100%; font: inherit; font-size: 13px; color: var(--ink); background: rgb(255 255 255 / .06); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  .row select option { background: #18181c; }
+  .row input[type=color] { height: 30px; padding: 2px; }
+  .tip { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); color: rgb(255 255 255 / .6); font-size: 12px; z-index: 2; pointer-events: none; }
+  @media (max-width: 720px) { .panel { top: auto; left: 16px; width: auto; height: 42vh; } }
+  .stage { touch-action: none; }
+  .over { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; z-index: 1; padding: 24px; }
+  .over b { display: block; font-size: clamp(26px, 4.2vw, 44px); line-height: 1; letter-spacing: -.03em; font-weight: 700; color: rgb(255 255 255 / .92); }
+  .over span { display: block; margin-top: 10px; font-size: 13px; color: rgb(255 255 255 / .6); }
+  .view .over b { font-size: clamp(44px, 9vw, 120px); }
+  .view .over span { font-size: 16px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">Elemental Water</a>
+    <a class="back" href="../../index.html">All elements</a>
+  </header>
+  <h1>Water that <span>answers back.</span></h1>
+  <p class="lead">Six backgrounds running a real damped wave simulation on a half-float grid. Drag across one and the drops spread, bounce off the edges and interfere; the slopes catch studio light and bend the haze underneath. Click a card to open it with its controls.</p>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Move the pointer over a card to stir it. Each card pauses while it is off screen.</p>
+  <footer>Built from scratch in raw WebGL after the look and controls of Originkit's “Elemental Water” component (its source is not published).</footer>
+</div>
+
+<div class="view" id="view" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+  <div class="stage" id="viewStage"></div>
+  <div class="bar">
+    <h2 id="viewTitle"></h2>
+    <span><button class="btn" id="calm" type="button">Splash</button> <button class="btn" id="togglePanel" type="button">Controls</button> <button class="btn" id="close" type="button">Close ✕</button></span>
+  </div>
+  <div class="panel" id="panel"></div>
+  <div class="tip">Drag to stir · press to drop · Esc to close</div>
+</div>
+
+<script src="water.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- the six elements ---------- */
+  const ELEMENTS = [
+    { name: "Deep", tag: "Base · navy", props: {} },
+    { name: "Mercury", tag: "Silver · glint", props: { background: "#0b0d10", baseColor: "#e9eef5", rain: 70, water: { ripple: 130, glint: 140, haze: 70 } } },
+    { name: "Lagoon", tag: "Teal · haze", props: { background: "#012024", baseColor: "#7ff3e2", zoom: 80, water: { haze: 140, refraction: 140 } } },
+    { name: "Violet Ink", tag: "Purple · slow", props: { background: "#07040f", baseColor: "#a98bff", speed: 32, rain: 30, water: { damping: 990 } } },
+    { name: "Molten", tag: "Amber · fast", props: { background: "#120502", baseColor: "#ffb067", speed: 75, rain: 80, water: { ripple: 120, glint: 120 } } },
+    { name: "Hero", tag: "Background · text", overlay: ["Make some waves", "Elemental Water as a hero background"], props: { background: "#030a14", baseColor: "#bcd6ff", rain: 35, water: { haze: 120 } } },
+  ];
+
+  /* ---------- grid of live cards, paused while off screen ---------- */
+  const gridEl = document.getElementById("grid");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = (p) => (calm ? { ...p, rain: 0, speed: Math.min(p.speed || 50, 30) } : p);
+  const overlay = (el) => (el.overlay ? `<div class="over"><b>${el.overlay[0]}</b><span>${el.overlay[1]}</span></div>` : "");
+  const cards = ELEMENTS.map((el, i) => {
+    const fig = document.createElement("figure");
+    fig.className = "card"; fig.tabIndex = 0; fig.setAttribute("role", "button");
+    fig.setAttribute("aria-label", "Open " + el.name);
+    fig.innerHTML = `<div class="stage">${overlay(el)}</div><figcaption><b>${el.name}</b><small>${el.tag}</small></figcaption>`;
+    gridEl.append(fig);
+    const water = ElementalWater.mount(fig.querySelector(".stage"), { ...motion(el.props), resolution: 256, seed: 11 + i * 17, paused: true });
+    let downAt = null;
+    fig.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY, performance.now()]));
+    // a still click opens; a drag across the card just stirs the water
+    fig.addEventListener("click", (e) => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; open(i); });
+    fig.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } });
+    return { fig, water, visible: false };
+  });
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    const c = cards.find((c) => c.fig === en.target);
+    c.visible = en.isIntersecting;
+    c.water.set({ paused: !c.visible || viewOpen });
+  }), { rootMargin: "100px" });
+  cards.forEach((c) => io.observe(c.fig));
+
+  /* ---------- full-screen view with controls ---------- */
+  const view = document.getElementById("view"), stage = document.getElementById("viewStage"), panel = document.getElementById("panel");
+  let viewOpen = false, big = null, lastFocus = null;
+
+  const C = [
+    ["Layout"],
+    ["background", "Background", "color"],
+    ["baseColor", "Base colour", "color"],
+    ["hover", "Hover %", "range", 0, 200],
+    ["zoom", "Zoom %", "range", 30, 250],
+    ["Animation"],
+    ["speed", "Speed", "range", 0, 100],
+    ["rain", "Rain", "range", 0, 100],
+    ["Water"],
+    ["water.ripple", "Ripple", "range", 0, 200],
+    ["water.refraction", "Refraction", "range", 0, 200],
+    ["water.glint", "Glint", "range", 0, 200],
+    ["water.haze", "Haze", "range", 0, 200],
+    ["water.damping", "Damping", "range", 950, 998],
+    ["Simulation"],
+    ["resolution", "Grid", "select", ["256", "512", "1024"]],
+  ];
+  const getP = (p, key) => key.split(".").reduce((o, k) => o && o[k], p);
+  const patch = (key, v) => { const [a, b] = key.split("."); return b ? { [a]: { [b]: v } } : { [a]: v }; };
+  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? "#" + v.slice(1).split("").map((c) => c + c).join("") : "#ffffff");
+
+  function buildPanel() {
+    const p = big.props;
+    panel.innerHTML = C.map(([key, label, type, a, b]) => {
+      if (!label) return `<h3>${key}</h3>`;
+      const v = getP(p, key);
+      if (type === "range") return `<label class="row"><span>${label}</span><input type="range" data-k="${key}" min="${a}" max="${b}" step="1" value="${v}"><output>${v}</output></label>`;
+      if (type === "select") return `<label class="row"><span>${label}</span><select data-k="${key}">${a.map((o) => `<option${o === String(v) ? " selected" : ""}>${o}</option>`).join("")}</select></label>`;
+      return `<label class="row"><span>${label}</span><input type="color" data-k="${key}" value="${hex(v)}"></label>`;
+    }).join("");
+  }
+  panel.addEventListener("input", (e) => {
+    const t = e.target, key = t.dataset.k;
+    if (!key || !big) return;
+    const v = t.type === "range" || key === "resolution" ? +t.value : t.value;
+    if (t.type === "range") t.nextElementSibling.textContent = v;
+    big.set(patch(key, v));
+  });
+
+  const slug = (el) => el.name.toLowerCase().replace(/\s+/g, "-");
+  function open(i) {
+    const el = ELEMENTS[i];
+    if (viewOpen) return;
+    if (location.hash !== "#" + slug(el)) history.replaceState(null, "", "#" + slug(el));
+    lastFocus = document.activeElement;
+    viewOpen = true;
+    cards.forEach((c) => c.water.set({ paused: true }));
+    view.classList.add("open");
+    document.body.style.overflow = "hidden";
+    document.getElementById("viewTitle").textContent = el.name;
+    stage.innerHTML = overlay(el);
+    big = ElementalWater.mount(stage, { ...motion(el.props), seed: 3 + i });
+    buildPanel();
+    document.getElementById("close").focus();
+  }
+  function close() {
+    if (!viewOpen) return;
+    viewOpen = false;
+    big.destroy(); big = null;
+    stage.innerHTML = "";
+    view.classList.remove("open");
+    document.body.style.overflow = "";
+    cards.forEach((c) => c.water.set({ paused: !c.visible }));
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    if (lastFocus) lastFocus.focus();
+  }
+  // deep link: index.html#mercury opens that element
+  const fromHash = () => { const i = ELEMENTS.findIndex((el) => "#" + slug(el) === location.hash); if (i >= 0 && !viewOpen) open(i); };
+  addEventListener("hashchange", fromHash);
+  fromHash();
+  document.getElementById("calm").addEventListener("click", () => {
+    if (!big) return;
+    for (let k = 0; k < 5; k++) big.drop(0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5, 0.03 + Math.random() * 0.04, 2 + Math.random() * 1.5);
+  });
+  document.getElementById("close").addEventListener("click", close);
+  document.getElementById("togglePanel").addEventListener("click", () => panel.classList.toggle("hide"));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

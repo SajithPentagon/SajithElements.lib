@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "elemental-water",
+    "href": "my_works/elemental water/index.html",
+    "title": "Elemental Water",
+    "desc": "Six liquid backgrounds running a real damped wave simulation: drag to stir, drops spread, bounce off the edges and interfere; click one for live controls",
+    "category": "WebGL / Simulation",
+    "tags": [
+      "cursor",
+      "landing"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Interactive water surface: a ping-pong wave simulation shaded like liquid metal",
+    "prompt": "Build an interactive water background in plain JS and raw WebGL2, no libraries. Simulate waves on a square half-float grid (512 x 512) with two ping-pong render targets: each step next = (left + right + up + down) * 0.5 - previous, multiplied by a damping of 0.984, with clamped neighbours so rings bounce off the edges and interfere. Pointer moves strike a capsule-shaped dimple from the last position to the current one, sized and weighted by pointer speed; a press drops a stone; a seeded random generator drops new drops at random intervals so the water never settles. Cover-map the square grid into the frame so rings stay circular. Shade it in one pass: the height gradient becomes a normal that bends the lookup into a five-octave fbm haze (refraction), picks up a soft studio reflection on the slopes for a liquid-metal look, and a pow-150 specular glint; add a crest tint, an edge vignette and a 1/128 dither against banding. Props: background (#02080E), baseColor (#FFFFFF), hover, zoom, speed, rain and a water group for ripple, refraction, glint, haze and damping. Show six colour variants (one with hero text on top) in a grid of live cards that pause off screen; clicking one opens it full screen with sliders for every prop."
+  },
+  {
     "slug": "cobalt-sprite",
     "href": "my_works/cobalt sprite/index.html",
     "title": "Cobalt Sprite",
