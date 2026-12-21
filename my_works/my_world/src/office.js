@@ -53,7 +53,7 @@ const BLOCKS = [
   [385, 450, 428, 720, 2.0, "cupboard"], [385, 900, 428, 1055, 2.0, "cupboard"], [1380, 450, 1420, 810, 2.0, "cupboard"],
 ];
 // booths: [x0, y0, x1, y1, open side]
-const PODS = [[343, 630, 428, 840, "w"], [1380, 930, 1462, 1040, "e"], [1280, 1285, 1375, 1425, "w"]];
+const PODS = [[343, 630, 428, 840, "w"], [1380, 930, 1462, 1040, "e"]];   // (the reception waiting area has open sofas, no booth)
 // floor finishes: [x0, y0, x1, y1, kind]
 const ZONES = [
   [750, 15, 944, 180, "meet"], [944, 15, 1208, 180, "meet"], [1687, 432, 1905, 712, "meet"], [1687, 712, 1905, 900, "meet"],
@@ -539,7 +539,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   merged(podG, M.pod, floor);
   const sofaG = [];
   for (const [x0, y0, x1, y1] of SOFAS) {
-    const pod = PODS.find((p) => x0 >= p[0] - 5 && x1 <= p[2] + 5 && y0 >= p[1] - 5 && y1 <= p[3] + 5) || [x0, y0, x1, y1];
+    const pod = PODS.concat([[1280, 1285, 1375, 1425]]).find((p) => x0 >= p[0] - 5 && x1 <= p[2] + 5 && y0 >= p[1] - 5 && y1 <= p[3] + 5) || [x0, y0, x1, y1];
     const cx = wx((x0 + x1) / 2), cz = wz((y0 + y1) / 2), w = (x1 - x0) * S, d = (y1 - y0) * S;
     sofaG.push(boxGeo(cx, 0.22, cz, w, 0.44, d));
     const outward = (y0 + y1) / 2 < (pod[1] + pod[3]) / 2 ? -1 : 1;   // the back is against the booth's end wall
