@@ -233,7 +233,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     cupboard: std({ color: 0xe6eff3, roughness: 0.6 }, "paint"),
     pod: std({ color: 0x1b7ea5, roughness: 0.8 }),
     sofa: std({ color: 0x1c6f90, roughness: 0.95 }),
-    partGlass: new THREE.MeshStandardMaterial({ color: 0xd8ecf2, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false }),
+    partGlass: new THREE.MeshStandardMaterial({ color: 0xdcebf0, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }),   // faded, frosted-looking glass
     frost: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.6, depthWrite: false }),
     frame: std({ color: 0xc2c6c9, roughness: 0.35, metalness: 0.6 }, "metal"),
     wood: std({ color: 0xd9b27c, roughness: 0.6 }, "wood"),
@@ -390,7 +390,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
       frame.push(boxGeo(CX + sx * EW / 2, Y + EH / 2, plate.z0 - 0.15, 0.12, EH, 0.12), boxGeo(CX + sx * EW / 2, Y + EH + 0.06, ez + VD / 2, 0.16, 0.14, VD));
     }
     frame.push(boxGeo(CX, Y + EH + 0.16, ez + VD / 2, EW + 0.3, 0.08, VD + 0.1));
-    merged(panes, new THREE.MeshStandardMaterial({ color: 0xbfd8e2, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35, depthWrite: false }), lower, { cast: false });
+    merged(panes, new THREE.MeshStandardMaterial({ color: 0xc9dde6, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.5, depthWrite: false }), lower, { cast: false });
     merged(frame, M.mullion, lower);
     merged(bars, M.steel, lower);
     // the lobby inside, lit, seen through the glass

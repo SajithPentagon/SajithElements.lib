@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>My World Tour · Office, Airport &amp; Glass Factory</title>
+  <title>My World · Office, Airport &amp; Glass Factory</title>
   <meta name="description" content="Interactive 3D digital twin of a glass bottle manufacturing plant: melting, forming, annealing, inspection, labelling, packing, palletising and shipping." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23ffffff%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-family=%22Georgia%22 font-size=%2236%22 font-weight=%22700%22 fill=%22%23111827%22 text-anchor=%22middle%22%3EL%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/styles.css" />
@@ -12,14 +12,20 @@
   <canvas id="scene"></canvas>
 
   <div id="loader">
-    <div class="ld-sky" aria-hidden="true"><i></i><i></i><i></i></div>
+    <canvas id="ld-space" aria-hidden="true"></canvas>
     <div class="loader-inner">
-      <div class="ld-orbit" aria-hidden="true">
-        <span class="ld-ring r1"></span><span class="ld-ring r2"></span><span class="ld-ring r3"></span>
-        <span class="ld-dot d1"></span><span class="ld-dot d2"></span><span class="ld-dot d3"></span>
-        <div class="ld-core"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/></svg></div>
+      <div class="ld-solar" aria-hidden="true">
+        <div class="ld-plane">
+          <div class="ld-orb o1"><span class="ld-planet mercury"></span></div>
+          <div class="ld-orb o2"><span class="ld-planet venus"></span></div>
+          <div class="ld-orb o3"><span class="ld-planet earth"></span></div>
+          <div class="ld-orb o4"><span class="ld-planet mars"></span></div>
+          <div class="ld-orb o5"><span class="ld-planet jupiter"></span></div>
+          <div class="ld-orb o6"><span class="ld-planet saturn"></span></div>
+          <div class="ld-sun"></div>
+        </div>
       </div>
-      <div class="loader-title">My World <b>Tour</b></div>
+      <div class="loader-title">My <b>World</b></div>
       <div class="loader-sub">
         <span class="ld-chip">My office</span><span class="ld-sep"></span><span class="ld-chip">Airport</span><span class="ld-sep"></span><span class="ld-chip">Glass factory</span>
       </div>
@@ -28,10 +34,58 @@
     </div>
   </div>
 
+  <script>
+  (() => {
+    const cv = document.getElementById("ld-space"), g = cv.getContext("2d"), L = document.getElementById("loader");
+    let W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px"; };
+    fit(); addEventListener("resize", fit);
+    const R = Math.random;
+    // stars flying slowly towards us from the centre
+    const stars = Array.from({ length: 900 }, () => ({ x: (R() - 0.5) * 2, y: (R() - 0.5) * 2, z: R() }));
+    // a spiral galaxy: two arms of dust and stars, turning slowly
+    const gal = Array.from({ length: 2600 }, (_, i) => {
+      const arm = i % 3, r = 0.06 + Math.pow(R(), 0.85) * 0.94, a = arm * 2.094 + Math.log(r) * 2.6 + (R() - 0.5) * 0.55;
+      return { r, a, s: R() < 0.06 ? 2 : 1, c: r < 0.18 ? "255,236,200" : R() < 0.5 ? "170,200,255" : "255,190,230", o: 0.25 + R() * 0.6 };
+    });
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = (now - t0) / 1000;
+      g.fillStyle = "#03050c"; g.fillRect(0, 0, W, H);
+      // nebula glow
+      const neb = g.createRadialGradient(W * 0.72, H * 0.3, 0, W * 0.72, H * 0.3, Math.max(W, H) * 0.55);
+      neb.addColorStop(0, "rgba(90,60,160,0.35)"); neb.addColorStop(0.5, "rgba(30,50,120,0.18)"); neb.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = neb; g.fillRect(0, 0, W, H);
+      // galaxy
+      const gx = W * 0.74, gy = H * 0.3, gs = Math.min(W, H) * 0.42, spin = t * 0.05, tilt = 0.42;
+      const core = g.createRadialGradient(gx, gy, 0, gx, gy, gs * 0.22);
+      core.addColorStop(0, "rgba(255,240,215,0.85)"); core.addColorStop(1, "rgba(255,200,160,0)");
+      g.fillStyle = core; g.beginPath(); g.ellipse(gx, gy, gs * 0.22, gs * 0.22 * tilt * 1.6, -0.5, 0, 7); g.fill();
+      for (const p of gal) {
+        const a = p.a + spin * (1.4 - p.r), x = Math.cos(a) * p.r * gs, y = Math.sin(a) * p.r * gs * tilt;
+        const rx = x * Math.cos(-0.5) - y * Math.sin(-0.5), ry = x * Math.sin(-0.5) + y * Math.cos(-0.5);
+        g.fillStyle = `rgba(${p.c},${p.o})`; g.fillRect(gx + rx, gy + ry, p.s * dpr, p.s * dpr);
+      }
+      // star field
+      const cx = W / 2, cy = H / 2, f = Math.max(W, H) * 0.5;
+      for (const s of stars) {
+        s.z -= 0.0016; if (s.z <= 0.02) { s.z = 1; s.x = (R() - 0.5) * 2; s.y = (R() - 0.5) * 2; }
+        const k = 0.35 / s.z, x = cx + s.x * f * k, y = cy + s.y * f * k;
+        if (x < 0 || y < 0 || x > W || y > H) continue;
+        const b = Math.min(1, (1 - s.z) * 1.4), sz = (1 - s.z) * 2.2 * dpr + 0.4;
+        g.fillStyle = `rgba(255,255,255,${b})`; g.fillRect(x, y, sz, sz);
+      }
+      if (!L.classList.contains("done") || now - (L._doneAt ||= now) < 1200) requestAnimationFrame(frame);
+      else removeEventListener("resize", fit);
+    };
+    requestAnimationFrame(frame);
+  })();
+  </script>
+
   <header class="brand glass">
     <div class="brand-mark small">W</div>
     <div>
-      <div class="brand-name">My World Tour</div>
+      <div class="brand-name">My World</div>
       <div class="brand-sub"><i class="live"></i>Live office, airport &amp; glass factory</div>
     </div>
   </header>
