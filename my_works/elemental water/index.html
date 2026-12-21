@@ -64,7 +64,7 @@
     <a class="back" href="../../index.html">All elements</a>
   </header>
   <h1>Water that <span>answers back.</span></h1>
-  <p class="lead">Six backgrounds running a real damped wave simulation on a half-float grid. Move the pointer across one and the ripples spread, bounce off the edges and interfere; the slopes catch studio light and bend the haze underneath. Click a card to open it with its controls.</p>
+  <p class="lead">Seven backgrounds running a real damped wave simulation on a half-float grid. Move the pointer across one and the ripples spread, bounce off the edges and interfere; the slopes catch studio light and bend the haze underneath. Click a card to open it with its controls.</p>
   <div class="grid" id="grid"></div>
   <p class="hint">Move the pointer over a card to stir it. Each card pauses while it is off screen.</p>
   <footer>Built from scratch in raw WebGL after the look and controls of Originkit's “Elemental Water” component (its source is not published).</footer>
@@ -88,6 +88,7 @@
   /* ---------- the six elements ---------- */
   const ELEMENTS = [
     { name: "Deep", tag: "Base · navy", props: {} },
+    { name: "Above Water", tag: "Pool · caustics", props: { floor: "tiles", floorColor: "#3fc4d8", background: "#0b6e86", baseColor: "#e8f7ff", zoom: 100, water: { ripple: 100, glint: 120, depth: 100, caustics: 110 } } },
     { name: "Mercury", tag: "Silver · glint", props: { background: "#0b0d10", baseColor: "#e9eef5", water: { ripple: 130, glint: 140, haze: 70 } } },
     { name: "Lagoon", tag: "Teal · haze", props: { background: "#012024", baseColor: "#7ff3e2", zoom: 80, water: { haze: 140, refraction: 140 } } },
     { name: "Violet Ink", tag: "Purple · slow", props: { background: "#07040f", baseColor: "#a98bff", speed: 32, water: { damping: 990 } } },
@@ -139,6 +140,11 @@
     ["water.glint", "Glint", "range", 0, 200],
     ["water.haze", "Haze", "range", 0, 200],
     ["water.damping", "Damping", "range", 950, 998],
+    ["Floor"],
+    ["floor", "Floor", "select", ["none", "sand", "tiles"]],
+    ["floorColor", "Floor colour", "color"],
+    ["water.depth", "Depth", "range", 0, 200],
+    ["water.caustics", "Caustics", "range", 0, 200],
     ["Simulation"],
     ["resolution", "Grid", "select", ["256", "512", "1024"]],
   ];

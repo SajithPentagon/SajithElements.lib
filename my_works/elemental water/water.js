@@ -11,6 +11,9 @@
  *     five-octave fbm haze (refraction), picks up a soft studio reflection on the
  *     slopes and a pow-150 specular glint. Vignette and a 1/128 dither finish it.
  *   - the square simulation is cover-mapped into the frame, so rings stay round.
+ *   - floor mode ("Above Water"): look straight down through shallow water at sand or pool
+ *     tiles. The ripples bend the floor, focus light into caustics (from the curvature of the
+ *     surface), tint it with the water colour and reflect the sky on their slopes.
  *
  *   const w = ElementalWater.mount(element, { background: "#02080E" });
  *   w.set({ speed: 80 });  w.destroy();
@@ -27,6 +30,8 @@
     zoom: 106,               // scale of the refracted haze underneath (%)
     speed: 50,               // how fast simulated time runs
     resolution: 512,         // simulation grid (square)
+    floor: "none",           // "none" | "sand" | "tiles": look down through shallow water onto a floor
+    floorColor: "#e6d2a8",   // sand or tile colour
     paused: false,
     water: {
       ripple: 100,           // strength of the slope shading
@@ -34,6 +39,8 @@
       glint: 100,            // specular glint strength
       haze: 100,             // drifting fbm haze under the surface
       damping: 984,          // per-step damping x 1000
+      depth: 100,            // with a floor: how far the floor is bent by the ripples
+      caustics: 100,         // with a floor: light focused onto it by the ripples
     },
   };
 
@@ -70,7 +77,9 @@ precision highp float;
 uniform sampler2D uS;
 uniform vec2 uRes;
 uniform float uTime, uZoom, uRipple, uRefr, uGlint, uHaze, uNs;
-uniform vec3 uBg, uBase;
+uniform vec3 uBg, uBase, uFloorCol;
+uniform int uFloor;
+uniform float uDepth, uCaus;
 out vec4 o;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -82,6 +91,17 @@ float fbm(vec2 p) {
   for (int i = 0; i < 5; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.1; a *= .5; }
   return s;
 }
+vec3 floorColor(vec2 p) {
+  if (uFloor == 1) {                                         // rippled sand
+    float w = fbm(p * 1.3);
+    float rip = sin(dot(p, vec2(.55, 1.)) * 24. + w * 7.) * .5 + .5;
+    return uFloorCol * (.62 + .3 * rip * rip + .2 * w + .07 * noise(p * 140.));
+  }
+  vec2 g = p * 5.5, id = floor(g), f = fract(g);             // pool tiles with light grout
+  float edge = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y));
+  vec3 tile = uFloorCol * (.86 + .1 * hash(id)) * (.94 + .08 * noise(g * 9.));
+  return mix(vec3(.9, .95, .95), tile, smoothstep(.025, .055, edge));
+}
 void main() {
   vec2 fc = gl_FragCoord.xy;
   vec2 suv = (fc - uRes * .5) / max(uRes.x, uRes.y) + .5;          // cover-map the square grid
@@ -90,6 +110,32 @@ void main() {
   float hx = texture(uS, suv + vec2(e, 0.)).r - texture(uS, suv - vec2(e, 0.)).r;
   float hy = texture(uS, suv + vec2(0., e)).r - texture(uS, suv - vec2(0., e)).r;
   vec3 n = normalize(vec3(-hx * uNs, -hy * uNs, 1.));
+  vec3 L = normalize(vec3(-.35, .55, .76));
+  vec2 v = fc / uRes - .5;
+
+  if (uFloor > 0) {
+    // above water: the floor seen through a shallow, moving surface
+    float e2 = 2. * e;                                        // curvature over a wider stencil: smoother caustics
+    float lap = (texture(uS, suv + vec2(e2, 0.)).r + texture(uS, suv - vec2(e2, 0.)).r
+              + texture(uS, suv + vec2(0., e2)).r + texture(uS, suv - vec2(0., e2)).r - 4. * h) * .25;
+    vec2 fp = (fc - uRes * .5) / min(uRes.x, uRes.y) / uZoom;
+    vec3 fl = floorColor(fp + n.xy * uDepth * .5);
+    float ca = clamp(-lap * uNs * uNs * 14., -.7, 2.2);       // crests focus light, troughs spread it
+    fl *= 1. + uCaus * ca * .55;
+    fl *= .82 + .18 * smoothstep(-.3, .9, dot(n.xy, -L.xy) * 4. + .5);   // light falls off on slopes facing away
+    vec3 tint = uBg / max(max(uBg.r, uBg.g), max(uBg.b, .05));          // water colour, normalised
+    vec3 col = fl * (.5 + .6 * tint);                                     // absorption: red goes first
+    col = mix(col, uBg, .14);
+    vec3 r = reflect(vec3(0., 0., -1.), n);
+    float sl = length(r.xy);
+    float side = sl > 1e-4 ? dot(r.xy / sl, normalize(vec2(-.45, .9))) : 0.;
+    col += uBase * smoothstep(.05, .7, sl) * (.2 + .8 * smoothstep(-.4, 1., side)) * .3 * uRipple;  // sky on the slopes
+    col += uBase * pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 150.) * 1.3 * uGlint;
+    col *= mix(1., .72, smoothstep(.3, 1., length(v * vec2(uRes.x / uRes.y, 1.) * 1.2)));
+    col += (hash(fc + fract(uTime) * 61.) - .5) / 128.;
+    o = vec4(clamp(col, 0., 1.), 1.);
+    return;
+  }
 
   // haze underneath, bent by the surface
   vec2 q = (fc - uRes * .5) / min(uRes.x, uRes.y) / uZoom + n.xy * uRefr * .35;
@@ -112,11 +158,9 @@ void main() {
   col += uBase * clamp(h * .04, -.04, .12) * uRipple;                                       // crest tint
 
   // pow-150 glint
-  vec3 L = normalize(vec3(-.35, .55, .76));
   float sp = pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 150.);
   col += uBase * sp * 1.4 * uGlint;
 
-  vec2 v = fc / uRes - .5;
   col *= mix(1., .45, smoothstep(.25, .95, length(v * vec2(uRes.x / uRes.y, 1.) * 1.25)));
   col += (hash(fc + fract(uTime) * 61.) - .5) / 128.;
   o = vec4(clamp(col, 0., 1.), 1.);
@@ -252,6 +296,10 @@ void main() {
       gl.uniform1f(U.uNs, 2.4 * N / 512);
       gl.uniform3fv(U.uBg, rgb(P.background));
       gl.uniform3fv(U.uBase, rgb(P.baseColor));
+      gl.uniform3fv(U.uFloorCol, rgb(P.floorColor));
+      gl.uniform1i(U.uFloor, { sand: 1, tiles: 2 }[P.floor] || 0);
+      gl.uniform1f(U.uDepth, (w.depth == null ? 100 : w.depth) / 100);
+      gl.uniform1f(U.uCaus, (w.caustics == null ? 100 : w.caustics) / 100);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
