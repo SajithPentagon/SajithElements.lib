@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "cobalt-sprite",
+    "href": "my_works/cobalt sprite/index.html",
+    "title": "Cobalt Sprite",
+    "desc": "Six raytraced glass capsules, clear on top and frosted below, each holding a little sprite that watches the pointer, leans and blinks; click one for live controls",
+    "category": "WebGL / Raytracing",
+    "tags": [
+      "3d",
+      "cursor"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Raytraced glass capsule with a blinking sprite inside that follows the pointer",
+    "prompt": "Build a glass capsule creature in plain JS and raw WebGL2, no libraries: one fullscreen triangle and one fragment shader, everything analytic. The capsule is a thin spherical glass shell (inner radius 0.96) cut by a seam plane tipped about 20 degrees toward the viewer: the top half is clear, the bottom half frosted like a lampshade (what sits behind blurs into a glow of the sprite colour and turns milky toward the rim). Trace two refractions at IOR 1.5 through the shell; rays that cannot reach the inner surface come back as a bright total-internal-reflection band. Light it with a mirror-ball studio map of softboxes fixed in world space, so a row of dashed highlights sits on the upper-right shoulder, mixed in by Fresnel. Draw the seam lip rings, the silhouette rim and a dark refracted line at the inner wall at a constant pixel width, plus a soft white glow outside. Inside floats a sprite: a sphere in #1400F6 with a pale crown and cooler shadow, and two raised pill eyes laid on its surface that flatten into dashes when it blinks at random intervals. Its gaze eases toward the pointer under a turn limit, the whole capsule leans toward the pointer and bobs and sways. Props: background, spriteColor, face, scale, frost, follow (page/frame/none), reach, lean, blink, float, plus advanced seam, wall, sprite and eye geometry. Show six colour variants in a grid of live cards that pause off screen; clicking one opens it full screen with sliders for every prop."
+  },
+  {
     "slug": "th-particles",
     "href": "my_works/th particles/index.html",
     "title": "TH Particles",
