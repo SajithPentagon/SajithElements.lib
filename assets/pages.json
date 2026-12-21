@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "one-solid-glass",
+    "href": "my_works/one solid glass/index.html",
+    "title": "One Solid Glass",
+    "desc": "Six raymarched rounded glass cubes spinning in a studio of coloured light strips, bending them through six internal bounces with colour fringes; drag to turn, click for live controls",
+    "category": "WebGL / Raymarching",
+    "tags": [
+      "3d",
+      "cursor"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "Refractive rounded glass cube raymarched inside a studio of coloured light strips",
+    "prompt": "Build a solid glass cube in plain JS and raw WebGL2, no libraries: one fullscreen triangle and one fragment shader. The cube is a signed-distance rounded box (corner softness from a sharp box to a sphere), raymarched only where a bounding-sphere test says it can be. At the surface mix a Fresnel reflection of the studio with light refracted inside at IOR 1.5, then trace that ray through up to six internal bounces: at each wall try to leave (weighted by Fresnel), with total internal reflection keeping all the light inside; red, green and blue leave at slightly different indices so the edges break into chromatic fringes. The studio is procedural: seven hard-edged coloured rectangles placed by azimuth and elevation around the cube, plus a faint haze, no HDRI; the background is flat black. The cube spins on an axis tilted 35 degrees; drag turns it with inertia (grab cursor); hovering eases a 0 to 1 value that lifts the Fresnel, brightens the strips and speeds the spin. Use 2x2 supersampling on the cube to stop edge sparkle and cap devicePixelRatio at 2. Props: background, scale, rounded, dispersion, tilt, hoverGlow, dragToRotate, dragSensitivity, speed, hoverSpeedBoost, seven strip colours and a glass tint, plus advanced camera distance, IOR, bounces, strip brightness, haze, resolution, grain and vignette. Show six variants in a grid of live cards that pause off screen; clicking one opens it full screen with controls for every prop."
+  },
+  {
     "slug": "elemental-water",
     "href": "my_works/elemental water/index.html",
     "title": "Elemental Water",
