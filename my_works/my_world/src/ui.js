@@ -4,7 +4,7 @@ import { SECTIONS } from "./layout.js";
 
 const $ = (id) => document.getElementById(id);
 
-export function createUI({ sim, director, factory, setQuality, canvas, seasons }) {
+export function createUI({ sim, director, factory, setQuality, canvas, seasons, airport, views }) {
   // ---- section navigator
   const nav = $("sections");
   nav.innerHTML = "";
@@ -13,7 +13,7 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons }
     const b = document.createElement("button");
     b.innerHTML = `<span class="tag${s.hot ? " hot" : ""}">${s.id}</span><span class="name">${s.name}</span>`;
     b.title = `${s.id} · ${s.name}`;
-    b.addEventListener("click", () => { setModeButtons(null); director.focus(s.key); });
+    b.addEventListener("click", () => { place = "factory"; setModeButtons(null); director.focus(s.key); });
     nav.appendChild(b);
     buttons[s.key] = b;
   }
@@ -61,6 +61,44 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons }
   director.controls.addEventListener("start", () => {
     if (director.mode === "tour") { director.kill(); director.mode = "free"; setModeButtons(null); }
   });
+
+  // ---- locations bar: the airport and its parts, or the glass factory
+  const places = $("places");
+  const showAirport = () => {
+    info.hidden = false;
+    $("info-tag").textContent = "✈";
+    $("info-tag").style.background = "var(--ok)";
+    $("info-eyebrow").textContent = "Lumen Airport · live";
+    $("info-title").textContent = airport.status.text;
+    $("info-text").textContent = "Runway 27 is in use: aircraft land from the east and take off to the west, over the forest behind the plant. One movement at a time has the runway and taxiways, so nothing meets. Drag, scroll and pan to look around.";
+    $("info-specs").innerHTML = [["Runway", "27 / 09 · 325 m"], ["Stands", "2 bridges · 2 jet · 1 remote"], ["Hangars", "3"], ["Helipads", "3"]].map(([k, v]) => `<li>${k}<b>${v}</b></li>`).join("");
+  };
+  let place = null;
+  const goSite = (name, { instant = false } = {}) => {
+    place = name;
+    if (name === "factory") {
+      setMode("overview");
+      if (instant) director.tween?.progress(1);
+      return;
+    }
+    const v = views.places[name] || views.places.airport;
+    setModeButtons(null);
+    director.kill();
+    director.mode = "airport";
+    director.highlight.hide();
+    director.onSection(null);
+    showAirport();
+    if (instant) { director.camera.position.set(...v.pos); director.controls.target.set(...v.target); }
+    else director.flyTo(v.pos, v.target, director.camera.position.distanceTo(director.controls.target) > 300 || director.controls.target.x < 95 ? 3.6 : 2.2);
+  };
+  /** Opening: start on the wide shot of the plant and the airport, then fly in to the airport. */
+  const intro = () => {
+    director.camera.position.set(...views.wide.pos);
+    director.controls.target.set(...views.wide.target);
+    goSite("airport");
+  };
+  places.addEventListener("click", (e) => { const b = e.target.closest("button[data-place]"); if (b) goSite(b.dataset.place); });
+  modes.addEventListener("click", () => { place = "factory"; });
   canvas.addEventListener("wheel", (e) => {
     if (director.wheel(e.deltaY)) e.preventDefault();
   }, { passive: false });
@@ -155,21 +193,34 @@ export function createUI({ sim, director, factory, setQuality, canvas, seasons }
     if (e.code === "Space") { e.preventDefault(); sim.paused = !sim.paused; syncPlay(); }
     else if (e.key === "f" || e.key === "F") toggleFullscreen();
     else if (e.key === "o" || e.key === "O" || e.key === "Escape") setMode("overview");
+    else if (e.key === "a" || e.key === "A") goSite("airport");
+    else if (e.key === "g" || e.key === "G") goSite("factory");
     else if (e.key === "t" || e.key === "T") setMode("tour");
     else if (e.key === "b" || e.key === "B") setMode("follow");
     else if (e.key === "s" || e.key === "S") { const order = ["spring", "summer", "autumn", "winter"]; seasons.set(order[(order.indexOf(seasons.name) + 1) % 4]); }
-    else if (/^[1-8]$/.test(e.key)) { setModeButtons(null); director.focus(SECTIONS[+e.key - 1].key); }
+    else if (/^[1-8]$/.test(e.key)) { place = "factory"; setModeButtons(null); director.focus(SECTIONS[+e.key - 1].key); }
   });
 
   // ---- stats
   const el = { formed: $("st-formed"), packed: $("st-packed"), cartons: $("st-cartons"), pallets: $("st-pallets"), trucks: $("st-trucks"), rate: $("st-rate") };
   const fmt = (n) => n.toLocaleString("en-US");
-  let acc = 1;
+  let acc = 1, siteAcc = 1;
   return {
     setMode,
+    goSite,
+    intro,
     setQualityValue(v) { quality.value = v; },
     update(dt) {
       acc += dt;
+      siteAcc += dt;
+      if (siteAcc > 0.3) {
+        siteAcc = 0;
+        // highlight the place being looked at: the one picked, until the view wanders off to the other site
+        const t = director.controls.target, site = t.x > 95 ? "airport" : "factory";
+        if ((place === "factory") !== (site === "factory")) place = site;
+        for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === place);
+        if (director.mode === "airport") $("info-title").textContent = airport.status.text;
+      }
       if (director.mode === "scroll") {
         $("journey-fill").style.width = `${(director.journey.u * 100).toFixed(1)}%`;
         const sec = director._jsec;

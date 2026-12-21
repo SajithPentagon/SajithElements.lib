@@ -10,6 +10,10 @@ export const MODEL_NAMES = [
   "gripper_carton", "carton_closed", "pallet", "erector", "sealer", "wrapper_base", "wrapper_turntable", "wrapper_carriage",
   "dispenser", "truck_cab", "truck_body", "truck_door", "wheel", "forklift", "forklift_forks", "column", "truss", "rack",
   "cabinet", "silo", "motor", "car_sedan", "car_hatch", "car_suv", "car_pickup", "street_lamp",
+  // airport
+  "airliner", "airliner_gear", "bizjet", "bizjet_gear", "helicopter", "heli_rotor", "heli_tail_rotor", "hangar", "terminal",
+  "jet_bridge", "control_tower", "radar_mast", "radar_antenna", "tug", "baggage_cart", "fuel_truck", "apron_bus", "guard_cabin",
+  "boom_base", "boom_arm", "runway_light", "taxi_sign", "windsock", "fence_post", "flood_mast",
 ];
 
 /** Planar UVs (largest two axes) for meshes that need a texture but were exported without UVs. */

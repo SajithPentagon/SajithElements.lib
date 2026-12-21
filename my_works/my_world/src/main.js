@@ -11,10 +11,11 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { makeTextures, createMaterials } from "./materials.js";
 import { Assets } from "./assets.js";
 import { makeSurfaceTextures } from "./textures.js";
-import { makePaths, OVERVIEW } from "./layout.js";
+import { makePaths, OVERVIEW, AIRPORT } from "./layout.js";
 import { Simulation } from "./animations.js";
 import { createFactory, createHighlight } from "./factory.js";
-import { createSite } from "./site.js";
+import { createSite, outside, height } from "./site.js";
+import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
@@ -70,7 +71,7 @@ scene.environmentIntensity = 0.42;
 // Wider field of view on narrow (portrait / phone) screens so they see about as much of the plant
 // side to side as a desktop does: keep at least ~42° across, up to a 62° vertical view.
 const fitFov = (aspect) => Math.min(62, Math.max(35, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / aspect))));
-const camera = new THREE.PerspectiveCamera(fitFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 700);
+const camera = new THREE.PerspectiveCamera(fitFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 1100);   // far enough for the wide shot of the plant and the airport
 camera.position.set(...OVERVIEW.pos);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(...OVERVIEW.target);
@@ -78,7 +79,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = 1.47;
 controls.minDistance = 1.5;
-controls.maxDistance = 160;
+controls.maxDistance = 480;   // far enough out to take in the plant and the airport together
 controls.screenSpacePanning = true;
 
 // lighting: sky + sun (shadows through the open cutaway front) + soft interior fill
@@ -167,6 +168,9 @@ async function boot() {
   scene.add(factory.root, sim.group);
   const site = createSite({ assets, mats, tex });
   scene.add(site.root);
+  // the airport beside the plant: same scene, same sun, same frame loop
+  const airport = createAirport({ assets, mats, tex, outside, height, sim, sun, scene, camera, controls });
+  scene.add(airport.root);
   const add = (st) => { scene.add(st.group); return sim.add(st); };
   add(createFurnace(ctx));
   add(createForming(ctx));
@@ -208,7 +212,7 @@ async function boot() {
   renderer.compile(scene, camera);
 
   const director = new CameraDirector({ camera, controls, sim, shipping, highlight });
-  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons });
+  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, views: AIRPORT });
   ui.setQualityValue(quality);
 
   addEventListener("resize", () => {
@@ -228,6 +232,7 @@ async function boot() {
     factory.update(sim.time);
     site.update(realT);
     seasons.update(dt);
+    airport.update(dt);
     highlight.update(realT, dt);
     director.update(dt);
     controls.update(dt);
@@ -239,12 +244,14 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, gtao, site, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
-  // opening: zoom into section A, then a cinematic pass through every section (skipped for ?mode=, tests, reduced motion)
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.__factory = { THREE, gtao, site, airport, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
+  // opening: from a wide shot of the plant and the airport, fly in to the airport; the locations bar goes
+  // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
+  // captures start on the plant overview as before)
   { const ov = director.overview(); camera.position.set(...ov.pos); controls.target.set(...ov.target); } // plant fills the screen
   if (params.get("mode")) ui.setMode(params.get("mode"));
-  else if (!params.has("capture") && !reduced) ui.setMode("tour", { intro: true });
+  else if (params.get("site")) ui.goSite(params.get("site"), { instant: true });
+  else if (!params.has("capture")) ui.intro();
   progress(1, "Ready");
   $("loader").classList.add("done");
 }

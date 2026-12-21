@@ -252,3 +252,25 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .info .fold-in { max-height: calc(100vh - 220px); }
   .stats .fold { display: none; }
 }
+
+/* ---------- locations bar (top centre): fly to a place; the camera-mode bar sits under it ---------- */
+.places { top: var(--gap); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gap)); overflow-x: auto; scrollbar-width: none; }
+.places button { height: 44px; min-width: 44px; padding: 0 14px 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: transparent; color: var(--fg-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background 0.2s, color 0.2s; flex: none; }
+.places button:hover { background: var(--glass-2); color: var(--fg); }
+.places button.active { background: var(--solid); color: var(--ink); text-shadow: none; }
+.places button[data-place="factory"] { margin-left: 7px; position: relative; overflow: visible; }
+.places button[data-place="factory"]::before { content: ""; position: absolute; left: -6px; top: 10px; bottom: 10px; border-left: 1px solid rgba(255, 255, 255, 0.2); }
+.modes { top: calc(var(--gap) + 64px); }
+@media (max-width: 1240px) {
+  .places button:not(.active) span { display: none; }
+  .places button:not(.active) { padding: 0 12px; }
+  .side { top: calc(var(--gap) + 64px); }
+  .modes { top: calc(var(--gap) + 128px); }
+}
+@media (max-width: 600px) {
+  .places { left: calc(var(--gap) + 56px); right: var(--gap); transform: none; padding: 4px; justify-content: space-between; }
+  .places button { height: 38px; min-width: 38px; padding: 0 9px; }
+  .places button.active span { display: none; }
+  .modes { top: calc(var(--gap) + 52px); }
+  .side { top: calc(var(--gap) + 104px); }
+}

@@ -2,7 +2,7 @@
 // front of the plant with a forest road leading away, the truck yard, front and side car parks with
 // marked bays, kerbs, grass medians, parked cars, street lamps, park trees and a sky dome.
 import * as THREE from "three";
-import { YARD_Y, BUILDING } from "./layout.js";
+import { YARD_Y, BUILDING, AIRPORT } from "./layout.js";
 import { createVegetation, rng, fbm2, foliageSeason, windAmp } from "./forest.js";
 import { applySurface } from "./surface.js";
 
@@ -11,8 +11,8 @@ const B = BUILDING;
 // ---------------------------------------------------------------- site plan (x0, z0, x1, z1), metres
 export const SITE = {
   // cleared land (the forest starts beyond these, with an organic edge)
-  clearings: [[-80, -44, 78, 59], [-420, 31, 420, 56], [-21, 40, 4, 420]],
-  road: [-420, 37, 420, 49],            // two-lane road along the front of the plant (centre z = 43)
+  clearings: [[-80, -44, 78, 59], [-420, 31, 940, 56], [-21, 40, 4, 420], AIRPORT.bounds, AIRPORT.approach],
+  road: [-420, 37, 940, 49],            // two-lane road along the front of the plant (centre z = 43), on past the airport
   forestRoad: [-12, 49, -5, 420],       // road leading away from the front into the forest
   yard: [27.2, -22, 62, 37],            // truck yard (connects to the road)
   lotFront: [-58, 16, 27.2, 37],        // front car park
@@ -151,8 +151,9 @@ export function createSite({ assets, mats, tex }) {
   const r = rng(77);
 
   // ---- terrain (forest floor + grass), with hills away from the site
-  const tg = new THREE.PlaneGeometry(900, 900, 120, 120);
+  const tg = new THREE.PlaneGeometry(1400, 900, 187, 120);   // x -450 … 950: the plant and the airport
   tg.rotateX(-Math.PI / 2);
+  tg.translate(250, 0, 0);
   const tp = tg.attributes.position, forest = new Float32Array(tp.count);
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i);

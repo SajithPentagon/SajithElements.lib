@@ -113,3 +113,22 @@ export const SECTIONS = [
 ];
 
 export const OVERVIEW = { pos: [41, 25, 50], target: [6, -1, 1.5] };
+
+// ---------------------------------------------------------------- airport (east of the plant, beyond a strip of forest)
+// Metres, same frame as the plant. Runway 27 (aircraft take off and land heading west, -x); the apron
+// and terminal face the runway from the road side. Used by site.js (cleared land) and airport.js.
+export const AIRPORT = {
+  bounds: [96, -203, 482, 31],           // cleared airport land (the forest edge is ~8 m outside the fence)
+  approach: [482, -180, 790, -130],      // cleared approach zone east of the runway
+  fence: [104, -195, 474, 24],           // security fence (x0, z0, x1, z1), entrance gate on the road side
+  gate: [219, 231],
+  wide: { pos: [196, 330, 215], target: [196, 0, -62] },    // establishing shot: the plant and the airport
+  // camera stops for the locations bar
+  places: {
+    airport: { pos: [318, 150, 105], target: [292, 0, -88] },
+    terminal: { pos: [262, 34, 26], target: [236, 0, -42] },
+    runway: { pos: [318, 46, -78], target: [276, 0, -152] },
+    hangars: { pos: [372, 40, -112], target: [400, 2, -28] },
+    helipads: { pos: [196, 42, -18], target: [146, 0, -66] },
+  },
+};
