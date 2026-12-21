@@ -16,6 +16,21 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "tornado",
+    "href": "my_works/tornado/index.html",
+    "title": "Tornado",
+    "desc": "Six hourglass funnels of twisted light strands with drifting dots and comets that race along the strands and burst into rippling sparks; the pointer bends the funnel away",
+    "category": "WebGL / Particles",
+    "tags": [
+      "hero",
+      "cursor"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "An hourglass tornado of light strands, dots and orange comets",
+    "prompt": "Build an hourglass tornado in plain JS and raw WebGL2, no libraries. Draw a few hundred strands as line strips (one index buffer with primitive restart), each running from a wide bottom disc through a pinched waist to an upper bowl. Shape the radius with a monotone Fritsch-Carlson Hermite curve through bottom, waist and top radii so it never bulges, give each half a short near-vertical neck that flares into a gently sloped disc, and wind every strand `twist` turns around the axis while the whole funnel spins. Blend additively so the waist saturates white. Scatter thousands of point sprites that flow along the strands plus a sparse surrounding cloud, with flicker and perspective sizing. Run a few comets with fading tails along random strands; when one arrives it sends a shockwave ring that bends nearby strands and a spring-damped ripple that pushes and flashes the dots. Push everything away from the pointer in screen space. Fade lines, dots and comets in over the first seconds. Expose radii, waist position, twist, zoom, speed, direction, line count/colour/glow, dot count/size/colour/glow/flicker, comet count/length/colour and repel radius/strength."
+  },
+  {
     "slug": "cursor-ring-field",
     "href": "my_works/cursor ring field/index.html",
     "title": "Cursor Ring Field",
