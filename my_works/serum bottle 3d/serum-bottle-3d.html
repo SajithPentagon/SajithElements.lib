@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A dropper bottle of yellow oil on a white plinth, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag to turn it."></canvas>
+<canvas id="c" aria-label="A dropper bottle of yellow oil in the dark, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag to turn it."></canvas>
 <div class="hint">Drag to turn</div>
 <script src="assets/three.r170.js"></script>
 <script>
@@ -73,45 +73,12 @@
   key.shadow.radius = 4;
   scene.add(key);
 
-  // window light: a spot from the right projecting soft diagonal bars across the plinth
-  const gobo = document.createElement('canvas');
-  gobo.width = gobo.height = 512;
-  {
-    const g = gobo.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
-    g.filter = 'blur(7px)';
-    g.translate(256, 256); g.rotate(-0.55);
-    g.fillStyle = '#fff';
-    const bars = [[-230, 70], [-120, 34], [-40, 90], [90, 26], [150, 70]];
-    for (const [x, w] of bars) g.fillRect(x, -420, w, 840);
-  }
-  const goboTex = new THREE.CanvasTexture(gobo);
-  goboTex.colorSpace = THREE.SRGBColorSpace;
-  const spot = new THREE.SpotLight(0xf4f8ff, 160, 0, 0.42, 0.45, 2);
-  spot.position.set(3.6, 3.6, 1.0);
-  spot.target.position.set(0.2, 0.6, 0);
-  spot.map = goboTex;
-  spot.castShadow = true;
-  spot.shadow.mapSize.set(1024, 1024);
-  spot.shadow.bias = -0.0005;
-  scene.add(spot, spot.target);
 
   /* ---------- the set ---------- */
   const product = new THREE.Group();
   scene.add(product);
-  const plinth = new THREE.Group();
-  plinth.rotation.y = -0.5;
-  product.add(plinth);
-
-  const white = new THREE.MeshStandardMaterial({ color: 0xe6e9eb, roughness: 0.62, metalness: 0 });
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.2, 1.75), white);
-  slab.position.y = -0.1;
-  const cube = new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.32, 1.24), white);
-  cube.position.y = 0.66;
-  for (const m of [slab, cube]) { m.castShadow = m.receiveShadow = true; plinth.add(m); }
-
   const bottle = new THREE.Group();
-  bottle.position.y = 1.32;
+  bottle.position.y = 0;
   bottle.rotation.y = 0.4;
   product.add(bottle);
   const V = (x, y) => new THREE.Vector2(x, y);
@@ -158,7 +125,7 @@
   glass.renderOrder = 3;
   bottle.add(glass);
 
-  // thick clear glass base, catching a little of the plinth
+  // thick clear glass base
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.247, 0.247, 0.05, 72),
     new THREE.MeshPhysicalMaterial({ color: 0xe9eee0, roughness: 0.08, transparent: true, opacity: 0.55, envMapIntensity: 1.5 }));
   base.position.y = 0.026;
@@ -300,7 +267,7 @@
   } }));
 
   /* Each card is a thick rounded glass slab. Its faces show a frosted body and, through it, whatever is
-     behind (the bottle and plinth, rendered first into rtBack) broken into a dot-matrix grid, with the
+     behind (the bottle, rendered first into rtBack) broken into a dot-matrix grid, with the
      card's chart drawn on top. */
   const rtBack = new THREE.WebGLRenderTarget(4, 4);
   const shared = { tBack: { value: rtBack.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uCell: { value: 9 } };
@@ -339,7 +306,7 @@
     return geo;
   }
   const wheel = new THREE.Group();
-  wheel.position.y = 1.32;
+  wheel.position.y = 0;
   product.add(wheel);
   const cards = [];
   CARDS.forEach((d, i) => {
@@ -402,7 +369,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 1.75, 0);
+  const look = new THREE.Vector3(0, 0.95, 0);
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -413,7 +380,7 @@
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(2.4 / t, (camera.aspect < 1 ? 2.15 : 2.85) / (t * camera.aspect));
+    dist = Math.max(1.75 / t, (camera.aspect < 1 ? 1.9 : 3.0) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
