@@ -74,7 +74,7 @@
   scene.add(key);
 
   // ground: only the shadows show - the key light's soft shadow plus a dark contact blur under the bottle
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: 0x3a3630, opacity: 0.16 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: 0x3a3630, opacity: 0.16, depthWrite: false }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -434,9 +434,9 @@
   product.add(tilt);
   const wheel = new THREE.Group();
   wheel.position.y = 0.05 - PIVOT;
-  const CARD_SCALE = 0.9;
+  const CARD_SCALE = 1.1;
   // columns round the wheel: 2 cards stacked, then 1, then 2, then 1 ... all centred on the bottle's middle
-  const SLOTS = [], YC = 1.6, GAP = 0.5;
+  const SLOTS = [], YC = 0.5, GAP = 0.56;   // low band: the top cards end below the collar so the dropper stays clear
   for (let col = 0; SLOTS.length < CARDS.length; col++) {
     if (col % 2 === 0) { SLOTS.push({ col, y: YC + GAP }); SLOTS.push({ col, y: YC - GAP }); }
     else SLOTS.push({ col, y: YC });
@@ -475,7 +475,7 @@
     const pal = [[0.07, 0.63, 0.31], [0.9, 0.22, 0.23], [0.25, 0.25, 0.28], [0.95, 0.72, 0.0]];
     for (let i = 0; i < N; i++) {
       const a = rnd() * Math.PI * 2, r = 1.15 + rnd() * 1.6;
-      pos.set([Math.sin(a) * r, 0.1 + rnd() * 2.9, Math.cos(a) * r], i * 3);
+      pos.set([Math.sin(a) * r, -0.6 + rnd() * 2.4, Math.cos(a) * r], i * 3);
       const p = pal[rnd() < 0.3 ? 2 : (rnd() * 4) | 0], k = 0.35 + rnd() * 0.65;
       col.set([p[0] * k, p[1] * k, p[2] * k], i * 3);
     }
@@ -505,7 +505,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 1.5, 0);
+  const look = new THREE.Vector3(0, 0.82, 0);
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -517,7 +517,7 @@
     bgMat.uniforms.uAspect.value = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(1.85 / t, (camera.aspect < 1 ? 2.45 : 3.3) / (t * camera.aspect));
+    dist = Math.max(2.2 / t, (camera.aspect < 1 ? 2.6 : 3.6) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
