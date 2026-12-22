@@ -426,17 +426,23 @@
     geo.addGroup(capCount, idx.length - capCount, 1);
     return geo;
   }
+  // the ring is tilted about the bottle's middle: front edge dipping, slanting a little to the side
+  const PIVOT = 1.55, RING_R = 2.3;
+  const tilt = new THREE.Group();
+  tilt.position.y = PIVOT;
+  tilt.rotation.set(0.26, 0, -0.17);
+  product.add(tilt);
   const wheel = new THREE.Group();
-  wheel.position.y = 0.05;
-  const CARD_SCALE = 0.6;
+  wheel.position.y = 0.05 - PIVOT;
+  const CARD_SCALE = 0.9;
   // columns round the wheel: 2 cards stacked, then 1, then 2, then 1 ... all centred on the bottle's middle
-  const SLOTS = [], YC = 1.5, GAP = 0.36;
+  const SLOTS = [], YC = 1.72, GAP = 0.5;
   for (let col = 0; SLOTS.length < CARDS.length; col++) {
     if (col % 2 === 0) { SLOTS.push({ col, y: YC + GAP }); SLOTS.push({ col, y: YC - GAP }); }
     else SLOTS.push({ col, y: YC });
   }
   const COLS = SLOTS[CARDS.length - 1].col + 1;
-  product.add(wheel);
+  tilt.add(wheel);
   const cards = [];
   CARDS.forEach((d, i) => {
     const { c, g, W, H } = cardCanvas(d.w, d.h);
@@ -451,7 +457,7 @@
     const holder = new THREE.Group();          // turns the card round the bottle
     const card = new THREE.Group();            // the card itself, a little tilted
     const slot = SLOTS[i], a = (slot.col / COLS) * Math.PI * 2;
-    const R = 1.42;
+    const R = RING_R;
     const mesh = new THREE.Mesh(cardGeo(d.w, d.h, R / CARD_SCALE), [capMat, sideMat]);   // bent so that, once scaled, it follows its ring
     mesh.scale.setScalar(CARD_SCALE);
     card.add(mesh);
@@ -468,7 +474,7 @@
     const N = 170, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
     const pal = [[0.07, 0.63, 0.31], [0.9, 0.22, 0.23], [0.25, 0.25, 0.28], [0.95, 0.72, 0.0]];
     for (let i = 0; i < N; i++) {
-      const a = rnd() * Math.PI * 2, r = 0.95 + rnd() * 0.85;
+      const a = rnd() * Math.PI * 2, r = 1.15 + rnd() * 1.6;
       pos.set([Math.sin(a) * r, 0.1 + rnd() * 2.9, Math.cos(a) * r], i * 3);
       const p = pal[rnd() < 0.3 ? 2 : (rnd() * 4) | 0], k = 0.35 + rnd() * 0.65;
       col.set([p[0] * k, p[1] * k, p[2] * k], i * 3);
@@ -493,7 +499,7 @@
       c.card.rotation.y = c.ry - rel * 0.62 * Math.max(0, Math.cos(rel));
       // cards in front of the bottle draw after its glass and oil; cards behind draw first and dim
       c.mesh.renderOrder = front > 0 ? 10 : 0;
-      const fade = THREE.MathUtils.smoothstep(front, -1.4, 0.6);
+      const fade = THREE.MathUtils.smoothstep(front, -RING_R, RING_R * 0.4);
       c.capMat.uniforms.uOpacity.value = 0.55 + 0.45 * fade;
     }
   }
@@ -511,7 +517,7 @@
     bgMat.uniforms.uAspect.value = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(1.85 / t, (camera.aspect < 1 ? 1.75 : 2.45) / (t * camera.aspect));
+    dist = Math.max(1.85 / t, (camera.aspect < 1 ? 2.45 : 3.3) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
