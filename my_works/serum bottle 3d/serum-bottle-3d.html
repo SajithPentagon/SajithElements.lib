@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Serum Bottle 3D</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#0b0f18}
+  html,body{margin:0;height:100%;overflow:hidden;background:#000}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab;touch-action:none;opacity:0;transition:opacity .8s ease}
   canvas.ready{opacity:1}
   canvas.drag{cursor:grabbing}
+  #glow{position:fixed;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}
   .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(220,228,240,.5);pointer-events:none;transition:opacity .6s}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A dropper bottle of yellow oil on a soft light background, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag or scroll to turn it."></canvas>
-<div class="hint">Drag or scroll to turn</div>
+<canvas id="c" aria-label="A dropper bottle of yellow oil on a soft light background, circled by a slowly turning wheel of glass cards with its ingredients and results, with a particle vortex behind. Drag to turn it; scroll to dive into the vortex."></canvas>
+<div id="glow"></div>
+<div class="hint">Drag to turn · scroll to dive</div>
 <script src="assets/three.r170.js"></script>
 <script>
 (function () {
@@ -40,7 +42,7 @@
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 90);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 140);
 
   /* ---------- studio reflections: a dark room with three softboxes ---------- */
   {
@@ -97,10 +99,9 @@
       float blob(vec2 p,vec2 c,vec2 r){ vec2 d=(p-c)/r; return exp(-dot(d,d)); }
       void main(){
         vec2 p=vec2((vUv.x-0.5)*uAspect,vUv.y-0.5);
-        // deep blue night: near black at the top easing to slate blue at the bottom, a faint glow round the funnel
-        vec3 col=mix(vec3(0.17,0.21,0.28),vec3(0.025,0.035,0.06),smoothstep(-0.55,0.45,p.y));
-        col+=vec3(0.07,0.08,0.1)*blob(p,vec2(0.0,-0.12),vec2(0.3,0.22));
-        col+=vec3(0.02,0.03,0.05)*blob(p,vec2(0.0,0.1),vec2(0.9,0.5));
+        // black, with the faintest lift low in the middle
+        vec3 col=mix(vec3(0.03,0.035,0.045),vec3(0.0),smoothstep(-0.55,0.3,p.y));
+        col+=vec3(0.03,0.035,0.045)*blob(p,vec2(0.0,-0.12),vec2(0.35,0.25));
         col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;
         if(uToRT>0.5){ vec3 k=pow(clamp(col,0.0,1.0),vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
         gl_FragColor=vec4(col,1.0); }`
@@ -116,9 +117,9 @@
      it hangs from the camera, far behind the set, with the funnel's mouth kept just behind the bottle */
   scene.add(camera);
   const vortexU = { uT: { value: 0 }, uToRT: bgMat.uniforms.uToRT, uPx: { value: 1 }, uOp: { value: 0.3 } };   // uOp: the vortex's overall opacity
-  const VX = { pixels: 5000, trails: 3000, seg: 6, dist: 34, scale: 19, rIn: 0.06 };
+  const VX = { pixels: 5000, trails: 3000, seg: 6, dist: 42, scale: 30, rIn: 0.08 };
   const vortexVS = `attribute vec4 a0; attribute vec3 a1; uniform float uT, uPx; varying float vA;
-    float prof(float r){ return -0.34*exp(-(r-${VX.rIn.toFixed(3)})/0.085) - 0.015*(1.0-smoothstep(0.0,1.2,r)); }
+    float prof(float r){ return -0.3*exp(-(r-${VX.rIn.toFixed(3)})/0.11) - 0.015*(1.0-smoothstep(0.0,1.2,r)); }
     void main(){
       float r=a0.x, th=a0.y+uT*a0.z-a1.x*a0.w;
       vec3 p=vec3(cos(th)*r, prof(r)+a1.z, sin(th)*r);
@@ -132,8 +133,10 @@
       gl_FragColor=vec4(col,vA*uOp); }`;
   const vortex = new THREE.Group();
   vortex.rotation.x = 0.57;                // tipped forward towards the viewer
-  vortex.scale.setScalar(VX.scale);
-  camera.add(vortex);
+  vortex.scale.set(VX.scale * 1.3, VX.scale, VX.scale);   // stretched wider than deep
+  const vHome = new THREE.Group();          // the camera's resting pose; the vortex and stars hang from it, not from the camera,
+  scene.add(vHome);                          // so the camera can fly into the funnel
+  vHome.add(vortex);
   {
     const vr = (() => { let a = 7; return () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296; })();
     const n = VX.trails * VX.seg * 2, a0 = new Float32Array(n * 4), a1 = new Float32Array(n * 3);
@@ -203,14 +206,44 @@
           gl_FragColor=vec4(col,al); }` });
     const stars = new THREE.Points(g, m);
     stars.frustumCulled = false; stars.renderOrder = -600;
-    camera.add(stars);
+    vHome.add(stars);
   }
   const vTmp = new THREE.Vector3();
   function placeVortex() {               // keep the funnel's mouth just behind the bottle's upper middle
     camera.updateMatrixWorld();
-    vTmp.set(0, 1.05, 0); camera.worldToLocal(vTmp);
+    vHome.position.copy(camera.position); vHome.quaternion.copy(camera.quaternion);
+    vTmp.set(0, 1.75, 0); camera.worldToLocal(vTmp);
     vortex.position.copy(vTmp.multiplyScalar(VX.dist / -vTmp.z));
-    vortex.position.x += VX.dist * 0.2;   // set off to the right of the bottle
+    vortex.position.x += VX.dist * 0.18;   // set off to the right of the bottle
+  }
+  /* scroll dive: the camera flies up over the set and down the funnel to its bottom, where a white light opens and fills the screen */
+  let dive = 0, diveTo = 0;
+  const glow = document.getElementById('glow');
+  const dA = new THREE.Vector3(), dB = new THREE.Vector3(), dC = new THREE.Vector3(), dUp = new THREE.Vector3(), dQ = new THREE.Quaternion(), dL = new THREE.Vector3();
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function applyDive() {
+    vortexU.uOp.value = 0.3 + 0.55 * ss(0.05, 0.55, dive);   // 30% at rest, brighter as the camera dives in
+    if (dive < 1e-4) { glow.style.opacity = '0'; return; }
+    vHome.updateMatrixWorld();
+    vortex.getWorldQuaternion(dQ); dUp.set(0, 1, 0).applyQuaternion(dQ);
+    const mouth = vortex.localToWorld(dA.set(0, 0, 0));
+    const bottom = vortex.localToWorld(dB.set(0, -0.31, 0));
+    const e = ss(0, 0.85, dive);
+    // quadratic path: from the resting camera, over a point high above the funnel's mouth, down to just above its bottom
+    const p1 = dC.copy(mouth).addScaledVector(dUp, VX.scale * 0.32);
+    const p2 = dL.copy(bottom).addScaledVector(dUp, VX.scale * 0.035);
+    const u = 1 - e;
+    const p0x = camera.position.x, p0y = camera.position.y, p0z = camera.position.z;
+    camera.position.set(u * u * p0x + 2 * u * e * p1.x + e * e * p2.x, u * u * p0y + 2 * u * e * p1.y + e * e * p2.y, u * u * p0z + 2 * u * e * p1.z + e * e * p2.z);
+    const k = ss(0, 0.7, e);
+    camera.lookAt(look.x + (bottom.x - look.x) * k, look.y + (bottom.y - look.y) * k, look.z + (bottom.z - look.z) * k);
+    camera.updateMatrixWorld();
+    // the white light, centred on the funnel's bottom as seen on screen
+    const sc = dA.copy(bottom).project(camera);
+    const x = (sc.x * 0.5 + 0.5) * innerWidth, y = (-sc.y * 0.5 + 0.5) * innerHeight;
+    const L = ss(0.45, 1, dive), R = 20 + L * L * Math.hypot(innerWidth, innerHeight) * 1.4;
+    glow.style.opacity = String(Math.min(1, ss(0.35, 0.6, dive)));
+    glow.style.background = dive > 0.985 ? '#fff' : `radial-gradient(circle at ${x}px ${y}px, #fff 0, #fff ${R * 0.4}px, rgba(255,255,255,.55) ${R * 0.62}px, rgba(255,255,255,0) ${R}px)`;
   }
 
   /* ---------- the set ---------- */
@@ -450,7 +483,7 @@
       fr+=disp(texture2D(tBack,su+o*1.7).rgb)*0.1+disp(texture2D(tBack,su-o*1.7).rgb)*0.1;
       fr+=disp(texture2D(tBack,su+vec2(o.x,-o.y)*1.7).rgb)*0.1+disp(texture2D(tBack,su-vec2(o.x,-o.y)*1.7).rgb)*0.1;
       vec2 uv=clamp(vUv,0.0,1.0);
-      vec3 col=mix(fr,vec3(0.16,0.2,0.3),0.35)+vec3(0.06,0.07,0.09)*smoothstep(0.7,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
+      vec3 col=mix(fr,vec3(0.035,0.075,0.2),0.62)+vec3(0.04,0.06,0.11)*smoothstep(0.7,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
       // dot matrix: one square per cell, sized by how much the cell stands out from the dark backdrop
       vec3 b=disp(texture2D(tBack,(floor(fc/uCell)+0.5)*uCell/uRes).rgb);
       float l=dot(b,vec3(0.3,0.59,0.11)), sat=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));
@@ -635,10 +668,11 @@
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
   addEventListener('pointerleave', () => { ptr.x = 0; ptr.y = 0; });
-  // scrolling (wheel or trackpad) turns the bottle and the ring too, easing out like a drag
+  // scrolling down dives into the vortex (up comes back out); sideways scrolling turns the set like a drag
   addEventListener('wheel', (e) => {
-    const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
-    yawV = Math.max(-6, Math.min(6, yawV + d * 0.004));
+    const m = e.deltaMode === 1 ? 16 : 1;
+    if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) diveTo = Math.min(1, Math.max(0, diveTo + e.deltaY * m * 0.0009));
+    else yawV = Math.max(-6, Math.min(6, yawV + e.deltaX * m * 0.004));
     if (!moved) { moved = true; hint.style.opacity = '0'; }
     wake();
   }, { passive: true });
@@ -658,6 +692,8 @@
     camera.position.set(look.x + Math.sin(az) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
     camera.lookAt(look);
     placeVortex();
+    dive += (diveTo - dive) * (1 - Math.exp(-dt * 3));
+    applyDive();
     if (!reduce) vortexU.uT.value = t + yaw * 1.5; else vortexU.uT.value = yaw * 1.5;
 
     updateCards(t, dt);
@@ -672,7 +708,7 @@
     renderer.render(scene, camera);
 
     if (first) { first = false; canvas.classList.add('ready'); }
-    if (!reduce || dragging || Math.abs(yawV) > 0.001 || Math.abs(ptr.x - lean.x) > 0.001) requestAnimationFrame(frame);
+    if (!reduce || dragging || Math.abs(yawV) > 0.001 || Math.abs(diveTo - dive) > 1e-4 || Math.abs(ptr.x - lean.x) > 0.001) requestAnimationFrame(frame);
     else idleWait = true;
   }
   let idleWait = false;
@@ -680,6 +716,11 @@
   addEventListener('pointermove', wake);
   addEventListener('pointerdown', wake);
   addEventListener('wheel', wake, { passive: true });
+  addEventListener('keydown', (e) => {
+    const k = { ArrowDown: 0.12, PageDown: 0.25, ' ': 0.25, ArrowUp: -0.12, PageUp: -0.25, Home: -1, End: 1 }[e.key];
+    if (k === undefined) return;
+    diveTo = Math.min(1, Math.max(0, diveTo + k)); wake();
+  });
   addEventListener('resize', wake);
   document.addEventListener('visibilitychange', () => {
     running = !document.hidden;
