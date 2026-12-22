@@ -1,5 +1,22 @@
 [
   {
+    "slug": "glass-orbs-hero",
+    "href": "my_works/glass orbs hero/glass-orbs-hero.html",
+    "title": "Glass Orbs Hero",
+    "desc": "A school of raytraced glass spheres flocking in the dark that gathers round a cold point of light, melts into one liquid drop and comes alive, stage by stage on scroll",
+    "category": "WebGL / Raytracing",
+    "tags": [
+      "3d",
+      "scroll",
+      "cursor",
+      "hero"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A four-stage WebGL hero film: flocking glass orbs, a gathering light, a liquid drop and a living creature",
+    "prompt": "Build a full-window hero film in one HTML file with raw WebGL 1 (ANGLE_instanced_arrays, no libraries). About 3000 glass spheres move as boids (separation, alignment, cohesion, a few flocks steered by a sum-of-cosines flow field, a spatial hash for neighbours and a few relaxation passes so they never overlap), kept inside the camera frustum. Each sphere is an instanced camera-facing quad ray-traced in the fragment shader: Fresnel reflection, refraction with dispersion (three IORs for R, G and B, up to three internal bounces), in-scattered light from a single cold point light that also shows as a glowing star, and an exponential tone map with dithering. A dark floor below gets diffuse light and a blurred mirror reflection of the scene; dust motes drift in the light. Four stages, eased between: 01 Noise (the school scattered and cruising), 02 Core (the flock pulled into a tight swirling ball round the light), 03 Whole (the spheres melt into one ray-marched liquid drop, smooth-min blended, with wavy surface, caustics and an inner glow), 04 Live (a translucent comb-jelly creature with beating iridescent ribs grows from the drop). The camera turns gently with the mouse; scroll, arrow keys, swipe or four bars at the bottom move between stages (one stage per scroll gesture). Render resolution adapts to the frame rate, and the page falls back to a dark gradient without WebGL."
+  },
+  {
     "slug": "globe-uae",
     "href": "my_works/globe uae/globe-uae.html",
     "title": "Hex Globe, UAE",
