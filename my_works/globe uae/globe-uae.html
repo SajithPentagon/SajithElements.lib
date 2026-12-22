@@ -160,26 +160,35 @@ function build(T, topo) {
   const dirOf = (lat, lon, out) => out.set(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
   const focus = dirOf(FOCUS.lat * D2R, FOCUS.lng * D2R, new T.Vector3());
 
-  /* ---- hexagon tiles over the land, only on the side of the world that can come into view ---- */
+  /* ---- hexagon tiles over the land, only on the side of the world that can come into view ----
+     One honeycomb, laid flat in the plane touching the globe at the UAE and wrapped onto the sphere around it
+     (azimuthal equidistant), so every row stays offset by half a tile from the next and the tiles stay packed. */
   const STEP = small ? 0.0078 : 0.0055;            // tile pitch, radians (~35 km): small pillars
   const ROW = STEP * Math.sqrt(3) / 2;
-  const HEX_R = (STEP / Math.sqrt(3)) * 0.86;      // a little smaller than the cell: thin gaps between tiles
+  const HEX_R = STEP / Math.sqrt(3) * 1.004;       // full size: flat sides meet, no gaps
   const HEX_H = STEP * 0.62;
-  const spots = [];
+  const REACH = Math.acos(0.57);                   // ~55° from the UAE: further never comes on screen
+  const gE = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), focus).normalize();   // east at the UAE
+  const gN = new T.Vector3().crossVectors(focus, gE);                                   // north at the UAE
+  const spots = [];                                // x, y, z (surface direction), focus flag
   const tmp = new T.Vector3();
-  const rows = Math.floor(Math.PI / ROW);
-  for (let i = 0; i <= rows; i++) {
-    const lat = (i - rows / 2) * ROW;
-    if (Math.abs(lat) > 88 * D2R) continue;
-    const n = Math.max(1, Math.round((Math.PI * 2 * Math.cos(lat)) / STEP));
-    const shift = (i % 2) * 0.5;                    // odd rows offset by half a tile: a honeycomb
-    for (let j = 0; j < n; j++) {
-      const lon = ((j + shift) / n) * Math.PI * 2 - Math.PI;
-      if (dirOf(lat, lon, tmp).dot(focus) < 0.57) continue;   // over ~55° from the UAE: never on screen
-      if (map.isLand(lat, lon)) spots.push(lat, lon, map.isFocus(lat, lon) ? 1 : 0);
+  const rowsOut = Math.ceil(REACH / ROW);
+  for (let r = -rowsOut; r <= rowsOut; r++) {
+    const v = r * ROW;
+    const shift = (Math.abs(r) % 2) * 0.5;          // alternate rows offset by half a tile: a honeycomb
+    const colsOut = Math.ceil(REACH / STEP) + 1;
+    for (let c = -colsOut; c <= colsOut; c++) {
+      const u = (c + shift) * STEP;
+      const ang = Math.hypot(u, v);
+      if (ang > REACH) continue;
+      // walk `ang` radians from the UAE in the grid's direction
+      tmp.copy(focus).multiplyScalar(Math.cos(ang));
+      if (ang > 1e-9) tmp.addScaledVector(gE, (u / ang) * Math.sin(ang)).addScaledVector(gN, (v / ang) * Math.sin(ang));
+      const lat = Math.asin(Math.max(-1, Math.min(1, tmp.y))), lon = Math.atan2(tmp.x, tmp.z);
+      if (map.isLand(lat, lon)) spots.push(tmp.x, tmp.y, tmp.z, map.isFocus(lat, lon) ? 1 : 0);
     }
   }
-  const COUNT = spots.length / 3;
+  const COUNT = spots.length / 4;
 
   const hexGeo = new T.CylinderGeometry(HEX_R, HEX_R, HEX_H, 6, 1, false);
   hexGeo.translate(0, HEX_H / 2, 0);               // base on the surface, growing outward
@@ -223,13 +232,12 @@ function build(T, topo) {
   hexes.customDepthMaterial = depthMat;
   hexes.castShadow = hexes.receiveShadow = !small;
   const aN = new Float32Array(COUNT * 3), aFocus = new Float32Array(COUNT);
-  const m4 = new T.Matrix4(), nrm = new T.Vector3(), east = new T.Vector3(), south = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  const m4 = new T.Matrix4(), nrm = new T.Vector3(), east = new T.Vector3(), south = new T.Vector3();
   for (let k = 0; k < COUNT; k++) {
-    dirOf(spots[k * 3], spots[k * 3 + 1], nrm);
-    aFocus[k] = spots[k * 3 + 2];
-    east.crossVectors(up, nrm);
-    if (east.lengthSq() < 1e-6) east.set(1, 0, 0);
-    east.normalize();
+    nrm.set(spots[k * 4], spots[k * 4 + 1], spots[k * 4 + 2]).normalize();
+    aFocus[k] = spots[k * 4 + 3];
+    // every tile faces the grid's own east, so flat sides line up with their neighbours
+    east.copy(gE).addScaledVector(nrm, -gE.dot(nrm)).normalize();
     south.crossVectors(east, nrm);
     m4.makeBasis(east, nrm, south).setPosition(nrm.x * 0.998, nrm.y * 0.998, nrm.z * 0.998);
     hexes.setMatrixAt(k, m4);
