@@ -430,7 +430,7 @@
   const PIVOT = 1.55, RING_R = 2.3;
   const tilt = new THREE.Group();
   tilt.position.y = PIVOT;
-  tilt.rotation.set(0, 0, -0.26);
+  tilt.rotation.set(0.12, 0, -0.26);   // axis top leans a little towards the viewer
   scene.add(tilt);   // not inside the product: the tilt stays fixed and the ring only ever spins about its own tilted axis
   let spin = 0;
   const wheel = new THREE.Group();
