@@ -38,7 +38,7 @@
 <script type="module">
 /*
  * A huge pale globe seen just above its horizon. Land is covered in white hexagon tiles; the UAE's tiles stand up in
- * lime and a slow wave runs out from it across the land. The sea is a small wave simulation: moving the mouse over
+ * blue (#0061ff) and a slow wave runs out from it across the land. The sea is a small wave simulation: moving the mouse over
  * open water stirs ripples that spread and bounce off the coasts.
  * three.js and the Natural Earth map (world-atlas) load from a CDN.
  */
@@ -47,7 +47,7 @@ const ATLAS_URL = small => `https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/count
 
 const FOCUS_NAME = 'United Arab Emirates';
 const FOCUS = { lat: 24.2, lng: 54.3 };      // middle of the UAE, degrees
-const LIME = 0xeefd53;
+const ACCENT = 0x0061ff;      // the active country and its wave
 const D2R = Math.PI / 180;
 
 const band = document.getElementById('globe');
@@ -186,9 +186,9 @@ function build(T, topo) {
   const shared = {
     uFocus: { value: focus.clone() },
     uTime: { value: 0 },
-    uAccent: { value: new T.Color(LIME) },
+    uAccent: { value: new T.Color(ACCENT) },
   };
-  // raise the UAE's tiles, and the tiles under the passing wave, and tint them lime
+  // raise the UAE's tiles, and the tiles under the passing wave, and tint them in the accent colour
   const tilePatch = withColour => shader => {
     Object.assign(shader.uniforms, shared);
     shader.vertexShader = shader.vertexShader
