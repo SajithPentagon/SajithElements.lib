@@ -13,8 +13,8 @@
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A dropper bottle of yellow oil on a soft light background, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag to turn it."></canvas>
-<div class="hint">Drag to turn</div>
+<canvas id="c" aria-label="A dropper bottle of yellow oil on a soft light background, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag or scroll to turn it."></canvas>
+<div class="hint">Drag or scroll to turn</div>
 <script src="assets/three.r170.js"></script>
 <script>
 (function () {
@@ -128,7 +128,12 @@
 
   /* ---------- the set ---------- */
   const product = new THREE.Group();
-  scene.add(product);
+  // the bottle leans a little, the same way as the card ring's axis but less; pivots on its base, lifted so the low edge stays on the floor
+  const bottleLean = new THREE.Group();
+  bottleLean.rotation.set(0.05, 0, -0.1);
+  bottleLean.position.y = 0.04;
+  scene.add(bottleLean);
+  bottleLean.add(product);
   const bottle = new THREE.Group();
   bottle.position.y = 0;
   bottle.rotation.y = 0.4;
@@ -320,7 +325,10 @@
     { mark: '⏱', col: '#111', tick: 'ABSORB', name: 'No residue', value: '30s', change: '+fast', up: true, kind: 'candle', t: T1, ax: ['60', '45', '30', '15'], w: 1.0, h: 0.7 },
     { mark: 'N', col: '#16a34a', tick: 'NIACIN', name: 'Niacinamide', value: '5.00%', change: '+0.85%', up: true, kind: 'area', t: T2, ax: ['6', '5', '4', '3'], w: 1.1, h: 0.76 },
   ];
-  const CARDS = DATA.map((d) => ({ w: d.w, h: d.h, draw(g, W, H) {
+  // every card the same size (card units, scaled by CARD_SCALE later): eight columns on the 2.3 ring leave an even ~0.11 gap
+  // between neighbouring columns, matching the gap between the two cards of a stacked pair
+  const CW = 1.54, CH = 0.92;
+  const CARDS = DATA.map((d) => ({ w: CW, h: CH, draw(g, W, H) {
     head(g, W, d);
     const top = d.big ? 98 : 78, cx = 22, cw = W - 22 - 70, ch = H - top - 42;
     if (d.kind !== 'pix') axis(g, cx, top, cw, ch, d.ax);
@@ -490,15 +498,12 @@
   function updateCards(t, dt) {
     if (!reduce) spin += dt * 0.12;
     wheel.rotation.y = spin + product.rotation.y;   // dragging turns the ring about its tilted axis too
+    // the whole ring bobs as one, so the cards stay lined up edge to edge along it
+    if (!reduce) wheel.position.y = 0.05 - PIVOT + Math.sin(t * 0.6) * 0.03;
     camDir.set(camera.position.x, 0, camera.position.z).normalize();
     for (const c of cards) {
-      if (!reduce) c.card.position.y = c.y + Math.sin(t * 0.6 + c.bob) * 0.03;
       c.card.getWorldPosition(tmpV);
       const front = tmpV.x * camDir.x + tmpV.z * camDir.z;   // how far towards the camera
-      // cards on the near half turn part of the way towards the viewer, so they stay readable
-      let rel = Math.atan2(tmpV.x, tmpV.z) - Math.atan2(camDir.x, camDir.z);
-      rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-      c.card.rotation.y = c.ry - rel * 0.62 * Math.max(0, Math.cos(rel));
       // cards in front of the bottle draw after its glass and oil; cards behind draw first and dim
       c.mesh.renderOrder = front > 0 ? 10 : 0;
       const fade = THREE.MathUtils.smoothstep(front, -RING_R, RING_R * 0.4);
@@ -507,7 +512,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 0.82, 0);
+  const look = new THREE.Vector3(0, 0.8, 0);
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -519,7 +524,7 @@
     bgMat.uniforms.uAspect.value = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(2.2 / t, (camera.aspect < 1 ? 2.6 : 3.6) / (t * camera.aspect));
+    dist = Math.max(2.35 / t, (camera.aspect < 1 ? 2.6 : 3.6) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
@@ -543,6 +548,13 @@
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
   addEventListener('pointerleave', () => { ptr.x = 0; ptr.y = 0; });
+  // scrolling (wheel or trackpad) turns the bottle and the ring too, easing out like a drag
+  addEventListener('wheel', (e) => {
+    const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1);
+    yawV = Math.max(-6, Math.min(6, yawV + d * 0.004));
+    if (!moved) { moved = true; hint.style.opacity = '0'; }
+    wake();
+  }, { passive: true });
 
   /* ---------- loop ---------- */
   const clock = new THREE.Clock();
@@ -579,6 +591,7 @@
   const wake = () => { if (idleWait && running) { idleWait = false; clock.getDelta(); requestAnimationFrame(frame); } };
   addEventListener('pointermove', wake);
   addEventListener('pointerdown', wake);
+  addEventListener('wheel', wake, { passive: true });
   addEventListener('resize', wake);
   document.addEventListener('visibilitychange', () => {
     running = !document.hidden;
