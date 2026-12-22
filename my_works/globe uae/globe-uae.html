@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hex Globe, UAE</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f5f6f7; }
+
+  /* ---- the globe fills the window: only the top curve of a huge world shows ---- */
+  .globe {
+    position: fixed;
+    inset: 0;
+  }
+  .globe-in {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 96%);
+            mask-image: linear-gradient(to bottom, #000 50%, transparent 96%);
+  }
+  .globe canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  .globe.is-ready canvas { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="globe" id="globe" aria-hidden="true">
+  <div class="globe-in" id="globeIn"></div>
+</div>
+
+<script type="module">
+/*
+ * A huge pale globe seen just above its horizon. Land is covered in white hexagon tiles; the UAE's tiles stand up in
+ * lime and a slow wave runs out from it across the land. The sea is a small wave simulation: moving the mouse over
+ * open water stirs ripples that spread and bounce off the coasts.
+ * three.js and the Natural Earth map (world-atlas) load from a CDN.
+ */
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const ATLAS_URL = small => `https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-${small ? '110m' : '50m'}.json`;
+
+const FOCUS_NAME = 'United Arab Emirates';
+const FOCUS = { lat: 24.2, lng: 54.3 };      // middle of the UAE, degrees
+const LIME = 0xeefd53;
+const D2R = Math.PI / 180;
+
+const band = document.getElementById('globe');
+const stage = document.getElementById('globeIn');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const small = innerWidth < 760;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+function hasGL() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }
+  catch (e) { return false; }
+}
+
+/* ---------- the map: countries painted flat (equirectangular) so any lat/lon can be asked "land? UAE?" ---------- */
+function paintMap(topo) {
+  const MW = 2048, MH = 1024;
+  const cv = document.createElement('canvas');
+  cv.width = MW; cv.height = MH;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+
+  // decode the shared, delta-encoded arcs once
+  const tf = topo.transform;
+  const arcs = topo.arcs.map(a => {
+    let x = 0, y = 0;
+    return a.map(p => {
+      if (!tf) return p;
+      x += p[0]; y += p[1];
+      return [x * tf.scale[0] + tf.translate[0], y * tf.scale[1] + tf.translate[1]];
+    });
+  });
+  const arc = i => (i >= 0 ? arcs[i] : arcs[~i].slice().reverse());
+  const ring = ids => ids.flatMap((i, k) => (k ? arc(i).slice(1) : arc(i)));
+  const X = lon => ((lon + 180) / 360) * MW;
+  const Y = lat => ((90 - lat) / 180) * MH;
+
+  for (const geo of topo.objects.countries.geometries) {
+    const polys = geo.type === 'Polygon' ? [geo.arcs] : geo.type === 'MultiPolygon' ? geo.arcs : [];
+    g.fillStyle = geo.properties && geo.properties.name === FOCUS_NAME ? '#f00' : '#000';
+    for (const poly of polys) {
+      const rings = poly.map(ring).map(r => {
+        // unwrap longitudes so a ring crossing the date line stays in one piece
+        let prev = r[0][0], shift = 0;
+        const pts = r.map(([lon, lat]) => {
+          const d = lon - prev;
+          if (d > 180) shift -= 360; else if (d < -180) shift += 360;
+          prev = lon;
+          return [lon + shift, lat];
+        });
+        // a ring that goes all the way round (Antarctica) is closed over its pole
+        if (Math.abs(pts[pts.length - 1][0] - pts[0][0]) > 180) {
+          const pole = pts.reduce((s, p) => s + p[1], 0) < 0 ? -90 : 90;
+          pts.push([pts[pts.length - 1][0], pole], [pts[0][0], pole]);
+        }
+        return pts;
+      });
+      for (const off of [-360, 0, 360]) {
+        g.beginPath();
+        for (const pts of rings) {
+          pts.forEach(([lon, lat], k) => (k ? g.lineTo(X(lon + off), Y(lat)) : g.moveTo(X(lon + off), Y(lat))));
+          g.closePath();
+        }
+        g.fill('evenodd');
+      }
+    }
+  }
+  const px = g.getImageData(0, 0, MW, MH).data;
+  const idx = (lat, lon) => {   // radians in
+    const x = Math.min(MW - 1, Math.max(0, Math.floor(X(lon / D2R))));
+    const y = Math.min(MH - 1, Math.max(0, Math.floor(Y(lat / D2R))));
+    return (y * MW + x) * 4;
+  };
+  return {
+    canvas: cv,
+    isLand: (lat, lon) => px[idx(lat, lon) + 3] > 110,
+    isFocus: (lat, lon) => { const o = idx(lat, lon); return px[o + 3] > 110 && px[o] > 128; },
+  };
+}
+
+/* ---------- the scene ---------- */
+function build(T, topo) {
+  const map = paintMap(topo);
+
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 2 : 1.75));
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.shadowMap.enabled = !small;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  stage.appendChild(renderer.domElement);
+
+  const scene = new T.Scene();
+  const FOV = 8;                                   // a long lens: the curve reads flat and calm
+  const camera = new T.PerspectiveCamera(FOV, 1, 0.05, 20);
+
+  // a bright, even room with a key light high on the left
+  scene.add(new T.HemisphereLight(0xffffff, 0xcfd3d8, 1.9));
+  const key = new T.DirectionalLight(0xffffff, 1.35);
+  scene.add(key, key.target);
+
+  // roll (tips the world towards / away from us) > spin (turns it about its axis)
+  const roll = new T.Group(), spin = new T.Group();
+  roll.add(spin); scene.add(roll);
+
+  const ballGeo = new T.SphereGeometry(1, 220, 160);
+  const ballMat = new T.MeshStandardMaterial({ color: 0xeceef1, roughness: 0.6, metalness: 0 });
+  const ball = new T.Mesh(ballGeo, ballMat);
+  ball.receiveShadow = !small;
+  spin.add(ball);
+
+  const dirOf = (lat, lon, out) => out.set(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
+  const focus = dirOf(FOCUS.lat * D2R, FOCUS.lng * D2R, new T.Vector3());
+
+  /* ---- hexagon tiles over the land, only on the side of the world that can come into view ---- */
+  const STEP = small ? 0.0108 : 0.0078;            // tile pitch, radians (~50 km)
+  const ROW = STEP * Math.sqrt(3) / 2;
+  const HEX_R = (STEP / Math.sqrt(3)) * 0.86;      // a little smaller than the cell: thin gaps between tiles
+  const HEX_H = STEP * 0.62;
+  const spots = [];
+  const tmp = new T.Vector3();
+  const rows = Math.floor(Math.PI / ROW);
+  for (let i = 0; i <= rows; i++) {
+    const lat = (i - rows / 2) * ROW;
+    if (Math.abs(lat) > 88 * D2R) continue;
+    const n = Math.max(1, Math.round((Math.PI * 2 * Math.cos(lat)) / STEP));
+    const shift = (i % 2) * 0.5;                    // odd rows offset by half a tile: a honeycomb
+    for (let j = 0; j < n; j++) {
+      const lon = ((j + shift) / n) * Math.PI * 2 - Math.PI;
+      if (dirOf(lat, lon, tmp).dot(focus) < 0.57) continue;   // over ~55° from the UAE: never on screen
+      if (map.isLand(lat, lon)) spots.push(lat, lon, map.isFocus(lat, lon) ? 1 : 0);
+    }
+  }
+  const COUNT = spots.length / 3;
+
+  const hexGeo = new T.CylinderGeometry(HEX_R, HEX_R, HEX_H, 6, 1, false);
+  hexGeo.translate(0, HEX_H / 2, 0);               // base on the surface, growing outward
+  const shared = {
+    uFocus: { value: focus.clone() },
+    uTime: { value: 0 },
+    uAccent: { value: new T.Color(LIME) },
+  };
+  // raise the UAE's tiles, and the tiles under the passing wave, and tint them lime
+  const tilePatch = withColour => shader => {
+    Object.assign(shader.uniforms, shared);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec3 aN;
+        attribute float aFocus;
+        uniform vec3 uFocus;
+        uniform float uTime;
+        varying float vRise;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float ang = acos(clamp(dot(aN, uFocus), -1.0, 1.0));           // distance from the UAE, radians
+        float ph = fract(uTime * 0.16);                                 // a new wave every ~6 s
+        float wave = exp(-pow((ang - ph * 0.2) / ${(STEP * 1.6).toFixed(5)}, 2.0)) * (1.0 - ph) * (1.0 - aFocus);
+        float top = step(${(HEX_H * 0.5).toFixed(6)}, position.y);
+        transformed.y += top * (aFocus * ${(HEX_H * 1.3).toFixed(6)} + wave * ${(HEX_H * 1.6).toFixed(6)});
+        vRise = top * (aFocus + wave * 0.55);`);
+    if (withColour) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform vec3 uAccent;
+          varying float vRise;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          diffuseColor.rgb = mix(diffuseColor.rgb, uAccent, clamp(vRise * 1.4, 0.0, 1.0) * 0.94);`);
+    }
+  };
+  const hexMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 });
+  hexMat.onBeforeCompile = tilePatch(true);
+  const depthMat = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+  depthMat.onBeforeCompile = tilePatch(false);      // shadows follow the raised tiles too
+
+  const hexes = new T.InstancedMesh(hexGeo, hexMat, Math.max(1, COUNT));
+  hexes.customDepthMaterial = depthMat;
+  hexes.castShadow = hexes.receiveShadow = !small;
+  const aN = new Float32Array(COUNT * 3), aFocus = new Float32Array(COUNT);
+  const m4 = new T.Matrix4(), nrm = new T.Vector3(), east = new T.Vector3(), south = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  for (let k = 0; k < COUNT; k++) {
+    dirOf(spots[k * 3], spots[k * 3 + 1], nrm);
+    aFocus[k] = spots[k * 3 + 2];
+    east.crossVectors(up, nrm);
+    if (east.lengthSq() < 1e-6) east.set(1, 0, 0);
+    east.normalize();
+    south.crossVectors(east, nrm);
+    m4.makeBasis(east, nrm, south).setPosition(nrm.x * 0.998, nrm.y * 0.998, nrm.z * 0.998);
+    hexes.setMatrixAt(k, m4);
+    aN.set([nrm.x, nrm.y, nrm.z], k * 3);
+  }
+  hexGeo.setAttribute('aN', new T.InstancedBufferAttribute(aN, 3));
+  hexGeo.setAttribute('aFocus', new T.InstancedBufferAttribute(aFocus, 1));
+  hexes.instanceMatrix.needsUpdate = true;
+  spin.add(hexes);
+
+  /* ---- framing: the UAE turned to sit just under the brow, the camera low over the horizon ---- */
+  // spin puts the UAE on the centre line at (0, sin lat, cos lat); roll then tips it to sit BROW below the top
+  const BROW = 21 * D2R;
+  const SPIN0 = -FOCUS.lng * D2R;
+  const ROLL0 = FOCUS.lat * D2R - (Math.PI / 2 - BROW);
+  const HALF_H = 0.17;                               // half the view's height at the globe's centre plane
+  const CAM_D = HALF_H / Math.tan((FOV / 2) * D2R);
+  const AIM = 1 - 0.56 * HALF_H;                     // the brow sits about a fifth of the way down the band
+  camera.position.set(0, AIM, CAM_D);
+  camera.lookAt(0, AIM, 0);
+
+  key.position.set(-2.4, 4.2, 3.6);
+  key.target.position.set(0, 0.95, 0.25);
+  if (!small) {
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -0.75, right: 0.75, top: 0.75, bottom: -0.75, near: 2, far: 9 });
+    key.shadow.bias = -0.0003;
+    key.shadow.normalBias = 0.0012;
+    key.shadow.radius = 3;
+  }
+
+  /* ---- the sea: a wave simulation on a square patch laid over the part of the world in view ---- */
+  const water = fine && !reduce;
+  let sea = null;
+  if (water) sea = makeSea(T, renderer, map, ballMat, roll, spin, ROLL0, SPIN0);
+
+  /* ---- size ---- */
+  const size = () => {
+    const r = stage.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  size();
+  new ResizeObserver(() => { size(); kick(); }).observe(stage);
+
+
+  let raf = 0, onScreen = true;
+  const t0 = performance.now();
+  function draw(now) {
+    const t = (now - t0) / 1000;
+    roll.rotation.x = ROLL0;
+    spin.rotation.y = SPIN0 + (reduce ? 0 : Math.sin(t * 0.12) * 0.012);   // a breath of drift
+    shared.uTime.value = reduce ? 0.7 : t;
+    if (sea) sea.step(t, camera, stage, key);
+    renderer.render(scene, camera);
+  }
+  function tick(now) {
+    raf = 0;
+    draw(now);
+    if (!reduce && onScreen) raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+  new IntersectionObserver(es => {
+    onScreen = es.some(e => e.isIntersecting);
+    if (onScreen) kick();
+  }, { rootMargin: '80px 0px' }).observe(band);
+
+  const start = () => {
+    if (sea) sea.warm();
+    draw(performance.now());
+    band.classList.add('is-ready');
+    kick();
+  };
+  (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve()).then(start, start);
+}
+
+/* ---------- the sea ---------- */
+function makeSea(T, renderer, map, ballMat, roll, spin, ROLL0, SPIN0) {
+  const N = 1024;                    // texels across the patch
+  const HALF = 0.72;                 // the patch's half-size on the plane touching the globe at its centre
+  const TX = 1 / N;                  // one texel, in uv
+  const TA = (2 * HALF) / N;         // one texel, along the globe (radians near the centre)
+  const TILT = 0.045 * TA / ((Math.PI / 2) / 256);   // how strongly a slope tilts the light
+
+  // the patch is centred on the world in view at the top of the page and fixed to the globe, so it rolls away with it
+  roll.rotation.x = ROLL0; spin.rotation.y = SPIN0; roll.updateMatrixWorld(true);
+  const toLocal = spin.getWorldQuaternion(new T.Quaternion()).invert();
+  const C = new T.Vector3(0, Math.cos(27 * D2R), Math.sin(27 * D2R)).applyQuaternion(toLocal).normalize();
+  const E = new T.Vector3(1, 0, 0).applyQuaternion(toLocal);
+  E.addScaledVector(C, -E.dot(C)).normalize();
+  const Nv = new T.Vector3().crossVectors(C, E);
+
+  const U = {
+    uSpin: { value: new T.Matrix3() },
+    uWater: { value: null },
+    uTX: { value: TX }, uTA: { value: TA }, uHalf: { value: HALF },
+    uC: { value: C }, uE: { value: E }, uN: { value: Nv },
+    uOn: { value: 0 },
+    uTilt: { value: TILT },
+    uLight: { value: new T.Vector3(-0.42, 0.56, 0.7) },
+  };
+  const SLOPE = `
+    uniform mat3 uSpin; uniform sampler2D uWater; uniform float uTX; uniform float uTA; uniform float uHalf;
+    uniform vec3 uC; uniform vec3 uE; uniform vec3 uN; uniform float uOn; uniform float uTilt; uniform vec3 uLight;
+    // slope of the water at surface direction p (zero off the patch, easing to zero at its rim)
+    vec3 seaSlope(vec3 p) {
+      float d = dot(p, uC);
+      if (d < 0.5) return vec3(0.0);
+      vec3 q = p / d;
+      vec2 uv = vec2(dot(q, uE), dot(q, uN)) / uHalf * 0.5 + 0.5;
+      vec2 e = smoothstep(vec2(0.0), vec2(0.05), uv) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - uv);
+      float edge = e.x * e.y;
+      if (edge <= 0.0) return vec3(0.0);
+      float hx = texture2D(uWater, uv + vec2(uTX, 0.0)).r - texture2D(uWater, uv - vec2(uTX, 0.0)).r;
+      float hy = texture2D(uWater, uv + vec2(0.0, uTX)).r - texture2D(uWater, uv - vec2(0.0, uTX)).r;
+      return (uE * hx + uN * hy) / (2.0 * uTA) * edge;
+    }`;
+  ballMat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;\n' + SLOPE)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float seaK = 0.0; vec3 sg = vec3(0.0);
+        if (uOn > 0.5) { sg = seaSlope(normalize(vObj)); seaK = length(sg); }
+        // ripples tilt the surface and turn it glossy, so they catch the light
+        if (seaK > 0.02) {
+          normal = normalize(mat3(viewMatrix) * (uSpin * normalize(normalize(vObj) - sg * uTilt)));
+          roughnessFactor = mix(roughnessFactor, 0.09, clamp(seaK * uTilt * 5.0, 0.0, 1.0));
+        }`)
+      .replace('#include <opaque_fragment>', `if (seaK > 0.02) outgoingLight *= 1.0 + clamp(dot(sg * uTilt, uLight), -0.12, 0.12);
+        #include <opaque_fragment>`);
+  };
+
+  // two height targets taking turns: read one, write the other
+  const targets = [0, 1].map(() => new T.WebGLRenderTarget(N, N, {
+    type: T.HalfFloatType, format: T.RGBAFormat, generateMipmaps: false,
+    minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false,
+  }));
+  const landTex = new T.CanvasTexture(map.canvas);
+  landTex.generateMipmaps = false;
+  landTex.minFilter = landTex.magFilter = T.LinearFilter;
+  const SRC = 6;                     // pointer pushes per step
+  const simU = {
+    uPrev: { value: targets[0].texture }, uLand: { value: landTex },
+    uTX: { value: TX }, uHalf: { value: HALF }, uC: U.uC, uE: U.uE, uN: U.uN,
+    uSrc: { value: Array.from({ length: SRC }, () => new T.Vector4()) },
+  };
+  const simMat = new T.ShaderMaterial({
+    uniforms: simU, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D uPrev; uniform sampler2D uLand; uniform float uTX; uniform float uHalf;
+      uniform vec3 uC; uniform vec3 uE; uniform vec3 uN; uniform vec4 uSrc[${SRC}];
+      varying vec2 vUv;
+      void main() {
+        vec2 c = texture2D(uPrev, vUv).rg;               // r: height now, g: height a step ago
+        float n = texture2D(uPrev, vUv + vec2(uTX, 0.0)).r + texture2D(uPrev, vUv - vec2(uTX, 0.0)).r
+                + texture2D(uPrev, vUv + vec2(0.0, uTX)).r + texture2D(uPrev, vUv - vec2(0.0, uTX)).r;
+        float h = (2.0 * c.r - c.g + 0.38 * (n - 4.0 * c.r)) * 0.986;   // wave equation, gently damped
+        for (int i = 0; i < ${SRC}; i++) {
+          vec4 s = uSrc[i];
+          if (abs(s.w) < 1e-5) continue;
+          vec2 d = (vUv - s.xy) / uTX;
+          h -= s.w * exp(-dot(d, d) / 1.3225);           // the pointer presses the water as it passes
+        }
+        // land and the patch's rim hold the water still, so ripples bounce off coasts
+        vec3 p = normalize(uC + (vUv.x * 2.0 - 1.0) * uHalf * uE + (vUv.y * 2.0 - 1.0) * uHalf * uN);
+        vec2 ll = vec2(atan(p.x, p.z) / 6.2831853 + 0.5, asin(clamp(p.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+        if (texture2D(uLand, ll).a > 0.5) h = 0.0;
+        if (min(vUv.x, vUv.y) < uTX || max(vUv.x, vUv.y) > 1.0 - uTX) h = 0.0;
+        gl_FragColor = vec4(h, c.r, 0.0, 1.0);
+      }`,
+  });
+  const simScene = new T.Scene();
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), simMat);
+  quad.frustumCulled = false;
+  simScene.add(quad);
+  const simCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let cur = 0;
+  U.uWater.value = targets[0].texture;
+  const simStep = () => {
+    simU.uPrev.value = targets[cur].texture;
+    renderer.setRenderTarget(targets[1 - cur]);
+    renderer.render(simScene, simCam);
+    renderer.setRenderTarget(null);
+    cur = 1 - cur;
+    U.uWater.value = targets[cur].texture;
+  };
+
+  // the pointer: find where it meets the globe ourselves
+  let ptr = null;
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    ptr = { x: e.clientX, y: e.clientY };
+  }, { passive: true });
+  document.addEventListener('pointerout', e => { if (!e.relatedTarget) ptr = null; });
+
+  const rc = new T.Raycaster(), ndc = new T.Vector2(), ray = new T.Ray(), inv = new T.Matrix4();
+  const shell = new T.Sphere(new T.Vector3(), 1.002), hit = new T.Vector3(), q = new T.Vector3();
+  const uv = new T.Vector2(), last = new T.Vector2(), keyLocal = new T.Vector3(), qq = new T.Quaternion();
+  let stirT = -99, phase = 0, stirring = false, lastT = 0;
+
+  // where the pointer meets open sea, in the patch's uv, or null
+  const seaUv = (camera, stage) => {
+    if (!ptr) return null;
+    const r = stage.getBoundingClientRect();
+    const x = ptr.x - r.left, y = ptr.y - r.top;
+    if (x < 0 || y < 0 || x > r.width || y > r.height) return null;
+    ndc.set((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1);
+    rc.setFromCamera(ndc, camera);
+    inv.copy(spin.matrixWorld).invert();
+    ray.copy(rc.ray).applyMatrix4(inv);
+    if (!ray.intersectSphere(shell, hit)) return null;
+    hit.normalize();
+    if (map.isLand(Math.asin(hit.y), Math.atan2(hit.x, hit.z))) return null;
+    const d = hit.dot(C);
+    if (d < 0.5) return null;
+    q.copy(hit).divideScalar(d);
+    uv.set(q.dot(E) / HALF * 0.5 + 0.5, q.dot(Nv) / HALF * 0.5 + 0.5);
+    return uv.x > 0.02 && uv.y > 0.02 && uv.x < 0.98 && uv.y < 0.98 ? uv : null;
+  };
+
+  return {
+    warm() { renderer.initTexture(landTex); simStep(); simStep(); },
+    // every frame: moving over open water stirs it, harder the faster you go; it runs on a few seconds, then rests
+    step(t, camera, stage, key) {
+      const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+      roll.updateMatrixWorld(true);
+      U.uSpin.value.setFromMatrix4(spin.matrixWorld);
+      const at = seaUv(camera, stage);
+      const src = simU.uSrc.value;
+      src.forEach(v => { v.w = 0; });
+      if (at) {
+        if (stirring) {
+          const gap = last.distanceTo(at) / TX;            // texels moved
+          const speed = gap / Math.max(dt, 0.001);
+          phase += dt * Math.PI * 2 * 7;                   // push to and fro: a train of ripples, not a dent
+          const k = 0.1 * Math.min(1, speed / 57) * Math.sin(phase);
+          if (Math.abs(k) > 0.002 && gap > 1e-3) {
+            const m = Math.min(SRC, Math.max(1, Math.ceil(gap / 1.5)));
+            for (let i = 0; i < m; i++) {
+              const f = (i + 1) / m;
+              src[i].set(last.x + (at.x - last.x) * f, last.y + (at.y - last.y) * f, 0, k);
+            }
+            stirT = t;
+          }
+        }
+        last.copy(at); stirring = true;
+      } else stirring = false;
+      const live = t - stirT < 7;
+      U.uOn.value = live ? 1 : 0;
+      if (live) {
+        simStep();
+        keyLocal.copy(key.position).sub(key.target.position).normalize().applyQuaternion(spin.getWorldQuaternion(qq).invert());
+        U.uLight.value.copy(keyLocal);
+      }
+    },
+  };
+}
+
+/* ---------- start once the page has settled ---------- */
+if (!hasGL()) {
+  band.classList.add('is-off');
+} else {
+  const go = () => Promise.all([
+    import(THREE_URL),
+    fetch(ATLAS_URL(small)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  ]).then(([T, topo]) => build(T, topo)).catch(err => { console.error(err); band.classList.add('is-off'); });
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
+  if (document.readyState === 'complete') idle(go, { timeout: 1500 });
+  else addEventListener('load', () => idle(go, { timeout: 1500 }), { once: true });
+}
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>
