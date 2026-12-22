@@ -90,10 +90,10 @@
 
   // light background with soft gradient glows, drawn first; it is part of what the glass cards see
   const bgMat = new THREE.ShaderMaterial({
-    uniforms: { uAspect: { value: 1 }, uToRT: { value: 0 } },
+    uniforms: { uAspect: { value: 1 }, uToRT: { value: 0 }, uT: { value: 0 } },
     depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.999,1.0); }`,
-    fragmentShader: `varying vec2 vUv; uniform float uAspect,uToRT;
+    fragmentShader: `varying vec2 vUv; uniform float uAspect,uToRT,uT;
       float blob(vec2 p,vec2 c,vec2 r){ vec2 d=(p-c)/r; return exp(-dot(d,d)); }
       void main(){
         vec2 p=vec2((vUv.x-0.5)*uAspect,vUv.y-0.5);
@@ -102,6 +102,20 @@
         col=mix(col,vec3(0.84,0.89,0.99),0.55*blob(p,vec2(0.5*uAspect,0.18),vec2(0.5,0.5)));
         col=mix(col,vec3(0.93,0.88,0.98),0.4*blob(p,vec2(0.1*uAspect,-0.55),vec2(0.7,0.3)));
         col=mix(col,vec3(1.0,0.97,0.86),0.45*blob(p,vec2(0.0,0.05),vec2(0.32,0.5)));
+        // satin swirls: two-armed log spirals turning round the middle of the screen (behind the bottle)
+        // and opening out downwards to the bottom edge
+        vec2 d=p; d.y*=mix(0.78,2.2,smoothstep(-0.25,0.25,p.y));
+        float r=length(d), th=atan(d.y,d.x);
+        float reach=smoothstep(1.25,0.2,r)*smoothstep(0.015,0.09,r)*mix(1.0,smoothstep(0.45,-0.05,p.y),0.85);
+        vec3 tint=mix(mix(vec3(1.0,0.86,0.76),vec3(0.88,0.84,1.0),0.5+0.5*sin(th+uT*0.05)),vec3(0.82,0.9,1.0),0.5+0.5*cos(th-r*3.0));
+        for(int k=0;k<2;k++){
+          float fk=float(k), sp=th*2.0+log(r+0.02)*(3.4+fk*1.3)-uT*(0.1+fk*0.04)+fk*1.7;
+          float body=pow(0.5+0.5*sin(sp),2.5), shade=pow(0.5+0.5*sin(sp-0.9),3.0), sheen=pow(0.5+0.5*sin(sp+0.55),18.0);
+          float amt=reach*(fk<0.5?1.0:0.55);
+          col=mix(col,tint,body*amt*0.58);
+          col-=vec3(0.06,0.055,0.065)*shade*amt;
+          col+=vec3(0.16)*sheen*amt;
+        }
         col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;
         if(uToRT>0.5){ vec3 k=pow(clamp(col,0.0,1.0),vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
         gl_FragColor=vec4(col,1.0); }`
@@ -414,7 +428,14 @@
   }
   const wheel = new THREE.Group();
   wheel.position.y = 0.05;
-  const CARD_SCALE = 0.65;
+  const CARD_SCALE = 0.6;
+  // columns round the wheel: 2 cards stacked, then 1, then 2, then 1 ... all centred on the bottle's middle
+  const SLOTS = [], YC = 1.5, GAP = 0.36;
+  for (let col = 0; SLOTS.length < CARDS.length; col++) {
+    if (col % 2 === 0) { SLOTS.push({ col, y: YC + GAP }); SLOTS.push({ col, y: YC - GAP }); }
+    else SLOTS.push({ col, y: YC });
+  }
+  const COLS = SLOTS[CARDS.length - 1].col + 1;
   product.add(wheel);
   const cards = [];
   CARDS.forEach((d, i) => {
@@ -429,13 +450,13 @@
     });
     const holder = new THREE.Group();          // turns the card round the bottle
     const card = new THREE.Group();            // the card itself, a little tilted
-    const a = (i / CARDS.length) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
-    const R = 1.3 + (i % 3) * 0.16;
+    const slot = SLOTS[i], a = (slot.col / COLS) * Math.PI * 2;
+    const R = 1.42;
     const mesh = new THREE.Mesh(cardGeo(d.w, d.h, R / CARD_SCALE), [capMat, sideMat]);   // bent so that, once scaled, it follows its ring
     mesh.scale.setScalar(CARD_SCALE);
     card.add(mesh);
-    card.position.set(0, 0.5 + ((i * 0.41) % 1) * 2.4, R);
-    card.rotation.set((rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.18);
+    card.position.set(0, slot.y, R);
+    card.rotation.set(0, 0, 0);
     holder.rotation.y = a;
     holder.add(card);
     wheel.add(holder);
@@ -531,6 +552,7 @@
     camera.lookAt(look);
 
     updateCards(t, dt);
+    if (!reduce) bgMat.uniforms.uT.value = t;
     renderer.shadowMap.needsUpdate = true;
     wheel.visible = false;
     bgMat.uniforms.uToRT.value = 1;
