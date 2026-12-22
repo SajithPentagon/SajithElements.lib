@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Serum Bottle 3D</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#000}
+  html,body{margin:0;height:100%;overflow:hidden;background:#f1f0ed}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab;touch-action:none;opacity:0;transition:opacity .8s ease}
   canvas.ready{opacity:1}
   canvas.drag{cursor:grabbing}
-  .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.38);pointer-events:none;transition:opacity .6s}
+  .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(20,20,24,.42);pointer-events:none;transition:opacity .6s}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A dropper bottle of yellow oil in the dark, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag to turn it."></canvas>
+<canvas id="c" aria-label="A dropper bottle of yellow oil on a soft light background, circled by a slowly turning wheel of glass cards with its ingredients and results. Drag to turn it."></canvas>
 <div class="hint">Drag to turn</div>
 <script src="assets/three.r170.js"></script>
 <script>
@@ -45,7 +45,7 @@
   /* ---------- studio reflections: a dark room with three softboxes ---------- */
   {
     const env = new THREE.Scene();
-    const room = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide }));
+    const room = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.32, 0.32, 0.33), side: THREE.BackSide }));
     env.add(room);
     const box = (w, h, x, y, z, ry, k) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
@@ -62,7 +62,7 @@
   }
 
   /* ---------- lights ---------- */
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1a1a, 0.45));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d4cc, 1.1));
 
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(-2.4, 5, 3.2);
@@ -72,6 +72,44 @@
   key.shadow.bias = -0.0004;
   key.shadow.radius = 4;
   scene.add(key);
+
+  // ground: only the shadows show - the key light's soft shadow plus a dark contact blur under the bottle
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ color: 0x3a3630, opacity: 0.16 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.35, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = 0.002;
+    scene.add(blob);
+  }
+
+  // light background with soft gradient glows, drawn first; it is part of what the glass cards see
+  const bgMat = new THREE.ShaderMaterial({
+    uniforms: { uAspect: { value: 1 }, uToRT: { value: 0 } },
+    depthTest: false, depthWrite: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.999,1.0); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uAspect,uToRT;
+      float blob(vec2 p,vec2 c,vec2 r){ vec2 d=(p-c)/r; return exp(-dot(d,d)); }
+      void main(){
+        vec2 p=vec2((vUv.x-0.5)*uAspect,vUv.y-0.5);
+        vec3 col=mix(vec3(0.972,0.968,0.958),vec3(0.925,0.922,0.915),smoothstep(-0.2,0.75,length(p*vec2(0.8,1.0))));
+        col=mix(col,vec3(1.0,0.905,0.84),0.55*blob(p,vec2(-0.55*uAspect,0.35),vec2(0.55,0.42)));
+        col=mix(col,vec3(0.84,0.89,0.99),0.55*blob(p,vec2(0.5*uAspect,0.18),vec2(0.5,0.5)));
+        col=mix(col,vec3(0.93,0.88,0.98),0.4*blob(p,vec2(0.1*uAspect,-0.55),vec2(0.7,0.3)));
+        col=mix(col,vec3(1.0,0.97,0.86),0.45*blob(p,vec2(0.0,0.05),vec2(0.32,0.5)));
+        col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;
+        if(uToRT>0.5){ vec3 k=pow(clamp(col,0.0,1.0),vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
+        gl_FragColor=vec4(col,1.0); }`
+  });
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
+  bg.frustumCulled = false;
+  bg.renderOrder = -1000;
+  scene.add(bg);
 
 
   /* ---------- the set ---------- */
@@ -117,12 +155,24 @@
 
   // glass shell: black, additive, so only its reflections show over the oil
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x000000, metalness: 0, roughness: 0.04, ior: 1.5, envMapIntensity: 2.6,
+    color: 0x000000, metalness: 0, roughness: 0.04, ior: 1.5, envMapIntensity: 1.4,
     clearcoat: 1, clearcoatRoughness: 0.03,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
   });
   const glass = new THREE.Mesh(new THREE.LatheGeometry([V(0, 0), V(0.236, 0), V(0.25, 0.016), V(0.25, 0.975), V(0.244, 1.0), V(0.2, 1.04), V(0.15, 1.06), V(0.15, 1.12)], 96), glassMat);
   glass.renderOrder = 3;
+  // glass seen edge-on bends the light away: a soft darker band along the silhouette
+  const edgeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vN,vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vN,vV;
+      void main(){ float ndv=clamp(abs(dot(normalize(vN),normalize(vV))),0.0,1.0);
+        float e=pow(1.0-ndv,2.2);
+        gl_FragColor=vec4(vec3(0.16,0.15,0.1),e*0.5); }`
+  });
+  const glassEdge = new THREE.Mesh(glass.geometry, edgeMat);
+  glassEdge.renderOrder = 2.5;
+  bottle.add(glassEdge);
   bottle.add(glass);
 
   // thick clear glass base
@@ -158,7 +208,7 @@
 
   /* ---------- wheel of glass info cards round the bottle ---------- */
   const PX = 360;               // canvas pixels per world unit
-  const GREEN = '#2fd36b', RED = '#ff3b3b', GREY = 'rgba(255,255,255,.48)', DIM = 'rgba(255,255,255,.3)';
+  const GREEN = '#12a150', RED = '#e5383b', GREY = 'rgba(20,20,24,.5)', DIM = 'rgba(20,20,24,.38)', INK = '#16161a';
   const FONT = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
   const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
@@ -170,16 +220,16 @@
     return { c, g: c.getContext('2d'), W: c.width, H: c.height };
   }
   function logo(g, x, y, r, mark, col) {
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = col; g.font = `800 ${Math.round(r * 1.05)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * 1.05)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(mark, x, y + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   }
   function head(g, W, d) {
     logo(g, 34, 34, 16, d.mark, d.col);
-    g.fillStyle = '#fff'; g.font = `600 17px ${FONT}`; g.fillText(d.tick, 58, 30);
+    g.fillStyle = INK; g.font = `600 17px ${FONT}`; g.fillText(d.tick, 58, 30);
     g.fillStyle = GREY; g.font = `400 12px ${FONT}`; g.fillText(d.name, 58, 47);
     g.textAlign = 'right';
-    g.fillStyle = '#fff'; g.font = `600 ${d.big ? 34 : 24}px ${FONT}`; g.fillText(d.value, W - 22, d.big ? 52 : 38);
+    g.fillStyle = INK; g.font = `600 ${d.big ? 34 : 24}px ${FONT}`; g.fillText(d.value, W - 22, d.big ? 52 : 38);
     g.fillStyle = d.up ? GREEN : RED; g.font = `600 13px ${FONT}`; g.fillText(d.change, W - 22, d.big ? 74 : 58);
     g.textAlign = 'left';
   }
@@ -187,7 +237,7 @@
     g.font = `400 11px ${FONT}`;
     labels.forEach((t, i) => {
       const yy = y + (i / (labels.length - 1)) * h;
-      g.strokeStyle = 'rgba(255,255,255,.07)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(20,20,24,.12)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); g.setLineDash([]);
       g.fillStyle = DIM; g.textAlign = 'right'; g.fillText(t, x + w + 46, yy + 4);
     });
     g.textAlign = 'left';
@@ -217,7 +267,7 @@
     g.lineWidth = 2.5; g.strokeStyle = col; g.stroke();
     g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath();
     const gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, trend > 0 ? 'rgba(47,211,107,.42)' : 'rgba(255,59,59,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr.addColorStop(0, trend > 0 ? 'rgba(18,161,80,.3)' : 'rgba(229,56,59,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fill();
     // row of dashes under a rising line, like volume ticks
     if (trend > 0) for (let i = 0; i < 26; i++) { g.fillStyle = GREEN; g.fillRect(x + i * (w / 26), y + h * (0.62 + rnd() * 0.08), 7, 4); }
@@ -229,7 +279,7 @@
       for (let a = 0; a < cols; a++) for (let b = 0; b < rows; b++) {
         if (rnd() < 0.35) continue;
         const q = rnd();
-        g.fillStyle = q < 0.08 ? GREEN : q < 0.14 ? RED : q < 0.18 ? '#4a8cff' : `rgba(255,255,255,${0.12 + rnd() * 0.5})`;
+        g.fillStyle = q < 0.08 ? GREEN : q < 0.14 ? RED : q < 0.18 ? '#4a8cff' : `rgba(20,20,24,${0.08 + rnd() * 0.35})`;
         g.fillRect(cx + a * (s + 3), cy + b * (s + 3), s, s);
       }
     }
@@ -274,33 +324,40 @@
   const capVS = `varying vec2 vUv; varying float vZ;
     void main(){ vUv=uv; vZ=normal.z; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
   const capFS = `uniform sampler2D tBack,tUI; uniform vec2 uRes,uSize; uniform float uCell,uOpacity; varying vec2 vUv; varying float vZ;
+    vec3 disp(vec3 b){ return pow(b/(b+0.55)*1.55,vec3(0.4545)); }   // linear target -> display
     void main(){
-      // rounded corners, with a thin bright glass edge just inside them
       vec2 pc=(vUv-0.5)*uSize, qc=abs(pc)-(uSize*0.5-0.05);
       float sd=length(max(qc,0.0))+min(max(qc.x,qc.y),0.0)-0.05;
       float fw=fwidth(sd);
       if(sd>fw) discard;
       float cover=1.0-smoothstep(-fw,fw,sd);
-      float rim=smoothstep(-0.012,-0.002,sd);
-      vec2 fc=gl_FragCoord.xy;
-      vec2 c=(floor(fc/uCell)+0.5)*uCell/uRes;
-      vec3 b=texture2D(tBack,c).rgb;
-      b=pow(b/(b+0.55)*1.55,vec3(0.4545));                       // linear target -> display
-      float l=dot(b,vec3(0.3,0.59,0.11));
-      vec2 q=fract(fc/uCell)-0.5; float d=max(abs(q.x),abs(q.y));
-      float s=0.09+0.21*clamp(l*1.2,0.0,1.0);
-      float dotm=1.0-smoothstep(s-0.04,s+0.03,d);
-      float grid=1.0-smoothstep(0.05,0.09,d);
+      vec2 fc=gl_FragCoord.xy, su=fc/uRes;
+      // frosted body: a soft blur of what is behind, lifted towards white
+      vec2 o=vec2(9.0)/uRes; vec3 fr=vec3(0.0);
+      fr+=disp(texture2D(tBack,su).rgb)*0.2;
+      fr+=disp(texture2D(tBack,su+vec2(o.x,0.0)).rgb)*0.1+disp(texture2D(tBack,su-vec2(o.x,0.0)).rgb)*0.1;
+      fr+=disp(texture2D(tBack,su+vec2(0.0,o.y)).rgb)*0.1+disp(texture2D(tBack,su-vec2(0.0,o.y)).rgb)*0.1;
+      fr+=disp(texture2D(tBack,su+o*1.7).rgb)*0.1+disp(texture2D(tBack,su-o*1.7).rgb)*0.1;
+      fr+=disp(texture2D(tBack,su+vec2(o.x,-o.y)*1.7).rgb)*0.1+disp(texture2D(tBack,su-vec2(o.x,-o.y)*1.7).rgb)*0.1;
       vec2 uv=clamp(vUv,0.0,1.0);
-      vec3 glass=vec3(0.15,0.155,0.16)+vec3(0.13)*smoothstep(0.75,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
-      vec3 col=glass+grid*0.03;
-      col=mix(col,b*0.92+0.02,dotm*smoothstep(0.03,0.14,l)*0.85);
-      float a=0.82;
+      vec3 col=mix(fr,vec3(1.0),0.26)+vec3(0.05)*smoothstep(0.7,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
+      // dot matrix: one square per cell, sized by how much the cell stands out from the light backdrop
+      vec3 b=disp(texture2D(tBack,(floor(fc/uCell)+0.5)*uCell/uRes).rgb);
+      float l=dot(b,vec3(0.3,0.59,0.11)), sat=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));
+      float ink=clamp((0.9-l)*1.8+sat*1.1,0.0,1.0);
+      vec2 q=fract(fc/uCell)-0.5; float d=max(abs(q.x),abs(q.y));
+      float s=0.07+0.25*ink;
+      float dotm=1.0-smoothstep(s-0.04,s+0.03,d);
+      col=mix(col,col*0.93,dotm*(1.0-ink));                       // faint empty grid
+      col=mix(col,b*0.9,dotm*ink*0.9);
+      float a=0.72;
       if(vZ>0.0){ vec4 ui=texture2D(tUI,uv); col=mix(col,ui.rgb,ui.a); a=max(a,ui.a); }
-      col+=vec3(0.32)*rim; a=max(a,rim*0.9);
+      // edge: a bright inner bevel and a fine darker outline
+      float rim=smoothstep(-0.014,-0.003,sd), line=smoothstep(-0.003,-0.0005,sd);
+      col=mix(col,vec3(1.0),rim*0.75); col=mix(col,vec3(0.55,0.55,0.58),line*0.6);
       gl_FragColor=vec4(col,a*uOpacity*cover);
     }`;
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0xd5d9dd, roughness: 0.1, metalness: 0, envMapIntensity: 2, transparent: true, opacity: 0.75, depthWrite: false });
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, envMapIntensity: 1.6, transparent: true, opacity: 0.85, depthWrite: false });
   /* A thin card bent round the wheel: two finely divided faces and a thin rim along the rounded outline,
      all wrapped onto a cylinder of radius bendR so the card curves round the bottle. */
   const THICK = 0.006, CORNER = 0.05;
@@ -355,7 +412,7 @@
     return geo;
   }
   const wheel = new THREE.Group();
-  wheel.position.y = 0;
+  wheel.position.y = 0.32;
   product.add(wheel);
   const cards = [];
   CARDS.forEach((d, i) => {
@@ -385,7 +442,7 @@
   // loose pixels drifting with the wheel, like a dot-matrix spill from the cards
   {
     const N = 170, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-    const pal = [[0.2, 0.82, 0.48], [1, 0.3, 0.3], [1, 1, 1], [0.96, 0.85, 0.04]];
+    const pal = [[0.07, 0.63, 0.31], [0.9, 0.22, 0.23], [0.25, 0.25, 0.28], [0.95, 0.72, 0.0]];
     for (let i = 0; i < N; i++) {
       const a = rnd() * Math.PI * 2, r = 1.2 + rnd() * 0.7;
       pos.set([Math.sin(a) * r, 0.15 + rnd() * 1.9, Math.cos(a) * r], i * 3);
@@ -418,7 +475,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 0.95, 0);
+  const look = new THREE.Vector3(0, 1.12, 0);
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -427,9 +484,10 @@
     rtBack.setSize(Math.max(1, shared.uRes.value.x >> 1), Math.max(1, shared.uRes.value.y >> 1));
     shared.uCell.value = Math.round(7 * renderer.getPixelRatio());
     camera.aspect = w / h;
+    bgMat.uniforms.uAspect.value = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(1.75 / t, (camera.aspect < 1 ? 1.9 : 3.0) / (t * camera.aspect));
+    dist = Math.max(1.75 / t, (camera.aspect < 1 ? 2.25 : 3.0) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
@@ -472,9 +530,11 @@
     updateCards(t, dt);
     renderer.shadowMap.needsUpdate = true;
     wheel.visible = false;
+    bgMat.uniforms.uToRT.value = 1;
     renderer.setRenderTarget(rtBack);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
+    bgMat.uniforms.uToRT.value = 0;
     wheel.visible = true;
     renderer.render(scene, camera);
 
