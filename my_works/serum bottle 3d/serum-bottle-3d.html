@@ -266,15 +266,22 @@
     times(g, cx + 10, H - 16, cw - 20, d.t);
   } }));
 
-  /* Each card is a thick rounded glass slab. Its faces show a frosted body and, through it, whatever is
+  /* Each card is a thin, curved sheet of glass. Its faces show a frosted body and, through it, whatever is
      behind (the bottle, rendered first into rtBack) broken into a dot-matrix grid, with the
      card's chart drawn on top. */
   const rtBack = new THREE.WebGLRenderTarget(4, 4);
   const shared = { tBack: { value: rtBack.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uCell: { value: 9 } };
-  const capVS = `varying vec2 vUv; varying float vZ; uniform vec2 uSize;
-    void main(){ vUv=(uv+uSize*0.5)/uSize; vZ=normal.z; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
-  const capFS = `uniform sampler2D tBack,tUI; uniform vec2 uRes; uniform float uCell,uOpacity; varying vec2 vUv; varying float vZ;
+  const capVS = `varying vec2 vUv; varying float vZ;
+    void main(){ vUv=uv; vZ=normal.z; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+  const capFS = `uniform sampler2D tBack,tUI; uniform vec2 uRes,uSize; uniform float uCell,uOpacity; varying vec2 vUv; varying float vZ;
     void main(){
+      // rounded corners, with a thin bright glass edge just inside them
+      vec2 pc=(vUv-0.5)*uSize, qc=abs(pc)-(uSize*0.5-0.05);
+      float sd=length(max(qc,0.0))+min(max(qc.x,qc.y),0.0)-0.05;
+      float fw=fwidth(sd);
+      if(sd>fw) discard;
+      float cover=1.0-smoothstep(-fw,fw,sd);
+      float rim=smoothstep(-0.012,-0.002,sd);
       vec2 fc=gl_FragCoord.xy;
       vec2 c=(floor(fc/uCell)+0.5)*uCell/uRes;
       vec3 b=texture2D(tBack,c).rgb;
@@ -290,19 +297,61 @@
       col=mix(col,b*0.92+0.02,dotm*smoothstep(0.03,0.14,l)*0.85);
       float a=0.82;
       if(vZ>0.0){ vec4 ui=texture2D(tUI,uv); col=mix(col,ui.rgb,ui.a); a=max(a,ui.a); }
-      gl_FragColor=vec4(col,a*uOpacity);
+      col+=vec3(0.32)*rim; a=max(a,rim*0.9);
+      gl_FragColor=vec4(col,a*uOpacity*cover);
     }`;
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0xc3c8cd, roughness: 0.12, metalness: 0, envMapIntensity: 1.8, transparent: true, opacity: 0.6, depthWrite: false });
-  const DEPTH = 0.028, BEV = 0.008;
-  function cardSlab(w, h) {
-    const r = 0.05, x = -w / 2 + BEV, y = -h / 2 + BEV, W = w - 2 * BEV, H = h - 2 * BEV;
-    const sh = new THREE.Shape();
-    sh.moveTo(x + r, y); sh.lineTo(x + W - r, y); sh.quadraticCurveTo(x + W, y, x + W, y + r);
-    sh.lineTo(x + W, y + H - r); sh.quadraticCurveTo(x + W, y + H, x + W - r, y + H);
-    sh.lineTo(x + r, y + H); sh.quadraticCurveTo(x, y + H, x, y + H - r);
-    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: true, bevelThickness: BEV, bevelSize: BEV, bevelSegments: 3, curveSegments: 6 });
-    geo.translate(0, 0, -DEPTH / 2);
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0xd5d9dd, roughness: 0.1, metalness: 0, envMapIntensity: 2, transparent: true, opacity: 0.75, depthWrite: false });
+  /* A thin card bent round the wheel: two finely divided faces and a thin rim along the rounded outline,
+     all wrapped onto a cylinder of radius bendR so the card curves round the bottle. */
+  const THICK = 0.006, CORNER = 0.05;
+  function cardGeo(w, h, bendR) {
+    const P = [], N = [], U = [], idx = [], SX = 48, SY = 6;
+    const vert = (x, y, z, nx, ny, nz, u, v) => {
+      const th = x / bendR, r = bendR + z, c = Math.cos(th), sn = Math.sin(th);
+      P.push(r * sn, y, r * c - bendR);
+      N.push(nx * c + nz * sn, ny, -nx * sn + nz * c);
+      U.push(u, v);
+      return P.length / 3 - 1;
+    };
+    for (const side of [1, -1]) {                       // front and back faces
+      const base = P.length / 3;
+      for (let j = 0; j <= SY; j++) for (let i = 0; i <= SX; i++)
+        vert(-w / 2 + (i / SX) * w, -h / 2 + (j / SY) * h, side * THICK / 2, 0, 0, side, i / SX, j / SY);
+      for (let j = 0; j < SY; j++) for (let i = 0; i < SX; i++) {
+        const a = base + j * (SX + 1) + i, b = a + 1, c = a + SX + 2, d = a + SX + 1;
+        if (side > 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+      }
+    }
+    const capCount = idx.length;
+    const pts = [];                                     // rounded outline, counter-clockwise
+    const corners = [[w / 2 - CORNER, -h / 2 + CORNER, -Math.PI / 2], [w / 2 - CORNER, h / 2 - CORNER, 0], [-w / 2 + CORNER, h / 2 - CORNER, Math.PI / 2], [-w / 2 + CORNER, -h / 2 + CORNER, Math.PI]];
+    for (const [cx, cy, a0] of corners) for (let k = 0; k <= 6; k++) {
+      const a = a0 + (k / 6) * Math.PI / 2;
+      pts.push([cx + Math.cos(a) * CORNER, cy + Math.sin(a) * CORNER, Math.cos(a), Math.sin(a)]);
+    }
+    // straight edges get extra points so they bend smoothly too
+    const ring = [];
+    for (let k = 0; k < pts.length; k++) {
+      const p0 = pts[k], p1 = pts[(k + 1) % pts.length];
+      const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = Math.max(1, Math.ceil(len / 0.03));
+      for (let m = 0; m < n; m++) {
+        const f = m / n;
+        ring.push([p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f, f < 0.5 ? p0[2] : p1[2], f < 0.5 ? p0[3] : p1[3]]);
+      }
+    }
+    const rb = P.length / 3;
+    for (const [x, y, nx, ny] of ring) { vert(x, y, THICK / 2, nx, ny, 0, 0, 0); vert(x, y, -THICK / 2, nx, ny, 0, 0, 0); }
+    for (let k = 0; k < ring.length; k++) {
+      const A = rb + k * 2, B = A + 1, k2 = rb + ((k + 1) % ring.length) * 2, C = k2 + 1, D = k2;
+      idx.push(A, B, C, A, C, D);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    geo.setIndex(idx);
+    geo.addGroup(0, capCount, 0);
+    geo.addGroup(capCount, idx.length - capCount, 1);
     return geo;
   }
   const wheel = new THREE.Group();
@@ -319,12 +368,12 @@
       uniforms: { ...shared, tUI: { value: tex }, uSize: { value: new THREE.Vector2(d.w, d.h) }, uOpacity: { value: 1 } },
       vertexShader: capVS, fragmentShader: capFS, transparent: true, depthWrite: false
     });
-    const mesh = new THREE.Mesh(cardSlab(d.w, d.h), [capMat, sideMat]);
     const holder = new THREE.Group();          // turns the card round the bottle
     const card = new THREE.Group();            // the card itself, a little tilted
-    card.add(mesh);
     const a = (i / CARDS.length) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
     const R = 1.62 + (i % 3) * 0.17;
+    const mesh = new THREE.Mesh(cardGeo(d.w, d.h, R), [capMat, sideMat]);
+    card.add(mesh);
     card.position.set(0, 0.2 + ((i * 0.41) % 1) * 1.75, R);
     card.rotation.set((rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.18);
     holder.rotation.y = a;
