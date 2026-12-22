@@ -204,7 +204,7 @@ function build(T, topo) {
         float wave = exp(-pow((ang - ph * 0.2) / ${(STEP * 1.6).toFixed(5)}, 2.0)) * (1.0 - ph) * (1.0 - aFocus);
         float top = step(${(HEX_H * 0.5).toFixed(6)}, position.y);
         transformed.y += top * (aFocus * ${(HEX_H * 1.3).toFixed(6)} + wave * ${(HEX_H * 1.6).toFixed(6)});
-        vRise = top * (aFocus + wave * 0.55);`);
+        vRise = aFocus + wave * 0.55;                                    // whole pillar, top to base`);
     if (withColour) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
