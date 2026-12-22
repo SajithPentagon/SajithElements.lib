@@ -190,136 +190,128 @@
   bottle.add(bulb);
 
   /* ---------- wheel of glass info cards round the bottle ---------- */
-  const PX = 420;               // canvas pixels per world unit
-  const ACC = '#f5d90a', GREEN = '#33d17a', RED = '#ff4d4d', GREY = 'rgba(255,255,255,.5)';
+  const PX = 360;               // canvas pixels per world unit
+  const GREEN = '#2fd36b', RED = '#ff3b3b', GREY = 'rgba(255,255,255,.48)', DIM = 'rgba(255,255,255,.3)';
   const FONT = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
   const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
+  // smoked-glass trading-style card
   function cardCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.round(w * PX); c.height = Math.round(h * PX);
     const g = c.getContext('2d');
-    const W = c.width, H = c.height, r = 26;
-    g.beginPath(); g.roundRect(3, 3, W - 6, H - 6, r);
-    const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, 'rgba(70,72,76,.62)'); bg.addColorStop(1, 'rgba(26,27,30,.55)');
+    const W = c.width, H = c.height, r = 18;
+    g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, r);
+    const bg = g.createLinearGradient(0, 0, W * 0.4, H);
+    bg.addColorStop(0, 'rgba(118,118,122,.55)'); bg.addColorStop(0.55, 'rgba(78,78,82,.46)'); bg.addColorStop(1, 'rgba(58,58,62,.4)');
     g.fillStyle = bg; g.fill();
     g.save(); g.clip();
-    // dot-matrix texture
-    g.fillStyle = 'rgba(255,255,255,.045)';
-    for (let y = 10; y < H; y += 12) for (let x = 10; x < W; x += 12) g.fillRect(x, y, 3, 3);
-    const sheen = g.createLinearGradient(0, 0, 0, H * 0.5);
-    sheen.addColorStop(0, 'rgba(255,255,255,.10)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = sheen; g.fillRect(0, 0, W, H * 0.5);
+    const sheen = g.createLinearGradient(0, 0, W, H * 0.6);
+    sheen.addColorStop(0, 'rgba(255,255,255,.12)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen; g.fillRect(0, 0, W, H);
     g.restore();
-    g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.16)';
-    g.beginPath(); g.roundRect(3, 3, W - 6, H - 6, r); g.stroke();
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)';
+    g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, r); g.stroke();
     return { c, g, W, H };
   }
-  function header(g, W, icon, iconCol, title, sub, value, change, up) {
-    g.fillStyle = iconCol; g.beginPath(); g.arc(46, 46, 20, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#111'; g.font = `700 20px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, 46, 47);
-    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    g.fillStyle = '#fff'; g.font = `600 24px ${FONT}`; g.fillText(title, 78, 42);
-    g.fillStyle = GREY; g.font = `400 17px ${FONT}`; g.fillText(sub, 78, 66);
-    if (value) { g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = `600 30px ${FONT}`; g.fillText(value, W - 26, 46); }
-    if (change) {
-      g.font = `600 16px ${FONT}`; const tw = g.measureText(change).width + 18;
-      g.fillStyle = up ? 'rgba(51,209,122,.18)' : 'rgba(255,77,77,.2)';
-      g.beginPath(); g.roundRect(W - 26 - tw, 58, tw, 26, 13); g.fill();
-      g.fillStyle = up ? GREEN : RED; g.textAlign = 'center'; g.fillText(change, W - 26 - tw / 2, 77);
-    }
+  function logo(g, x, y, r, mark, col) {
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = col; g.font = `800 ${Math.round(r * 1.05)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(mark, x, y + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  }
+  function head(g, W, d) {
+    logo(g, 34, 34, 16, d.mark, d.col);
+    g.fillStyle = '#fff'; g.font = `600 17px ${FONT}`; g.fillText(d.tick, 58, 30);
+    g.fillStyle = GREY; g.font = `400 12px ${FONT}`; g.fillText(d.name, 58, 47);
+    g.textAlign = 'right';
+    g.fillStyle = '#fff'; g.font = `600 ${d.big ? 34 : 24}px ${FONT}`; g.fillText(d.value, W - 22, d.big ? 52 : 38);
+    g.fillStyle = d.up ? GREEN : RED; g.font = `600 13px ${FONT}`; g.fillText(d.change, W - 22, d.big ? 74 : 58);
     g.textAlign = 'left';
   }
-  function line(g, x, y, w, h, pts, col, fill) {
-    g.beginPath();
-    pts.forEach((v, i) => { const px = x + (i / (pts.length - 1)) * w, py = y + h - v * h; i ? g.lineTo(px, py) : g.moveTo(px, py); });
-    g.lineWidth = 3; g.strokeStyle = col; g.stroke();
-    if (fill) {
-      g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath();
-      const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, fill); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.fill();
-    }
+  function axis(g, x, y, w, h, labels) {
+    g.font = `400 11px ${FONT}`;
+    labels.forEach((t, i) => {
+      const yy = y + (i / (labels.length - 1)) * h;
+      g.strokeStyle = 'rgba(255,255,255,.07)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); g.setLineDash([]);
+      g.fillStyle = DIM; g.textAlign = 'right'; g.fillText(t, x + w + 46, yy + 4);
+    });
+    g.textAlign = 'left';
   }
-  function candles(g, x, y, w, h, n) {
-    let v = 0.5;
+  function times(g, x, y, w, list) {
+    g.fillStyle = DIM; g.font = `400 11px ${FONT}`;
+    list.forEach((t, i) => { g.textAlign = 'center'; g.fillText(t, x + (i / (list.length - 1)) * w, y); });
+    g.textAlign = 'left';
+  }
+  function candles(g, x, y, w, h, n, trend) {
+    let v = trend > 0 ? 0.3 : 0.7;
     for (let i = 0; i < n; i++) {
-      const o = v; v = Math.min(0.92, Math.max(0.08, v + (rnd() - 0.45) * 0.16));
-      const hi = Math.max(o, v) + rnd() * 0.08, lo = Math.min(o, v) - rnd() * 0.08, up = v >= o;
-      const cx = x + (i + 0.5) * (w / n), bw = Math.max(3, w / n * 0.55);
-      g.strokeStyle = g.fillStyle = up ? GREEN : RED; g.lineWidth = 1.5;
+      const o = v; v = Math.min(0.94, Math.max(0.06, v + (rnd() - 0.5 + trend * 0.12) * 0.18));
+      const hi = Math.max(o, v) + rnd() * 0.06, lo = Math.min(o, v) - rnd() * 0.06, up = v >= o;
+      const cx = x + (i + 0.5) * (w / n), bw = Math.max(2.5, (w / n) * 0.6);
+      g.strokeStyle = g.fillStyle = up ? GREEN : RED; g.lineWidth = 1.4;
       g.beginPath(); g.moveTo(cx, y + h - hi * h); g.lineTo(cx, y + h - lo * h); g.stroke();
       g.fillRect(cx - bw / 2, y + h - Math.max(o, v) * h, bw, Math.max(2, Math.abs(v - o) * h));
     }
   }
-  const walk = (n, a, b, k) => { const p = []; let v = a; for (let i = 0; i < n; i++) { v += (b - a) / n + (rnd() - 0.5) * k; p.push(Math.min(0.95, Math.max(0.05, v))); } return p; };
+  function area(g, x, y, w, h, trend) {
+    const n = 60, pts = []; let v = trend > 0 ? 0.2 : 0.8;
+    for (let i = 0; i < n; i++) { v = Math.min(0.95, Math.max(0.05, v + trend * 0.012 + (rnd() - 0.5) * 0.05)); pts.push(v); }
+    g.beginPath();
+    pts.forEach((p, i) => { const px = x + (i / (n - 1)) * w, py = y + h - p * h; i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    const col = trend > 0 ? GREEN : RED;
+    g.lineWidth = 2.5; g.strokeStyle = col; g.stroke();
+    g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.closePath();
+    const gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, trend > 0 ? 'rgba(47,211,107,.42)' : 'rgba(255,59,59,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fill();
+    // row of dashes under a rising line, like volume ticks
+    if (trend > 0) for (let i = 0; i < 26; i++) { g.fillStyle = GREEN; g.fillRect(x + i * (w / 26), y + h * (0.62 + rnd() * 0.08), 7, 4); }
+  }
+  // dot-matrix blocks: little square cells in greys, with the odd green or red one
+  function pixels(g, W, H, n) {
+    for (let k = 0; k < n; k++) {
+      const cx = rnd() * W, cy = H * 0.3 + rnd() * H * 0.6, cols = 2 + (rnd() * 6 | 0), rows = 1 + (rnd() * 4 | 0), s = 9;
+      for (let a = 0; a < cols; a++) for (let b = 0; b < rows; b++) {
+        if (rnd() < 0.35) continue;
+        const q = rnd();
+        g.fillStyle = q < 0.08 ? GREEN : q < 0.14 ? RED : q < 0.18 ? '#4a8cff' : `rgba(255,255,255,${0.12 + rnd() * 0.5})`;
+        g.fillRect(cx + a * (s + 3), cy + b * (s + 3), s, s);
+      }
+    }
+  }
+  function pill(g, x, y, t) {
+    g.font = `600 11px ${FONT}`; const w = g.measureText(t).width + 16;
+    g.fillStyle = RED; g.beginPath(); g.roundRect(x - w, y, w, 20, 5); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(t, x - w / 2, y + 14); g.textAlign = 'left';
+  }
 
-  const CARDS = [
-    { w: 0.78, h: 0.52, draw(g, W, H) {
-      header(g, W, 'C', ACC, 'Vitamin C', 'L-ascorbic acid', '20%', '+ stable', true);
-      g.lineWidth = 16; g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.arc(W * 0.27, H * 0.66, 56, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = ACC; g.beginPath(); g.arc(W * 0.27, H * 0.66, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.2 * 3.4); g.stroke();
-      g.fillStyle = '#fff'; g.font = `600 26px ${FONT}`; g.textAlign = 'center'; g.fillText('20%', W * 0.27, H * 0.66 + 9); g.textAlign = 'left';
-      g.fillStyle = GREY; g.font = `400 17px ${FONT}`;
-      ['Brightens tone', 'Fades dark spots', 'Antioxidant shield'].forEach((t, i) => { g.fillStyle = i ? GREY : '#fff'; g.fillText('•  ' + t, W * 0.5, H * 0.5 + i * 30); });
-    } },
-    { w: 0.92, h: 0.6, draw(g, W, H) {
-      header(g, W, 'H', '#7cc4ff', 'Hydration', '8 weeks, 120 testers', '+68%', '▲ 68%', true);
-      line(g, 26, H * 0.32, W - 52, H * 0.56, walk(40, 0.15, 0.85, 0.09), GREEN, 'rgba(51,209,122,.35)');
-    } },
-    { w: 0.64, h: 0.48, draw(g, W, H) {
-      header(g, W, '⏱', '#fff', 'Absorbs', 'no residue', '30s', null);
-      const bars = [0.25, 0.45, 0.7, 0.9, 1];
-      bars.forEach((b, i) => { const bw = (W - 80) / bars.length; g.fillStyle = i === 4 ? ACC : 'rgba(255,255,255,.25)'; g.fillRect(40 + i * bw + 6, H - 30 - b * (H * 0.45), bw - 12, b * (H * 0.45)); });
-    } },
-    { w: 0.84, h: 0.56, draw(g, W, H) {
-      header(g, W, '✦', ACC, 'Glow index', 'daily use', '192.7', '▲ 4.21%', true);
-      candles(g, 26, H * 0.34, W - 52, H * 0.52, 34);
-    } },
-    { w: 0.6, h: 0.5, draw(g, W, H) {
-      header(g, W, 'pH', '#9fe870', 'pH balance', 'skin friendly', '5.5', null);
-      const x0 = 30, x1 = W - 30, y = H * 0.72;
-      const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, RED); gr.addColorStop(0.5, ACC); gr.addColorStop(1, '#7c6cff');
-      g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y, x1 - x0, 14, 7); g.fill();
-      const px = x0 + (x1 - x0) * (5.5 / 14);
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(px, y + 7, 13, 0, Math.PI * 2); g.fill();
-      g.fillStyle = GREY; g.font = `400 15px ${FONT}`; g.fillText('0', x0, y + 42); g.textAlign = 'right'; g.fillText('14', x1, y + 42); g.textAlign = 'left';
-    } },
-    { w: 0.74, h: 0.5, draw(g, W, H) {
-      header(g, W, '★', '#ffb020', 'Rating', '12.4k reviews', '4.9', '▲ top 1%', true);
-      g.font = `400 46px ${FONT}`;
-      for (let i = 0; i < 5; i++) { g.fillStyle = i < 5 ? ACC : 'rgba(255,255,255,.2)'; g.fillText('★', 30 + i * 52, H * 0.78); }
-    } },
-    { w: 0.7, h: 0.54, draw(g, W, H) {
-      header(g, W, 'HA', '#b4a7ff', 'Hyaluronic acid', 'multi-weight', '2%', null);
-      [['Low', 0.8], ['Mid', 0.55], ['High', 0.35]].forEach(([t, v], i) => {
-        const y = H * 0.48 + i * 34;
-        g.fillStyle = GREY; g.font = `400 16px ${FONT}`; g.fillText(t, 30, y + 12);
-        g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(90, y, W - 120, 12);
-        g.fillStyle = '#b4a7ff'; g.fillRect(90, y, (W - 120) * v, 12);
-      });
-    } },
-    { w: 0.88, h: 0.58, draw(g, W, H) {
-      header(g, W, '◎', GREEN, 'Skin barrier', 'vs. day 1', '+42%', '▲ 42%', true);
-      line(g, 26, H * 0.34, W - 52, H * 0.5, walk(46, 0.2, 0.75, 0.06), GREEN, 'rgba(51,209,122,.28)');
-      for (let i = 0; i < 18; i++) { g.fillStyle = [GREEN, RED, '#fff'][i % 3]; g.fillRect(30 + rnd() * (W - 60), H * 0.36 + rnd() * H * 0.45, 9, 9); }
-    } },
-    { w: 0.62, h: 0.46, draw(g, W, H) {
-      header(g, W, 'ml', '#fff', 'Size', 'glass dropper', '30 ml', null);
-      ['Vegan', 'Cruelty-free', 'Fragrance-free'].forEach((t, i) => {
-        g.font = `500 16px ${FONT}`; const tw = g.measureText(t).width + 26, x = 26 + [0, 0, 0][i] + (i === 1 ? 0 : 0);
-        const row = i < 2 ? 0 : 1, col = i === 1 ? 110 : 0;
-        g.fillStyle = 'rgba(245,217,10,.14)'; g.beginPath(); g.roundRect(26 + col, H * 0.5 + row * 42, tw, 32, 16); g.fill();
-        g.fillStyle = ACC; g.fillText(t, 39 + col, H * 0.5 + row * 42 + 22);
-      });
-    } },
-    { w: 0.8, h: 0.54, draw(g, W, H) {
-      header(g, W, 'E', '#ff9f6b', 'Vitamin E', 'ferulic acid', '1%', '▼ dullness', false);
-      line(g, 26, H * 0.36, W - 52, H * 0.48, walk(40, 0.85, 0.2, 0.08), RED, 'rgba(255,77,77,.25)');
-    } },
+  const T1 = ['09:30', '11:00', '12:30', '14:00', '15:30'], T2 = ['MON', 'TUE', 'WED', 'THU', 'FRI'], T3 = ['W1', 'W2', 'W4', 'W6', 'W8'];
+  const DATA = [
+    { mark: 'C', col: '#e8b800', tick: 'VIT C', name: 'L-ascorbic acid', value: '20.00%', change: '+3.12%', up: true, kind: 'candle', t: T1, ax: ['22.0', '20.5', '19.0', '17.5'], w: 1.25, h: 0.82 },
+    { mark: 'H', col: '#2f7bff', tick: 'HYDRA', name: 'Hydration, 8 wks', value: '+68.40', change: '+68.40% (8 wks)', up: true, big: true, kind: 'area', t: T3, ax: ['80', '60', '40', '20'], w: 1.45, h: 0.95 },
+    { mark: 'pH', col: '#16a34a', tick: 'pH', name: 'Skin friendly', value: '5.50', change: '-0.20%', up: false, kind: 'candle', t: T2, ax: ['6.0', '5.6', '5.2', '4.8'], w: 1.1, h: 0.74, red: 'Balance' },
+    { mark: '★', col: '#f59e0b', tick: 'RATING', name: '12.4k reviews', value: '4.90', change: '+0.12%', up: true, kind: 'area', t: T2, ax: ['5.0', '4.8', '4.6', '4.4'], w: 1.2, h: 0.8 },
+    { mark: 'HA', col: '#7c3aed', tick: 'HYAL', name: 'Hyaluronic acid', value: '2.00%', change: '-1.05%', up: false, kind: 'candle', t: T1, ax: ['2.4', '2.2', '2.0', '1.8'], w: 1.25, h: 0.84, red: 'Plump' },
+    { mark: 'E', col: '#ea580c', tick: 'VIT E', name: 'Ferulic acid', value: '1.00%', change: '-0.60%', up: false, kind: 'area', t: T1, ax: ['1.4', '1.2', '1.0', '0.8'], w: 1.05, h: 0.72 },
+    { mark: '✦', col: '#e8b800', tick: 'GLOW', name: 'Glow index', value: '192.72', change: '+4.21%', up: true, kind: 'candle', t: T1, ax: ['200', '190', '180', '170'], w: 1.35, h: 0.86, red: 'Daily' },
+    { mark: 'ml', col: '#111', tick: 'SIZE', name: 'Glass dropper', value: '30 ml', change: 'vegan · cruelty-free', up: true, kind: 'pix', t: T2, ax: ['', '', '', ''], w: 1.0, h: 0.7 },
+    { mark: 'B', col: '#0ea5e9', tick: 'BARRIER', name: 'vs. day 1', value: '+42.00', change: '+42.0% (8 wks)', up: true, big: true, kind: 'area', t: T3, ax: ['50', '40', '30', '20'], w: 1.35, h: 0.9 },
+    { mark: 'S', col: '#dc2626', tick: 'SPOTS', name: 'Dark spots', value: '-31.5%', change: '-31.50%', up: false, kind: 'candle', t: T3, ax: ['40', '30', '20', '10'], w: 1.15, h: 0.78, red: 'Fade' },
+    { mark: '⏱', col: '#111', tick: 'ABSORB', name: 'No residue', value: '30s', change: '+fast', up: true, kind: 'candle', t: T1, ax: ['60', '45', '30', '15'], w: 1.0, h: 0.7 },
+    { mark: 'N', col: '#16a34a', tick: 'NIACIN', name: 'Niacinamide', value: '5.00%', change: '+0.85%', up: true, kind: 'area', t: T2, ax: ['6', '5', '4', '3'], w: 1.1, h: 0.76 },
   ];
+  const CARDS = DATA.map((d) => ({ w: d.w, h: d.h, draw(g, W, H) {
+    head(g, W, d);
+    const top = d.big ? 98 : 78, cx = 22, cw = W - 22 - 70, ch = H - top - 42;
+    if (d.kind !== 'pix') axis(g, cx, top, cw, ch, d.ax);
+    if (d.kind === 'candle') candles(g, cx, top + 6, cw, ch - 12, Math.round(cw / 9), d.up ? 1 : -1);
+    else if (d.kind === 'area') area(g, cx, top + 6, cw, ch - 12, d.up ? 1 : -1);
+    pixels(g, W, H, d.kind === 'pix' ? 9 : 3);
+    if (d.red) pill(g, W - 22, top + ch * 0.55, d.red);
+    times(g, cx + 10, H - 16, cw - 20, d.t);
+  } }));
 
-  const backTex = (() => { const { c } = cardCanvas(1, 0.6); return new THREE.CanvasTexture(c); })();
+  const backTex = (() => { const { c } = cardCanvas(1.2, 0.8); return new THREE.CanvasTexture(c); })();
   backTex.colorSpace = THREE.SRGBColorSpace;
   const wheel = new THREE.Group();
   wheel.position.y = 1.32;
@@ -337,9 +329,9 @@
     const holder = new THREE.Group();          // turns the card round the bottle
     const card = new THREE.Group();            // the card itself, a little tilted
     card.add(front, back);
-    const a = (i / CARDS.length) * Math.PI * 2 + (rnd() - 0.5) * 0.25;
-    const R = 1.38 + (i % 3) * 0.14;
-    card.position.set(0, 0.25 + ((i * 0.37) % 1) * 1.55, R);
+    const a = (i / CARDS.length) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
+    const R = 1.62 + (i % 3) * 0.17;
+    card.position.set(0, 0.2 + ((i * 0.41) % 1) * 1.75, R);
     card.rotation.set((rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.18);
     holder.rotation.y = a;
     holder.add(card);
@@ -383,7 +375,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 1.62, 0);
+  const look = new THREE.Vector3(0, 1.75, 0);
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -391,7 +383,7 @@
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(2.3 / t, 2.45 / (t * camera.aspect));
+    dist = Math.max(2.4 / t, (camera.aspect < 1 ? 2.15 : 2.85) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
