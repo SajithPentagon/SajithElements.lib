@@ -1,5 +1,21 @@
 [
   {
+    "slug": "serum-bottle-3d",
+    "href": "my_works/serum bottle 3d/serum-bottle-3d.html",
+    "title": "Serum Bottle 3D",
+    "desc": "A glass dropper bottle of glowing yellow oil on a white plinth in the dark, haloed in soft light, with window light falling across the plinth. Drag to turn it",
+    "category": "Three.js / Product",
+    "tags": [
+      "3d",
+      "cursor",
+      "hero"
+    ],
+    "isNew": true,
+    "autoscroll": false,
+    "element": "A 3D product shot of a serum dropper bottle on a plinth with an outline glow",
+    "prompt": "Build a full-window 3D product shot in one HTML file with three.js r170 (kept locally next to the page as a classic script that sets window.THREE, so it works offline and from file://). Scene on black: a white slab (2.9 x 0.2 x 1.75) with a white cube (1.24 wide, 1.32 high) on it, turned ~30° so two faces show, and on top a 30 ml dropper bottle built from lathe profiles: yellow oil (custom shader, bright yellow in the middle shading to deep olive at the curved edges, a soft highlight band), a glass pipette drawn as a rim-only tube with a small bead at its tip, the glass shell as a black physical material with clearcoat drawn with additive blending so only its reflections show, a clear glass base, a brushed-silver collar (metal, a streaky roughness map) and a soft white rubber bulb with a rounded top. Reflections come from a studio environment baked with PMREMGenerator from a dark room with three softboxes. Light: a soft-shadow key from front-left and a spotlight from the right projecting blurred diagonal window bars (a canvas texture as the spot's map) across the plinth. Glow: each frame render the scene again with flat colours (white for plinth, collar and bulb, yellow for the oil) into a half-res target, blur it at two widths with separable Gaussian passes at quarter res, and add it over the picture with soft saturation and masked off inside the objects, so a white halo rises round the plinth and cap and a yellow one round the bottle. ACES tone mapping. Drag turns the set with inertia; the camera leans slightly with the pointer and the set sways a little when idle (still with reduced motion). Frame the whole set in portrait and landscape and fade the canvas in once shaders compile."
+  },
+  {
     "slug": "glass-orbs-hero",
     "href": "my_works/glass orbs hero/glass-orbs-hero.html",
     "title": "Glass Orbs Hero",
