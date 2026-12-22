@@ -192,10 +192,12 @@ function build(T, topo) {
 
   const hexGeo = new T.CylinderGeometry(HEX_R, HEX_R, HEX_H, 6, 1, false);
   hexGeo.translate(0, HEX_H / 2, 0);               // base on the surface, growing outward
+  const SIDE_GREY = 0xc9cdd3;                      // colour of the tile sides
   const shared = {
     uFocus: { value: focus.clone() },
     uTime: { value: 0 },
     uAccent: { value: new T.Color(ACCENT) },
+    uSide: { value: new T.Color(SIDE_GREY) },
   };
   // raise the UAE's tiles, and the tiles under the passing wave, and tint them in the accent colour
   const SEAM = 0.08;                               // how much darker the hairline round each tile top is
@@ -223,6 +225,7 @@ function build(T, topo) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           #define SEAM ${SEAM.toFixed(3)}
+          uniform vec3 uSide;
           uniform vec3 uAccent;
           varying float vRise;
           varying vec2 vHex;
@@ -234,7 +237,13 @@ function build(T, topo) {
           float edge = ${(HEX_R * Math.sqrt(3) / 2).toFixed(6)} - hd;
           float px = fwidth(edge);
           float seam = (1.0 - smoothstep(px * 0.4, px * 1.4, edge)) * vCap;
-          diffuseColor.rgb *= 1.0 - seam * SEAM;`);
+          diffuseColor.rgb *= 1.0 - seam * SEAM;`)
+        // the sides face away from the overhead light: show them as a light grey instead of dark shadow
+        // (white tiles only; the accent pillars keep their own shading)
+        .replace('#include <opaque_fragment>', `
+          float sideK = (1.0 - vCap) * (1.0 - clamp(vRise * 1.4, 0.0, 1.0));
+          outgoingLight = mix(outgoingLight, uSide, sideK * 0.85);
+          #include <opaque_fragment>`);
     }
   };
   const hexMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 });
