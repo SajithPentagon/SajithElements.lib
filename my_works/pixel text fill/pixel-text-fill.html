@@ -116,7 +116,7 @@
 </ul>
 
 <section class="outro">
-  <p>Each line begins as a loose cloud of red and white pixels, starts to gather as it rises, then fills in solid on its own once it reaches the middle of the screen. Scroll back down and it comes apart again.</p>
+  <p>Each line begins as a loose cloud of red and white pixels and, as soon as it scrolls into view, gathers into a dot grid and fills in solid on its own. Scroll it back off the bottom of the screen and it resets.</p>
 </section>
 
 <script>
@@ -138,8 +138,9 @@
     [[255, 140, 128], .14],
   ];
 
-  const SCRUB_MAX = 0.4;   // how far scrolling alone assembles a line before it reaches the centre
-  const FILL_TIME = 1.4;   // seconds for the automatic fill once a line reaches the centre
+  const FILL_TIME = 1.4;   // seconds for the automatic fill once a line enters the viewport
+  const ENTER_AT = 0.92;   // a line starts once its top is above this fraction of the viewport height
+  const CASCADE = 0.18;    // lines already on screen at load start one after another, this far apart (in fill progress)
 
   let dpr = 1, vw = 0, vh = 0, lines = [], time = 0;
 
@@ -174,6 +175,7 @@
     const pad = Math.ceil(fs * 0.3);
     const h = Math.ceil(fs * 1.4);
 
+    const prev = lines;
     lines = items.map((el, i) => {
       const text = el.textContent;
       const off = document.createElement('canvas');
@@ -208,25 +210,25 @@
           });
         }
       }
-      return { el, off, w, h, pad, step, parts, p: 0, target: 0, index: i };
+      const old = prev[i];   // keep a line's state across a resize rebuild
+      return { el, off, w, h, pad, step, parts, p: old ? old.p : 0, on: old ? old.on : false, target: 0, index: i };
     });
-    measure(true);
+    measure(!prev.length);
   }
 
-  // How far each line has travelled up the screen: 0 near the bottom, 1 once it is high up
-  function measure(snap) {
+  // A line is switched on when it scrolls into view and fills by itself; it resets once it leaves below
+  function measure(first) {
+    let k = 0;
     for (const L of lines) {
       const r = L.el.getBoundingClientRect();
       L.x = r.left - L.pad;
       L.y = r.top + r.height / 2 - L.h / 2;
-      const cy = r.top + r.height / 2;
-      // below the centre the scroll only gathers the cloud part-way;
-      // crossing the centre triggers the rest, which then plays by itself
-      if (cy <= vh * 0.5) L.on = true;
-      else if (cy > vh * 0.6) L.on = false;          // small gap so it doesn't flicker at the centre
-      L.scrub = clamp((vh * 0.98 - cy) / (vh * 0.48)) * SCRUB_MAX;
-      L.target = L.on ? 1 : L.scrub;
-      if (snap || reduced) L.p = L.target;
+      if (r.top <= vh * ENTER_AT) {
+        if (!L.on && first && r.bottom > 0) L.p = -CASCADE * k++;   // stagger the lines visible at load
+        L.on = true;
+      } else if (r.top > vh) L.on = false;            // fully below the viewport again: reset
+      L.target = L.on ? 1 : 0;
+      if (reduced) L.p = L.target;
     }
   }
 
