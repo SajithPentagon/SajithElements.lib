@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Serum Bottle 3D</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#f1f0ed}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0f18}
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab;touch-action:none;opacity:0;transition:opacity .8s ease}
   canvas.ready{opacity:1}
   canvas.drag{cursor:grabbing}
-  .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(20,20,24,.42);pointer-events:none;transition:opacity .6s}
+  .hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(220,228,240,.5);pointer-events:none;transition:opacity .6s}
 </style>
 </head>
 <body>
@@ -88,7 +88,7 @@
     scene.add(blob);
   }
 
-  // light background with soft gradient glows, drawn first; it is part of what the glass cards see
+  // dark blue background, drawn first; it is part of what the glass cards see
   const bgMat = new THREE.ShaderMaterial({
     uniforms: { uAspect: { value: 1 }, uToRT: { value: 0 }, uT: { value: 0 } },
     depthTest: false, depthWrite: false,
@@ -97,11 +97,10 @@
       float blob(vec2 p,vec2 c,vec2 r){ vec2 d=(p-c)/r; return exp(-dot(d,d)); }
       void main(){
         vec2 p=vec2((vUv.x-0.5)*uAspect,vUv.y-0.5);
-        vec3 col=mix(vec3(0.972,0.968,0.958),vec3(0.925,0.922,0.915),smoothstep(-0.2,0.75,length(p*vec2(0.8,1.0))));
-        col=mix(col,vec3(1.0,0.905,0.84),0.55*blob(p,vec2(-0.55*uAspect,0.35),vec2(0.55,0.42)));
-        col=mix(col,vec3(0.84,0.89,0.99),0.55*blob(p,vec2(0.5*uAspect,0.18),vec2(0.5,0.5)));
-        col=mix(col,vec3(0.93,0.88,0.98),0.4*blob(p,vec2(0.1*uAspect,-0.55),vec2(0.7,0.3)));
-        col=mix(col,vec3(1.0,0.97,0.86),0.45*blob(p,vec2(0.0,0.05),vec2(0.32,0.5)));
+        // deep blue night: near black at the top easing to slate blue at the bottom, a faint glow round the funnel
+        vec3 col=mix(vec3(0.17,0.21,0.28),vec3(0.025,0.035,0.06),smoothstep(-0.55,0.45,p.y));
+        col+=vec3(0.07,0.08,0.1)*blob(p,vec2(0.0,-0.12),vec2(0.3,0.22));
+        col+=vec3(0.02,0.03,0.05)*blob(p,vec2(0.0,0.1),vec2(0.9,0.5));
         col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;
         if(uToRT>0.5){ vec3 k=pow(clamp(col,0.0,1.0),vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
         gl_FragColor=vec4(col,1.0); }`
@@ -116,8 +115,8 @@
      thousands of fine streak trails orbiting a tilted disk (faster near the middle) that funnels down into a narrow cone;
      it hangs from the camera, far behind the set, with the funnel's mouth kept just behind the bottle */
   scene.add(camera);
-  const vortexU = { uT: { value: 0 }, uToRT: bgMat.uniforms.uToRT, uPx: { value: 1 } };
-  const VX = { trails: 7000, seg: 6, dist: 34, scale: 19, rIn: 0.06 };
+  const vortexU = { uT: { value: 0 }, uToRT: bgMat.uniforms.uToRT, uPx: { value: 1 }, uOp: { value: 0.3 } };   // uOp: the vortex's overall opacity
+  const VX = { pixels: 5000, trails: 3000, seg: 6, dist: 34, scale: 19, rIn: 0.06 };
   const vortexVS = `attribute vec4 a0; attribute vec3 a1; uniform float uT, uPx; varying float vA;
     float prof(float r){ return -0.34*exp(-(r-${VX.rIn.toFixed(3)})/0.085) - 0.015*(1.0-smoothstep(0.0,1.2,r)); }
     void main(){
@@ -126,13 +125,13 @@
       vA=a1.y*(1.0-a1.x)*smoothstep(1.25,0.75,r);
       gl_PointSize=1.6*uPx;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`;
-  const vortexFS = `uniform float uToRT; varying float vA;
+  const vortexFS = `uniform float uToRT, uOp; varying float vA;
     void main(){
-      vec3 col=vec3(0.16,0.18,0.23);
+      vec3 col=vec3(0.9,0.93,1.0);
       if(uToRT>0.5){ vec3 k=pow(col,vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
-      gl_FragColor=vec4(col,vA); }`;
+      gl_FragColor=vec4(col,vA*uOp); }`;
   const vortex = new THREE.Group();
-  vortex.rotation.x = 0.4;                 // seen a little from above
+  vortex.rotation.x = 0.57;                // tipped forward towards the viewer
   vortex.scale.setScalar(VX.scale);
   camera.add(vortex);
   {
@@ -160,14 +159,58 @@
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(VX.trails * 3), 3));
     pg.setAttribute('a0', new THREE.BufferAttribute(h0, 4)); pg.setAttribute('a1', new THREE.BufferAttribute(h1, 3));
     const heads = new THREE.Points(pg, mat);
-    for (const o of [lines, heads]) { o.frustumCulled = false; o.renderOrder = -500; vortex.add(o); }
+    // 1 px pixel particles on the same orbits (no tail), each drifting at its own speed
+    const P = VX.pixels, p0 = new Float32Array(P * 4), p1 = new Float32Array(P * 3);
+    for (let i = 0; i < P; i++) {
+      const inFunnel = vr() < 0.3;
+      const r = inFunnel ? VX.rIn + Math.pow(vr(), 1.3) * 0.1 : VX.rIn + Math.pow(vr(), 1.4) * (1.25 - VX.rIn);
+      p0.set([r, vr() * Math.PI * 2, (0.07 / Math.pow(r, 0.9)) * (0.4 + 1.5 * vr()), 0], i * 4);   // each pixel at its own speed
+      p1.set([0, 0.7 + 0.3 * vr(), (vr() - 0.5) * 0.02], i * 3);
+    }
+    const pxMat = new THREE.ShaderMaterial({ uniforms: vortexU, transparent: true, depthWrite: false, fragmentShader: vortexFS,
+      vertexShader: vortexVS.replace('gl_PointSize=1.6*uPx;', 'gl_PointSize=1.0*uPx;') });
+    const xg = new THREE.BufferGeometry();
+    xg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P * 3), 3));
+    xg.setAttribute('a0', new THREE.BufferAttribute(p0, 4)); xg.setAttribute('a1', new THREE.BufferAttribute(p1, 3));
+    const pixelsPts = new THREE.Points(xg, pxMat);
+    for (const o of [lines, heads, pixelsPts]) { o.frustumCulled = false; o.renderOrder = -500; vortex.add(o); }
   }
   vortexU.uPx.value = renderer.getPixelRatio();
+  // stars: twinkling points scattered far behind everything (also hung from the camera); the brighter ones get four soft rays
+  {
+    const N = 1500, pos = new Float32Array(N * 3), at = new Float32Array(N * 3);
+    let a = 11; const sr = () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+    for (let i = 0; i < N; i++) {
+      const z = 45 + sr() * 35, hw = z * Math.tan(THREE.MathUtils.degToRad(13)) * 2.6;
+      pos.set([(sr() * 2 - 1) * hw, (sr() * 2 - 1) * hw * 0.62, -z], i * 3);
+      const big = sr() < 0.06;
+      at.set([big ? 5 + sr() * 5 : 1.2 + sr() * 1.8, 0.35 + sr() * 0.65, sr() * 6.28], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aS', new THREE.BufferAttribute(at, 3));
+    const m = new THREE.ShaderMaterial({ uniforms: vortexU, transparent: true, depthWrite: false,
+      vertexShader: `attribute vec3 aS; uniform float uT,uPx; varying float vA; varying float vBig;
+        void main(){ vA=aS.y*(0.55+0.45*sin(uT*(0.8+aS.z*0.3)+aS.z*7.0)); vBig=step(4.0,aS.x);
+          gl_PointSize=aS.x*uPx; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `uniform float uToRT; varying float vA; varying float vBig;
+        void main(){ vec2 q=(gl_PointCoord-0.5)*2.0; float r=length(q);
+          float core=exp(-r*r*(vBig>0.5?40.0:5.0));
+          float rays=vBig*(exp(-abs(q.x)*14.0)*exp(-abs(q.y)*2.5)+exp(-abs(q.y)*14.0)*exp(-abs(q.x)*2.5))*0.8;
+          float al=clamp(core+rays,0.0,1.0)*vA; if(al<0.004) discard;
+          vec3 col=vec3(0.92,0.95,1.0);
+          if(uToRT>0.5){ vec3 k=pow(col,vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
+          gl_FragColor=vec4(col,al); }` });
+    const stars = new THREE.Points(g, m);
+    stars.frustumCulled = false; stars.renderOrder = -600;
+    camera.add(stars);
+  }
   const vTmp = new THREE.Vector3();
   function placeVortex() {               // keep the funnel's mouth just behind the bottle's upper middle
     camera.updateMatrixWorld();
-    vTmp.set(0, 2.1, 0); camera.worldToLocal(vTmp);
+    vTmp.set(0, 1.05, 0); camera.worldToLocal(vTmp);
     vortex.position.copy(vTmp.multiplyScalar(VX.dist / -vTmp.z));
+    vortex.position.x += VX.dist * 0.2;   // set off to the right of the bottle
   }
 
   /* ---------- the set ---------- */
@@ -272,7 +315,7 @@
 
   /* ---------- wheel of glass info cards round the bottle ---------- */
   const PX = 360;               // canvas pixels per world unit
-  const GREEN = '#12a150', RED = '#e5383b', GREY = 'rgba(20,20,24,.5)', DIM = 'rgba(20,20,24,.38)', INK = '#16161a';
+  const GREEN = '#2fd27c', RED = '#ff5b5e', GREY = 'rgba(232,238,248,.62)', DIM = 'rgba(232,238,248,.42)', INK = '#f3f6fb';
   const FONT = '"Inter","Segoe UI",system-ui,-apple-system,sans-serif';
   const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
@@ -301,7 +344,7 @@
     g.font = `400 11px ${FONT}`;
     labels.forEach((t, i) => {
       const yy = y + (i / (labels.length - 1)) * h;
-      g.strokeStyle = 'rgba(20,20,24,.12)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(232,238,248,.14)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); g.setLineDash([]);
       g.fillStyle = DIM; g.textAlign = 'right'; g.fillText(t, x + w + 46, yy + 4);
     });
     g.textAlign = 'left';
@@ -343,7 +386,7 @@
       for (let a = 0; a < cols; a++) for (let b = 0; b < rows; b++) {
         if (rnd() < 0.35) continue;
         const q = rnd();
-        g.fillStyle = q < 0.08 ? GREEN : q < 0.14 ? RED : q < 0.18 ? '#4a8cff' : `rgba(20,20,24,${0.08 + rnd() * 0.35})`;
+        g.fillStyle = q < 0.08 ? GREEN : q < 0.14 ? RED : q < 0.18 ? '#4a8cff' : `rgba(232,238,248,${0.08 + rnd() * 0.35})`;
         g.fillRect(cx + a * (s + 3), cy + b * (s + 3), s, s);
       }
     }
@@ -363,10 +406,10 @@
     { mark: 'HA', col: '#7c3aed', tick: 'HYAL', name: 'Hyaluronic acid', value: '2.00%', change: '-1.05%', up: false, kind: 'candle', t: T1, ax: ['2.4', '2.2', '2.0', '1.8'], w: 1.25, h: 0.84, red: 'Plump' },
     { mark: 'E', col: '#ea580c', tick: 'VIT E', name: 'Ferulic acid', value: '1.00%', change: '-0.60%', up: false, kind: 'area', t: T1, ax: ['1.4', '1.2', '1.0', '0.8'], w: 1.05, h: 0.72 },
     { mark: '✦', col: '#e8b800', tick: 'GLOW', name: 'Glow index', value: '192.72', change: '+4.21%', up: true, kind: 'candle', t: T1, ax: ['200', '190', '180', '170'], w: 1.35, h: 0.86, red: 'Daily' },
-    { mark: 'ml', col: '#111', tick: 'SIZE', name: 'Glass dropper', value: '30 ml', change: 'vegan · cruelty-free', up: true, kind: 'pix', t: T2, ax: ['', '', '', ''], w: 1.0, h: 0.7 },
+    { mark: 'ml', col: '#3b4458', tick: 'SIZE', name: 'Glass dropper', value: '30 ml', change: 'vegan · cruelty-free', up: true, kind: 'pix', t: T2, ax: ['', '', '', ''], w: 1.0, h: 0.7 },
     { mark: 'B', col: '#0ea5e9', tick: 'BARRIER', name: 'vs. day 1', value: '+42.00', change: '+42.0% (8 wks)', up: true, big: true, kind: 'area', t: T3, ax: ['50', '40', '30', '20'], w: 1.35, h: 0.9 },
     { mark: 'S', col: '#dc2626', tick: 'SPOTS', name: 'Dark spots', value: '-31.5%', change: '-31.50%', up: false, kind: 'candle', t: T3, ax: ['40', '30', '20', '10'], w: 1.15, h: 0.78, red: 'Fade' },
-    { mark: '⏱', col: '#111', tick: 'ABSORB', name: 'No residue', value: '30s', change: '+fast', up: true, kind: 'candle', t: T1, ax: ['60', '45', '30', '15'], w: 1.0, h: 0.7 },
+    { mark: '⏱', col: '#3b4458', tick: 'ABSORB', name: 'No residue', value: '30s', change: '+fast', up: true, kind: 'candle', t: T1, ax: ['60', '45', '30', '15'], w: 1.0, h: 0.7 },
     { mark: 'N', col: '#16a34a', tick: 'NIACIN', name: 'Niacinamide', value: '5.00%', change: '+0.85%', up: true, kind: 'area', t: T2, ax: ['6', '5', '4', '3'], w: 1.1, h: 0.76 },
   ];
   // every card the same size (card units, scaled by CARD_SCALE later): eight columns on the 2.3 ring leave an even ~0.11 gap
@@ -407,24 +450,24 @@
       fr+=disp(texture2D(tBack,su+o*1.7).rgb)*0.1+disp(texture2D(tBack,su-o*1.7).rgb)*0.1;
       fr+=disp(texture2D(tBack,su+vec2(o.x,-o.y)*1.7).rgb)*0.1+disp(texture2D(tBack,su-vec2(o.x,-o.y)*1.7).rgb)*0.1;
       vec2 uv=clamp(vUv,0.0,1.0);
-      vec3 col=mix(fr,vec3(1.0),0.26)+vec3(0.05)*smoothstep(0.7,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
-      // dot matrix: one square per cell, sized by how much the cell stands out from the light backdrop
+      vec3 col=mix(fr,vec3(0.16,0.2,0.3),0.35)+vec3(0.06,0.07,0.09)*smoothstep(0.7,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
+      // dot matrix: one square per cell, sized by how much the cell stands out from the dark backdrop
       vec3 b=disp(texture2D(tBack,(floor(fc/uCell)+0.5)*uCell/uRes).rgb);
       float l=dot(b,vec3(0.3,0.59,0.11)), sat=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));
-      float ink=clamp((0.9-l)*1.8+sat*1.1,0.0,1.0);
+      float ink=clamp((l-0.32)*1.9+sat*1.1,0.0,1.0);
       vec2 q=fract(fc/uCell)-0.5; float d=max(abs(q.x),abs(q.y));
-      float s=0.07+0.25*ink;
+      float s=0.05+0.25*ink;
       float dotm=1.0-smoothstep(s-0.04,s+0.03,d);
-      col=mix(col,col*0.93,dotm*(1.0-ink));                       // faint empty grid
-      col=mix(col,b*0.9,dotm*ink*0.9);
-      float a=0.72;
+      col=mix(col,col*1.1+0.008,dotm*(1.0-ink));                  // faint empty grid
+      col=mix(col,b,dotm*ink*0.9);
+      float a=0.8;
       if(vZ>0.0){ vec4 ui=texture2D(tUI,uv); col=mix(col,ui.rgb,ui.a); a=max(a,ui.a); }
       // edge: a bright inner bevel and a fine darker outline
       float rim=smoothstep(-0.014,-0.003,sd), line=smoothstep(-0.003,-0.0005,sd);
-      col=mix(col,vec3(1.0),rim*0.75); col=mix(col,vec3(0.55,0.55,0.58),line*0.6);
+      col=mix(col,vec3(0.9,0.94,1.0),rim*0.55); col=mix(col,vec3(0.45,0.5,0.6),line*0.6);
       gl_FragColor=vec4(col,a*uOpacity*cover);
     }`;
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, envMapIntensity: 1.6, transparent: true, opacity: 0.85, depthWrite: false });
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0xaab4c8, roughness: 0.08, metalness: 0, envMapIntensity: 1.2, transparent: true, opacity: 0.6, depthWrite: false });
   /* A thin card bent round the wheel: two finely divided faces and a thin rim along the rounded outline,
      all wrapped onto a cylinder of radius bendR so the card curves round the bottle. */
   const THICK = 0.006, CORNER = 0.05;
