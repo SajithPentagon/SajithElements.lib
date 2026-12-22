@@ -228,21 +228,18 @@
     setFov(26 + 44 * ss(0.15, 0.85, ss(0, 0.85, dive)));   // the lens widens as it dives so the funnel walls stay in view
     if (dive < 1e-4) { glow.style.opacity = '0'; return; }
     vHome.updateMatrixWorld(); vortex.updateMatrixWorld();
-    // the path is worked out in the vortex's own (unscaled) space: a straight run from the resting camera to a point just
-    // above the swirl on the funnel's near side, then a short dip through the funnel's side wall into it - always looking at the funnel's bottom
+    // the path is worked out in the vortex's own (unscaled) space and stays above the swirl the whole way: a straight glide over the
+    // top of the disk to above the funnel's centre, then straight down the inside of the funnel to halfway - never crossing the streaks
     const e = ss(0, 0.85, dive);
     const h = vortex.worldToLocal(dC.copy(camera.position));
-    const ah = Math.atan2(h.z, h.x), rS = 0.3, rE = 0.03;
-    const sx = Math.cos(ah) * rS, sy = prof(rS) + 0.06, sz = Math.sin(ah) * rS;             // just above the disk, outside the funnel
-    const ex = Math.cos(ah) * rE, ey = prof(VX.rIn) * 0.5, ez = Math.sin(ah) * rE;           // inside the funnel, halfway down
-    // cubic curve h -> (2/3 of the way to S) -> S -> E: straight for most of it, bending down only at the end
-    const c1x = h.x + (sx - h.x) * 0.66, c1y = h.y + (sy - h.y) * 0.66, c1z = h.z + (sz - h.z) * 0.66;
-    const u = 1 - e, b0 = u * u * u, b1 = 3 * u * u * e, b2 = 3 * u * e * e, b3 = e * e * e;
+    const ah = Math.atan2(h.z, h.x), rh = Math.hypot(h.x, h.z);
+    const HOVER = 0.16, ey = prof(VX.rIn) * 0.5;
+    const r = rh * (1 - ss(0, 0.68, e));
+    let py = h.y + (HOVER - h.y) * ss(0, 0.6, e);
+    py += (ey - HOVER) * ss(0.62, 1, e);
+    py = Math.max(py, r > VX.rIn * 2 ? prof(r) + 0.1 : py);            // a floor just above the disk while outside the funnel
     const bottomY = prof(VX.rIn);
-    camera.position.copy(vortex.localToWorld(dL.set(
-      b0 * h.x + b1 * c1x + b2 * sx + b3 * ex,
-      b0 * h.y + b1 * c1y + b2 * sy + b3 * ey,
-      b0 * h.z + b1 * c1z + b2 * sz + b3 * ez)));
+    camera.position.copy(vortex.localToWorld(dL.set(Math.cos(ah) * r, py, Math.sin(ah) * r)));
     // slide a little to the side early on so the camera passes clear of the bottle, then back onto the straight line
     dUp.set(1, 0, 0).applyQuaternion(vHome.quaternion);
     camera.position.addScaledVector(dUp, 3.2 * ss(0, 0.1, e) * (1 - ss(0.25, 0.6, e)));
