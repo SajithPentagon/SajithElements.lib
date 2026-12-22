@@ -69,20 +69,13 @@
     <a class="cta" href="#">Start a project <span aria-hidden="true">&rarr;</span></a>
   </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
+<!-- three.js r160 + font add-ons and the Nunito font, saved locally as plain scripts (work from file:// too) -->
+<script src="assets/three-text.r160.js"></script>
+<script src="assets/nunito-900.js"></script>
 
 <script type="module">
-import * as THREE from 'three';
-import { Font } from 'three/addons/loaders/FontLoader.js';
-import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
-import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+const THREE = window.THREE;
+const { Font, TTFLoader, TextGeometry } = window.THREE_ADDONS;
 
 /* ---------- Config ---------- */
 // Read the lines from the HTML (#text3d > span). Falls back to the whole text as one line.
@@ -98,8 +91,8 @@ const LETTER_GAP   = 0.6;    // space between letters
 const LINE_GAP     = 0.9;    // space between lines
 const ITALIC_SHEAR = 0.16;   // forward slant
 const FALLOFF      = 6.0;    // how far the cursor's influence reaches (world units)
-// Heavy rounded font (Nunito Black). Any .ttf URL works here.
-const FONT_URL = 'https://cdn.jsdelivr.net/fontsource/fonts/nunito@latest/latin-900-normal.ttf';
+// Heavy rounded font (Nunito Black), stored in assets/nunito-900.js as base64 .ttf data
+const FONT_TTF = Uint8Array.from(atob(window.NUNITO_900_TTF), c => c.charCodeAt(0)).buffer;
 const DEPTH      = 0.62;  // extrusion depth (× letter size) — chunkiness
 const ROUNDNESS  = 0.075; // rounded edge size (× letter size)
 
@@ -323,13 +316,14 @@ window.addEventListener('resize', () => {
 });
 
 /* ---------- Go ---------- */
-new TTFLoader().load(FONT_URL, json => {
-  buildText(new Font(json));
+try {
+  buildText(new Font(new TTFLoader().parse(FONT_TTF)));
   document.getElementById('loading').classList.add('hide');
   tick();
-}, undefined, () => {
-  document.getElementById('loading').textContent = 'Could not load font (needs internet)';
-});
+} catch (e) {
+  console.error(e);
+  document.getElementById('loading').textContent = 'Could not load the font';
+}
 </script>
 <!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
 <script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};

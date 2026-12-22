@@ -4,9 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Brightside — Cold brew, poured slow</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+<link href="assets/fonts.css" rel="stylesheet" />
+<script src="assets/three.r160.js"></script>
 <style>
   :root{
     --cream:#f3ead8;
@@ -167,7 +166,7 @@
 </section>
 
 <script type="module">
-import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const THREE = window.THREE;   // assets/three.r160.js
 
 const section = document.getElementById('fill');
 const stage   = document.getElementById('stage');
