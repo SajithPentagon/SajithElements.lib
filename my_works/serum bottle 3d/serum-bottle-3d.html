@@ -196,23 +196,11 @@
   const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
   // smoked-glass trading-style card
+  // transparent canvas for a card's content; the glass body itself is drawn by the card shader
   function cardCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.round(w * PX); c.height = Math.round(h * PX);
-    const g = c.getContext('2d');
-    const W = c.width, H = c.height, r = 18;
-    g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, r);
-    const bg = g.createLinearGradient(0, 0, W * 0.4, H);
-    bg.addColorStop(0, 'rgba(118,118,122,.55)'); bg.addColorStop(0.55, 'rgba(78,78,82,.46)'); bg.addColorStop(1, 'rgba(58,58,62,.4)');
-    g.fillStyle = bg; g.fill();
-    g.save(); g.clip();
-    const sheen = g.createLinearGradient(0, 0, W, H * 0.6);
-    sheen.addColorStop(0, 'rgba(255,255,255,.12)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
-    g.fillStyle = sheen; g.fillRect(0, 0, W, H);
-    g.restore();
-    g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.18)';
-    g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, r); g.stroke();
-    return { c, g, W, H };
+    return { c, g: c.getContext('2d'), W: c.width, H: c.height };
   }
   function logo(g, x, y, r, mark, col) {
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -311,8 +299,45 @@
     times(g, cx + 10, H - 16, cw - 20, d.t);
   } }));
 
-  const backTex = (() => { const { c } = cardCanvas(1.2, 0.8); return new THREE.CanvasTexture(c); })();
-  backTex.colorSpace = THREE.SRGBColorSpace;
+  /* Each card is a thick rounded glass slab. Its faces show a frosted body and, through it, whatever is
+     behind (the bottle and plinth, rendered first into rtBack) broken into a dot-matrix grid, with the
+     card's chart drawn on top. */
+  const rtBack = new THREE.WebGLRenderTarget(4, 4);
+  const shared = { tBack: { value: rtBack.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uCell: { value: 9 } };
+  const capVS = `varying vec2 vUv; varying float vZ; uniform vec2 uSize;
+    void main(){ vUv=(uv+uSize*0.5)/uSize; vZ=normal.z; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+  const capFS = `uniform sampler2D tBack,tUI; uniform vec2 uRes; uniform float uCell,uOpacity; varying vec2 vUv; varying float vZ;
+    void main(){
+      vec2 fc=gl_FragCoord.xy;
+      vec2 c=(floor(fc/uCell)+0.5)*uCell/uRes;
+      vec3 b=texture2D(tBack,c).rgb;
+      b=pow(b/(b+0.55)*1.55,vec3(0.4545));                       // linear target -> display
+      float l=dot(b,vec3(0.3,0.59,0.11));
+      vec2 q=fract(fc/uCell)-0.5; float d=max(abs(q.x),abs(q.y));
+      float s=0.09+0.21*clamp(l*1.2,0.0,1.0);
+      float dotm=1.0-smoothstep(s-0.04,s+0.03,d);
+      float grid=1.0-smoothstep(0.05,0.09,d);
+      vec2 uv=clamp(vUv,0.0,1.0);
+      vec3 glass=vec3(0.15,0.155,0.16)+vec3(0.13)*smoothstep(0.75,0.0,uv.x*0.55+(1.0-uv.y)*0.45);
+      vec3 col=glass+grid*0.03;
+      col=mix(col,b*0.92+0.02,dotm*smoothstep(0.03,0.14,l)*0.85);
+      float a=0.82;
+      if(vZ>0.0){ vec4 ui=texture2D(tUI,uv); col=mix(col,ui.rgb,ui.a); a=max(a,ui.a); }
+      gl_FragColor=vec4(col,a*uOpacity);
+    }`;
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0xc3c8cd, roughness: 0.12, metalness: 0, envMapIntensity: 1.8, transparent: true, opacity: 0.6, depthWrite: false });
+  const DEPTH = 0.028, BEV = 0.008;
+  function cardSlab(w, h) {
+    const r = 0.05, x = -w / 2 + BEV, y = -h / 2 + BEV, W = w - 2 * BEV, H = h - 2 * BEV;
+    const sh = new THREE.Shape();
+    sh.moveTo(x + r, y); sh.lineTo(x + W - r, y); sh.quadraticCurveTo(x + W, y, x + W, y + r);
+    sh.lineTo(x + W, y + H - r); sh.quadraticCurveTo(x + W, y + H, x + W - r, y + H);
+    sh.lineTo(x + r, y + H); sh.quadraticCurveTo(x, y + H, x, y + H - r);
+    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: true, bevelThickness: BEV, bevelSize: BEV, bevelSegments: 3, curveSegments: 6 });
+    geo.translate(0, 0, -DEPTH / 2);
+    return geo;
+  }
   const wheel = new THREE.Group();
   wheel.position.y = 1.32;
   product.add(wheel);
@@ -323,12 +348,14 @@
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
-    const geo = new THREE.PlaneGeometry(d.w, d.h);
-    const front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.FrontSide }));
-    const back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: backTex, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, side: THREE.BackSide }));
+    const capMat = new THREE.ShaderMaterial({
+      uniforms: { ...shared, tUI: { value: tex }, uSize: { value: new THREE.Vector2(d.w, d.h) }, uOpacity: { value: 1 } },
+      vertexShader: capVS, fragmentShader: capFS, transparent: true, depthWrite: false
+    });
+    const mesh = new THREE.Mesh(cardSlab(d.w, d.h), [capMat, sideMat]);
     const holder = new THREE.Group();          // turns the card round the bottle
     const card = new THREE.Group();            // the card itself, a little tilted
-    card.add(front, back);
+    card.add(mesh);
     const a = (i / CARDS.length) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
     const R = 1.62 + (i % 3) * 0.17;
     card.position.set(0, 0.2 + ((i * 0.41) % 1) * 1.75, R);
@@ -336,7 +363,7 @@
     holder.rotation.y = a;
     holder.add(card);
     wheel.add(holder);
-    cards.push({ card, front, back, bob: rnd() * Math.PI * 2, y: card.position.y, ry: card.rotation.y });
+    cards.push({ card, mesh, capMat, bob: rnd() * Math.PI * 2, y: card.position.y, ry: card.rotation.y });
   });
 
   // loose pixels drifting with the wheel, like a dot-matrix spill from the cards
@@ -368,9 +395,9 @@
       rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       c.card.rotation.y = c.ry - rel * 0.62 * Math.max(0, Math.cos(rel));
       // cards in front of the bottle draw after its glass and oil; cards behind draw first and dim
-      c.front.renderOrder = c.back.renderOrder = front > 0 ? 10 : 0;
+      c.mesh.renderOrder = front > 0 ? 10 : 0;
       const fade = THREE.MathUtils.smoothstep(front, -1.4, 0.6);
-      c.front.material.opacity = 0.45 + 0.55 * fade;
+      c.capMat.uniforms.uOpacity.value = 0.55 + 0.45 * fade;
     }
   }
 
@@ -380,6 +407,9 @@
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
+    renderer.getDrawingBufferSize(shared.uRes.value);
+    rtBack.setSize(Math.max(1, shared.uRes.value.x >> 1), Math.max(1, shared.uRes.value.y >> 1));
+    shared.uCell.value = Math.round(7 * renderer.getPixelRatio());
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -425,6 +455,11 @@
 
     updateCards(t, dt);
     renderer.shadowMap.needsUpdate = true;
+    wheel.visible = false;
+    renderer.setRenderTarget(rtBack);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    wheel.visible = true;
     renderer.render(scene, camera);
 
     if (first) { first = false; canvas.classList.add('ready'); }
