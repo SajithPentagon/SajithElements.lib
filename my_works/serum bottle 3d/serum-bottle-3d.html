@@ -68,7 +68,7 @@
   key.position.set(-2.4, 5, 3.2);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: 0.5, far: 14 });
+  Object.assign(key.shadow.camera, { left: -3.5, right: 3.5, top: 4.5, bottom: -2, near: 0.5, far: 16 });
   key.shadow.bias = -0.0004;
   key.shadow.radius = 4;
   scene.add(key);
@@ -83,7 +83,7 @@
     const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.35, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.002;
     scene.add(blob);
   }
@@ -118,6 +118,7 @@
   const bottle = new THREE.Group();
   bottle.position.y = 0;
   bottle.rotation.y = 0.4;
+  bottle.scale.setScalar(1.6);          // the bottle is the hero: 1.6x its modelled 30 ml size
   product.add(bottle);
   const V = (x, y) => new THREE.Vector2(x, y);
 
@@ -412,7 +413,8 @@
     return geo;
   }
   const wheel = new THREE.Group();
-  wheel.position.y = 0.32;
+  wheel.position.y = 0.05;
+  const CARD_SCALE = 0.65;
   product.add(wheel);
   const cards = [];
   CARDS.forEach((d, i) => {
@@ -428,10 +430,11 @@
     const holder = new THREE.Group();          // turns the card round the bottle
     const card = new THREE.Group();            // the card itself, a little tilted
     const a = (i / CARDS.length) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
-    const R = 1.62 + (i % 3) * 0.17;
-    const mesh = new THREE.Mesh(cardGeo(d.w, d.h, R), [capMat, sideMat]);
+    const R = 1.3 + (i % 3) * 0.16;
+    const mesh = new THREE.Mesh(cardGeo(d.w, d.h, R / CARD_SCALE), [capMat, sideMat]);   // bent so that, once scaled, it follows its ring
+    mesh.scale.setScalar(CARD_SCALE);
     card.add(mesh);
-    card.position.set(0, 0.2 + ((i * 0.41) % 1) * 1.75, R);
+    card.position.set(0, 0.5 + ((i * 0.41) % 1) * 2.4, R);
     card.rotation.set((rnd() - 0.5) * 0.25, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.18);
     holder.rotation.y = a;
     holder.add(card);
@@ -444,8 +447,8 @@
     const N = 170, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
     const pal = [[0.07, 0.63, 0.31], [0.9, 0.22, 0.23], [0.25, 0.25, 0.28], [0.95, 0.72, 0.0]];
     for (let i = 0; i < N; i++) {
-      const a = rnd() * Math.PI * 2, r = 1.2 + rnd() * 0.7;
-      pos.set([Math.sin(a) * r, 0.15 + rnd() * 1.9, Math.cos(a) * r], i * 3);
+      const a = rnd() * Math.PI * 2, r = 0.95 + rnd() * 0.85;
+      pos.set([Math.sin(a) * r, 0.1 + rnd() * 2.9, Math.cos(a) * r], i * 3);
       const p = pal[rnd() < 0.3 ? 2 : (rnd() * 4) | 0], k = 0.35 + rnd() * 0.65;
       col.set([p[0] * k, p[1] * k, p[2] * k], i * 3);
     }
@@ -475,7 +478,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 1.12, 0);
+  const look = new THREE.Vector3(0, 1.5, 0);
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -487,7 +490,7 @@
     bgMat.uniforms.uAspect.value = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(1.75 / t, (camera.aspect < 1 ? 2.25 : 3.0) / (t * camera.aspect));
+    dist = Math.max(1.85 / t, (camera.aspect < 1 ? 1.75 : 2.45) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
