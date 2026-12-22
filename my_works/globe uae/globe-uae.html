@@ -311,11 +311,27 @@ function build(T, topo) {
 
 
   let raf = 0, onScreen = true;
+
+  // the mouse turns the world a little, against the pointer: left/right spins it, up/down tips it (eased)
+  const TURN = -0.035, TIP = -0.0175;                // most it moves, radians (~2° and ~1°); negative = opposite way
+  let aimX = 0, aimY = 0, turnX = 0, turnY = 0, lastNow = 0;
+  if (!reduce) {
+    addEventListener('pointermove', e => {
+      aimX = (e.clientX / innerWidth) * 2 - 1;
+      aimY = (e.clientY / innerHeight) * 2 - 1;
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { aimX = aimY = 0; });
+  }
   const t0 = performance.now();
   function draw(now) {
     const t = (now - t0) / 1000;
-    roll.rotation.x = ROLL0;
-    spin.rotation.y = SPIN0 + (reduce ? 0 : Math.sin(t * 0.12) * 0.012);   // a breath of drift
+    const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+    lastNow = now;
+    const k = 1 - Math.pow(0.04, dt);                 // ease towards the pointer
+    turnX += (aimX - turnX) * k;
+    turnY += (aimY - turnY) * k;
+    roll.rotation.x = ROLL0 + turnY * TIP;
+    spin.rotation.y = SPIN0 + turnX * TURN + (reduce ? 0 : Math.sin(t * 0.12) * 0.012);   // plus a breath of drift
     shared.uTime.value = reduce ? 0.7 : t;
     if (sea) sea.step(t, camera, stage, key);
     renderer.render(scene, camera);
