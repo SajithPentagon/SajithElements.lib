@@ -431,7 +431,8 @@
   const tilt = new THREE.Group();
   tilt.position.y = PIVOT;
   tilt.rotation.set(0, 0, -0.26);
-  product.add(tilt);
+  scene.add(tilt);   // not inside the product: the tilt stays fixed and the ring only ever spins about its own tilted axis
+  let spin = 0;
   const wheel = new THREE.Group();
   wheel.position.y = 0.05 - PIVOT;
   const CARD_SCALE = 1.1;
@@ -487,7 +488,8 @@
   }
   const tmpV = new THREE.Vector3(), camDir = new THREE.Vector3();
   function updateCards(t, dt) {
-    if (!reduce) wheel.rotation.y += dt * 0.12;
+    if (!reduce) spin += dt * 0.12;
+    wheel.rotation.y = spin + product.rotation.y;   // dragging turns the ring about its tilted axis too
     camDir.set(camera.position.x, 0, camera.position.z).normalize();
     for (const c of cards) {
       if (!reduce) c.card.position.y = c.y + Math.sin(t * 0.6 + c.bob) * 0.03;
