@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Text Fill on Scroll</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+  :root {
+    --bg: #0c0c0c;
+    --text: #f4f4f4;
+    --muted: #8a8a8a;
+    --accent: #ff4d3d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 "Inter Tight", system-ui, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* One fixed canvas draws every line; the DOM text below only holds layout and stays readable for screen readers */
+  #pixels {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .intro, .outro {
+    min-height: 90vh;
+    display: grid;
+    align-content: center;
+    padding: 0 6vw;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font-size: 13px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    margin: 0 0 18px;
+  }
+  .intro h1 {
+    font-weight: 500;
+    font-size: clamp(32px, 5vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    margin: 0;
+    max-width: 14ch;
+  }
+  .hint {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hint::before {
+    content: "";
+    width: 1px;
+    height: 36px;
+    background: linear-gradient(var(--accent), transparent);
+    animation: drip 1.6s ease-in-out infinite;
+  }
+  @keyframes drip { 0%, 100% { transform: scaleY(.3); transform-origin: top } 50% { transform: scaleY(1) } }
+
+  .services {
+    list-style: none;
+    margin: 0;
+    padding: 10vh 4vw 30vh;
+  }
+  .services li {
+    font-weight: 500;
+    font-size: var(--fs, 9vw);
+    line-height: 1.22;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    color: transparent;           /* the canvas paints it */
+    user-select: none;
+  }
+  .services li span { display: inline-block; }
+  .no-canvas .services li { color: var(--text); }
+
+  .outro p {
+    color: var(--muted);
+    max-width: 46ch;
+    font-size: 18px;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<canvas id="pixels" aria-hidden="true"></canvas>
+
+<section class="intro">
+  <p class="eyebrow">What we do</p>
+  <h1>Ideas that assemble themselves, pixel by pixel.</h1>
+  <p class="hint">Scroll down</p>
+</section>
+
+<ul class="services" id="services">
+  <li><span>Digital Branding</span></li>
+  <li><span>Web Experiences</span></li>
+  <li><span>SaaS Platforms</span></li>
+  <li><span>Mobile Apps</span></li>
+  <li><span>Motion Design</span></li>
+  <li><span>Product Strategy</span></li>
+  <li><span>AI Integrations</span></li>
+  <li><span>Growth Marketing</span></li>
+</ul>
+
+<section class="outro">
+  <p>Each line starts as a loose cloud of red and white pixels, snaps into a dot grid as it rises, then fills in solid. Scroll back up and it comes apart again.</p>
+</section>
+
+<script>
+(function () {
+  const canvas = document.getElementById('pixels');
+  const ctx = canvas.getContext('2d');
+  const list = document.getElementById('services');
+  const items = [...list.querySelectorAll('li span')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!ctx) { document.documentElement.classList.add('no-canvas'); return; }
+
+  const FONT_WEIGHT = 500;
+  const FAMILY = '"Inter Tight", system-ui, "Segoe UI", sans-serif';
+  const ACCENT = [255, 77, 61];
+  const PALETTE = [            // starting colours of the loose pixels
+    [[255, 255, 255], .48],
+    [[200, 200, 200], .14],
+    [[255, 77, 61], .24],
+    [[255, 140, 128], .14],
+  ];
+
+  let dpr = 1, vw = 0, vh = 0, lines = [], time = 0;
+
+  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  function pickColor() {
+    let r = Math.random();
+    for (const [c, w] of PALETTE) { if ((r -= w) <= 0) return c; }
+    return PALETTE[0][0];
+  }
+
+  // Fit the widest line to the container so nothing wraps or overflows
+  function fitFont() {
+    const avail = list.clientWidth - parseFloat(getComputedStyle(list).paddingLeft) * 2;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = `${FONT_WEIGHT} 100px ${FAMILY}`;
+    const widest = Math.max(...items.map(s => probe.measureText(s.textContent).width));
+    const fs = Math.min(150, Math.max(30, (avail / widest) * 100 * 0.98));
+    list.style.setProperty('--fs', fs + 'px');
+    return fs;
+  }
+
+  // Rasterise each line once and keep one particle per lit grid cell
+  function build() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    vw = innerWidth; vh = innerHeight;
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+
+    const fs = fitFont();
+    const step = Math.max(3, Math.round(fs / 28));   // grid pitch in CSS px
+    const pad = Math.ceil(fs * 0.3);
+    const h = Math.ceil(fs * 1.4);
+
+    lines = items.map((el, i) => {
+      const text = el.textContent;
+      const off = document.createElement('canvas');
+      const octx = off.getContext('2d');
+      octx.font = `${FONT_WEIGHT} ${fs}px ${FAMILY}`;
+      const w = Math.ceil(octx.measureText(text).width) + pad * 2;
+      off.width = w; off.height = h;
+      octx.font = `${FONT_WEIGHT} ${fs}px ${FAMILY}`;
+      octx.textBaseline = 'middle';
+      octx.fillStyle = '#f4f4f4';
+      octx.fillText(text, pad, h / 2);
+
+      const data = octx.getImageData(0, 0, w, h).data;
+      const parts = [];
+      for (let y = step / 2; y < h; y += step) {
+        for (let x = step / 2; x < w; x += step) {
+          const a = data[((y | 0) * w + (x | 0)) * 4 + 3];
+          if (a < 110) continue;
+          // where this pixel waits before it is called home: a point in a wide band around the line
+          const bx = pad + Math.random() * (w - pad * 2);
+          const by = h / 2 + (Math.random() - 0.5) * fs * 1.5;
+          const mix = 0.7 + Math.random() * 0.3;
+          parts.push({
+            hx: x, hy: y,
+            sx: x + (bx - x) * mix + (Math.random() - 0.5) * fs * 0.8,
+            sy: y + (by - y) * mix,
+            delay: Math.random() * 0.4 + (x / w) * 0.12, // a slight left-to-right sweep
+            col: pickColor(),
+            ph: Math.random() * Math.PI * 2,
+            sp: 0.6 + Math.random() * 1.4,
+            sz: Math.random() < 0.15 ? 1.35 : 1,
+          });
+        }
+      }
+      return { el, off, w, h, pad, step, parts, p: 0, target: 0, index: i };
+    });
+    measure(true);
+  }
+
+  // How far each line has travelled up the screen: 0 near the bottom, 1 once it is high up
+  function measure(snap) {
+    for (const L of lines) {
+      const r = L.el.getBoundingClientRect();
+      L.x = r.left - L.pad;
+      L.y = r.top + r.height / 2 - L.h / 2;
+      const cy = r.top + r.height / 2;
+      L.target = clamp((vh * 0.98 - cy) / (vh * 0.6));
+      if (snap || reduced) L.p = L.target;
+    }
+  }
+
+  function drawLine(L) {
+    const p = L.p;
+    if (p <= 0.001) return;
+    const fade = clamp(p / 0.12);                      // the cloud fades in as it enters
+    const solid = clamp((p - 0.82) / 0.16);            // last stretch: pixels become solid type
+    const dotAlpha = fade * (1 - solid * 0.92);
+    const d = L.step * 0.62;                            // assembled dot size, leaves a visible gap
+
+    if (dotAlpha > 0.01) {
+      for (const q of L.parts) {
+        const t = easeOut(clamp((p - q.delay) / 0.3));
+        const loose = 1 - t;
+        const wob = reduced ? 0 : loose;
+        const x = L.x + q.hx + (q.sx - q.hx) * loose + Math.sin(time * q.sp + q.ph) * L.step * 1.6 * wob;
+        const y = L.y + q.hy + (q.sy - q.hy) * loose + Math.cos(time * q.sp * 0.8 + q.ph) * L.step * 1.1 * wob;
+        if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
+        // colour drifts from its own tint to white as it lands
+        const c = q.col;
+        const r = c[0] + (244 - c[0]) * t, g = c[1] + (244 - c[1]) * t, b = c[2] + (244 - c[2]) * t;
+        const a = dotAlpha * (0.55 + 0.45 * t) * (q.sz > 1 ? 1 : 0.9);
+        const s = d * (q.sz + (1 - q.sz) * t) * (0.85 + 0.15 * t);
+        ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${a})`;
+        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+      }
+    }
+    if (solid > 0) {
+      ctx.globalAlpha = solid;
+      ctx.drawImage(L.off, L.x, L.y);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  let last = 0;
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now; time += dt;
+    measure(false);
+    const k = 1 - Math.pow(0.0015, dt);                // smooth, frame-rate independent catch-up
+    for (const L of lines) L.p += (L.target - L.p) * k;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+    for (const L of lines) {
+      if (L.y > vh + L.h || L.y + L.h < -L.h) continue;
+      drawLine(L);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); });
+
+  const ready = document.fonts && document.fonts.load
+    ? Promise.race([document.fonts.load(`${FONT_WEIGHT} 100px "Inter Tight"`), new Promise(r => setTimeout(r, 1500))])
+    : Promise.resolve();
+  ready.then(() => { build(); requestAnimationFrame(frame); });
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>

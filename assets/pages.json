@@ -1,5 +1,18 @@
 [
   {
+    "slug": "pixel-text-fill",
+    "href": "my_works/pixel text fill/pixel-text-fill.html",
+    "title": "Pixel Text Fill",
+    "desc": "A list of headlines that start as loose clouds of red and white pixels, snap into a dot grid as they rise, then fill in solid; scroll back and they come apart",
+    "category": "Scroll / Canvas",
+    "tags": [
+      "scroll"
+    ],
+    "isNew": true,
+    "element": "Headlines that assemble from scattered pixels into solid type on scroll",
+    "prompt": "Build a scroll-driven \"pixel text fill\" effect in vanilla JavaScript and one full-viewport fixed 2D canvas, no libraries. Lay out a list of large one-line headlines (e.g. Digital Branding, Web Experiences, SaaS Platforms, Mobile Apps) as real DOM text with transparent colour so layout and screen readers still work; fit the font size so the widest line fills the container. Once the web font has loaded, rasterise each line to an offscreen canvas and sample it on a square grid (pitch about font-size/28); every lit cell becomes a particle with a home position, a scattered start position inside a wide band around the line (mostly random, slightly pulled toward home), a random delay (plus a small left-to-right sweep), a start colour (about half white, some grey, a third red #ff4d3d or pink) and a wobble phase. Each line gets a progress value from its position on screen: 0 near the bottom of the viewport, 1 when it has risen to roughly the upper third; ease the shown progress toward that target every frame so it feels smooth and fully reverses on scroll up. Per frame, draw each particle as a small square: it travels from scatter to home with an ease-out over its own window, wobbles while loose, tints from its colour to white and grows from loose speck to a grid dot about 0.6 of the pitch, so mid-way the line reads as a dot-matrix of the word. In the last ~16% of progress cross-fade the dots out and draw the pre-rendered solid text over the same spot. The cloud fades in as a line enters. Skip lines off screen, cap devicePixelRatio at 2, rebuild on resize, and with prefers-reduced-motion jump straight to the target with no wobble. Dark #0c0c0c page, white type, red accent."
+  },
+  {
     "slug": "my-world",
     "href": "my_works/my_world/live/index.html",
     "title": "My World",
