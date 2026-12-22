@@ -117,13 +117,17 @@
      it hangs from the camera, far behind the set, with the funnel's mouth kept just behind the bottle */
   scene.add(camera);
   const vortexU = { uT: { value: 0 }, uToRT: bgMat.uniforms.uToRT, uPx: { value: 1 }, uOp: { value: 1.0 } };   // uOp: the vortex's overall opacity
-  const VX = { pixels: 5000, trails: 3000, seg: 6, dist: 42, scale: 30, rIn: 0.035, depth: 1.24, width: 0.15 };
+  const VX = { pixels: 5000, trails: 3000, seg: 6, dist: 42, scale: 30, rIn: 0.05, depth: 1.24, width: 0.15 };
   const vortexVS = `attribute vec4 a0; attribute vec3 a1; uniform float uT, uPx; varying float vA;
-    float prof(float r){ return -${VX.depth.toFixed(3)}*exp(-(r-${VX.rIn.toFixed(3)})/${VX.width.toFixed(3)}) - 0.015*(1.0-smoothstep(0.0,1.2,r)); }
+    // the walls curve like part of an ellipse: gently sloping at the rim, bending ever steeper to upright at the narrow neck
+    float ell(float r){ float u=1.0-clamp((r-${VX.rIn.toFixed(3)})/${((1.25-VX.rIn)*1.35).toFixed(4)},0.0,1.0); return sqrt(1.0-u*u); }
+    float prof(float r){ return -${VX.depth.toFixed(3)}*(1.0-ell(r)/${Math.sqrt(1-(1-1/1.35)**2).toFixed(5)}); }
     void main(){
-      float r=a0.x, th=a0.y+uT*a0.z-a1.x*a0.w;
-      vec3 p=vec3(cos(th)*r, prof(r)+a1.z, sin(th)*r);
-      vA=a1.y*(1.0-a1.x)*smoothstep(1.25,0.75,r)*smoothstep(${VX.rIn.toFixed(3)},${(VX.rIn+0.028).toFixed(3)},r);   // the last stretch of the funnel fades out
+      float lo=step(a0.x,0.0), r=abs(a0.x), th=a0.y+uT*a0.z-a1.x*a0.w;
+      // below the neck the walls open out again a little (a mirror of the trumpet, kept short) and fade away
+      float y=mix(prof(r), -2.0*${VX.depth.toFixed(3)}-prof(r), lo);
+      vec3 p=vec3(cos(th)*r, y+a1.z*(1.0-smoothstep(0.0,0.3,${(VX.rIn*3).toFixed(3)}/r)), sin(th)*r);
+      vA=a1.y*(1.0-a1.x)*smoothstep(1.25,0.75,r)*mix(1.0, 1.0-smoothstep(${VX.rIn.toFixed(3)},${(VX.rIn*1.5).toFixed(3)},r), lo);
       gl_PointSize=1.6*uPx;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`;
   const vortexFS = `uniform float uToRT, uOp; varying float vA;
@@ -143,15 +147,15 @@
     const h0 = new Float32Array(VX.trails * 4), h1 = new Float32Array(VX.trails * 3);
     let v = 0;
     for (let i = 0; i < VX.trails; i++) {
-      const inFunnel = vr() < 0.32;
-      const r = inFunnel ? VX.rIn + Math.pow(vr(), 1.3) * 0.16 : VX.rIn + Math.pow(vr(), 1.5) * (1.25 - VX.rIn);
+      const zone = vr(), inFunnel = zone < 0.36, lower = zone < 0.1;
+      const r = lower ? VX.rIn * (1 + vr() * 0.5) : inFunnel ? VX.rIn + Math.pow(vr(), 1.8) * 0.2 : VX.rIn + Math.pow(vr(), 1.5) * (1.25 - VX.rIn);
       const th = vr() * Math.PI * 2, w = 0.07 / Math.pow(r, 0.9);
       const len = Math.min(inFunnel ? 3.4 : 2.4, inFunnel ? (0.04 + 0.2 * vr()) / r : 0.12 + 1.1 * vr() * vr());
       const al = (inFunnel ? 0.26 : 0.34) * (0.3 + 0.7 * vr()), jit = (vr() - 0.5) * (inFunnel ? 0.012 : 0.02);
       for (let k = 0; k < VX.seg; k++) for (const tt of [k / VX.seg, (k + 1) / VX.seg]) {
-        a0.set([r, th, w, len], v * 4); a1.set([tt, al, jit], v * 3); v++;
+        a0.set([lower ? -r : r, th, w, len], v * 4); a1.set([tt, al, jit], v * 3); v++;
       }
-      h0.set([r, th, w, len], i * 4); h1.set([0, Math.min(0.9, al * 1.8), jit], i * 3);
+      h0.set([lower ? -r : r, th, w, len], i * 4); h1.set([0, Math.min(0.9, al * 1.8), jit], i * 3);
     }
     const mat = new THREE.ShaderMaterial({ uniforms: vortexU, vertexShader: vortexVS, fragmentShader: vortexFS, transparent: true, depthWrite: false });
     const lg = new THREE.BufferGeometry();
@@ -165,9 +169,9 @@
     // 1 px pixel particles on the same orbits (no tail), each drifting at its own speed
     const P = VX.pixels, p0 = new Float32Array(P * 4), p1 = new Float32Array(P * 3);
     for (let i = 0; i < P; i++) {
-      const inFunnel = vr() < 0.32;
-      const r = inFunnel ? VX.rIn + Math.pow(vr(), 1.3) * 0.16 : VX.rIn + Math.pow(vr(), 1.4) * (1.25 - VX.rIn);
-      p0.set([r, vr() * Math.PI * 2, (0.07 / Math.pow(r, 0.9)) * (0.4 + 1.5 * vr()), 0], i * 4);   // each pixel at its own speed
+      const zone = vr(), inFunnel = zone < 0.36, lower = zone < 0.1;
+      const r = lower ? VX.rIn * (1 + vr() * 0.5) : inFunnel ? VX.rIn + Math.pow(vr(), 1.8) * 0.2 : VX.rIn + Math.pow(vr(), 1.4) * (1.25 - VX.rIn);
+      p0.set([lower ? -r : r, vr() * Math.PI * 2, (0.07 / Math.pow(r, 0.9)) * (0.4 + 1.5 * vr()), 0], i * 4);   // each pixel at its own speed
       p1.set([0, 0.7 + 0.3 * vr(), (vr() - 0.5) * 0.02], i * 3);
     }
     const pxMat = new THREE.ShaderMaterial({ uniforms: vortexU, transparent: true, depthWrite: false, fragmentShader: vortexFS,
@@ -212,7 +216,7 @@
   function placeVortex() {               // keep the funnel's mouth just behind the bottle's upper middle
     camera.updateMatrixWorld();
     vHome.position.copy(camera.position); vHome.quaternion.copy(camera.quaternion);
-    vTmp.set(0, 4.4, 0); camera.worldToLocal(vTmp);
+    vTmp.set(0, 6.2, 0); camera.worldToLocal(vTmp);
     vortex.position.copy(vTmp.multiplyScalar(VX.dist / -vTmp.z));
     vortex.position.x += VX.dist * 0.18;   // set off to the right of the bottle
   }
@@ -220,7 +224,8 @@
   let dive = 0, diveTo = 0;
   const glow = document.getElementById('glow');
   const dA = new THREE.Vector3(), dB = new THREE.Vector3(), dC = new THREE.Vector3(), dUp = new THREE.Vector3(), dQ = new THREE.Quaternion(), dL = new THREE.Vector3();
-  const prof = (r) => -VX.depth * Math.exp(-(r - VX.rIn) / VX.width) - 0.015 * (1 - ss(0, 1.2, r));   // the disk/funnel height, as in the shader
+  const ell = (r) => { const u = 1 - Math.min(Math.max((r - VX.rIn) / ((1.25 - VX.rIn) * 1.35), 0), 1); return Math.sqrt(1 - u * u); };
+  const prof = (r) => -VX.depth * (1 - ell(r) / Math.sqrt(1 - (1 - 1 / 1.35) ** 2));   // the wall's height, as in the shader
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion(), mLook = new THREE.Matrix4(), dD = new THREE.Vector3(), dR = new THREE.Vector3();
   function setFov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
