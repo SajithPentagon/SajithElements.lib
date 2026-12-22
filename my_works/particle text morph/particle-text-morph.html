@@ -129,7 +129,8 @@
   // timeline per word, in seconds: hold the word, burst out, drift in the wind, gather into the next
   const T_HOLD = 2.4, T_OUT = 0.8, T_DRIFT = 2.6, T_IN = 2.0;   // a short, fast burst
   const PERIOD = T_HOLD + T_OUT + T_DRIFT + T_IN;
-  const T_INTRO = 2.6;       // the first word condenses out of the cloud on load
+  const T_INTRO = 2.6;
+  const OPACITY = 0.5;       // overall particle brightness       // the first word condenses out of the cloud on load
 
   const canvas = document.getElementById('gl');
   const list = document.getElementById('wordlist');
@@ -151,10 +152,8 @@
   const N = innerWidth < 700 ? 30000 : 64000;
   const TEX_W = 256;
   const ROWS = Math.ceil(N / TEX_W);
-  // burst shapes, one per transition (they repeat if there are more transitions than shapes)
-  const SHAPES = ['arch', 'nebula', 'dumbbell', 'vortex'];
   const DUST = WORDS.length;             // layer of loose dust that never joins a word
-  const LAYERS = WORDS.length + 1 + SHAPES.length;   // words, dust, then the burst shapes
+  const LAYERS = WORDS.length + 1;      // words, then the dust
   const FOV = 40 * Math.PI / 180;
   const CAM = 10;
   const F = 1 / Math.tan(FOV / 2);
@@ -230,54 +229,7 @@
       put(DUST, i, (Math.random() - 0.5) * span * 2.6, (Math.random() - 0.5) * span * 1.5, g() * span * 0.45);
     }
 
-    SHAPES.forEach((shape, si) => {
-      const L = WORDS.length + 1 + si;
-      for (let i = 0; i < N; i++) {
-        let x, y, z;
-        if (shape === 'arch') {
-          // a wide, deep arch of dust
-          const th = Math.PI * (0.06 + Math.random() * 0.88);
-          const r = 1 + gauss() * 0.22;
-          x = Math.cos(th) * span * r * 1.05;
-          y = (Math.sin(th) * r - 0.7) * span * 0.62 + gauss() * 0.35;
-          z = gauss() * span * 0.55;
-        } else if (shape === 'nebula') {
-          // a soft, wide, slightly tilted haze with a bright, dense core
-          const core = Math.random() < 0.35 ? 0.32 : 1;
-          x = g() * span * 0.42 * core;
-          y = g() * span * 0.17 * core + x * 0.12;
-          z = g() * span * 0.3 * core;
-        } else if (shape === 'dumbbell') {
-          // two bright clusters joined by a thin, wavy stream, inside a faint halo
-          const k = Math.random();
-          if (k < 0.78) {
-            const left = k < 0.38;
-            const cx = left ? -0.58 : 0.5, cy = left ? -0.06 : 0.06;
-            const rad = (left ? 0.13 : 0.16) * (Math.random() < 0.55 ? 1 : 2.4);
-            x = (cx + g() * rad) * span;
-            y = (cy + g() * rad * 0.8) * span;
-            z = g() * rad * span;
-          } else {
-            const t = Math.random();
-            const tx = -0.58 + t * 1.08;
-            x = tx * span;
-            y = (-0.06 + t * 0.12 + Math.sin(t * Math.PI * 2) * 0.035 + g() * 0.025) * span;
-            z = g() * 0.04 * span;
-          }
-        } else {
-          // vortex: a tilted two-armed spiral swirling round a core
-          const r = Math.pow(Math.random(), 0.7);
-          const arm = Math.random() < 0.5 ? 0 : Math.PI;
-          const th = arm + r * 5.2 + g() * 0.28;
-          const rr = r * span * 0.85;
-          x = Math.cos(th) * rr;
-          const sy = Math.sin(th) * rr;
-          y = sy * 0.42 + g() * span * 0.03;
-          z = sy * 0.6 + g() * span * 0.06;
-        }
-        put(L, i, x, y, z);
-      }
-    });
+    gl.uniform1f(U.uSpan, span);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, TEX_W, ROWS * LAYERS, 0, gl.RGBA, gl.FLOAT, data);
   }
@@ -287,7 +239,8 @@
   precision highp float;
   precision highp sampler2D;
   uniform sampler2D uPos;
-  uniform int uRows, uA, uB, uCloud, uDust;
+  uniform int uRows, uA, uB, uDust;
+  uniform float uK, uSpan;
   uniform float uS, uTime, uIntro, uAspect, uF, uCam, uPx, uYaw, uPitch, uMotion;
   in vec4 aRnd;
   out float vAlpha;
@@ -319,7 +272,12 @@
     vec3 A = fetchP(uA);
     vec3 B = fetchP(uB);
     // this transition's burst shape, turned a little so it has depth
-    vec3 C = rotY(0.35) * fetchP(uCloud);
+    // burst: no shape, each particle is thrown to its own random spot around the word,
+    // different on every step, and the wind then carries it about
+    // two random draws averaged: thicker near the word, thinning out towards the edges
+    vec3 h = fract(aRnd.yzw * vec3(17.13, 23.71, 31.93) + uK * vec3(0.618, 0.414, 0.732))
+           + fract(aRnd.wyz * vec3(29.37, 13.91, 19.47) + uK * vec3(0.271, 0.853, 0.367)) - 1.0;
+    vec3 C = A * 0.6 + vec3(h.x * 0.75, h.y * 0.45, h.z * 0.7) * uSpan;
 
     float d = aRnd.x * 0.4;                       // per-particle delay
     float u = clamp(uS * 2.0, 0.0, 1.0);          // first half: burst out
@@ -350,7 +308,7 @@
     float gust = 0.65 + 0.35 * sin(t * 0.37 + p.x * 0.25 - p.y * 0.18) * sin(t * 0.23 + 1.7);
     vec3 w = wind(p + aRnd.xyz * 0.6, t) * gust;
     vec3 jitter = vec3(sin(t * 0.9 + ph.x), cos(t * 0.8 + ph.y), sin(t * 0.7 + ph.z));
-    p += w * (0.03 + loose * 0.85 + dust * 0.9) + jitter * (0.008 + loose * 0.08);
+    p += w * (0.03 + loose * 2.0 + dust * 0.9) + jitter * (0.008 + loose * 0.08);
 
     p = rotX(uPitch) * rotY(uYaw) * p;
     float z = uCam - p.z;
@@ -415,7 +373,7 @@
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   const U = {};
-  ['uPos', 'uRows', 'uA', 'uB', 'uCloud', 'uDust', 'uS', 'uTime', 'uIntro', 'uAspect', 'uF', 'uCam', 'uPx', 'uYaw', 'uPitch', 'uMotion', 'uGain']
+  ['uPos', 'uRows', 'uA', 'uB', 'uK', 'uSpan', 'uDust', 'uS', 'uTime', 'uIntro', 'uAspect', 'uF', 'uCam', 'uPx', 'uYaw', 'uPitch', 'uMotion', 'uGain']
     .forEach(n => U[n] = gl.getUniformLocation(prog, n));
   gl.uniform1i(U.uPos, 0);
   gl.uniform1i(U.uRows, ROWS);
@@ -438,7 +396,7 @@
     gl.uniform1f(U.uAspect, canvas.width / canvas.height);
     gl.uniform1f(U.uPx, canvas.height * F / 2);
     // fewer, larger pixels on small screens need a little less gain per particle
-    gl.uniform1f(U.uGain, (N > 40000 ? 1.4 : 1.9) * Math.min(1.3, Math.max(0.75, canvas.height / 1100)));
+    gl.uniform1f(U.uGain, OPACITY * (N > 40000 ? 1.4 : 1.9) * Math.min(1.3, Math.max(0.75, canvas.height / 1100)));
     if (samples) fillPositions();
   }
 
@@ -497,7 +455,7 @@
     pitch += (my * 0.08 - pitch) * ease;
 
     gl.uniform1i(U.uA, a);
-    gl.uniform1i(U.uCloud, WORDS.length + 1 + (k % SHAPES.length));   // a different burst shape each time
+    gl.uniform1f(U.uK, k % 997);   // seeds where the particles fly on this step
     gl.uniform1i(U.uB, b);
     gl.uniform1f(U.uS, s);
     gl.uniform1f(U.uTime, time);
