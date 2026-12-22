@@ -40,10 +40,20 @@
  * A huge pale globe seen just above its horizon. Land is covered in white hexagon tiles; the UAE's tiles stand up in
  * blue (#0061ff) and a slow wave runs out from it across the land. The sea is a small wave simulation: moving the mouse over
  * open water stirs ripples that spread and bounce off the coasts.
- * three.js and the Natural Earth map (world-atlas) load from a CDN.
+ * three.js and the Natural Earth map (world-atlas) are kept next to this page in assets/, as plain scripts, so it also
+ * works offline and when opened straight from disk.
  */
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-const ATLAS_URL = small => `https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-${small ? '110m' : '50m'}.json`;
+const THREE_SRC = 'assets/three.r170.js';                        // sets window.THREE
+const ATLAS_SRC = small => `assets/countries-${small ? '110m' : '50m'}.js`;   // sets window.WORLD_ATLAS[...]
+
+// load a local script (plain <script> tags work from file://, where module imports and fetch() don't)
+const loadScript = src => new Promise((resolve, reject) => {
+  const el = document.createElement('script');
+  el.src = src;
+  el.onload = resolve;
+  el.onerror = () => reject(new Error('could not load ' + src));
+  document.head.appendChild(el);
+});
 
 const FOCUS_NAME = 'United Arab Emirates';
 const FOCUS = { lat: 24.2, lng: 54.3 };      // middle of the UAE, degrees
@@ -548,9 +558,9 @@ if (!hasGL()) {
   band.classList.add('is-off');
 } else {
   const go = () => Promise.all([
-    import(THREE_URL),
-    fetch(ATLAS_URL(small)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  ]).then(([T, topo]) => build(T, topo)).catch(err => { console.error(err); band.classList.add('is-off'); });
+    window.THREE ? Promise.resolve() : loadScript(THREE_SRC),
+    loadScript(ATLAS_SRC(small)),
+  ]).then(() => build(window.THREE, window.WORLD_ATLAS[small ? '110m' : '50m'])).catch(err => { console.error(err); band.classList.add('is-off'); });
   const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
   if (document.readyState === 'complete') idle(go, { timeout: 1500 });
   else addEventListener('load', () => idle(go, { timeout: 1500 }), { once: true });
