@@ -426,17 +426,17 @@
     geo.addGroup(capCount, idx.length - capCount, 1);
     return geo;
   }
-  // the ring is tilted about the bottle's middle: front edge dipping, slanting a little to the side
+  // the ring is tilted left-right about the bottle's middle (left side up, right side down)
   const PIVOT = 1.55, RING_R = 2.3;
   const tilt = new THREE.Group();
   tilt.position.y = PIVOT;
-  tilt.rotation.set(0.26, 0, -0.17);
+  tilt.rotation.set(0, 0, -0.26);
   product.add(tilt);
   const wheel = new THREE.Group();
   wheel.position.y = 0.05 - PIVOT;
   const CARD_SCALE = 0.9;
   // columns round the wheel: 2 cards stacked, then 1, then 2, then 1 ... all centred on the bottle's middle
-  const SLOTS = [], YC = 1.72, GAP = 0.5;
+  const SLOTS = [], YC = 1.6, GAP = 0.5;
   for (let col = 0; SLOTS.length < CARDS.length; col++) {
     if (col % 2 === 0) { SLOTS.push({ col, y: YC + GAP }); SLOTS.push({ col, y: YC - GAP }); }
     else SLOTS.push({ col, y: YC });
