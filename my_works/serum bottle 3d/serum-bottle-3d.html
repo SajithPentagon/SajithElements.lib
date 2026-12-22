@@ -40,7 +40,7 @@
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 90);
 
   /* ---------- studio reflections: a dark room with three softboxes ---------- */
   {
@@ -83,7 +83,7 @@
     const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.35, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.002;
     scene.add(blob);
   }
@@ -102,20 +102,6 @@
         col=mix(col,vec3(0.84,0.89,0.99),0.55*blob(p,vec2(0.5*uAspect,0.18),vec2(0.5,0.5)));
         col=mix(col,vec3(0.93,0.88,0.98),0.4*blob(p,vec2(0.1*uAspect,-0.55),vec2(0.7,0.3)));
         col=mix(col,vec3(1.0,0.97,0.86),0.45*blob(p,vec2(0.0,0.05),vec2(0.32,0.5)));
-        // satin swirls: two-armed log spirals turning round the middle of the screen (behind the bottle)
-        // and opening out downwards to the bottom edge
-        vec2 d=p; d.y*=mix(0.78,2.2,smoothstep(-0.25,0.25,p.y));
-        float r=length(d), th=atan(d.y,d.x);
-        float reach=smoothstep(1.25,0.2,r)*smoothstep(0.015,0.09,r)*mix(1.0,smoothstep(0.45,-0.05,p.y),0.85);
-        vec3 tint=mix(mix(vec3(1.0,0.86,0.76),vec3(0.88,0.84,1.0),0.5+0.5*sin(th+uT*0.05)),vec3(0.82,0.9,1.0),0.5+0.5*cos(th-r*3.0));
-        for(int k=0;k<2;k++){
-          float fk=float(k), sp=th*2.0+log(r+0.02)*(3.4+fk*1.3)-uT*(0.1+fk*0.04)+fk*1.7;
-          float body=pow(0.5+0.5*sin(sp),2.5), shade=pow(0.5+0.5*sin(sp-0.9),3.0), sheen=pow(0.5+0.5*sin(sp+0.55),18.0);
-          float amt=reach*(fk<0.5?1.0:0.55);
-          col=mix(col,tint,body*amt*0.58);
-          col-=vec3(0.06,0.055,0.065)*shade*amt;
-          col+=vec3(0.16)*sheen*amt;
-        }
         col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0;
         if(uToRT>0.5){ vec3 k=pow(clamp(col,0.0,1.0),vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
         gl_FragColor=vec4(col,1.0); }`
@@ -126,18 +112,76 @@
   scene.add(bg);
 
 
+  /* ---------- particle vortex behind the bottle ----------
+     thousands of fine streak trails orbiting a tilted disk (faster near the middle) that funnels down into a narrow cone;
+     it hangs from the camera, far behind the set, with the funnel's mouth kept just behind the bottle */
+  scene.add(camera);
+  const vortexU = { uT: { value: 0 }, uToRT: bgMat.uniforms.uToRT, uPx: { value: 1 } };
+  const VX = { trails: 7000, seg: 6, dist: 34, scale: 19, rIn: 0.06 };
+  const vortexVS = `attribute vec4 a0; attribute vec3 a1; uniform float uT, uPx; varying float vA;
+    float prof(float r){ return -0.34*exp(-(r-${VX.rIn.toFixed(3)})/0.085) - 0.015*(1.0-smoothstep(0.0,1.2,r)); }
+    void main(){
+      float r=a0.x, th=a0.y+uT*a0.z-a1.x*a0.w;
+      vec3 p=vec3(cos(th)*r, prof(r)+a1.z, sin(th)*r);
+      vA=a1.y*(1.0-a1.x)*smoothstep(1.25,0.75,r);
+      gl_PointSize=1.6*uPx;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`;
+  const vortexFS = `uniform float uToRT; varying float vA;
+    void main(){
+      vec3 col=vec3(0.16,0.18,0.23);
+      if(uToRT>0.5){ vec3 k=pow(col,vec3(2.2))/1.55; col=0.55*k/max(1.0-k,1e-3); }
+      gl_FragColor=vec4(col,vA); }`;
+  const vortex = new THREE.Group();
+  vortex.rotation.x = 0.4;                 // seen a little from above
+  vortex.scale.setScalar(VX.scale);
+  camera.add(vortex);
+  {
+    const vr = (() => { let a = 7; return () => ((a = Math.imul(a ^ (a >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296; })();
+    const n = VX.trails * VX.seg * 2, a0 = new Float32Array(n * 4), a1 = new Float32Array(n * 3);
+    const h0 = new Float32Array(VX.trails * 4), h1 = new Float32Array(VX.trails * 3);
+    let v = 0;
+    for (let i = 0; i < VX.trails; i++) {
+      const inFunnel = vr() < 0.28;
+      const r = inFunnel ? VX.rIn + Math.pow(vr(), 1.3) * 0.1 : VX.rIn + Math.pow(vr(), 1.5) * (1.25 - VX.rIn);
+      const th = vr() * Math.PI * 2, w = 0.07 / Math.pow(r, 0.9);
+      const len = Math.min(inFunnel ? 3.4 : 2.4, inFunnel ? (0.04 + 0.2 * vr()) / r : 0.12 + 1.1 * vr() * vr());
+      const al = (inFunnel ? 0.26 : 0.34) * (0.3 + 0.7 * vr()), jit = (vr() - 0.5) * (inFunnel ? 0.012 : 0.02);
+      for (let k = 0; k < VX.seg; k++) for (const tt of [k / VX.seg, (k + 1) / VX.seg]) {
+        a0.set([r, th, w, len], v * 4); a1.set([tt, al, jit], v * 3); v++;
+      }
+      h0.set([r, th, w, len], i * 4); h1.set([0, Math.min(0.9, al * 1.8), jit], i * 3);
+    }
+    const mat = new THREE.ShaderMaterial({ uniforms: vortexU, vertexShader: vortexVS, fragmentShader: vortexFS, transparent: true, depthWrite: false });
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    lg.setAttribute('a0', new THREE.BufferAttribute(a0, 4)); lg.setAttribute('a1', new THREE.BufferAttribute(a1, 3));
+    const lines = new THREE.LineSegments(lg, mat);
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(VX.trails * 3), 3));
+    pg.setAttribute('a0', new THREE.BufferAttribute(h0, 4)); pg.setAttribute('a1', new THREE.BufferAttribute(h1, 3));
+    const heads = new THREE.Points(pg, mat);
+    for (const o of [lines, heads]) { o.frustumCulled = false; o.renderOrder = -500; vortex.add(o); }
+  }
+  vortexU.uPx.value = renderer.getPixelRatio();
+  const vTmp = new THREE.Vector3();
+  function placeVortex() {               // keep the funnel's mouth just behind the bottle's upper middle
+    camera.updateMatrixWorld();
+    vTmp.set(0, 2.1, 0); camera.worldToLocal(vTmp);
+    vortex.position.copy(vTmp.multiplyScalar(VX.dist / -vTmp.z));
+  }
+
   /* ---------- the set ---------- */
   const product = new THREE.Group();
   // the bottle leans a little, the same way as the card ring's axis but less; pivots on its base, lifted so the low edge stays on the floor
   const bottleLean = new THREE.Group();
   bottleLean.rotation.set(0.05, 0, -0.1);
-  bottleLean.position.y = 0.04;
+  bottleLean.position.y = 0.05;
   scene.add(bottleLean);
   bottleLean.add(product);
   const bottle = new THREE.Group();
   bottle.position.y = 0;
   bottle.rotation.y = 0.4;
-  bottle.scale.setScalar(1.6);          // the bottle is the hero: 1.6x its modelled 30 ml size
+  bottle.scale.setScalar(2.0);          // the bottle is the hero: 2x its modelled 30 ml size
   product.add(bottle);
   const V = (x, y) => new THREE.Vector2(x, y);
 
@@ -445,7 +489,7 @@
   wheel.position.y = 0.05 - PIVOT;
   const CARD_SCALE = 1.1;
   // columns round the wheel: 2 cards stacked, then 1, then 2, then 1 ... all centred on the bottle's middle
-  const SLOTS = [], YC = 0.5, GAP = 0.56;   // low band: the top cards end below the collar so the dropper stays clear
+  const SLOTS = [], YC = 1.0, GAP = 0.56;   // low band: the top cards end below the collar so the dropper stays clear
   for (let col = 0; SLOTS.length < CARDS.length; col++) {
     if (col % 2 === 0) { SLOTS.push({ col, y: YC + GAP }); SLOTS.push({ col, y: YC - GAP }); }
     else SLOTS.push({ col, y: YC });
@@ -512,7 +556,7 @@
   }
 
   /* ---------- sizing ---------- */
-  const look = new THREE.Vector3(0, 0.8, 0);
+  const look = new THREE.Vector3(0, 1.85, 0);   // the bottle's middle: it sits centred vertically
   let dist = 8;
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -524,7 +568,7 @@
     bgMat.uniforms.uAspect.value = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    dist = Math.max(2.35 / t, (camera.aspect < 1 ? 2.6 : 3.6) / (t * camera.aspect));
+    dist = Math.max(2.75 / t, (camera.aspect < 1 ? 2.6 : 3.6) / (t * camera.aspect));
   }
   addEventListener('resize', resize);
   resize();
@@ -570,10 +614,11 @@
     const az = lean.x * 0.22, el = -0.012 - lean.y * 0.04;
     camera.position.set(look.x + Math.sin(az) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
     camera.lookAt(look);
+    placeVortex();
+    if (!reduce) vortexU.uT.value = t + yaw * 1.5; else vortexU.uT.value = yaw * 1.5;
 
     updateCards(t, dt);
-    if (!reduce) bgMat.uniforms.uT.value = t;
-    renderer.shadowMap.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = true;
     wheel.visible = false;
     bgMat.uniforms.uToRT.value = 1;
     renderer.setRenderTarget(rtBack);
