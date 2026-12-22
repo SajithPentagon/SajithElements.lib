@@ -229,18 +229,22 @@
     setFov(26 + 44 * ss(0.15, 0.85, ss(0, 0.85, dive)));   // the lens widens as it dives so the funnel walls stay in view
     if (dive < 1e-4) { glow.style.opacity = '0'; return; }
     vHome.updateMatrixWorld(); vortex.updateMatrixWorld();
-    // the camera keeps its resting angle (no tilt down) and slides along its own line of sight to a point inside the funnel, so the
-    // vortex's centre stays put on screen and grows; it is kept above the swirl's streaks, and only as it comes in does it turn down the funnel
+    // one smooth curve (a cubic Bezier worked out in the vortex's own space): it sets off level towards the vortex's centre at the
+    // camera's own height above the swirl, bends gently over the funnel's mouth and eases down into it, so it never touches the streaks;
+    // the camera holds its resting angle and only turns, gradually, to look down the funnel as it comes in
     const e = ss(0, 0.85, dive);
-    const c0 = dC.copy(camera.position);
-    const M = vortex.localToWorld(dA.set(0, prof(VX.rIn) * 0.5, 0));
+    const c0 = vortex.worldToLocal(dC.copy(camera.position));
+    const h = Math.max(c0.y, 0.12);
+    const p1 = dUp.set(c0.x * 0.4, h, c0.z * 0.4);
+    const p2 = dD.set(0, h * 0.6, 0);
+    const p3 = dL.set(0, prof(VX.rIn) * 0.5, 0);
+    const u = e, v = 1 - u;
+    dA.copy(c0).multiplyScalar(v * v * v).addScaledVector(p1, 3 * v * v * u).addScaledVector(p2, 3 * v * u * u).addScaledVector(p3, u * u * u);
     const bottom = vortex.localToWorld(dB.set(0, prof(VX.rIn), 0));
     const qRest = qA.copy(camera.quaternion);
-    camera.position.copy(c0).lerp(M, ss(0, 1, e));
-    const lp = vortex.worldToLocal(dR.copy(camera.position)), lr = Math.hypot(lp.x, lp.z);
-    if (lr > VX.rIn * 2 && lp.y < prof(lr) + 0.05) { lp.y = prof(lr) + 0.05; camera.position.copy(vortex.localToWorld(lp)); }
+    camera.position.copy(vortex.localToWorld(dA));
     mLook.lookAt(camera.position, bottom, camera.up); qC.setFromRotationMatrix(mLook);
-    camera.quaternion.copy(qRest).slerp(qC, ss(0.62, 0.95, e));
+    camera.quaternion.copy(qRest).slerp(qC, ss(0.25, 0.95, e));
     camera.updateMatrixWorld();
     // the white light, centred on the funnel's bottom as seen on screen
     const sc = dA.copy(bottom).project(camera);
