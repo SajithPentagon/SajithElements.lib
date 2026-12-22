@@ -161,7 +161,7 @@ function build(T, topo) {
   const focus = dirOf(FOCUS.lat * D2R, FOCUS.lng * D2R, new T.Vector3());
 
   /* ---- hexagon tiles over the land, only on the side of the world that can come into view ---- */
-  const STEP = small ? 0.0108 : 0.0078;            // tile pitch, radians (~50 km)
+  const STEP = small ? 0.0078 : 0.0055;            // tile pitch, radians (~35 km): small pillars
   const ROW = STEP * Math.sqrt(3) / 2;
   const HEX_R = (STEP / Math.sqrt(3)) * 0.86;      // a little smaller than the cell: thin gaps between tiles
   const HEX_H = STEP * 0.62;
