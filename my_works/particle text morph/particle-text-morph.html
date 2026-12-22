@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle Text Morph on Scroll</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+  :root {
+    --bg: #050508;
+    --text: #d9dcea;
+    --muted: #6e7290;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 13px/1.5 var(--mono); -webkit-font-smoothing: antialiased; }
+
+  #gl {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+  }
+  /* soft vignette and film grain over the particles */
+  .veil {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, .55) 100%);
+  }
+  .veil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: .07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .hud {
+    position: fixed;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    color: var(--muted);
+    letter-spacing: .04em;
+    font-size: 12px;
+    display: flex;
+    justify-content: center;
+    gap: .9em;
+    white-space: nowrap;
+  }
+  .hud.top { top: 18px; }
+  .hud b { color: var(--text); font-weight: 600; }
+  .hud .sep { opacity: .6; }
+  .corner {
+    position: fixed;
+    bottom: 20px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .06em;
+    pointer-events: none;
+  }
+  .corner.left { left: 24px; }
+  .corner.right { right: 24px; }
+  .corner b { color: var(--text); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 24px;
+    right: 24px;
+    bottom: 48px;
+    height: 1px;
+    background: rgba(140, 150, 200, .14);
+    pointer-events: none;
+  }
+  .bar i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    background: rgba(200, 210, 255, .55);
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* no WebGL2: show the words as plain type */
+  .fallback {
+    display: none;
+    position: fixed;
+    inset: 0;
+    place-items: center;
+    font: 800 clamp(48px, 14vw, 180px)/1 "Inter Tight", system-ui, sans-serif;
+    letter-spacing: -.02em;
+    color: #cfd5f5;
+  }
+  .no-gl .fallback { display: grid; }
+  .no-gl #gl { display: none; }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<div class="hud top" aria-hidden="true">
+  <span id="status">signal <b>acquired</b></span><span class="sep">·</span><span id="lat">43.08° n</span><span class="sep">·</span><span id="lon">25.62° e</span>
+</div>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<div class="corner left" aria-hidden="true">live sequence · loop</div>
+<div class="corner right" aria-hidden="true"><b id="step">01</b> / <span id="total">05</span></div>
+<div class="fallback" id="fallback"></div>
+
+<main>
+  <h1 class="sr-only">Particle text morph</h1>
+  <ol class="sr-only" id="wordlist"></ol>
+</main>
+
+<script>
+(function () {
+  // ---- content ---------------------------------------------------------------
+  const WORDS = ['SIGNAL', 'NOISE', 'MATTER', 'FORM', 'HELLO'];
+  const COORDS = [[43.08, 25.62], [51.47, -0.45], [35.68, 139.76], [-33.86, 151.21], [64.14, -21.94]];
+  // timeline per word, in seconds: hold the word, burst out, drift in the wind, gather into the next
+  const T_HOLD = 2.4, T_OUT = 1.6, T_DRIFT = 1.8, T_IN = 2.0;
+  const PERIOD = T_HOLD + T_OUT + T_DRIFT + T_IN;
+  const T_INTRO = 2.6;       // the first word condenses out of the cloud on load
+
+  const canvas = document.getElementById('gl');
+  const list = document.getElementById('wordlist');
+  WORDS.forEach(w => { const li = document.createElement('li'); li.textContent = w; list.appendChild(li); });
+  document.getElementById('total').textContent = String(WORDS.length).padStart(2, '0');
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false });
+  const fallback = document.getElementById('fallback');
+  if (!gl) {
+    document.documentElement.classList.add('no-gl');
+    let i = 0;
+    const show = () => { fallback.textContent = WORDS[i++ % WORDS.length]; };
+    show(); setInterval(show, PERIOD * 1000);
+    return;
+  }
+
+  // ---- particles -------------------------------------------------------------
+  const N = innerWidth < 700 ? 30000 : 64000;
+  const TEX_W = 256;
+  const ROWS = Math.ceil(N / TEX_W);
+  // burst shapes, one per transition (they repeat if there are more transitions than shapes)
+  const SHAPES = ['arch', 'nebula', 'dumbbell', 'vortex'];
+  const DUST = WORDS.length;             // layer of loose dust that never joins a word
+  const LAYERS = WORDS.length + 1 + SHAPES.length;   // words, dust, then the burst shapes
+  const FOV = 40 * Math.PI / 180;
+  const CAM = 10;
+  const F = 1 / Math.tan(FOV / 2);
+
+  const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) / 2;
+
+  // Rasterise a word and return its lit pixels, normalised so the word is 1 unit wide
+  function samplesFor(word) {
+    const c = document.createElement('canvas');
+    c.width = 1600; c.height = 500;
+    const x = c.getContext('2d');
+    const family = '"Inter Tight", system-ui, sans-serif';
+    x.font = `800 100px ${family}`;
+    const size = Math.min(360, 1450 / x.measureText(word).width * 100);
+    x.font = `800 ${size}px ${family}`;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillStyle = '#fff';
+    x.fillText(word, c.width / 2, c.height / 2);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    const pts = [];
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (let y = 0; y < c.height; y += 2) {
+      for (let xx = 0; xx < c.width; xx += 2) {
+        if (d[(y * c.width + xx) * 4 + 3] > 128) {
+          pts.push(xx, y);
+          if (xx < minX) minX = xx; if (xx > maxX) maxX = xx;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+    const w = maxX - minX, cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    for (let i = 0; i < pts.length; i += 2) {
+      pts[i] = (pts[i] - cx) / w;
+      pts[i + 1] = -(pts[i + 1] - cy) / w;
+    }
+    return { pts, aspect: (maxY - minY) / w };
+  }
+
+  let samples = null;
+  const data = new Float32Array(TEX_W * ROWS * LAYERS * 4);
+  const rnd = new Float32Array(N * 4);
+  for (let i = 0; i < N * 4; i++) rnd[i] = Math.random();
+
+  // World positions for every word (sized to the screen) and one shared burst cloud
+  function fillPositions() {
+    const aspect = innerWidth / innerHeight;
+    const visH = 2 * CAM * Math.tan(FOV / 2);
+    const visW = visH * aspect;
+    samples.forEach((s, wi) => {
+      // fit width to the screen, but keep tall words from overflowing vertically
+      const width = Math.min(visW * 0.8, (visH * 0.42) / s.aspect, 13);
+      const n = s.pts.length / 2;
+      const base = wi * ROWS * TEX_W * 4;
+      const jitter = width / 1600 * 2;
+      for (let i = 0; i < N; i++) {
+        const k = (Math.random() * n | 0) * 2;
+        data[base + i * 4] = s.pts[k] * width + (Math.random() - 0.5) * jitter;
+        data[base + i * 4 + 1] = s.pts[k + 1] * width + (Math.random() - 0.5) * jitter;
+        data[base + i * 4 + 2] = gauss() * 0.12;
+        data[base + i * 4 + 3] = 1;
+      }
+    });
+    const span = Math.max(visW, visH * 1.2) * 0.55;
+    const put = (layer, i, x, y, z) => {
+      const o = (layer * ROWS * TEX_W + i) * 4;
+      data[o] = x; data[o + 1] = y; data[o + 2] = z; data[o + 3] = 1;
+    };
+    const g = () => gauss() * 3.4;       // roughly a unit normal (gauss() alone has sd ~0.29)
+
+    // loose dust: a wide, deep, even haze that stays put across every step
+    for (let i = 0; i < N; i++) {
+      put(DUST, i, (Math.random() - 0.5) * span * 2.6, (Math.random() - 0.5) * span * 1.5, g() * span * 0.45);
+    }
+
+    SHAPES.forEach((shape, si) => {
+      const L = WORDS.length + 1 + si;
+      for (let i = 0; i < N; i++) {
+        let x, y, z;
+        if (shape === 'arch') {
+          // a wide, deep arch of dust
+          const th = Math.PI * (0.06 + Math.random() * 0.88);
+          const r = 1 + gauss() * 0.22;
+          x = Math.cos(th) * span * r * 1.05;
+          y = (Math.sin(th) * r - 0.7) * span * 0.62 + gauss() * 0.35;
+          z = gauss() * span * 0.55;
+        } else if (shape === 'nebula') {
+          // a soft, wide, slightly tilted haze with a bright, dense core
+          const core = Math.random() < 0.35 ? 0.32 : 1;
+          x = g() * span * 0.42 * core;
+          y = g() * span * 0.17 * core + x * 0.12;
+          z = g() * span * 0.3 * core;
+        } else if (shape === 'dumbbell') {
+          // two bright clusters joined by a thin, wavy stream, inside a faint halo
+          const k = Math.random();
+          if (k < 0.78) {
+            const left = k < 0.38;
+            const cx = left ? -0.58 : 0.5, cy = left ? -0.06 : 0.06;
+            const rad = (left ? 0.13 : 0.16) * (Math.random() < 0.55 ? 1 : 2.4);
+            x = (cx + g() * rad) * span;
+            y = (cy + g() * rad * 0.8) * span;
+            z = g() * rad * span;
+          } else {
+            const t = Math.random();
+            const tx = -0.58 + t * 1.08;
+            x = tx * span;
+            y = (-0.06 + t * 0.12 + Math.sin(t * Math.PI * 2) * 0.035 + g() * 0.025) * span;
+            z = g() * 0.04 * span;
+          }
+        } else {
+          // vortex: a tilted two-armed spiral swirling round a core
+          const r = Math.pow(Math.random(), 0.7);
+          const arm = Math.random() < 0.5 ? 0 : Math.PI;
+          const th = arm + r * 5.2 + g() * 0.28;
+          const rr = r * span * 0.85;
+          x = Math.cos(th) * rr;
+          const sy = Math.sin(th) * rr;
+          y = sy * 0.42 + g() * span * 0.03;
+          z = sy * 0.6 + g() * span * 0.06;
+        }
+        put(L, i, x, y, z);
+      }
+    });
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, TEX_W, ROWS * LAYERS, 0, gl.RGBA, gl.FLOAT, data);
+  }
+
+  // ---- GL setup --------------------------------------------------------------
+  const VS = `#version 300 es
+  precision highp float;
+  precision highp sampler2D;
+  uniform sampler2D uPos;
+  uniform int uRows, uA, uB, uCloud, uDust;
+  uniform float uS, uTime, uIntro, uAspect, uF, uCam, uPx, uYaw, uPitch, uMotion;
+  in vec4 aRnd;
+  out float vAlpha;
+  out float vBlur;
+  out vec3 vCol;
+
+  vec3 fetchP(int layer) {
+    int id = gl_VertexID;
+    return texelFetch(uPos, ivec2(id & 255, (id >> 8) + layer * uRows), 0).xyz;
+  }
+  float outExpo(float x) { return x >= 1.0 ? 1.0 : 1.0 - pow(2.0, -10.0 * x); }
+  float inOut(float x) { return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0; }
+  mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0, -s, 0, 1, 0, s, 0, c); }
+  mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, -s, c); }
+
+  // layered sine flow field: neighbouring regions push in different directions, no net drift
+  vec3 wind(vec3 p, float t) {
+    vec3 q = p * 0.32;
+    vec3 w = vec3(
+      sin(q.y * 1.7 + t * 0.55) + sin(q.z * 1.3 - t * 0.41 + q.x * 0.7),
+      sin(q.z * 1.5 + t * 0.47) + cos(q.x * 1.1 + t * 0.63 - q.y * 0.6),
+      sin(q.x * 1.9 - t * 0.52) + cos(q.y * 1.2 + t * 0.44));
+    q = q * 2.4 + w * 0.35;                         // second, smaller layer bent by the first: eddies
+    w += 0.55 * vec3(sin(q.y + t * 1.05), sin(q.z - t * 0.93), cos(q.x + t * 0.98));
+    return w * 0.5;
+  }
+
+  void main() {
+    vec3 A = fetchP(uA);
+    vec3 B = fetchP(uB);
+    // this transition's burst shape, turned a little so it has depth
+    vec3 C = rotY(0.35) * fetchP(uCloud);
+
+    float d = aRnd.x * 0.4;                       // per-particle delay
+    float u = clamp(uS * 2.0, 0.0, 1.0);          // first half: burst out
+    float v = clamp(uS * 2.0 - 1.0, 0.0, 1.0);    // second half: gather into the next word
+    float ue = outExpo(clamp((u - d * 0.5) / 0.6, 0.0, 1.0));
+    float ve = inOut(clamp((v - d) / 0.6, 0.0, 1.0));
+    vec3 p = mix(mix(A, C, ue), B, ve);
+    float loose = ue * (1.0 - ve);
+
+    // opening: the first word condenses out of the cloud
+    float ie = inOut(clamp((uIntro - d) / 0.6, 0.0, 1.0));
+    p = mix(C * 1.15, p, ie);
+    loose = max(loose, 1.0 - ie);
+
+    // a few particles never join a word and hang around as dust
+    float dust = step(aRnd.w, 0.1);
+    p = mix(p, fetchP(uDust), dust);
+
+    float t = uTime * uMotion;
+    vec3 ph = aRnd.yzw * 6.2831;
+    // wind: a swirling field that points a different way in each region and keeps changing,
+    // with gusts rolling through, so the dust eddies around instead of streaming one way
+    float gust = 0.65 + 0.35 * sin(t * 0.37 + p.x * 0.25 - p.y * 0.18) * sin(t * 0.23 + 1.7);
+    vec3 w = wind(p + aRnd.xyz * 0.6, t) * gust;
+    vec3 jitter = vec3(sin(t * 0.9 + ph.x), cos(t * 0.8 + ph.y), sin(t * 0.7 + ph.z));
+    p += w * (0.03 + loose * 0.85 + dust * 0.9) + jitter * (0.008 + loose * 0.08);
+
+    p = rotX(uPitch) * rotY(uYaw) * p;
+    float z = uCam - p.z;
+    gl_Position = vec4(p.x * uF / uAspect, p.y * uF, 0.0, z);
+
+    // depth of field: anything off the word plane grows into a faint bokeh disc
+    float blur = abs(z - uCam);
+    float size = uPx * (0.013 + aRnd.y * 0.017) / z * (1.0 + blur * 1.1);
+    gl_PointSize = clamp(size, 1.0, 46.0);
+    float energy = size < 1.0 ? size : 1.0;       // keep sub-pixel points from over-brightening
+    vAlpha = energy / (1.0 + blur * blur * 1.1);
+    vAlpha *= 0.7 + 0.3 * sin(t * 1.6 + ph.x * 3.0);
+    vAlpha *= mix(1.0, 0.45, dust);
+    vBlur = clamp(blur * 0.7, 0.0, 1.0);
+    vCol = aRnd.z > 0.92 ? vec3(1.0, 0.92, 0.86) : mix(vec3(0.62, 0.68, 1.0), vec3(0.86, 0.89, 1.0), aRnd.y);
+  }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  uniform float uGain;
+  in float vAlpha;
+  in float vBlur;
+  in vec3 vCol;
+  out vec4 o;
+  void main() {
+    vec2 q = gl_PointCoord * 2.0 - 1.0;
+    float r = dot(q, q);
+    if (r > 1.0) discard;
+    float sharp = exp(-r * 3.2);
+    float disc = smoothstep(1.0, 0.7, r) * (0.55 + 0.45 * r);  // bokeh: flat disc with a lighter rim
+    float m = mix(sharp, disc, vBlur);
+    o = vec4(vCol * m * vAlpha * uGain, 1.0);
+  }`;
+
+  function shader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, rnd, gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'aRnd');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const U = {};
+  ['uPos', 'uRows', 'uA', 'uB', 'uCloud', 'uDust', 'uS', 'uTime', 'uIntro', 'uAspect', 'uF', 'uCam', 'uPx', 'uYaw', 'uPitch', 'uMotion', 'uGain']
+    .forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  gl.uniform1i(U.uPos, 0);
+  gl.uniform1i(U.uRows, ROWS);
+  gl.uniform1i(U.uDust, DUST);
+  gl.uniform1f(U.uF, F);
+  gl.uniform1f(U.uCam, CAM);
+  gl.uniform1f(U.uMotion, reduced ? 0 : 1);
+
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);   // additive: dense areas glow
+  gl.clearColor(0.02, 0.02, 0.031, 1);
+
+  let dpr = 1;
+  function resize() {
+    dpr = Math.min(1.75, window.devicePixelRatio || 1);
+    canvas.width = Math.round(innerWidth * dpr);
+    canvas.height = Math.round(innerHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform1f(U.uAspect, canvas.width / canvas.height);
+    gl.uniform1f(U.uPx, canvas.height * F / 2);
+    // fewer, larger pixels on small screens need a little less gain per particle
+    gl.uniform1f(U.uGain, (N > 40000 ? 0.95 : 1.3) * Math.min(1.3, Math.max(0.75, canvas.height / 1100)));
+    if (samples) fillPositions();
+  }
+
+  // ---- HUD -------------------------------------------------------------------
+  const elStatus = document.getElementById('status');
+  const elLat = document.getElementById('lat');
+  const elLon = document.getElementById('lon');
+  const elStep = document.getElementById('step');
+  const elBar = document.getElementById('bar');
+  let hudKey = '';
+  function hud(a, b, s, loop) {
+    const i = s < 0.5 ? a : b;
+    const state = s === 0 ? 'signal <b>acquired</b>' : s < 0.5 ? 'signal <b>dispersing</b>' : 'signal <b>reassembling</b>';
+    // coordinates slide between the two words' values while the cloud is loose
+    const k = s <= 0 ? 0 : s >= 1 ? 1 : (s < 0.5 ? 0 : (s - 0.5) * 2);
+    const lat = COORDS[a][0] + (COORDS[b][0] - COORDS[a][0]) * k;
+    const lon = COORDS[a][1] + (COORDS[b][1] - COORDS[a][1]) * k;
+    const key = state + i + lat.toFixed(2) + lon.toFixed(2);
+    if (key !== hudKey) {
+      hudKey = key;
+      elStatus.innerHTML = state;
+      elLat.textContent = Math.abs(lat).toFixed(2) + '° ' + (lat >= 0 ? 'n' : 's');
+      elLon.textContent = Math.abs(lon).toFixed(2) + '° ' + (lon >= 0 ? 'e' : 'w');
+      elStep.textContent = String(i + 1).padStart(2, '0');
+    }
+    elBar.style.width = (loop * 100).toFixed(2) + '%';
+  }
+
+  // ---- loop ------------------------------------------------------------------
+  let intro = reduced ? 1 : 0, time = 0, last = 0, seq = 0;
+  let mx = 0, my = 0, yaw = 0, pitch = 0;
+  addEventListener('pointermove', e => {
+    mx = e.clientX / innerWidth * 2 - 1;
+    my = e.clientY / innerHeight * 2 - 1;
+  }, { passive: true });
+
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now; time += dt;
+    if (intro < 1) intro = Math.min(1, intro + dt / T_INTRO);
+    else seq += dt;                                  // the sequence clock starts once the first word is in
+
+    // where we are in the loop: step k, word a -> word b, and the morph value s (0 word, 0.5 cloud, 1 next word)
+    const k = Math.floor(seq / PERIOD);
+    const tt = seq - k * PERIOD;
+    const a = k % WORDS.length;
+    const b = (a + 1) % WORDS.length;
+    let s;
+    if (tt < T_HOLD) s = 0;
+    else if (tt < T_HOLD + T_OUT) s = (tt - T_HOLD) / T_OUT * 0.5;
+    else if (tt < T_HOLD + T_OUT + T_DRIFT) s = 0.5;
+    else s = 0.5 + (tt - T_HOLD - T_OUT - T_DRIFT) / T_IN * 0.5;
+
+    const ease = 1 - Math.pow(0.02, dt);
+    yaw += (mx * 0.16 + (reduced ? 0 : Math.sin(time * 0.13) * 0.05) - yaw) * ease;
+    pitch += (my * 0.08 - pitch) * ease;
+
+    gl.uniform1i(U.uA, a);
+    gl.uniform1i(U.uCloud, WORDS.length + 1 + (k % SHAPES.length));   // a different burst shape each time
+    gl.uniform1i(U.uB, b);
+    gl.uniform1f(U.uS, s);
+    gl.uniform1f(U.uTime, time);
+    gl.uniform1f(U.uIntro, intro);
+    gl.uniform1f(U.uYaw, yaw);
+    gl.uniform1f(U.uPitch, pitch);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, N);
+
+    hud(a, b, s, (a + tt / PERIOD) / WORDS.length);
+    requestAnimationFrame(frame);
+  }
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
+
+  const ready = document.fonts && document.fonts.load
+    ? Promise.race([document.fonts.load('800 100px "Inter Tight"'), new Promise(r => setTimeout(r, 1500))])
+    : Promise.resolve();
+  ready.then(() => {
+    samples = WORDS.map(samplesFor);
+    resize();
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+<!-- saj-preview-autoscroll: only active inside the library's hover preview (added by assets/build-pages.py) -->
+<script>(function(){if(window.parent===window)return;var on=0,raf=0,pos=0,last=0,hold=0,se=function(){return document.scrollingElement||document.documentElement};
+function stop(){on=0;cancelAnimationFrame(raf)}
+function go(y){scrollTo({top:y,behavior:'instant'})}
+function tick(t){if(!on)return;var s=se(),max=s.scrollHeight-innerHeight,dt=last?Math.min(50,t-last):16;last=t;
+if(max<8){raf=requestAnimationFrame(tick);return}
+if(Math.abs(s.scrollTop-pos)>40&&!hold){pos=s.scrollTop}
+if(hold>0){hold-=dt;if(hold<=0&&pos>=max){pos=0;go(0);hold=900}}
+else{pos=Math.min(max,pos+Math.max(140,Math.min(650,max/14))*dt/1000);go(pos);if(pos>=max)hold=1600}
+raf=requestAnimationFrame(tick)}
+function wtick(t){if(!on)return;var dt=last?Math.min(50,t-last):16;last=t;
+if(hold>0)hold-=dt;else dispatchEvent(new WheelEvent('wheel',{deltaY:260*dt/1000,bubbles:true}));raf=requestAnimationFrame(wtick)}
+addEventListener('message',function(e){var d=e.data;if(!d||d.saj!=='autoscroll')return;stop();if(!d.on)return;
+on=1;last=0;hold=d.delay||0;pos=se().scrollTop;raf=requestAnimationFrame(d.mode==='wheel'?wtick:tick)});
+['wheel','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,function(e){if(e.isTrusted)stop()},{passive:true,capture:true})})})();</script>
+</body>
+</html>
