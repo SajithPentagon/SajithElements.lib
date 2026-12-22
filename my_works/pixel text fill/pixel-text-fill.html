@@ -116,7 +116,7 @@
 </ul>
 
 <section class="outro">
-  <p>Each line starts as a loose cloud of red and white pixels, snaps into a dot grid as it rises, then fills in solid. Scroll back up and it comes apart again.</p>
+  <p>Each line begins as a loose cloud of red and white pixels, starts to gather as it rises, then fills in solid on its own once it reaches the middle of the screen. Scroll back down and it comes apart again.</p>
 </section>
 
 <script>
@@ -137,6 +137,9 @@
     [[255, 77, 61], .24],
     [[255, 140, 128], .14],
   ];
+
+  const SCRUB_MAX = 0.4;   // how far scrolling alone assembles a line before it reaches the centre
+  const FILL_TIME = 1.4;   // seconds for the automatic fill once a line reaches the centre
 
   let dpr = 1, vw = 0, vh = 0, lines = [], time = 0;
 
@@ -217,7 +220,12 @@
       L.x = r.left - L.pad;
       L.y = r.top + r.height / 2 - L.h / 2;
       const cy = r.top + r.height / 2;
-      L.target = clamp((vh * 0.98 - cy) / (vh * 0.6));
+      // below the centre the scroll only gathers the cloud part-way;
+      // crossing the centre triggers the rest, which then plays by itself
+      if (cy <= vh * 0.5) L.on = true;
+      else if (cy > vh * 0.6) L.on = false;          // small gap so it doesn't flicker at the centre
+      L.scrub = clamp((vh * 0.98 - cy) / (vh * 0.48)) * SCRUB_MAX;
+      L.target = L.on ? 1 : L.scrub;
       if (snap || reduced) L.p = L.target;
     }
   }
@@ -260,7 +268,10 @@
     last = now; time += dt;
     measure(false);
     const k = 1 - Math.pow(0.0015, dt);                // smooth, frame-rate independent catch-up
-    for (const L of lines) L.p += (L.target - L.p) * k;
+    for (const L of lines) {
+      if (L.on) L.p = Math.min(1, L.p + dt / FILL_TIME);   // automatic fill at a steady pace
+      else L.p += (L.target - L.p) * k;                     // scroll-driven while below the centre
+    }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
