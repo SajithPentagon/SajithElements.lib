@@ -1,0 +1,7 @@
+# Stretch wrapper turntable with roller deck (rotates about Z). Deck top at z = 0.36 to match the pallet conveyor.
+table = cyl(0.84, 0.2, segs=56, z0=0.1)
+  | mat("turntable_grey", color=(0.32, 0.34, 0.37), metallic=0.6, roughness=0.42)
+rollers = cyl(0.03, 1.1, axis=x, segs=12, at=[(0, -0.45 + i * 0.1125, 0.33) for i in range(9)])
+  | mat("roller_steel", color=(0.72, 0.73, 0.75), metallic=0.9, roughness=0.28)
+rails = box(1.2, 0.04, 0.06, at=[(0, -0.52, 0.33), (0, 0.52, 0.33)])
+  | mat("machine_blue", color=(0.10, 0.17, 0.30), metallic=0.45, roughness=0.45)

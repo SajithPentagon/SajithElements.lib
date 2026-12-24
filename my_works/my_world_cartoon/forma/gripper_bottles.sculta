@@ -1,0 +1,9 @@
+# End effector: 3-head bottle gripper (125 mm pitch). Origin = tool flange; grip point (TCP) at z = -0.23.
+mount = cyl(0.06, 0.06, segs=24, at=(0, 0, -0.03))
+  | add(box(0.46, 0.07, 0.05, at=(0, 0, -0.085)))
+  | mat("gripper_alu", color=(0.72, 0.73, 0.75), metallic=0.85, roughness=0.3)
+tulips = cyl(0.03, 0.08, segs=20, at=[(-0.125, 0, -0.15), (0, 0, -0.15), (0.125, 0, -0.15)])
+  | add(cyl(0.026, 0.05, segs=20, at=[(-0.125, 0, -0.205), (0, 0, -0.205), (0.125, 0, -0.205)]))
+  | mat("gripper_rubber", color=(0.08, 0.08, 0.09), roughness=0.75)
+valves = box(0.06, 0.05, 0.05, at=[(-0.19, 0.0, -0.05), (0.19, 0.0, -0.05)])
+  | mat("valve_blue", color=(0.1, 0.3, 0.75), metallic=0.3, roughness=0.4)

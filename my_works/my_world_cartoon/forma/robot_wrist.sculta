@@ -1,0 +1,6 @@
+# Robot link 4: wrist. Origin = J5; the tool axis points down (-Z) to the flange at z = -0.185.
+wrist = cyl(0.07, 0.15, segs=32, at=(0, 0, -0.08))
+  | mat("robot_white", color=(0.92, 0.93, 0.94), metallic=0.15, roughness=0.35)
+flange = cyl(0.075, 0.03, segs=32, at=(0, 0, -0.17))
+  | add(cyl(0.085, 0.16, axis=y, segs=32))
+  | mat("robot_dark", color=(0.13, 0.14, 0.16), metallic=0.5, roughness=0.4)

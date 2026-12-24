@@ -1,0 +1,4 @@
+# Glass bottle (instanced in Three.js). Origin = base centre. 0.30 m tall, 90 mm body.
+bottle = revolve([(0, 0), (0.040, 0), (0.045, 0.006), (0.045, 0.175), (0.040, 0.205), (0.024, 0.240),
+                  (0.016, 0.258), (0.016, 0.280), (0.019, 0.283), (0.019, 0.296), (0.016, 0.300), (0, 0.300)], segs=28)
+  | mat("glass", color=(0.92, 0.96, 0.95), roughness=0.05, transmission=1.0)

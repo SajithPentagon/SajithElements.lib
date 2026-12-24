@@ -1,0 +1,9 @@
+# Axial fan rotor for the lehr cooling fans (spins about Z / Three.js Y).
+hub = cyl(0.06, 0.08, segs=20, at=(0, 0, 0))
+  | mat("fan_hub", color=(0.2, 0.2, 0.22), metallic=0.7, roughness=0.4)
+blades = box(0.24, 0.07, 0.012, at=(0.15, 0, 0), rot=(18, 0, 0))
+  | add(box(0.24, 0.07, 0.012, at=(0.15, 0, 0), rot=(18, 0, 0)) | rot(0, 0, 72))
+  | add(box(0.24, 0.07, 0.012, at=(0.15, 0, 0), rot=(18, 0, 0)) | rot(0, 0, 144))
+  | add(box(0.24, 0.07, 0.012, at=(0.15, 0, 0), rot=(18, 0, 0)) | rot(0, 0, 216))
+  | add(box(0.24, 0.07, 0.012, at=(0.15, 0, 0), rot=(18, 0, 0)) | rot(0, 0, 288))
+  | mat("fan_blade", color=(0.75, 0.76, 0.78), metallic=0.8, roughness=0.3)

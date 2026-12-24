@@ -1,0 +1,94 @@
+# My Cartoon World
+
+The same world as [`my_world`](../my_world) (lake and waterfall, office, airport, working glass factory), drawn as a 3D cartoon: smooth plastic colours, felt-like ball trees, palms and a straw hut on the lake, striped chimneys, chubby cars and planes. It is a separate copy: nothing in it is shared with `my_world`, and saved settings are kept apart.
+
+"Lumen" is a fictional brand.
+
+## Run it
+
+```bash
+npm install
+npm run dev          # http://localhost:5181
+```
+
+| Command | What it does |
+|---|---|
+| `npm run build:live` | Production build to `live/`, which is the folder the static site serves. Run it after any change. |
+| `npm run test:e2e` | Headless-Chrome test of every production stage and camera mode. Needs the dev server running, or pass a URL. |
+| `npm run models` | Rebuild the machine models from `forma/*.sculta`. |
+
+URL options: `?season=winter` (also `spring`, `summer`, `autumn`), `?time=18.5`, `?wind=0.8`, `?weather=rain`, `?site=factory` (also `office`, `airport`), `?mode=tour` (also `follow`, `scroll`), `?quality=low` or `high`.
+
+## Where the cartoon look is made
+
+| File | What it holds |
+|---|---|
+| `src/toon.js` | The palette `P`, `plastic()` for a toy material, `paintAll()` which recolours every model, and the soft light round the edges |
+| `src/texgen.js`, `src/textures.js` | Flat painted textures: grass, sand, asphalt, floor, walls, roof |
+| `src/forest.js` | Ball trees, bell-shaped firs, bushes with flowers |
+| `src/beach.js` | Palms with coconuts and the straw hut |
+| `src/clouds.js` | White ball clouds |
+| `src/vehicles.js` | Airport vehicles and the four toy cars |
+| `src/aircraft.js` | Airliner, private jet, fighter and two helicopters |
+| `src/factory.js` | The building, with its three chimneys and their puffs of smoke |
+| `src/water-shaders.js` | Turquoise water with a white light net, foam and falls |
+| `src/seasons.js` | Colours of each season, day and night |
+
+To change a colour everywhere, edit `P` in `src/toon.js`.
+
+## The factory look
+
+The glass factory has its own calmer style: a softly rounded industrial miniature, about 70 % neutral greys, 20 % blue and sage green, 10 % safety yellow, with filmic tones and little glow. It blends in as the camera comes near the plant; the lake, office and airport stay bright.
+
+| File | What it holds |
+|---|---|
+| `src/studio.js` | The palette `S`, the matte, metal and glass materials, rounded boxes, and the soft contact shade under the machines |
+| `scripts/soften.mjs` | Bevels the edges of every machine model when `npm run models` builds them from `forma/` |
+| `src/materials.js` | Floor, walls, glass, conveyor and other factory materials |
+| `src/main.js`, `look()` | How strongly the look applies at each camera distance |
+
+To change a factory colour everywhere, edit `S` in `src/studio.js`.
+
+## Controls
+
+| Control | Action |
+|---|---|
+| Drag / right-drag / wheel | Orbit / pan / zoom. The camera (and the drone) goes up and over whatever is in its way, never through or under it. |
+| Section dock A–H (bottom) or keys `1`–`8` | Fly to a section, highlight its floor area and show its info panel |
+| On load | Opens on the lake and its waterfall, then the drone flies in to its corner. `?site=factory`, `office` or `airport` opens elsewhere. |
+| Lake (bottom bar) or `L` | Fly to the lake and waterfall: Overview, Falls, Aerial, River or Source pond |
+| Overview (`O` / `Esc`) | Isometric overview |
+| Cinematic tour (`T`) | Looping tour of every section. Grabbing the view hands control back to you. |
+| Follow a bottle (`B`) | Follows one bottle, then its carton, its pallet and its truck. You can still orbit around it. |
+| Scroll journey | The mouse wheel or touch-drag moves the camera along a path through the plant |
+| Seasons (top-left) or `S` | Spring, Summer, Autumn or Winter. Changing season blends the trees, grass, ground, sky, fog, sunlight and weather over about 2 s. Spring brings fresh greens, blossom and drifting petals. Autumn brings gold/orange/red crowns, thinning leaves, straw grass and falling leaves. Winter brings bare twiggy broadleaf trees, snow-dusted spruces, snow cover, a low cold sun and snowfall. |
+| Environment panel (sliders button next to the seasons) | **Time of day**: 0–24 h. The sun rises, crosses and sets on a season-dependent path: long high summer days, short low winter days. Dawn and dusk turn golden. At night there is moonlight, stars and lit street lamps with pools of light on the car parks. The clock button starts a time-lapse. **Wind**: from Calm through Breeze and Windy to Storm. It scales tree sway, travelling gusts and lean, and how hard petals, leaves and snow are blown. **Weather**: Sunny (clear sky, sun disc, crisp shadows), Cloudy (grey overcast sky, soft light) or Rain. Rain brings a dark sky, mist, wind-slanted rain streaks, wet glossy asphalt and darker grass and leaves. In winter the Rain button becomes Snow and gives a snowstorm. |
+| `Space` / play button | Pause / play |
+| Speed slider | 0.25× to 8× |
+| Roof / Walls | Show or hide the roof and walls |
+| Quality | Starts in Fast (performance) mode. High adds GTAO, 4K shadows and glass transmission. `?quality=high` opens in High. |
+| `F` / fullscreen button | Fullscreen |
+
+## Production flow
+
+There is one continuous bottle conveyor of about 58 m. It has a 3 m U-turn and is followed by a carton roller line (with a curve) and a pallet roller line.
+
+| | Section | What happens |
+|---|---|---|
+| A | Furnace | Silos feed an inclined batch belt and a screw charger. The furnace has flowing molten glass, flickering heat light and heat haze. |
+| B | IS machine | Six sections run on a 7 s cycle: gob shear, chute, mould close, blowhead, mould open, then the takeout arm sets a red-hot bottle on the conveyor exactly as its slot passes. |
+| C | Lehr | 14 m. The glow on each bottle (a per-instance shader attribute) cools from orange to clear glass as it moves through. |
+| D | Inspection | A scanning light curtain, laser and backlight while each bottle spins 360°. Stack lights flash green or red. Every 23rd bottle is defective: a pusher moves it to the reject conveyor, from which it falls into the cullet bin. |
+| E | Labeller | The roll and rewind spin while each bottle is wrapped. The label (`assets/textures/label.svg`) appears progressively around the bottle. There is no filling or capping. |
+| F | Packing | A 6-axis robot with analytic IK and minimum-jerk motion picks 3 bottles and places them into divided cartons from the erector. The case sealer folds the flaps and runs the tape. |
+| G | Palletising | A robot stacks 12 cartons per pallet (3 × 2 × 2 layers) from the pallet dispenser. A rotary stretch wrapper then makes 3 turns, with the carriage rising and falling and the film growing. |
+| H | Shipping | An autonomous forklift loads pallets through the roller-shutter door and over the dock leveller. A full truck (4 pallets) pulls out, closes its doors and leaves. The next truck arrives, turns, opens its doors and reverses onto the dock. |
+
+Products never teleport or overlap:
+
+- Every conveyor is an **accumulating line** (`AccumLine`) with minimum pitch, stops and end-of-line holds.
+- Every hand-off between stations (forming → belt, belt → robot → carton, carton → robot → pallet, pallet → forklift → truck) is position-continuous.
+
+## Credits
+
+The fish are baked from [School of Herring](https://sketchfab.com/3d-models/school-of-herring-9805dabc1d3f4cc1a09367fb5afad980) by [radiator](https://sketchfab.com/radiator), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): one fish, simplified, recoloured. The machine models were written in Sculta (`forma/`). Trees, cars, aircraft, palms and hut are modelled in code.

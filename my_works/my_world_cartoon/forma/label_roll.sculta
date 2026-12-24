@@ -1,0 +1,7 @@
+# Label supply roll (spins about its own axis, Forma Y = Three.js -Z).
+roll = pipe(0.16, 0.05, 0.10, segs=40) | rot(90, 0, 0)
+  | mat("label_paper", color=(0.95, 0.92, 0.84), roughness=0.7)
+edge = pipe(0.162, 0.135, 0.104, segs=40) | rot(90, 0, 0)
+  | mat("label_gold", color=(0.78, 0.62, 0.30), metallic=0.8, roughness=0.3)
+core = pipe(0.05, 0.03, 0.12, segs=24) | rot(90, 0, 0)
+  | mat("core_card", color=(0.55, 0.42, 0.28), roughness=0.85)

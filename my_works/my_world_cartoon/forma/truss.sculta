@@ -1,0 +1,9 @@
+# Roof truss spanning 28.4 m along Y (Three.js Z). Origin = mid-span at the bottom chord (z = 0); depth 1.6 m.
+S = 28.4
+chords = box(0.18, S, 0.18, at=(0, 0, 0))
+  | add(box(0.18, S, 0.18, at=(0, 0, 1.6)))
+  | mat("truss_white", color=(0.86, 0.87, 0.88), metallic=0.5, roughness=0.4)
+verticals = box(0.1, 0.1, 1.5, at=[(0, -S / 2 + 0.1 + i * 2.0285, 0.8) for i in range(15)])
+  | mat("truss_white", color=(0.86, 0.87, 0.88), metallic=0.5, roughness=0.4)
+diagonals = box(0.08, 2.5, 0.08, at=[(0, -S / 2 + 1.114 + i * 2.0285, 0.8) for i in range(14)], rot=(-38.3, 0, 0))
+  | mat("truss_white", color=(0.86, 0.87, 0.88), metallic=0.5, roughness=0.4)

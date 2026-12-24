@@ -93,6 +93,22 @@
     "prompt": "Build a real-time 3D digital twin of a glass bottle factory with Three.js and Vite. A cutaway steel-frame hall (toggle roof and walls) holds a running production line: batch silo, glowing furnace with molten gobs, an IS forming machine with opening moulds, an annealing lehr, camera inspection that rejects bad bottles, a labeller, a robot that packs cartons, a palletiser with stretch wrapper, and a forklift loading trucks that drive in from the road, reverse to the dock and leave. Every product is an instanced mesh on a deterministic simulation with prewarm so the plant opens in steady production. Camera modes: overview fitted to the building, a cinematic GSAP tour through sections A-H, follow-a-bottle (bottle, then its carton, pallet and truck) and a scroll journey; on load, zoom into section A and tour every section. Surroundings: procedural forest of instanced alpha-card spruces, broadleaf trees, bushes and grass tufts with soft volume normals, vertex AO, LOD and wind sway; a road, a forest road, marked car parks with parked cars in a realistic paint palette, street lamps and a gradient sky dome. Environment controls in a frosted-glass HUD: Spring (fresh greens, blossom, petals), Summer, Autumn (per-tree gold, orange and red crowns, leaf fall, falling leaves) and Winter (bare twiggy trees, snow on evergreens and ground, snowfall), all blended smoothly in the shaders; a time-of-day slider moving the sun on a season-dependent path with golden dawn and dusk, a sun disc, moonlight, stars and street lamps that switch on with pools of light; a wind slider driving sway, travelling gusts and lean plus particle drift; weather Sunny, Cloudy or Rain (wind-slanted rain streaks, mist, wet glossy asphalt). Fast and High quality modes (GTAO, 4K shadows, glass transmission), live production stats and section info cards."
   },
   {
+    "slug": "my-cartoon-world",
+    "href": "my_works/my_world_cartoon/live/index.html",
+    "title": "My Cartoon World",
+    "desc": "A toy-like 3D world with a waterfall lake, an office and an airport, and a softly rounded glass bottle factory; switch seasons, time of day and weather",
+    "category": "Three.js / Digital Twin",
+    "tags": [
+      "3d",
+      "landing"
+    ],
+    "isNew": true,
+    "preview": false,
+    "autoscroll": false,
+    "element": "a stylised 3D cartoon world with a waterfall lake, office, airport and a premium miniature glass bottle factory",
+    "prompt": "Build a stylised real-time 3D world with Three.js and Vite, in two related styles. The world is a 3D cartoon: smooth plastic colours, felt-like ball trees, bell-shaped firs, palms and a straw hut around a turquoise lake with a white light net on the water and a tiered waterfall, white ball clouds, chubby cars, and rounded airliner, private jet, fighter and helicopters at an airport, plus a cutaway office floor. The glass bottle factory is calmer, a premium soft industrial miniature: every machine edge bevelled, rounded conveyor frames and robot arms, matte paint with subtle metal, clear glass. Palette: bodies #E8EBED, metal #B7C4CC, blue #426780, sage #A5B5A3, safety yellow #D9B46F, mechanics #343E46, floor #F1F2F3, about 70% neutral, 20% secondary, 10% accent. Bake a soft contact shade under the machines from one look from below. Blend to ACES filmic tones, quieter surroundings and less glow as the camera nears the plant. The line really runs: furnace, IS forming, annealing lehr, camera inspection, labeller, packing robot, palletiser, stretch wrapper and forklift loading trucks. Four seasons, time of day, wind and weather, a cinematic tour, follow-a-bottle, a scroll journey and a camera drone. The camera rises over anything in its way. Each place loads when it is first entered, behind a blurred still."
+  },
+  {
     "slug": "wave-grid",
     "href": "my_works/wave grid/index.html",
     "title": "Wave Grid",

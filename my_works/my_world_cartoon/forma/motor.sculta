@@ -1,0 +1,11 @@
+# Conveyor drive: IE3 electric motor + right-angle gearbox. Origin = gearbox output shaft centre; motor along -X.
+gearbox = box(0.2, 0.18, 0.22, at=(0, 0, 0))
+  | bevel(vertical, 0.02, segs=2)
+  | mat("drive_blue", color=(0.10, 0.22, 0.48), metallic=0.4, roughness=0.45)
+motor = cyl(0.08, 0.28, axis=x, segs=24, at=(-0.24, 0, 0))
+  | add(cyl(0.065, 0.06, axis=x, segs=20, at=(-0.41, 0, 0)))
+  | mat("motor_grey", color=(0.32, 0.34, 0.37), metallic=0.6, roughness=0.42)
+fins = box(0.24, 0.17, 0.01, at=[(-0.24, 0, -0.03 + i * 0.02) for i in range(4)])
+  | mat("motor_grey", color=(0.32, 0.34, 0.37), metallic=0.6, roughness=0.42)
+terminal = box(0.08, 0.06, 0.05, at=(-0.22, 0, 0.1))
+  | mat("drive_blue", color=(0.10, 0.22, 0.48), metallic=0.4, roughness=0.45)
