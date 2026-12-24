@@ -9,8 +9,8 @@ const [X0, Z0, X1, Z1] = FOREST.bounds;
 /** x, z, width, depth of the land the map covers. */
 export const SPLAT_BOX = [X0, Z0, X1 - X0, Z1 - Z0];
 
-/** trees: [{ x, z, h, kind }]; deck: where the path meets the jetty. */
-export function paintSplat(trees, { deck }) {
+/** trees: [{ x, z, h, kind }]; deck: where the path meets the jetty; door: the foot of the cabin's steps. */
+export function paintSplat(trees, { deck, door }) {
   const W = 1024, H = Math.round((W * SPLAT_BOX[3]) / SPLAT_BOX[2]), k = W / SPLAT_BOX[2], c = document.createElement("canvas"), r = rng(616);
   c.width = W; c.height = H;
   const g = c.getContext("2d"), X = (x) => (x - X0) * k, Z = (z) => (z - Z0) * k;
@@ -40,6 +40,7 @@ export function paintSplat(trees, { deck }) {
   const shore = [2.75, 2.5, 2.25].map((a) => [POND.x + Math.cos(a) * (POND.rx + 5), POND.z + Math.sin(a) * (POND.rz + 5)]);
   path([[deck[0] - 9, deck[1] - 4], [deck[0] - 3, deck[1]], [deck[0] + 1.5, deck[1]]], 1.5);
   path([[deck[0] - 3, deck[1]], ...shore], 1.2);
+  path([door, [(door[0] + shore[0][0]) / 2 + 0.3, (door[1] + shore[0][1]) / 2 + 0.6], [shore[0][0] + 0.6, shore[0][1] + 0.8]], 0.8);
   path([0.2, 0.55, 0.9, 1.25, 1.55].map((a) => [POND.x + Math.cos(a) * (POND.rx + 4.5), POND.z + Math.sin(a) * (POND.rz + 4.5)]).concat([[80, -266], [90, -252], [94, -236]]), 1.3);
   const t = new THREE.CanvasTexture(c);
   t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4;

@@ -395,9 +395,10 @@ export class Batch {
  *  isGrass(x, z): true on open grass (cleared, unpaved)
  *  height(x, z):  terrain height offset (forest hills)
  *  nearRadius:    detailed trees up to here, simpler ones beyond; tufts: how many grass tufts to try
+ *  clear(x, z):   true where nothing may grow (the rest of the forest stays as it is); ornamental ones marked `keep` do
  *  ornamental:    [{ x, z, kind: "broadleaf" | "spruce" | "bush", h }] park trees near the buildings (cast shadows)
  */
-export function createVegetation({ tex, y0, outside, isGrass, height, ornamental = [], center = [0, 10], radius = 215, nearRadius = 85, tufts = 4200, tuftShade = 1, tuftBox = [center[0] - 95, center[1] - 70, 190, 150], density = 1, shadowRadius = 0, conifers = 0.42, focus = center }) {
+export function createVegetation({ tex, y0, outside, isGrass, height, ornamental = [], center = [0, 10], radius = 215, nearRadius = 85, tufts = 4200, tuftShade = 1, tuftBox = [center[0] - 95, center[1] - 70, 190, 150], density = 1, shadowRadius = 0, clear = () => false, conifers = 0.42, focus = center }) {
   const group = new THREE.Group();
   group.name = "vegetation";
   const needles = tex.needles, leaves = tex.leaves, tuftT = tex.tuft;
@@ -432,14 +433,18 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
   })();
 
   const batches = new Map(), trees = [];
+  const nowhere = { add() {} };
+  let skip = false;
   const batch = (key, geo, mat, shadow) => {
+    if (skip) return nowhere;
     const k = key + (shadow ? ":s" : "");
     if (!batches.has(k)) batches.set(k, new Batch(geo, mat, { shadow }));
     return batches.get(k);
   };
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
   const col = (h, s, l) => new THREE.Color().setHSL(h, s, l);
-  const place = (kind, x, z, h, r, lod, shadow) => {
+  const place = (kind, x, z, h, r, lod, shadow, keep = false) => {
+    skip = !keep && clear(x, z);
     const y = y0 + height(x, z) - 0.05;
     Q.setFromAxisAngle(UP, r() * Math.PI * 2);
     if (kind === "bush") {
@@ -448,7 +453,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
       batch("bush", bushGeo, matLeaf, shadow).add(M4.clone(), col(0.24 + r() * 0.06, 0.25 + r() * 0.2, 0.62 + r() * 0.2));
       return;
     }
-    trees.push({ x, z, h, kind });
+    if (!skip) trees.push({ x, z, h, kind });
     const v = (r() * 3) | 0, vv = variants[kind][v][lod];
     S.set(h * (0.9 + r() * 0.25), h, h * (0.9 + r() * 0.25));
     M4.compose(P.set(x, y, z), Q, S);
@@ -485,7 +490,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     }
   }
   // ---- park trees near the buildings (they cast shadows)
-  for (const o of ornamental) place(o.kind, o.x, o.z, o.h, r, 0, true);
+  for (const o of ornamental) place(o.kind, o.x, o.z, o.h, r, 0, true, o.keep);
 
   // ---- grass tufts on the open grass, ferns / tufts along the forest floor edge
   const tg = tuftGeo();
@@ -498,6 +503,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     const s = onGrass ? 0.25 + r() * 0.35 : 0.35 + r() * 0.45;
     Q.setFromAxisAngle(UP, r() * Math.PI);
     M4.compose(P.set(x, y0 + height(x, z) - 0.02, z), Q, S.set(s * (1 + r() * 0.6), s, s * (1 + r() * 0.6)));
+    skip = clear(x, z, true);
     batch("tuft", tg, matTuft, false).add(M4.clone(), (onGrass ? col(0.22 + r() * 0.06, 0.35, 0.6 + r() * 0.25) : col(0.25 + r() * 0.05, 0.3, 0.45 + r() * 0.2)).multiplyScalar(tuftShade));
   }
 

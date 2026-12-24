@@ -14,6 +14,7 @@ import { ROCK_PARS, createRocks, rockMaterial, rockUniforms } from "./rock-forma
 import { WATER_Y, createRiver } from "./river.js";
 import { createWaterfalls } from "./waterfall.js";
 import { createFish } from "./fish.js";
+import { CABIN, byCabin, cabinGap, createCabin } from "./cabin.js";
 import { SPLAT_BOX, paintSplat } from "./splat-map.js";
 import { waterUniforms } from "./water-shaders.js";
 
@@ -125,6 +126,19 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     root.add(jetty);
   }
 
+  // ---------------------------------------------------------------- the cabin beside the path to the jetty, and the trees it stands among
+  const cabin = createCabin({ y: Y + Math.max(...[[2.4, 2.4], [2.4, -2.4], [-2.4, 2.4], [-2.4, -2.4], [5, 0]].map(([a, b]) => height(...byCabin(a, b)))) - 0.05, detailTex: mats.detailTex, snowy: (m) => snowy(m, season.uSnow) });
+  root.add(cabin.root);
+  const cabinTrees = [[-7.2, 3.4, "broadleaf", 13], [-3.6, 7.2, "broadleaf", 11], [-7.4, -2.4, "spruce", 17], [-5.2, -7.0, "broadleaf", 11], [1.0, -9.0, "broadleaf", 8], [-9.5, 7.5, "spruce", 19], [-9.5, -6.5, "spruce", 14], [2.0, 6.6, "bush", 1.5],
+    [2.6, -4.1, "bush", 0.85], [4.6, -4.0, "bush", 0.7], [5.0, 4.0, "bush", 0.6], [5.4, -6.4, "bush", 1.3], [-0.8, -4.4, "bush", 0.8]]
+    .map(([front, right, kind, h]) => { const [x, z] = byCabin(front, right); return { x, z, kind, h, keep: true }; });
+  /** Open ground round the cabin, and towards the lake and the first view of it. */
+  const yard = (x, z, low = false) => {
+    if (cabinGap(x, z) < (low ? 0 : 3.2)) return true;
+    const [ax, az] = [(x - CABIN.x) * 0.72 + (z - CABIN.z) * 0.69, (x - CABIN.x) * 0.69 - (z - CABIN.z) * 0.72];
+    return !low && ax > 0 && ax < 17 && Math.abs(az) < 6;
+  };
+
   // ---------------------------------------------------------------- water
   const river = createRiver({ height, stones: rocks.inWater, shared }), falls = createWaterfalls({ shared });
   const fish = createFish({ height, stones: rocks.inWater, shared });
@@ -150,12 +164,14 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     const c = COURSE[(r() * COURSE.length) | 0], s = r() < 0.5 ? -1 : 1, d = c.w + 2 + r() * 4, x = c.x - c.tz * s * d, z = c.z + c.tx * s * d;
     if (water(x, z).sd > 1.4 && !onDeck(x, z) && steep(x, z) < 1.1 && glade(x, z) > -3) big.push({ x, z, kind: "bush", h: 0.6 + r() * 0.8 });
   }
+  big.push(...cabinTrees);
   const veg = createVegetation({
+    clear: yard,
     tex: tex.surf, y0: Y, height, outside: room, isGrass: (x, z) => glade(x, z) < 1 && water(x, z).sd > 1.1 && !onDeck(x, z), center: [66, -372], radius: 172, focus: [[68, -298, 0], [SOURCE.x, SOURCE.z + 8, 16]], nearRadius: 42, shadowRadius: 48, conifers: 0.36, density: FOREST.treeDensity,
     ornamental: big, tufts: 7000, tuftShade: 0.5, tuftBox: [-20, -372, 170, 136],
   });
   root.add(veg.group);
-  splat.uSplat.value = paintSplat(veg.trees, { deck: [JETTY.x0, JETTY.z] });
+  splat.uSplat.value = paintSplat(veg.trees, { deck: [JETTY.x0, JETTY.z], door: byCabin(6.8, 0) });
 
   // ferns: rosettes of arched fronds, thick along the water and under the edge of the trees
   const ferns = new THREE.Group();
@@ -175,7 +191,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     const apart = spaced(0.62);
     for (let i = 0, n = 0; i < 14000 && n < 1500 * FOREST.treeDensity; i++) {
       const c = COURSE[(r() * COURSE.length) | 0], s = r() < 0.5 ? -1 : 1, d = c.w + 0.9 + r() * r() * 15, x = c.x - c.tz * s * d, z = c.z + c.tx * s * d;
-      if (x < -60 || taken(x, z) || onDeck(x, z) || noise2(x * 0.16, z * 0.16) < 0.42 || water(x, z).sd < 0.9 || steep(x, z) > 1.3 || !apart(x, z)) continue;
+      if (x < -60 || taken(x, z) || onDeck(x, z) || noise2(x * 0.16, z * 0.16) < 0.42 || water(x, z).sd < 0.9 || steep(x, z) > 1.3 || !apart(x, z) || cabinGap(x, z) < 0.3) continue;
       const h = 0.55 + r() * 0.75;
       batch.add(new THREE.Matrix4().compose(V(x, Y + height(x, z) - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35)), V(h, h * (0.8 + r() * 0.4), h)), new THREE.Color().setHSL(0.22 + r() * 0.07, 0.3 + r() * 0.25, 0.5 + r() * 0.28));
       n++;
@@ -243,7 +259,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), pool = new THREE.Sphere(V(POND.x, WATER_Y, POND.z), POND.rx * 1.2), heart = V(68, Y + 10, FALLS[1].z);
   let time = 0, hq = false, tick = 0;
   return {
-    root, river, falls, rocks, fish, WATER_Y,
+    root, river, falls, rocks, fish, cabin, WATER_Y,
     setQuality(high) {
       hq = FOREST.quality === "auto" ? high : FOREST.quality === "high";
       river.setMirrorSize(hq ? 1024 : 384);
@@ -254,11 +270,13 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       const close = dist < 420;                          // from the plant and the office only the hill shows, through the haze
       river.mesh.visible = falls.group.visible = rocks.group.visible = close;
       ferns.visible = jetty.visible = dist < 150;
+      cabin.root.visible = dist < 260;
       pts.visible = fish.root.visible = false;
       if (!close) return;
       rocks.setDistance(dist);
       falls.setDetail(dist, hq);
       const { day, night } = seasons.light;
+      cabin.update(night, shared.uIce.value);
       const dir = shared.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
       shared.uSun.value.copy(sun.color).multiplyScalar(sun.intensity * (dir.y > 0 ? 1 : 0));
       shared.uTime.value = time % 3600;
