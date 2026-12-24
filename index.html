@@ -1014,7 +1014,7 @@
   </div>
   <script>
     (() => {
-      const HASH = '2010fc71f0c597040eb0342d7cdde89b15f42927ac38dbc6c0efbb517d23c0a6';
+      const HASH = 'fefc60e586d0b9bd5067adb5ec8f3b98b755157934a6cb19786fa03eccfb8971';
       const gate = document.getElementById('gate'), form = gate.querySelector('form'), input = gate.querySelector('input'), err = gate.querySelector('.err');
       const add = src => new Promise((ok, fail) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => { t.remove(); fail(new Error(src)); }; document.body.appendChild(t); });
       // the list of pages (regenerate with assets/build-pages.py), then the page itself; the form goes once it is there
