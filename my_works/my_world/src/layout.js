@@ -148,4 +148,27 @@ export const OFFICE = {
 
 // ---------------------------------------------------------------- the pond the fire helicopter fills its bucket from
 // (a meadow in the forest north-west of the runway, ~100 m upwind of the summer wildfire)
-export const POND = { x: 70, z: -292, rx: 21, rz: 13, clearing: [36, -318, 104, -266] };
+export const POND = { x: 70, z: -292, rx: 21, rz: 13, clearing: [44, -303, 96, -272] };   // the falls pour into it, the river leaves it
+
+// ---------------------------------------------------------------- the waterfall forest (north of the runway)
+// A wooded hill with a river that drops over two cliffs into a plunge pool and runs on west through the forest.
+export const FOREST = {
+  bounds: [-150, -610, 290, -235],       // x0, z0, x1, z1 of the reshaped land, metres
+  terrainHeight: 1,                      // strength of the hills behind the falls (the cliffs follow the falls)
+  falls: { upper: { drop: 7, width: 6 }, main: { drop: 16, width: 11 } },
+  source: { x: 66, z: -391, rx: 15, rz: 11 },     // the pond on the hilltop that overflows into the river
+  river: { width: 7, depth: 1.1, flowSpeed: 1 },
+  treeDensity: 1,
+  rockDensity: 1,
+  foam: 1,
+  mist: 1,
+  quality: "auto",                       // "auto" follows the page's Fast / High switch; or "low" / "high"
+  opening: { pos: [112, 66, -204], target: [70, 5, -300] },     // where the first view starts, settling into places.forest
+  places: {
+    source: { pos: [80, 36.5, -355], target: [65, 25.5, -386] },
+    forest: { pos: [92, 40, -234], target: [68, 6.5, -304] },
+    falls: { pos: [62, 3.4, -263], target: [70, 7.6, -306] },
+    aerial: { pos: [58, 104, -262], target: [68, 2, -306] },
+    river: { pos: [26, 6.5, -250], target: [58, 1.5, -284] },
+  },
+};

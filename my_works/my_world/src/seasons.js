@@ -122,6 +122,7 @@ void main() {
     q = mat2(c, -s, s, c) * q;
     q.y *= 0.55 + 0.45 * abs(sin(vRot * 0.7));               // tumbling leaf / petal seen edge-on at times
     float r = length(q * vec2(1.0, 1.9));
+    if (uShape > 1.1) r *= 1.12 - 0.3 * cos(atan(q.y * 1.9, q.x) * 5.0);    // autumn leaves: five lobes
     a = smoothstep(0.42, 0.3, r);
   }
   a *= vAlpha * uAmount;
@@ -194,7 +195,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   const S = site.season;
   const fx = {
     snow: particles(9000, { size: 0.09, fall: 1.1, spin: 0, shape: 0, a: 0xffffff, b: 0xe8f0ff, box: [110, 50, 110] }),
-    leaves: particles(1400, { size: 0.16, fall: 1.4, spin: 1.2, shape: 1, a: 0xd9731c, b: 0xb8351a, box: [110, 40, 110] }),
+    leaves: particles(1400, { size: 0.16, fall: 1.4, spin: 1.2, shape: 1.25, a: 0xd9731c, b: 0xb8351a, box: [110, 40, 110] }),
     petals: particles(1100, { size: 0.08, fall: 0.6, spin: 1.6, shape: 1, a: 0xffd6e2, b: 0xfff6f2, box: [100, 34, 100] }),
     rain: particles(14000, { size: 0.55, fall: 11, spin: 0, shape: 2, a: 0xc9d4de, b: 0xaebccb, box: [100, 44, 100] }),
   };

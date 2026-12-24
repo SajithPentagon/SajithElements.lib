@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="sea" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7fd0ff"/><stop offset=".5" stop-color="#2a86d8"/><stop offset="1" stop-color="#0b2f6b"/></radialGradient>
+    <radialGradient id="shade" cx=".35" cy=".3" r=".78"><stop offset=".55" stop-color="#001a3d" stop-opacity="0"/><stop offset="1" stop-color="#001a3d" stop-opacity=".55"/></radialGradient>
+    <clipPath id="disc"><circle cx="32" cy="32" r="29"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#sea)"/>
+  <g clip-path="url(#disc)" fill="#57b65a">
+    <path d="M7 17C12 8 22 3 30 5l4 4-5 3 2 4-6 3-2 5-5 1 1 5-5-2-5-5Z"/>
+    <path d="M17 33l7-1 7 5 3 5-4 5-2 7-4 6-4-7-1-8-4-6Z"/>
+    <path d="M38 17l6-5 9 1 9 10v16l-6-3-3 6-3 9-5 5-4-7 1-7-6-3-2-8 5-5-3-4Z"/>
+    <path d="M22 61l10-3 12 2-10 5Z" fill="#eef7ff"/>
+  </g>
+  <circle cx="32" cy="32" r="29" fill="url(#shade)"/>
+</svg>

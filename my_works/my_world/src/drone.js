@@ -4,8 +4,8 @@
 //  - Drone camera: fly with the arrow keys (or W A S D) the way the camera looks (look up and go forward to climb),
 //    turn and tilt it by moving the mouse (the pointer is captured while flying; touch screens drag), rise and sink straight up/down with Space / E and C / Q,
 //    Shift to go faster, Esc (or the Exit button) to hand back. On touch screens a pad and up/down buttons appear.
-//  - It never passes through anything: every move is swept against the scene's solid meshes (and the ground),
-//    and slides along whatever it meets.
+//  - It never passes through or under anything: it climbs over what is ahead (camera-guard.js), and every move is
+//    swept against the scene's solid meshes too, going up whatever it still meets.
 import * as THREE from "three";
 import { YARD_Y } from "./layout.js";
 
@@ -51,7 +51,7 @@ function buildModel() {
   return { group: g, rotors, hit, ledF, ledB };
 }
 
-export function createDrone({ scene, camera, controls, director, canvas, height }) {
+export function createDrone({ scene, camera, controls, director, canvas, height, guard }) {
   const { group, rotors, hit, ledF, ledB } = buildModel();
   const root = new THREE.Group();
   root.add(group);
@@ -196,7 +196,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
   const offs = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
   const side = new THREE.Vector3(), upv = new THREE.Vector3();
   let bumped = 0;
-  /** Move p by d without entering anything: stop short of a surface and slide along it. */
+  /** Move p by d without entering anything: stop short of a surface and go up it (or, coming down on it, slide along). */
   const sweep = (p, d) => {
     for (let pass = 0; pass < 3; pass++) {
       const len = d.length();
@@ -214,6 +214,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
       if (!best) { p.add(d); return; }
       const go = Math.max(0, best.d - R);
       p.addScaledVector(dir, go);
+      if (Math.hypot(dir.x, dir.z) > 0.35 && pass < 2) { d.set(0, len - go, 0); continue; }
       bumped = 0.35;
       // what is left of the move, minus the part pushing into the surface
       d.addScaledVector(dir, -go);
@@ -398,6 +399,8 @@ export function createDrone({ scene, camera, controls, director, canvas, height 
       if ((collT -= dt) <= 0) { collT = 1.5; buildColliders(); }
       const step = V.copy(vel).multiplyScalar(dt).clone();
       sweep(pos, step);
+      const up = guard.rise(pos, vel, dt);
+      if (up > 0) { pos.y += up; if (vel.y < 0) vel.y = 0; }
       const gy = groundY(pos.x, pos.z) + R + 0.4;
       if (pos.y < gy) { pos.y = gy; if (vel.y < 0) vel.y = 0; }
       pos.y = Math.min(pos.y, 320);

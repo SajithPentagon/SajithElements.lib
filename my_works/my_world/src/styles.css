@@ -69,7 +69,6 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .brand-mark { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; font: 600 28px/1 inherit; color: var(--ink); background: var(--solid); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 -2px 6px rgba(0, 0, 0, 0.12); }
 .brand-mark.small { width: 36px; height: 36px; font-size: 16px; margin: 0; box-shadow: none; }
 .loader-title { font: 300 28px/1.15 inherit; letter-spacing: -0.01em; }
-.loader-sub { color: var(--muted); font-size: 13px; margin: 6px 0 22px; }
 .loader-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .loader-bar span { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--solid); transition: width 0.25s ease; }
 .loader-step { margin-top: 12px; font-size: 12px; color: var(--muted); }
@@ -360,13 +359,8 @@ body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 72px); }
 .saturn::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 4px; margin-top: -2px; border-radius: 50%; border: 1.5px solid rgba(235, 210, 160, 0.75); transform: rotate(-18deg); }
 .ld-sun { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border-radius: 50%; transform: rotateX(-70deg); background: radial-gradient(circle at 40% 40%, #fffbe6, #ffd34d 40%, #ff8a1f 75%, #e0520c); box-shadow: 0 0 30px 8px rgba(255, 170, 60, 0.65), 0 0 90px 30px rgba(255, 120, 30, 0.25); animation: ld-sun 3s ease-in-out infinite; }
 @keyframes ld-sun { 50% { box-shadow: 0 0 40px 12px rgba(255, 180, 70, 0.75), 0 0 120px 40px rgba(255, 120, 30, 0.3); } }
-#loader .loader-title { font-size: 34px; font-weight: 300; letter-spacing: -0.02em; color: #fff; }
+#loader .loader-title { font-size: 34px; font-weight: 300; letter-spacing: -0.02em; color: #fff; margin-bottom: 26px; }
 #loader .loader-title b { font-weight: 600; background: linear-gradient(90deg, #7cc4ff, #ffb36b); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#loader .loader-sub { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 12px 0 26px; }
-.ld-chip { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); animation: ld-chip 3.6s ease-in-out infinite; }
-.ld-chip:nth-of-type(2) { animation-delay: 1.2s; } .ld-chip:nth-of-type(3) { animation-delay: 2.4s; }
-@keyframes ld-chip { 0%, 60%, 100% { color: rgba(255, 255, 255, 0.72); border-color: rgba(255, 255, 255, 0.16); } 20% { color: #fff; border-color: rgba(124, 196, 255, 0.8); box-shadow: 0 0 16px rgba(124, 196, 255, 0.35); } }
-.ld-sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
 #loader .loader-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
 #loader .loader-bar span { background: linear-gradient(90deg, #4fd18b, #7cc4ff 50%, #ffb36b); box-shadow: 0 0 12px rgba(124, 196, 255, 0.7); position: relative; }
 .ld-foot { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
@@ -417,3 +411,18 @@ body.drone-mode #scene:active { cursor: grabbing; }
 .dh-snd svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .dh-snd .off { display: none; } .dh-snd.muted .off { display: inline; } .dh-snd.muted .on { display: none; }
 .dh-snd + .dh-exit { margin-left: 0; }
+
+/* four places on a phone: tighter buttons so the bar fits without scrolling */
+@media (max-width: 480px) {
+  body.minimal .places { gap: 0; padding: 4px; }
+  body.minimal .places button { padding: 0 8px; gap: 5px; font-size: 12px; }
+  body.minimal .places button svg { width: 16px; height: 16px; }
+}
+
+/* ---------- changing sections: the scene blurred under a simple progress note ---------- */
+#veil { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; opacity: 0; visibility: hidden; background: rgba(12, 18, 26, 0.32); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: opacity 0.3s ease, visibility 0s 0.3s; }
+#veil.on { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
+.veil-box { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+.veil-ring { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.28); border-top-color: #fff; animation: veil-turn 0.9s linear infinite; }
+@keyframes veil-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .veil-ring { animation-duration: 3s; } }

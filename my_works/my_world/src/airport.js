@@ -2,7 +2,7 @@
 // driven by the same frame loop. Runway 27 with markings and lights, a parallel taxiway, an apron with
 // two jet-bridge stands, two business-jet stands and a remote stand, the terminal, an ATC tower with a
 // turning radar, three open hangars, helipads, a perimeter security fence with a guarded entrance, a
-// landside forecourt, roads, lamps and trees. Traffic: airliners and business jets push back, taxi, take
+// landside forecourt, roads, lamps and trees. Traffic: DC-8s, private jets and a fighter push back, taxi, take
 // off and climb out over the forest; others approach from the east, land, vacate and taxi to a stand;
 // a business jet is towed in and out of a hangar; helicopters spin up, lift off, hover and fly away, or
 // arrive, hover and land; tugs with baggage trains circle the apron; cars drive in to the terminal.
@@ -29,17 +29,19 @@ const LANE = -100;                     // apron taxilane
 const CONN = { rwyW: 158, rwyE: 432, apW: 185, apE: 370 };
 const TERMINAL = { x: 235, z: -14 };
 const STANDS = [
-  { id: "S1", kind: "airliner", x: 215, z: -63 },
-  { id: "S2", kind: "airliner", x: 255, z: -63 },
-  { id: "B1", kind: "bizjet", x: 287, z: -55 },
-  { id: "B2", kind: "bizjet", x: 309, z: -55 },
+  { id: "S1", kind: "dc8", x: 215, z: -63 },
+  { id: "S2", kind: "dc8", x: 255, z: -63 },
+  { id: "B1", kind: "pc24", x: 287, z: -55 },
+  { id: "B2", kind: "rafale", x: 309, z: -55 },
 ];
 const HANGARS = [355, 400, 445];
 const HANGAR_Z = -10;
 const PADS = [{ x: 138, z: -45 }, { x: 138, z: -85 }, { x: 165, z: -65 }];
 const TYPES = {
-  airliner: { nose: 17.05, vr: 31, accTO: 2.3, climb: 0.26, vapp: 33, glide: 0.105 },
-  bizjet: { nose: 7.25, vr: 27, accTO: 3.0, climb: 0.3, vapp: 28, glide: 0.11 },
+  // nose: metres ahead of the centre; vr: lift-off speed; push: pushback length; look: wheelbase; tug: needs a stand tug
+  dc8: { name: "DC-8", nose: 17.05, vr: 32, accTO: 2.1, climb: 0.23, vapp: 33, glide: 0.1, push: 30, look: 13.6, tug: true },
+  pc24: { name: "PC-24 private jet", nose: 8.4, vr: 27, accTO: 3.0, climb: 0.3, vapp: 28, glide: 0.11, push: 18, look: 6.2 },
+  rafale: { name: "Rafale fighter", nose: 7.9, vr: 38, accTO: 6.5, climb: 0.55, vapp: 36, glide: 0.11, push: 18, look: 4.8 },
 };
 
 // ---------------------------------------------------------------- routes: polylines with rounded corners
@@ -171,6 +173,7 @@ class Pool {
   constructor(root, count, parent, { tint } = {}) {
     this.a = new InstancedAsset(root, count);
     parent.add(this.a.group);
+    for (const im of this.a.meshes) im.userData.moving = true;
     this.tint = tint ? this.a.meshes.filter((im) => im.material.name === tint) : [];
     for (const im of this.tint) { for (let i = 0; i < count; i++) im.setColorAt(i, new THREE.Color(1, 1, 1)); im.instanceColor.needsUpdate = true; }
   }
@@ -335,8 +338,8 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   place("guard_cabin", 240, 29);
   place("guard_cabin", 211, 18, Math.PI);
   const sock = place("windsock", 130, -112);
-  // jet bridges: swing onto the front door of a parked airliner, park clear of the stand otherwise
-  const bridges = STANDS.filter((s) => s.kind === "airliner").map((st) => {
+  // jet bridges: swing onto the front door of a parked DC-8, park clear of the stand otherwise
+  const bridges = STANDS.filter((s) => TYPES[s.kind].tug).map((st) => {
     const g = new THREE.Group();
     const rx = st.x + 8.5, rz = -27.5, door = [st.x + 2.6, st.z + 13];
     const dx = door[0] - rx, dz = door[1] - rz, len = Math.hypot(dx, dz);
@@ -428,30 +431,41 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   staticModel(M.street_lamp, lampList, root);
 
   // ======== parked aircraft, vehicles and props
-  const airPool = new Pool(M.airliner, 8, root);
-  const airGear = new Pool(M.airliner_gear, 8, root);
-  const bizPool = new Pool(M.bizjet, 7, root);
-  const bizGear = new Pool(M.bizjet_gear, 7, root);
-  const pools = { airliner: [airPool, airGear], bizjet: [bizPool, bizGear] };
-  let heliPaint = null;
-  M.helicopter.traverse((o) => { if (o.isMesh && o.material.name === "heli_paint") heliPaint = o.material; });
-  heliPaint?.color.setRGB(1, 1, 1);
-  const heliPool = new Pool(M.helicopter, 5, root, { tint: "heli_paint" });
-  const rotorPool = new Pool(M.heli_rotor, 5, root);
-  const tailPool = new Pool(M.heli_tail_rotor, 5, root);
+  const pools = {};
+  // the DC-8, the private jet and the fighter (its model comes without wheels: give it some)
+  const fighterGear = () => {
+    const g = new THREE.Group(), leg = new THREE.MeshStandardMaterial({ color: 0xb9bdc0, roughness: 0.45, metalness: 0.5 }), tyre = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.9 });
+    const strut = (x, z, h, w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w * 0.8, h, 10), leg); m.position.set(x, 0.3 + h / 2, z); g.add(m); };
+    const wheel = (x, z, rad, w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, w, 20).rotateX(Math.PI / 2), tyre), hub = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.5, rad * 0.5, w * 1.08, 14).rotateX(Math.PI / 2), leg); for (const o of [m, hub]) { o.position.set(x, rad, z); g.add(o); } };
+    strut(3.4, 0, 1.6, 0.07); wheel(3.4, -0.17, 0.28, 0.16); wheel(3.4, 0.17, 0.28, 0.16);
+    for (const s of [-1, 1]) { strut(-1.4, s * 1.2, 1.4, 0.1); wheel(-1.4, s * 1.42, 0.4, 0.26); }
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  };
+  for (const [kind, model, n] of [["dc8", "jet_dc8", 6], ["pc24", "jet_pc24", 5], ["rafale", "jet_rafale", 2]]) {
+    const P = assets.parts(model);
+    pools[kind] = [new Pool(P.body, n, root), new Pool(P.gear ?? fighterGear(), n, root)];
+  }
+  // helicopters: MD 500 and the blue and white civilian one, each as body + main rotor + tail rotor
+  const heliKinds = Object.fromEntries([["md500", "heli_md500", 2], ["civil", "heli_civil", 2]].map(([k, model, n]) => {
+    const P = assets.parts(model);
+    return [k, { axes: P.axes, body: new Pool(P.body, n, root), rotor: new Pool(P.rotor, n, root), tail: new Pool(P.tail, n, root) }];
+  }));
   const tugPool = new Pool(M.tug, 7, root);
   const cartPool = new Pool(M.baggage_cart, 8, root);
   const carModels = ["car_sedan", "car_hatch", "car_suv", "car_pickup"];
   const carPools = Object.fromEntries(carModels.map((n) => [n, new Pool(M[n], 12, root, { tint: "car_paint" })]));
-  const allPools = [airPool, airGear, bizPool, bizGear, heliPool, rotorPool, tailPool, tugPool, cartPool, ...Object.values(carPools)];
+  const allPools = [...Object.values(pools).flat(), ...Object.values(heliKinds).flatMap((k) => [k.body, k.rotor, k.tail]), tugPool, cartPool, ...Object.values(carPools)];
 
   const setStatic = (pool, x, z, yaw, y = Y) => { const i = pool.alloc(); pool.set(i, x, y, z, yaw, 0, 0); return i; };
   const parkPlane = (kind, x, z, yaw, y = Y) => { const [b, g] = pools[kind]; setStatic(b, x, z, yaw, y); setStatic(g, x, z, yaw, y); };
-  parkPlane("airliner", 400, HANGAR_Z, Math.PI / 2, Y + 0.05);                  // in maintenance, hangar 2
-  parkPlane("airliner", 430, -80, Math.PI);                                     // remote stand
-  parkPlane("bizjet", 452, -9, Math.PI / 2, Y + 0.05);                           // hangar 3
-  setStatic(heliPool, 434, -13, Math.PI / 2 + 0.3, Y + 0.05);
-  setStatic(rotorPool, 434, -13, Math.PI / 2 + 0.7, Y + 3.1);
+  parkPlane("dc8", 400, HANGAR_Z, Math.PI / 2, Y + 0.05);                  // in maintenance, hangar 2
+  parkPlane("dc8", 430, -80, Math.PI);                                     // remote stand
+  parkPlane("pc24", 452, -9, Math.PI / 2, Y + 0.05);                           // hangar 3
+  {                                                                              // an MD 500 in hangar 3
+    const K = heliKinds.md500, m = compose(new THREE.Matrix4(), 434, Y + 0.05, -13, Math.PI / 2 + 0.3), at = (v, yaw = 0) => m.clone().multiply(compose(_m, ...v, yaw));
+    K.body.setM(K.body.alloc(), m); K.rotor.setM(K.rotor.alloc(), at(K.axes.mast, 0.4)); K.tail.setM(K.tail.alloc(), at(K.axes.tail));
+  }
   setStatic(tugPool, 405, -30, 0.2);
   setStatic(cartPool, 428, -32, 0);
   setStatic(cartPool, 431.4, -32, 0);
@@ -481,7 +495,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   // ======== emissive materials that brighten at night
   const glow = [...lensBase];
   const seen = new Set();
-  for (const name of ["terminal", "control_tower", "hangar", "flood_mast", "guard_cabin", "taxi_sign", "airliner", "bizjet", "helicopter", "tug", "radar_mast"]) {
+  for (const name of ["terminal", "control_tower", "hangar", "flood_mast", "guard_cabin", "taxi_sign", "tug", "radar_mast"]) {
     M[name].traverse((o) => {
       const m = o.material;
       if (!o.isMesh || seen.has(m) || !m.emissive || m.emissive.getHex() === 0) return;
@@ -497,7 +511,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const planes = [];
   const makePlane = (kind) => {
     const [b, g] = pools[kind];
-    const p = { kind, T: TYPES[kind], body: b.alloc(), gear: g.alloc(), m: new Mover({ look: kind === "airliner" ? 13.6 : 5.6, yawRate: 3 }), gearDown: true, stand: null, alive: true };
+    const p = { kind, T: TYPES[kind], body: b.alloc(), gear: g.alloc(), m: new Mover({ look: TYPES[kind].look, yawRate: 3 }), gearDown: true, stand: null, alive: true };
     planes.push(p);
     return p;
   };
@@ -511,26 +525,28 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     st.plane = p; st.since = 0; p.stand = st;
     Object.assign(p.m, { x: st.x, z: st.z, yaw: -Math.PI / 2, alt: 0, pitch: 0, v: 0 });
   };
-  // stand tugs (airliner stands): wait in front of the stand, push the aircraft back, drive home
-  const tugs = stands.filter((s) => s.kind === "airliner").map((st) => {
+  // stand tugs (DC-8 stands): wait in front of the stand, push the aircraft back, drive home
+  const tugs = stands.filter((s) => TYPES[s.kind].tug).map((st) => {
     const t = { st, idx: tugPool.alloc(), m: new Mover({ look: 1.4, yawRate: 5 }), attached: null };
-    Object.assign(t.m, { x: st.x, z: st.z + TYPES.airliner.nose + 2.0, yaw: Math.PI / 2 });
+    Object.assign(t.m, { x: st.x, z: st.z + TYPES.dc8.nose + 2.0, yaw: Math.PI / 2 });
     return t;
   });
   const tugOf = (st) => tugs.find((t) => t.st === st);
 
   // ---- the movement script for each operation
-  let op = null, opGap = 4, lastOp = "arrival", opCount = 0;
+  let op = null, opGap = 4, opCount = 0;
+  // the round: each aircraft leaves, flies, lands and parks on its own stand again, one movement at a time
+  const ROUND = ["-S2", "-B1", "+S2", "-B2", "+B1", "-S1", "+B2", "+S1"];      // - departs, + comes back
   const say = (s) => { status.text = s; };
   const status = { text: "Airport open" };
 
   function depart(st) {
-    const p = st.plane, T = p.T, sx = st.x, push = p.kind === "airliner" ? 30 : 18;
+    const p = st.plane, T = p.T, sx = st.x, push = T.push;
     op = { kind: "departure", plane: p };
     st.plane = null; p.stand = null;
     const tug = tugOf(st);
     const m = p.m;
-    const name = p.kind === "airliner" ? "Airliner" : "Business jet";
+    const name = T.name;
     say(`${name} pushing back from stand ${st.id}`);
     m.go({ wait: 3.5, onStart: () => { if (tug) tug.attached = p; } });
     m.go({ route: new Route([[sx, st.z], [sx, LANE], [sx - push, LANE]], { r: 14, dec: 0.4 }), reverse: true, vmax: 1.7, acc: 0.3, dec: 0.4 });
@@ -564,7 +580,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     const p = makePlane(kind), T = p.T, m = p.m;
     op = { kind: "arrival", plane: p };
     st.plane = p; p.stand = st; st.since = -999;
-    const name = kind === "airliner" ? "Airliner" : "Business jet";
+    const name = T.name;
     const xTD = 400, x0 = 880;
     say(`${name} on final approach, runway 27`);
     m.go({
@@ -582,7 +598,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   }
 
   // ---- hangar tow: a business jet is towed out of hangar 1 and back in
-  const hangarJet = makePlane("bizjet");
+  const hangarJet = makePlane("pc24");
   const hTug = { idx: tugPool.alloc(), m: new Mover() };
   const HX = HANGARS[0], HIN = HANGAR_Z - 4, HOUT = -50;
   Object.assign(hangarJet.m, { x: HX, z: HIN, yaw: Math.PI / 2 });
@@ -593,13 +609,12 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   };
 
   // ---- helicopters: two working pads, one parked machine
-  const heliCols = [new THREE.Color(0.85, 0.12, 0.09), new THREE.Color(0.12, 0.25, 0.55), new THREE.Color(0.95, 0.72, 0.1), new THREE.Color(0.16, 0.3, 0.22)];
   const helis = [];
-  const makeHeli = (col) => ({ body: heliPool.alloc(col), rotor: rotorPool.alloc(), tail: tailPool.alloc(), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, ang: r() * TAU, legs: [], t: 0, pad: null });
-  const parked = makeHeli(heliCols[3]);
+  const makeHeli = (kind) => ({ K: heliKinds[kind], body: heliKinds[kind].body.alloc(), rotor: heliKinds[kind].rotor.alloc(), tail: heliKinds[kind].tail.alloc(), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, ang: r() * TAU, legs: [], t: 0, pad: null });
+  const parked = makeHeli("civil");
   Object.assign(parked, { x: PADS[2].x, z: PADS[2].z, yaw: 0.6 });
   helis.push(parked);
-  const padHeli = [makeHeli(heliCols[0]), makeHeli(heliCols[1])];
+  const padHeli = [makeHeli("md500"), makeHeli("civil")];
   padHeli.forEach((h, i) => { Object.assign(h, { x: PADS[i].x, z: PADS[i].z, yaw: Math.PI * 0.75, pad: i }); helis.push(h); });
   padHeli[1].spin = 0.35;                                       // ground idle
   const padBusy = [true, true];
@@ -683,16 +698,12 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     // ---- fixed-wing scheduler
     for (const st of stands) st.since += dt;
     if (!op && (opGap -= dt) <= 0) {
-      const ready = stands.filter((s) => s.plane && s.since > 30);
-      const free = stands.filter((s) => !s.plane);
-      const wantDep = lastOp === "arrival" ? ready.length > 0 : !free.length;
-      if (wantDep && ready.length) { depart(ready[(r() * ready.length) | 0]); lastOp = "departure"; }
-      else if (free.length) { const st = free[(r() * free.length) | 0]; arrive(st, st.kind); lastOp = "arrival"; }
-      else opGap = 5;
+      const next = ROUND[opCount % ROUND.length], st = stands.find((s) => s.id === next.slice(1));
+      if (next[0] === "-") depart(st); else arrive(st, st.kind);
       opCount++;
     }
     for (const p of [...planes]) p.m.update(dt);
-    // ---- jet bridges swing to the door of a parked airliner
+    // ---- jet bridges swing to the door of a parked DC-8
     for (const b of bridges) {
       const want = b.st.plane && !b.st.plane.m.busy ? 1 : 0;
       b.k += clamp(want - b.k, -dt * 0.32, dt * 0.12);
@@ -764,12 +775,13 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       tugPool.set(hTug.idx, p.x + fx * n, Y + (p.z > -27.5 ? 0.05 : 0), p.z + fz * n, p.yaw, 0, 0);
     }
     for (const h of helis) {
-      if (h.hidden) { heliPool.hide(h.body); rotorPool.hide(h.rotor); tailPool.hide(h.tail); continue; }
+      const { K } = h;
+      if (h.hidden) { K.body.hide(h.body); K.rotor.hide(h.rotor); K.tail.hide(h.tail); continue; }
       const y = Y + h.y;
       const hm = compose(new THREE.Matrix4(), h.x, y, h.z, h.yaw, h.pitch, h.roll);
-      heliPool.setM(h.body, hm);
-      rotorPool.setM(h.rotor, hm.clone().multiply(compose(_m, 0, 3.05, 0, h.ang)));
-      tailPool.setM(h.tail, hm.clone().multiply(new THREE.Matrix4().compose(_p.set(-6.95, 2.9, -0.2), _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), h.ang * 2.3), _s.set(1, 1, 1))));
+      K.body.setM(h.body, hm);
+      K.rotor.setM(h.rotor, hm.clone().multiply(compose(_m, ...K.axes.mast, h.ang)));
+      K.tail.setM(h.tail, hm.clone().multiply(new THREE.Matrix4().compose(_p.set(...K.axes.tail), _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), h.ang * 2.3), _s.set(1, 1, 1))));
     }
     for (const t of trains) {
       loop.at(t.s, tmp); tugPool.set(t.tug, tmp.x, Y, tmp.z, tmp.yaw, 0, 0);
@@ -818,8 +830,8 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     f.far = fogSet.far = Math.min(fogBase.far * fk, 1050);
   };
 
-  // start: aircraft on S1, B1, B2; S2 free for the first arrival
-  for (const id of ["S1", "B1", "B2"]) { const st = stands.find((s) => s.id === id); parkAt(makePlane(st.kind), st); st.since = 10 + r() * 15; }
+  // start: every aircraft on its stand; the DC-8 leaves first
+  for (const id of ["S1", "S2", "B1", "B2"]) { const st = stands.find((s) => s.id === id); parkAt(makePlane(st.kind), st); st.since = 10 + r() * 15; }
   let clock = 0;
   return {
     root,

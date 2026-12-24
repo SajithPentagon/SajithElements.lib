@@ -31,15 +31,16 @@ URL options:
 | `?prewarm=0` | Start from an empty plant. Without it, the plant runs 480 s while loading so it opens in steady production. |
 | `?mode=tour` (also `follow`, `scroll`) | Open in that camera mode. |
 | `?season=winter` (also `spring`, `summer`, `autumn`) | Open in that season. |
-| `?time=18.5` `?wind=0.8` `?weather=rain` | Open at that time of day (hours), wind strength (0–1) or weather (`sunny`, `cloudy`, `rain`). Without these, the last environment settings picked are used (Summer, 13:00, light breeze, sunny the first time). |
+| `?time=18.5` `?wind=0.8` `?weather=rain` | Open at that time of day (hours), wind strength (0–1) or weather (`sunny`, `cloudy`, `rain`). Without these, the last environment settings picked are used (Autumn, 13:00, light breeze, sunny the first time). |
 
 ## Controls
 
 | Control | Action |
 |---|---|
-| Drag / right-drag / wheel | Orbit / pan / zoom |
+| Drag / right-drag / wheel | Orbit / pan / zoom. The camera (and the drone) goes up and over whatever is in its way, never through or under it. |
 | Section dock A–H (bottom) or keys `1`–`8` | Fly to a section, highlight its floor area and show its info panel |
-| On load | The camera starts on an overview framed so the plant fills the screen, zooms into section A, then runs the cinematic tour through every section. Skipped with `?mode=…` or when the OS asks for reduced motion. |
+| On load | Opens on the lake and its waterfall, then the drone flies in to its corner. `?site=factory`, `office` or `airport` opens elsewhere. |
+| Lake (bottom bar) or `L` | Fly to the lake and waterfall: Overview, Falls, Aerial, River or Source pond |
 | Overview (`O` / `Esc`) | Isometric overview |
 | Cinematic tour (`T`) | Looping tour of every section. Grabbing the view hands control back to you. |
 | Follow a bottle (`B`) | Follows one bottle, then its carton, its pallet and its truck. You can still orbit around it. |
@@ -94,9 +95,22 @@ src/site.js             surroundings: grass/forest-floor terrain with hills, fro
                         parked cars with per-instance paint, street lamps, park trees, sky dome
 src/forest.js           procedural spruce / broadleaf / bush / grass-tuft geometry from alpha cards, per-vertex AO,
                         instanced with LOD and wind sway; a seasonal shader adds autumn colour, leaf fall, blossom and snow
+src/forest-environment.js  the waterfall forest: puts the modules below together with woods, ferns, jetty, motes and fireflies
+src/terrain.js          its landform and the river's course (one height function for ground, water, rocks and trees)
+src/rock-formations.js  PBR rock shader (triplanar colour, normal, roughness; moss, wet stone, snow), cliffs, boulders
+src/river.js            the water surface from spring to forest edge, with current, depth and foam per vertex
+src/waterfall.js        the two falls: free-fall sheets, splash droplets, mist
+src/water-shaders.js    GLSL and textures of the water
+src/lighting.js         contact-hardening soft shadows (patches three's filter) and the volumetric light pass
 src/seasons.js          environment: season presets (foliage / ground uniforms, sky, fog, light) with smooth
                         blending, time of day (sun path, dusk, moon, stars, lamps), weather (sunny / cloudy / rain,
                         wet surfaces), wind, GPU particles (petals, leaves, snow, rain) kept out of the building
+src/birds.js            flocks over every section, wing beat baked from birds.glb by scripts/build-birds.mjs
+src/fish.js             shoals in the lake, the ponds and the river; the fish is baked from school_of_herring.glb by scripts/build-fish.mjs
+src/vehicles.js         airport ground vehicles: baggage tractor and carts, fuel truck, apron bus
+src/areas.js            sections (lake, office, airport, factory): the lake loads first, each other one when it is picked or its border is
+                        crossed, under a blurred still; draws only what is in view
+src/camera-guard.js     height maps of everything standing, and the rule that lifts the camera over it
 src/ui.js               DOM controls, keyboard, stats
 src/layout.js           every position, path and production constant, plus section copy
 src/assets.js           GLB loading + InstancedAsset pools
@@ -110,17 +124,54 @@ assets/textures/        label artwork
 scripts/build-models.mjs  Sculta CLI batch export (strict), then compression
 scripts/gen-cars.py      writes the car (saloon, hatchback, SUV, pickup) and street-lamp sources: `python scripts/gen-cars.py forma`
 scripts/gen-truck.py     writes the truck sources (cab-over cab, box body, rear door, dual-ready wheel): `python scripts/gen-truck.py forma`
+scripts/build-aircraft.mjs  makes the light aircraft from the downloaded models
 scripts/compress-models.mjs  glTF-Transform: dedup, weld, quantize, meshopt
 scripts/e2e.mjs         automated browser test
 ```
 
+## Look
+
+| Technique | Where |
+|---|---|
+| Displacement | Hill, cliffs and river bed from one height function, broken-stone boulders, billowing falls, trunk root flare |
+| Procedural wood grain | `wood` preset in `src/surface.js`: solid growth rings on desks, tables, pallets and the jetty |
+| Alpha mask | Oak, maple and birch leaves cut to their outline (`leaves()` in `src/texgen.js`) |
+| Fractal trees | Every broadleaf tree is one recursive branching rule (`fractalTreeGeo` in `src/forest.js`) |
+| Soft shadows | Sharp at the foot, softer with height, in both qualities |
+| Planar reflection | The lake; 384 px every other frame in Fast, 1024 px every frame in High, only while in view |
+| Flow map | The river's current carries ripples and foam downstream, round the stones and out of the pool |
+| Waterfall | The pattern is sampled in fall time, so the water speeds up and stretches as it drops |
+| Particles | Splash and mist at the falls; motes and fireflies at the lake; petals, leaves, snow and rain everywhere |
+| Volumetric light | Sun and moon shafts marched through the shadow map; light cones under the street lamps |
+
+### Waterfall settings
+
+All in `FOREST` in `src/layout.js`: `bounds` (position and size), `terrainHeight`, `falls` (drop and width of each), `source` (the hilltop pond that overflows into the river), `river` (width, depth, flow speed), `treeDensity`, `rockDensity`, `foam`, `mist` and `quality` (`auto` follows the Fast / High switch, or `low` / `high`). The lake's place and size are in `POND`.
+
 ## Performance techniques
 
+- Waterfall forest: stones and trees have near and far versions, droplets and mist thin out with distance, and the bottles in the plant are skipped from 240 m away.
+- Forests are instanced per 90 m tile, so trees outside the view are culled.
 - Instanced bottles, labels, cartons, pallets, rollers, legs, columns, trusses, racks and lamps.
 - Slot pools: entity objects are never reused, and slots are recycled.
 - Delta-time animation with fixed simulation substeps (at most 1/30 s), so the plant behaves the same at any frame rate and speed.
 - Fast load: GLBs are meshopt-compressed (997 KB → 401 KB) and decoded with `MeshoptDecoder`. Quantised node transforms are baked back into metre-space geometry at load. Surface textures are generated in parallel Web Workers while the models download (1.45 s → 0.43 s, off the main thread). The reflection environment is a small unlit scene prefiltered at 128 px. The production build transfers about 0.7 MB.
 - Low-quality mode: pixel ratio 1, 1K shadows, no GTAO, alpha glass instead of transmission.
+
+## Downloaded aircraft
+
+`node scripts/build-aircraft.mjs` turns the downloads in `assets/models/` (4 to 17 MB each) into the light copies the app loads (0.2 to 1 MB): fewer triangles, smaller WebP textures, separate rotors and landing gear. The downloads themselves are left out of the build by `vite.config.js`.
+
+| In the scene | App file | Model and author | Licence |
+|---|---|---|---|
+| Police helicopter (helipads, hangar 3) | `heli_md500` | [MD 500](https://sketchfab.com/3d-models/md-500-8f3123774eb549cd80a84c6e3fc9359d) by [VTX](https://sketchfab.com/VTX_car) | [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/): credit, **non-commercial**, share alike. Changed: simplified, textures reduced |
+| Civilian helicopter; in red, the fire helicopter | `heli_civil` | [Animated civilian Helicopter](https://sketchfab.com/3d-models/animated-civilian-helicopter-f25c041a8d004eb092e4aa41d1dc33f4) by assetfactory | Sketchfab Standard |
+| Big plane (stand S2) | `jet_dc8` | AFRC Douglas Aircraft DC-8 by [Boeing747-230B](https://sketchfab.com/Boeing747-230B) | Sketchfab Standard |
+| Private jet (stand B1) | `jet_pc24` | Pilatus PC-24 by [helijah](https://sketchfab.com/helijah) | Sketchfab Standard |
+| Fighter jet (stand B2; landing gear added) | `jet_rafale` | Rafale C by [rran81](https://sketchfab.com/rran81) | Sketchfab Standard |
+| Fish (lake, ponds, river) | `fish.bin`, `fish.webp` | [School of Herring](https://sketchfab.com/3d-models/school-of-herring-9805dabc1d3f4cc1a09367fb5afad980) by [radiator](https://sketchfab.com/radiator) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): credit. Changed: one fish, simplified, texture reduced |
+
+The aircraft fly in turn (`ROUND` in `src/airport.js`): each pushes back, takes off, comes round, lands and parks on its own stand again.
 
 ## Models (Forma / Sculta)
 

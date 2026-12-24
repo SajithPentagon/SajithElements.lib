@@ -349,18 +349,29 @@ function needles() {
   }
   return cutout(c);
 }
-/** Cluster of broad leaves (birch / beech / oak mix) on a transparent card. */
+/** Half outlines (x along the leaf 0..1, y half width) of the cut-out leaves: lobed oak, pointed maple, toothed birch. */
+const LEAF_CUTS = [
+  [[0.1, 0.03], [0.2, 0.17], [0.27, 0.19], [0.33, 0.08], [0.42, 0.27], [0.51, 0.29], [0.56, 0.11], [0.67, 0.27], [0.76, 0.25], [0.8, 0.1], [0.9, 0.13], [1, 0]],
+  [[0.12, 0.02], [0.08, 0.3], [0.24, 0.22], [0.34, 0.5], [0.46, 0.36], [0.62, 0.44], [0.56, 0.17], [0.74, 0.21], [0.78, 0.1], [1, 0]],
+  [[0.08, 0.05], [0.16, 0.22], [0.22, 0.2], [0.3, 0.31], [0.36, 0.26], [0.45, 0.31], [0.5, 0.24], [0.6, 0.26], [0.65, 0.18], [0.75, 0.18], [0.8, 0.1], [1, 0]],
+];
+/** Cluster of broad leaves on a transparent card: every leaf is cut to its own lobed / toothed outline. */
 function leaves() {
   const S = 512, c = canvas(S, S), g = c.getContext("2d"), r = rng(111);
-  const leaf = (x, y, a, l, w, col) => {
-    g.save(); g.translate(x, y); g.rotate(a);
+  const leaf = (x, y, a, l, cut, k, col) => {
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(l, l * (0.8 + r() * 0.35));
     g.fillStyle = col;
     g.beginPath(); g.moveTo(0, 0);
-    g.bezierCurveTo(l * 0.25, -w, l * 0.75, -w * 0.8, l, 0);
-    g.bezierCurveTo(l * 0.75, w * 0.8, l * 0.25, w, 0, 0);
-    g.fill();
-    g.strokeStyle = "rgba(255,255,230,0.12)"; g.lineWidth = 0.7;
-    g.beginPath(); g.moveTo(1, 0); g.lineTo(l * 0.92, 0); g.stroke();
+    for (const [px, py] of cut) g.lineTo(px, py);
+    for (let i = cut.length - 2; i >= 0; i--) g.lineTo(cut[i][0], -cut[i][1]);
+    g.closePath(); g.fill();
+    // one half catches the light, then the veins
+    g.fillStyle = "rgba(255,255,190,0.09)";
+    g.beginPath(); g.moveTo(0, 0); for (const [px, py] of cut) g.lineTo(px, py); g.closePath(); g.fill();
+    g.strokeStyle = `rgba(225,235,170,${0.16 + k * 0.14})`; g.lineWidth = 0.035;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0.94, 0);
+    for (const v of [0.24, 0.42, 0.6]) for (const s of [-1, 1]) { g.moveTo(v, 0); g.lineTo(v + 0.15, s * 0.17); }
+    g.stroke();
     g.restore();
   };
   // twigs
@@ -376,15 +387,13 @@ function leaves() {
   }
   // back layer (shadowed), then front layer (lit)
   for (const pass of [0, 1]) {
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 330; i++) {
       const [tx, ty, ta] = tips[(r() * tips.length) | 0];
-      const x = tx + (r() - 0.5) * 46, y = ty + (r() - 0.5) * 46;
-      if (Math.hypot(x - S / 2, y - S / 2) > S * 0.47) continue;
-      const l = 13 + r() * 11, w = l * (0.34 + r() * 0.14);
-      const k = pass ? 0.8 + r() * 0.45 : 0.5 + r() * 0.25;
-      const olive = r();
+      const x = tx + (r() - 0.5) * 44, y = ty + (r() - 0.5) * 44;
+      if (Math.hypot(x - S / 2, y - S / 2) > S * 0.43) continue;
+      const k = pass ? 0.8 + r() * 0.45 : 0.5 + r() * 0.25, olive = r();
       const col = `rgb(${(62 + olive * 34 + r() * 14) * k | 0},${(98 + r() * 34) * k | 0},${(40 + r() * 16) * k | 0})`;
-      leaf(x, y, ta + (r() - 0.5) * 2.2, l, w, col);
+      leaf(x, y, ta + (r() - 0.5) * 2.4, 27 + r() * 17, LEAF_CUTS[(r() * 3) | 0], k, col);
     }
   }
   return cutout(c);
@@ -399,6 +408,67 @@ function tuft() {
     g.strokeStyle = k < 0.15 ? `rgb(${170 + r() * 30 | 0},${160 + r() * 30 | 0},${90 + r() * 20 | 0})` : `rgb(${50 + r() * 40 | 0},${100 + r() * 60 | 0},${30 + r() * 25 | 0})`;
     g.lineWidth = 2 + r() * 2.5;
     g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + bend * 0.3, H - h * 0.6, x + bend, H - h); g.stroke();
+  }
+  return cutout(c);
+}
+/** Weathered cliff stone, 4.8 m tile: colour, and a data map with the normal's slope (RG) and roughness (B). */
+function rock() {
+  const S = 512, n1 = new Noise(141), n2 = new Noise(142), n3 = new Noise(143), h = new Float32Array(S * S), tone = new Float32Array(S * S), r = rng(144);
+  // broken faces: every cell of a jittered (tiling) grid is its own tilted plane, with a joint between neighbours
+  const faces = (nx, ny) => {
+    const c = Array.from({ length: nx * ny }, () => [r(), r(), r() - 0.5, r() - 0.5, r()]);
+    return (u, v, out) => {
+      const x = u * nx, y = v * ny, xi = Math.floor(x), yi = Math.floor(y);
+      let f1 = 9, f2 = 9;
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+        const q = c[((yi + j + ny) % ny) * nx + ((xi + i + nx) % nx)], dx = x - xi - i - q[0], dy = y - yi - j - q[1], d = Math.abs(dx) * 0.55 + Math.abs(dy) * 0.55 + Math.hypot(dx, dy) * 0.5;
+        if (d < f1) { f2 = f1; f1 = d; out.h = q[4] * 0.6 + dx * q[2] + dy * q[3]; out.id = q[4]; } else if (d < f2) f2 = d;
+      }
+      out.e = f2 - f1;
+    };
+  };
+  const big = faces(5, 9), small = faces(13, 21), A = {}, B = {};
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, w1 = n3.fbm(u, v, 6, 6, 4) - 0.5, w2 = n3.fbm(v, u, 6, 6, 4) - 0.5, wu = (u + w1 * 0.13 + 1) % 1, wv = (v + w2 * 0.09 + 1) % 1;
+    big(wu, wv, A); small(wu, wv, B);
+    const f = n1.fbm(u, v, 7, 9, 5, 0.55), grain = n2.fbm(u, v, 48, 48, 3), open = sstep(0.38, 0.62, n2.fbm(u, v, 5, 5, 3));
+    const joint = 1 - (1 - sstep(0.0, 0.09, A.e)) * open, hair = 1 - (1 - sstep(0.0, 0.07, B.e)) * (1 - open) * 0.7;
+    h[y * S + x] = A.h * 0.42 + B.h * 0.2 + f * 0.75 + joint * 0.2 + hair * 0.07 + grain * 0.12;
+    tone[y * S + x] = (0.19 + f * 0.26 + A.id * 0.07 + B.id * 0.04) * (0.6 + 0.4 * joint) * (0.8 + 0.2 * hair) * (0.76 + grain * 0.48);
+  }
+  const at = (x, y) => h[((y + S) % S) * S + ((x + S) % S)];
+  return paint3(S, (x, y, c, d) => {
+    const t = tone[y * S + x], u = x / S, v = y / S, warm = n3.fbm(u, v, 6, 6, 3), lichen = sstep(0.6, 0.72, n3.fbm(v, u, 14, 14, 3));
+    c[0] = t * (0.98 + warm * 0.08) + lichen * 0.06; c[1] = t * 0.985 + lichen * 0.07; c[2] = t * (1.02 - warm * 0.12) + lichen * 0.04;
+    d[0] = 0.5 + (at(x + 1, y) - at(x - 1, y)) * 2.6; d[1] = 0.5 + (at(x, y + 1) - at(x, y - 1)) * 2.6; d[2] = 0.72 + 0.25 * (1 - t);
+  });
+}
+/** Colour + data canvases from one function; bump repeats the data so the set has the usual three maps. */
+function paint3(S, fn) {
+  const cc = canvas(S, S), dc = canvas(S, S), gc = cc.getContext("2d"), gd = dc.getContext("2d"), ci = gc.createImageData(S, S), di = gd.createImageData(S, S), c = [0, 0, 0], d = [0, 0, 0];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    fn(x, y, c, d);
+    const i = (y * S + x) * 4;
+    for (let k = 0; k < 3; k++) { ci.data[i + k] = Math.pow(clamp01(c[k]), 1 / 1.25) * 255; di.data[i + k] = clamp01(d[k]) * 255; }
+    ci.data[i + 3] = di.data[i + 3] = 255;
+  }
+  gc.putImageData(ci, 0, 0); gd.putImageData(di, 0, 0);
+  const b = canvas(4, 4); b.getContext("2d");
+  return { color: cc, rough: dc, bump: b };
+}
+/** One fern frond along x: paired leaflets, longest a third of the way up, each toothed. */
+function fern() {
+  const W = 512, H = 256, c = canvas(W, H), g = c.getContext("2d"), r = rng(151);
+  g.lineCap = "round";
+  g.strokeStyle = "rgb(96,104,48)"; g.lineWidth = 5; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W * 0.97, H / 2); g.stroke();
+  for (let x = 40; x < W * 0.97; x += 13) {
+    const t = x / W, len = H * 0.47 * Math.sin(Math.min(1, t * 1.9 + 0.15) * 1.57) * Math.pow(1 - t, 0.62) + 5;
+    for (const s of [-1, 1]) {
+      const k = 0.75 + r() * 0.4, a = 0.32 + r() * 0.1;
+      g.strokeStyle = g.fillStyle = `rgb(${72 * k | 0},${124 * k | 0},${38 * k | 0})`;
+      g.lineWidth = 2; g.beginPath(); g.moveTo(x, H / 2); g.lineTo(x + len * a, H / 2 + s * len); g.stroke();
+      for (let q = 0.08; q < 1; q += 9 / (len + 9)) { const w = 7.5 * (1 - q * 0.75); g.beginPath(); g.ellipse(x + len * a * q, H / 2 + s * len * q, w, 3.1, s * 0.25, 0, 6.3); g.fill(); }
+    }
   }
   return cutout(c);
 }
@@ -565,6 +635,8 @@ export const SURFACES = {
   leaves,
   tuft,
   bark,
+  rock,
+  fern,
 };
 /** Surfaces as raw canvases: sets are { color, rough, bump }, detail is a single canvas. */
 export function generateSurfaceCanvases(names = Object.keys(SURFACES)) {

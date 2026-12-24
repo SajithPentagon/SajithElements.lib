@@ -5,7 +5,7 @@
 // moving parts (robots, trucks, pallets) and to instanced meshes.
 import * as THREE from "three";
 
-//            scale  colVar grime  bump   roughV streak brick
+//            scale  colVar grime  bump   roughV streak brick  grain
 export const PRESETS = {
   paint:     [2.2,   0.05,  0.20,  0.35,  0.16,  0.0,   0],
   paintDark: [2.2,   0.08,  0.12,  0.35,  0.18,  0.0,   0],
@@ -16,7 +16,7 @@ export const PRESETS = {
   refractory:[1.8,   0.12,  0.30,  0.7,   0.12,  0.0,   1],
   brick:     [1.4,   0.22,  0.35,  1.0,   0.12,  0.0,   1],
   rubber:    [6.0,   0.06,  0.15,  0.35,  0.10,  0.0,   0],
-  wood:      [2.0,   0.30,  0.18,  0.8,   0.20,  1.0,   0],
+  wood:      [2.0,   0.10,  0.14,  0.8,   0.14,  1.0,   0,    1],
   paper:     [4.0,   0.07,  0.12,  0.25,  0.08,  0.3,   0],
   floor:     [0.45,  0.03,  0.16,  0.0,   0.10,  0.0,   0],
   ground:    [0.12,  0.06,  0.25,  0.0,   0.06,  0.0,   0],
@@ -46,7 +46,7 @@ varying vec3 vTpNrm;`;
 const FRAG_PARS = `
 uniform sampler2D tpTex;
 uniform vec4 tpA;   // scale, colour variation, grime, bump
-uniform vec4 tpB;   // roughness variation, streak weight, brick, unused
+uniform vec4 tpB;   // roughness variation, streak weight, brick, wood grain
 varying vec3 vTpPos;
 varying vec3 vTpNrm;
 vec3 tpW() { vec3 n = pow(abs(normalize(vTpNrm)), vec3(4.0)); return n / (n.x + n.y + n.z + 1e-5); }
@@ -65,6 +65,19 @@ float tpBricks(vec3 w) {
   vec3 p = vTpPos;
   return tpBrick(p.zy) * w.x + tpBrick(p.xz) * w.y + tpBrick(p.xy) * w.z;
 }
+// Solid procedural wood: growth rings round a wandering heart line that runs along x, cut open by whatever
+// face the surface is (long flames on the flat, rings on the ends), in 0.3 m boards. x: late wood, y: pores.
+vec2 tpWood(vec3 p) {
+  float id = floor(p.z / 0.3), h = fract(sin(id * 91.7 + 3.1) * 4375.85);
+  float x = p.x + h * 17.0;
+  vec3 warp = texture2D(tpTex, vec2(x * 0.11, p.z * 0.35 + h)).rgb - 0.5;
+  vec2 q = vec2(p.y + 0.05 + h * 0.12, p.z - (id + 0.2 + h * 0.6) * 0.3) + warp.gr * vec2(0.07, 0.05);
+  float d = length(q) * 62.0, ring = fract(d);
+  float late = smoothstep(0.25, 0.88, ring) * (1.0 - smoothstep(0.9, 1.0, ring));
+  late = mix(late, 0.42, smoothstep(0.35, 1.0, fwidth(d)));                  // rings finer than a pixel average out
+  float pores = texture2D(tpTex, vec2(x * 0.45, (p.z + p.y) * 3.1)).b;
+  return vec2(late, smoothstep(0.6, 0.85, pores));
+}
 vec3 tpPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
   vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
   vec3 r1 = cross(sy, surfNorm), r2 = cross(surfNorm, sx);
@@ -80,7 +93,7 @@ export function applySurface(mat, preset, detailTex) {
   const u = {
     tpTex: { value: detailTex },
     tpA: { value: new THREE.Vector4(p[0], p[1], p[2], p[3]) },
-    tpB: { value: new THREE.Vector4(p[4], p[5], p[6], 0) },
+    tpB: { value: new THREE.Vector4(p[4], p[5], p[6], p[7] || 0) },
   };
   mat.userData.tp = u;
   mat.onBeforeCompile = (sh) => {
@@ -99,7 +112,12 @@ float tpG = smoothstep(0.42, 0.88, tpBig) * tpA.z;
 float tpMortar = tpB.z > 0.5 ? tpBricks(tpw) : 1.0;
 diffuseColor.rgb *= (1.0 + (tpD - 0.5) * 2.0 * tpA.y) * (1.0 - tpG);
 diffuseColor.rgb = mix(diffuseColor.rgb * 0.55 + vec3(0.18), diffuseColor.rgb, tpMortar);
-float tpH = tpD * 0.7 + tpMortar * 0.9;`)
+float tpH = tpD * 0.7 + tpMortar * 0.9;
+if (tpB.w > 0.5) {
+  vec2 wd = tpWood(vTpPos);
+  diffuseColor.rgb *= mix(vec3(1.12, 1.08, 1.0), vec3(0.62, 0.5, 0.4), wd.x * 0.75) * (1.0 - 0.22 * wd.y);
+  tpH = tpD * 0.25 + wd.x * 0.35 - wd.y * 0.3;
+}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
 roughnessFactor = clamp(roughnessFactor + (tpD - 0.5) * 2.0 * tpB.x + tpG * 0.35, 0.04, 1.0);`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>

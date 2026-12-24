@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { YARD_Y, BUILDING, AIRPORT, OFFICE, POND } from "./layout.js";
 import { createVegetation, rng, fbm2, foliageSeason, windAmp } from "./forest.js";
 import { applySurface } from "./surface.js";
+import { forestHeight } from "./terrain.js";
 
 const B = BUILDING;
 
@@ -34,10 +35,8 @@ export const isPaved = (x, z) => PAVED.some((r) => inR(x, z, r)) || inR(x, z, SL
 const isGrass = (x, z) => outside(x, z) < -0.5 && (!isPaved(x, z) || SITE.medians.some((m) => inR(x, z, m)));
 /** Gentle hills in the forest (flat on the cleared site). */
 export const height = (x, z) => {
-  const d = outside(x, z);
-  if (d < 8) return 0;
-  const k = Math.min(1, (d - 8) / 50);
-  return (fbm2(x * 0.012, z * 0.012) - 0.35) * 9 * k * k;
+  const d = outside(x, z), k = Math.min(1, Math.max(0, d - 8) / 50);
+  return forestHeight(x, z, (fbm2(x * 0.012, z * 0.012) - 0.35) * 9 * k * k);   // the waterfall's hill and valley
 };
 
 // ---------------------------------------------------------------- helpers
@@ -99,7 +98,8 @@ function instanceModel(root, list, parent, { shadows = true } = {}) {
 // ---------------------------------------------------------------- terrain material: grass <-> forest floor
 /** Seasonal ground look (driven by seasons.js). */
 export const groundSeason = { uGrassTint: { value: new THREE.Color(1, 1, 1) }, uLitterTint: { value: new THREE.Color(1, 1, 1) }, uSnow: { value: 0 }, uWet: { value: 0 } };
-function groundMaterial(grass, litter) {
+/** extend(shader) may add to the shader (the waterfall forest adds rock, gravel and wet banks). */
+export function groundMaterial(grass, litter, extend = null) {
   const m = new THREE.MeshStandardMaterial({ ...grass.props(0.9), roughness: 1, vertexColors: false });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.litterMap = { value: litter.map };
@@ -118,8 +118,9 @@ function groundMaterial(grass, litter) {
   float fine = texture2D(map, vWorldXZ / 11.0).g;
   float sn = uSnow * smoothstep(0.0, 0.25, uSnow * 1.35 - (1.0 - macro) * 0.3 - fine * 0.15);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.9 + macro * 0.1 + fine * 0.06), sn);`);
+    extend?.(sh);
   };
-  m.customProgramCacheKey = () => "ground-blend";
+  m.customProgramCacheKey = () => (extend ? "ground-forest" : "ground-blend");
   return m;
 }
 
@@ -325,11 +326,31 @@ export function createSite({ assets, mats, tex }) {
     root.add(im);
     return im;
   })();
+  // the haze under each head: a soft cone of light, brightest at the lens
+  const coneMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
+    vertexShader: `varying float vH; varying vec3 vN, vV;
+      void main() { vH = uv.y; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uK; varying float vH; varying vec3 vN, vV;
+      void main() { float rim = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1.0, 0.72, 0.4) * uK * 0.16 * vH * vH * rim * rim, 1.0); }`,
+  });
+  const cones = (() => {
+    const top = new THREE.Box3().setFromObject(assets.models.street_lamp).max.y - 0.25;
+    const g = new THREE.CylinderGeometry(0.12, 3.4, top, 20, 1, true);
+    const im = new THREE.InstancedMesh(g, coneMat, lamps.length), m = new THREE.Matrix4();
+    lamps.forEach((l, i) => im.setMatrixAt(i, m.makeTranslation(l.x + 1.45 * Math.cos(l.r), Y + top / 2, l.z - 1.45 * Math.sin(l.r))));
+    im.renderOrder = 3;
+    im.visible = false;
+    root.add(im);
+    return im;
+  })();
   /** 0 = lamps off (day) … 1 = full night. */
   const setNight = (k) => {
     if (lampLed) { lampLed.emissiveIntensity = 0.6 + k * 5; lampLed.emissive.setRGB(1, 0.92 - k * 0.1, 0.8 - k * 0.2); }
     poolMat.opacity = k * 0.55;
     pools.visible = k > 0.01;
+    coneMat.uniforms.uK.value = k;
+    cones.visible = k > 0.01;
   };
 
   // ---- park trees on the medians and around the car parks

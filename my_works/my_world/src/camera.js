@@ -8,7 +8,8 @@ import { OVERVIEW, SECTIONS, BUILDING } from "./layout.js";
 const v3 = (a) => new THREE.Vector3(...a);
 
 export class CameraDirector {
-  constructor({ camera, controls, sim, shipping, highlight, onSection, onFollow }) {
+  constructor({ camera, controls, sim, shipping, highlight, guard, onSection, onFollow }) {
+    this.guard = guard;
     this.camera = camera;
     this.controls = controls;
     this.sim = sim;
@@ -59,19 +60,28 @@ export class CameraDirector {
     this.controls.enableZoom = true;
   }
 
-  /** Smooth flight of camera position + orbit target. */
+  /** What moves the camera right now, for the guard that keeps it out of things (see camera-guard.js). */
+  get motion() {
+    if (this.tour || this.tween?.isActive()) return "flight";
+    if (this.mode === "scroll") return "path";
+    // following a product: through the annealing tunnel it looks in at the windows from right beside it
+    if (this.mode === "follow" && this.follow.sph) return this.enclosed ? "off" : "path";
+    return "free";
+  }
+
+  /** Smooth flight of camera position + orbit target, up and over whatever stands in between. */
   flyTo(pos, target, dur = 2.2, onComplete) {
     this.tween?.kill();
     const s = { k: 0 };
     const p0 = this.camera.position.clone(), t0 = this.controls.target.clone();
     const p1 = v3(pos), t1 = v3(target);
-    // arc up a little over long flights so the camera never clips through machines
-    const lift = Math.min(8, p0.distanceTo(p1) * 0.18);
+    const lift = Math.min(8, p0.distanceTo(p1) * 0.18), hop = (k) => Math.sin(k * Math.PI) * lift;
+    const over = this.guard?.arc(p0, p1, hop);
     this.tween = gsap.to(s, {
       k: 1, duration: dur, ease: "power2.inOut",
       onUpdate: () => {
         this.camera.position.lerpVectors(p0, p1, s.k);
-        this.camera.position.y += Math.sin(s.k * Math.PI) * lift;
+        this.camera.position.y += hop(s.k) + (over ? over(s.k) : 0);
         this.controls.target.lerpVectors(t0, t1, s.k);
       },
       onComplete,
@@ -121,7 +131,8 @@ export class CameraDirector {
       this.controls.target.set(...ov.target);
       this.camera.lookAt(this.controls.target);
     }
-    const st = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, a: 0 };
+    const st = { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, a: 0, k: 0 };
+    let over = null;
     const cp = this.camera.position, ct = this.controls.target;
     Object.assign(st, { px: cp.x, py: cp.y, pz: cp.z, tx: ct.x, ty: ct.y, tz: ct.z });
     this.controls.enabled = false;
@@ -129,15 +140,18 @@ export class CameraDirector {
       const t = this._tmp.set(st.tx, st.ty, st.tz);
       const off = new THREE.Vector3(st.px - st.tx, st.py - st.ty, st.pz - st.tz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, st.a);
       this.camera.position.copy(t).add(off);
+      if (over && st.k < 1) this.camera.position.y += over(st.k);
       this.controls.target.copy(t);
     } });
     const shot = (p, t, key, fly, dwell, swing) => {
       tl.to(st, { px: p[0], py: p[1], pz: p[2], tx: t[0], ty: t[1], tz: t[2], a: 0, duration: fly, ease: "power2.inOut",
         onStart: () => {
+          over = this.guard?.arc(this.camera.position.clone(), v3(p));   // climb over what is between this shot and the last
           const sec = SECTIONS.find((s) => s.key === key);
           if (sec) this.highlight.show(key); else this.highlight.hide();
           this.onSection(sec || null);
         } });
+      tl.fromTo(st, { k: 0 }, { k: 1, duration: fly, ease: "power2.inOut", immediateRender: false }, "<");
       tl.to(st, { a: swing, duration: dwell, ease: "sine.inOut" });
     };
     const ov = this.overview();
@@ -219,6 +233,7 @@ export class CameraDirector {
     const enclosed = f.kind === "bottle" && o.stage === "line" && o.s > S.lehr0 + 0.2 && o.s < S.lehr1 - 0.2;
     this.lehrStation = this.lehrStation || this.sim.stations.find((st) => st.key === "lehr");
     this.lehrStation?.setXray(enclosed);
+    this.enclosed = enclosed;
     let thErr = 0;
     if (enclosed) {
       const want = 0.45 * Math.sin(t * 0.23);

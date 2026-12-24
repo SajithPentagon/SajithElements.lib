@@ -1,5 +1,6 @@
 // GLB asset loading (Forma/Sculta exports in assets/models) and an instancing helper.
 import * as THREE from "three";
+import { createVehicles } from "./vehicles.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { tuneGLBMaterial } from "./materials.js";
@@ -11,8 +12,8 @@ export const MODEL_NAMES = [
   "dispenser", "truck_cab", "truck_body", "truck_door", "wheel", "forklift", "forklift_forks", "column", "truss", "rack",
   "cabinet", "silo", "motor", "car_sedan", "car_hatch", "car_suv", "car_pickup", "street_lamp",
   // airport
-  "airliner", "airliner_gear", "bizjet", "bizjet_gear", "helicopter", "heli_rotor", "heli_tail_rotor", "hangar", "terminal",
-  "jet_bridge", "control_tower", "radar_mast", "radar_antenna", "tug", "baggage_cart", "fuel_truck", "apron_bus", "guard_cabin",
+  "heli_md500", "heli_civil", "jet_dc8", "jet_pc24", "jet_rafale", "hangar", "terminal",
+  "jet_bridge", "control_tower", "radar_mast", "radar_antenna", "guard_cabin",
   "boom_base", "boom_arm", "runway_light", "taxi_sign", "windsock", "fence_post", "flood_mast",
 ];
 
@@ -54,6 +55,11 @@ function flatten(root) {
       for (let i = 0; i < n.count; i++) { nf[i * 3] = n.getX(i); nf[i * 3 + 1] = n.getY(i); nf[i * 3 + 2] = n.getZ(i); }
       ng.setAttribute("normal", new THREE.BufferAttribute(nf, 3));
     }
+    if (g.attributes.uv && o.material.map) {      // textured models (the downloaded aircraft)
+      const t = g.attributes.uv, tf = new Float32Array(t.count * 2);
+      for (let i = 0; i < t.count; i++) { tf[i * 2] = t.getX(i); tf[i * 2 + 1] = t.getY(i); }
+      ng.setAttribute("uv", new THREE.BufferAttribute(tf, 2));
+    }
     if (g.index) ng.setIndex(g.index);
     ng.applyMatrix4(o.matrixWorld);
     o.geometry = ng;
@@ -86,6 +92,7 @@ export class Assets {
   async load(onProgress) {
     if (!this.raw) this.fetch(onProgress);
     const list = await this.raw;
+    Object.assign(this.models, createVehicles());
     for (const [name, root] of list) {
       const cache = new Map();
       root.traverse((o) => {
@@ -101,6 +108,16 @@ export class Assets {
       });
       this.models[name] = root;
     }
+  }
+  /** The moving parts of an aircraft from scripts/build-aircraft.mjs: { body, gear, rotor, tail } groups, plus the rotor axes. */
+  parts(name) {
+    const m = this.models[name], out = { ...m.userData, axes: { mast: m.userData.mast, tail: m.userData.tail } };
+    for (const k of ["body", "gear", "rotor", "tail"]) {
+      const g = new THREE.Group();
+      for (const o of m.children) if (o.name.startsWith(k)) g.add(o.clone());
+      out[k] = g.children.length ? g : null;
+    }
+    return out;
   }
   /** A placed copy (shares geometry and materials). */
   get(name) {
@@ -125,6 +142,7 @@ export class InstancedAsset {
     this.count = count;
     this.meshes = [];
     this.group = new THREE.Group();
+    this.group.userData.asset = this;   // drawn only while one of them is in view (areas.js)
     root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (!o.isMesh) return;

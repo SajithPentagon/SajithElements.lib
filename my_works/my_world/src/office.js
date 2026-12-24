@@ -766,6 +766,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     stats,
     center: new THREE.Vector3(CX, FY, CZ),
     get isOpen() { return open; },
+    upper, floor,
     /** Open (lift the storeys above the office away) or close the tower. */
     open(on = true, { instant = false } = {}) { open = on; if (instant) setLift(on ? 1 : 0); },
     /** Is a point (the camera target) at the office tower? */

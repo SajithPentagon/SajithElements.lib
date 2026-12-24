@@ -11,16 +11,21 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { makeTextures, createMaterials } from "./materials.js";
 import { Assets } from "./assets.js";
 import { makeSurfaceTextures } from "./textures.js";
-import { makePaths, OVERVIEW, AIRPORT } from "./layout.js";
+import { makePaths, OVERVIEW, AIRPORT, YARD_Y, FOREST } from "./layout.js";
 import { Simulation } from "./animations.js";
 import { createFactory, createHighlight } from "./factory.js";
-import { createSite, outside, height } from "./site.js";
+import { createSite, outside, height, groundMaterial } from "./site.js";
+import { createForestEnvironment } from "./forest-environment.js";
+import { installSoftShadows, VolumetricLightPass } from "./lighting.js";
 import { createDrone } from "./drone.js";
 import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
 import { createWildfire } from "./wildfire.js";
 import { createOffice } from "./office.js";
 import { createFireCopter } from "./firecopter.js";
+import { createAreas } from "./areas.js";
+import { createBirds } from "./birds.js";
+import { createCameraGuard } from "./camera-guard.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
 import { createFurnace } from "./stations/furnace.js";
@@ -57,13 +62,26 @@ assets.fetch((k, name) => progress(0.05 + k * 0.55, `Loading Forma model: ${name
 const labelP = new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/label.svg`);
 
 // ---------------------------------------------------------------- renderer + scene
+installSoftShadows();   // before any material is compiled
 const canvas = $("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: params.has("capture") });
+renderer.debug.checkShaderErrors = import.meta.env.DEV;   // reading the logs back stalls the GPU
+// If the graphics driver resets, the generated textures are gone and the scene would stay half drawn: start again,
+// in Fast quality and without the light shafts and the mirror (kept for this tab).
+const lite = sessionStorage.getItem("world-lite") === "1";
+if (lite && !params.has("quality")) quality = "low";
+let leaving = false;
+addEventListener("pagehide", () => { leaving = true; });
+canvas.addEventListener("webglcontextlost", () => setTimeout(() => {
+  if (leaving || lite) return;             // once only: never a reload loop
+  sessionStorage.setItem("world-lite", "1");
+  location.reload();
+}, 300));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // with the soft filter from lighting.js
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc9d3de);
@@ -107,7 +125,8 @@ scene.add(bay);
 
 // ---------------------------------------------------------------- post-processing
 const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
 gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0 });
 gtao.blendIntensity = 0.85;
@@ -118,17 +137,22 @@ composer.addPass(gtao);
   const hide = gtao._overrideVisibility.bind(gtao);
   gtao._overrideVisibility = function () {
     hide();
-    this.scene.traverse((o) => { if (o.isSprite && o.visible) { o.visible = false; this._visibilityCache.push(o); } });
+    this.scene.traverse((o) => { if ((o.isSprite || o.userData.noAO) && o.visible) { o.visible = false; this._visibilityCache.push(o); } });
   };
 }
+const rays = new VolumetricLightPass({ composer, renderPass, camera, sun, ground: YARD_Y });
+rays.enabled = !lite;
+composer.addPass(rays);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 2.6);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-let mats = null;
+let mats = null, falls = null, areas = null, birds = null, covered = false, mapWorld = () => {};   // covered: a section is loading, the view waits
 function applyQuality(q) {
   quality = q;
   const hq = q === "high";
+  rays.setQuality(hq);
+  falls?.setQuality(hq);
   renderer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1));
   composer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1));
   composer.setSize(innerWidth, innerHeight);
@@ -140,7 +164,7 @@ function applyQuality(q) {
     sun.shadow.map?.dispose();
     sun.shadow.map = null;
   }
-  renderer.shadowMap.type = hq ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  sun.shadow.radius = hq ? 8 : 2.5;   // widest blur, in shadow-map texels
   if (mats) {
     const b = mats.bottle;
     b.transmission = hq ? 1 : 0;
@@ -199,12 +223,12 @@ async function boot() {
   progress(0.97, "Compiling shaders");
   await frame();
   // environment: season, time of day, wind and sunshine. URL (?season=winter&time=18.5&wind=0.8&weather=rain) wins,
-  // otherwise the last settings picked (summer, 13:00, light breeze, sunny the first time)
+  // otherwise the last settings picked (autumn, 13:00, light breeze, sunny the first time)
   const seasons = createSeasons({ scene, renderer, camera, sun, hemi, fill, site });
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem("lumen-env") || "{}"); } catch {}
+  try { saved = JSON.parse(localStorage.getItem("lumen-env-2") || "{}"); } catch {}
   const pnum = (k) => (params.has(k) ? parseFloat(params.get(k)) : undefined);
-  seasons.set(params.get("season") || saved.season || "summer", { instant: true });
+  seasons.set(params.get("season") || saved.season || "autumn", { instant: true });
   seasons.setHour(pnum("time") ?? saved.hour ?? 13);
   seasons.setWind(pnum("wind") ?? saved.wind ?? 0.3);
   const startWeather = params.get("weather") || (params.has("sunny") ? (params.get("sunny") !== "0" ? "sunny" : "cloudy") : saved.weather || (saved.sunny === false ? "cloudy" : "sunny"));
@@ -212,7 +236,7 @@ async function boot() {
   let saveT = 0;
   seasons.onChange(() => {
     clearTimeout(saveT);   // debounced: the time-lapse changes the hour every frame
-    saveT = setTimeout(() => { try { localStorage.setItem("lumen-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
+    saveT = setTimeout(() => { try { localStorage.setItem("lumen-env-2", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
   });
   // a summer wildfire in the forest beyond the runway (only burns in summer)
   const wildfire = createWildfire({ scene, seasons, height, assets });
@@ -223,13 +247,81 @@ async function boot() {
   // my office: a multi-storey tower across the road, its 6th floor built from the office seating plan
   const office = createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets });
   scene.add(office.root);
-  renderer.compile(scene, camera);
+  // the waterfall forest, with the pool the helicopter draws from; its mirror leaves out what cannot be seen from the shore
+  const far = [factory.root, sim.group, airport.root, office.root, ...sim.stations.map((s) => s.group), site.root.getObjectByName("vegetation")];
+  falls = createForestEnvironment({ scene, renderer, camera, sun, seasons, tex, mats, height, outside, site, groundMaterial, hideInMirror: () => far, mirror: !lite });
+  falls.setQuality(quality === "high");
+  scene.add(falls.root);
+  // compile for the buffer the scene is really drawn into (its output format is part of every shader), in parallel
+  // and behind the loader; then draw one frame there too, so nothing is left to freeze the opening
+  if (!["capture", "site", "mode"].some((k) => params.has(k))) { camera.position.set(...FOREST.opening.pos); camera.lookAt(...FOREST.opening.target); }   // the opening view
+  seasons.update(0); falls.update(0, false);        // no mirror picture yet: it would compile everything on the spot
+  renderer.setRenderTarget(composer.readBuffer);
+  // the lights stay in the scene whatever is hidden: every shader depends on how many there are
+  scene.updateMatrixWorld(true);
+  const lamps = [];
+  scene.traverse((o) => { if (o.isPointLight && o.parent !== scene) lamps.push(o); });
+  for (const l of lamps) scene.attach(l);
+  // the opening shows the lake; each other section is loaded when it is first entered. A direct link or a test loads everything first
+  const staged = !["capture", "site", "mode"].some((k) => params.has(k));
+  const at = (x, z) => new THREE.Vector3(x, 0, z), woods = (root) => root.getObjectByName("vegetation");
+  const still = airport.root.children.filter((o) => !o.userData.asset), flying = airport.root.children.filter((o) => o.userData.asset);
+  areas = createAreas({ scene, renderer, camera, target: () => composer.readBuffer, onLoaded: () => mapWorld(), areas: [
+    { name: "factory", section: "factory", enter: 185, staged, roots: () => [factory.root, ...sim.stations.map((s) => s.group)], center: at(0, 0), radius: 60 },
+    { name: "products", section: "factory", staged, roots: () => [sim.group], center: at(0, 0), radius: 75, reach: 130 },                  // bottles are below a pixel from there
+    { name: "factory woods", section: "factory", staged, roots: () => [woods(site.root)], center: at(0, 10), radius: 225 },
+    { name: "airport", section: "airport", enter: 225, staged, roots: () => still, pools: () => flying, center: at(300, -80), radius: 270 },
+    { name: "office", section: "office", enter: 140, staged, roots: () => [office.root], center: at(471, 82), radius: 190 },
+    { name: "forest", section: "forest", roots: () => [falls.root], center: at(70, -330), radius: 230 },
+  ] });
+  areas.update();
+  const waiting = new Set(areas.list.filter((a) => !a.ready).flatMap((a) => [...a.roots(), ...(a.pools?.() ?? [])]));
+  const compiled = Promise.all(scene.children.filter((o) => !waiting.has(o)).map((o) => {
+    if (o !== site.root && o !== airport.root) return renderer.compileAsync(o, camera, scene);
+    return Promise.all(o.children.filter((c) => !waiting.has(c)).map((c) => renderer.compileAsync(c, camera, scene)));
+  }));
+  renderer.setRenderTarget(null);
+  await compiled;
+  progress(0.99, "Drawing the first frame");
+  await frame();
+  composer.render(0);
+  await frame();
 
-  const director = new CameraDirector({ camera, controls, sim, shipping, highlight });
-  const ui = createUI({ sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
+  // no camera goes through or under anything: it rises over whatever is in its way
+  const guard = createCameraGuard({ renderer, scene, camera, controls, height, factory, office, lite, reveal: () => areas.reveal(), open: [falls.root], skip: [sim.group, wildfire.root, highlight.group], moving: [firecopter.root, ...shipping.trucks.map((t) => t.g)] });
+  const director = new CameraDirector({ camera, controls, sim, shipping, highlight, guard });
+  // sections: picked, one loads under a blurred still of the scene and the view then settles into it. Flown or panned across its
+  // border (the drone too), everything waits while it loads, then goes on from the same spot
+  const SECTION = { factory: "the glass factory", airport: "the airport", office: "the office tower", forest: "the lake" };
+  /** Returns false if the section is there already; otherwise loads it under the blur and then runs go(). */
+  const enter = (section, go = null) => {
+    if (areas.isReady(section)) return false;
+    if (covered) return true;
+    covered = true;
+    const say = (k) => { $("veil-text").textContent = `Loading ${SECTION[section]} · ${Math.round(k * 100)}%`; };
+    say(0);
+    $("veil").classList.add("on");                                                      // the last picture stays, blurred
+    (async () => {
+      try {
+        await new Promise((r) => setTimeout(r, 300));                                   // let it come up first
+        await areas.load(section, (k) => say(k * 0.95));
+        await mapping;
+        go?.();
+        if (go) director.tween?.progress(0.7);                                                  // only the last stretch of the flight is seen
+        covered = false;
+        await frame(); await frame();
+        say(1);
+      } finally {
+        covered = false;
+        $("veil").classList.remove("on");
+      }
+    })().catch((err) => console.error(err));
+    return true;
+  };
+  const ui = createUI({ enter, sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
   ui.setQualityValue(quality);
   // a camera drone: flies in on load, waits at the top right; click it to fly its camera
-  const drone = createDrone({ scene, camera, controls, director, canvas, height });
+  const drone = createDrone({ scene, camera, controls, director, canvas, height, guard });
   scene.add(drone.root);
   for (const id of ["places", "views"]) $(id).addEventListener("click", () => { if (drone.active) drone.exit(); }, true);
 
@@ -241,10 +333,19 @@ async function boot() {
     composer.setSize(innerWidth, innerHeight);
   });
 
+  // Fast quality: shadows are redrawn every other frame
+  let tick2 = 0;
+  const pace = () => {
+    const fast = quality !== "high";
+    renderer.shadowMap.autoUpdate = !fast;
+    if (fast && tick2++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+  };
+
   const timer = new THREE.Timer();
   timer.connect(document);
   let realT = 0;
   const loopOnce = (dt) => {
+    if (covered) return;                        // a section is loading: the world waits, the graphics card is left to it
     realT += dt;
     sim.update(dt);
     factory.update(sim.time);
@@ -255,17 +356,23 @@ async function boot() {
     firecopter.update(dt);
     office.update(dt);
     highlight.update(realT, dt);
-    if (!drone.active) { director.update(dt); controls.update(dt); }
+    if (!drone.active) { guard.before(); director.update(dt); controls.update(dt); guard.apply(dt, director.motion); }
     drone.update(dt);
     ui.update(dt);
+    falls.update(dt);
+    areas.update();
+    birds?.update(dt);
+    pace();
     composer.render(dt);
+    const come = areas.entered(dt);
+    if (come && !director.tween?.isActive()) enter(come);
   };
   renderer.setAnimationLoop((ts) => {
     timer.update(ts);
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: true, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
   // opening: start at the office tower and open it up to show the office floor; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
@@ -274,6 +381,15 @@ async function boot() {
   else if (params.get("site")) ui.goSite(params.get("site"), { instant: true });
   else if (!params.has("capture")) { ui.intro(); drone.intro(); }
   if (!params.has("capture") && drone.phase === "idle") drone.dock();
+  // where things stand, for the camera: mapped again whenever a section has come in
+  let mapping = Promise.resolve();
+  mapWorld = () => (mapping = mapping.then(() => guard.build()).catch((err) => console.error(err)));
+  await mapWorld();
+  // fish in the water, birds over every section
+  const fish = falls.fish.load({ renderer, scene, camera, target: () => composer.readBuffer }).catch((err) => console.error(err));
+  birds = createBirds({ scene, renderer, camera, target: () => composer.readBuffer, areas, guard });
+  await Promise.all([fish, birds.load().catch((err) => console.error(err))]);
+  window.__factory.ready = true;
   progress(1, "Ready");
   $("loader").classList.add("done");
 }

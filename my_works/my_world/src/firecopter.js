@@ -24,41 +24,29 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
   const ground = (x, z) => (inPond(x, z) ? WATER_Y : Y + height(x, z));
   const inPond = (x, z) => ((x - POND.x) / POND.rx) ** 2 + ((z - POND.z) / POND.rz) ** 2 < 1;
 
-  // ---- the pond (water, a muddy margin and reeds)
-  {
-    const shore = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0x6d6450, roughness: 1 }));
-    shore.rotation.x = -Math.PI / 2; shore.scale.set(POND.rx + 3, POND.rz + 3, 1); shore.position.set(POND.x, Y + 0.02, POND.z);
-    shore.receiveShadow = true;
-    const water = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0x2f5a63, roughness: 0.12, metalness: 0.15, envMapIntensity: 0.8 }));
-    water.rotation.x = -Math.PI / 2; water.scale.set(POND.rx, POND.rz, 1); water.position.set(POND.x, Y + 0.06, POND.z);
-    water.receiveShadow = true;
-    root.add(shore, water);
-    const reeds = [];
-    for (let i = 0; i < 90; i++) {
-      const a = Math.random() * Math.PI * 2, k = 0.92 + Math.random() * 0.2;
-      const g = new THREE.ConeGeometry(0.05, 1 + Math.random() * 0.8, 4);
-      g.translate(POND.x + Math.cos(a) * POND.rx * k, Y + 0.5, POND.z + Math.sin(a) * POND.rz * k);
-      reeds.push(g);
+  // ---- the helicopter: the civilian model, its blue repainted fire-service red
+  const M = assets.parts("heli_civil");
+  const paint = new Map(), red = (m) => {
+    if (!paint.has(m)) {
+      const c = m.clone();
+      c.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.02, 0.012), smoothstep(0.04, 0.16, diffuseColor.b - diffuseColor.r));"); };
+      c.customProgramCacheKey = () => "heli-red";
+      paint.set(m, c);
     }
-    const rm = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 1.3, 4), new THREE.MeshStandardMaterial({ color: 0x6f7f3a, roughness: 1 }), reeds.length);
-    const m = new THREE.Matrix4();
-    reeds.forEach((g, i) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); rm.setMatrixAt(i, m.makeTranslation(c.x, c.y, c.z)); g.dispose(); });
-    root.add(rm);
-  }
-
-  // ---- the helicopter: the airport's model, in fire-service red
-  const M = assets.models;
+    return paint.get(m);
+  };
   const heli = new THREE.Group();
   heli.rotation.order = "YZX";
-  const body = M.helicopter.clone(true);
+  const body = M.body;
   body.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
-    if (o.material.name === "heli_paint") { o.material = o.material.clone(); o.material.color.setRGB(0.78, 0.08, 0.06); }
+    o.material = red(o.material);
   });
-  const rotor = M.heli_rotor.clone(true), tail = M.heli_tail_rotor.clone(true);
-  rotor.position.set(0, 3.05, 0);
-  const tailHub = new THREE.Group(); tailHub.position.set(-6.95, 2.9, -0.2); tailHub.add(tail);
+  const { rotor, tail } = M;
+  rotor.position.set(...M.axes.mast);
+  for (const part of [rotor, tail]) part.traverse((o) => { if (o.isMesh) o.material = red(o.material); });
+  const tailHub = new THREE.Group(); tailHub.position.set(...M.axes.tail); tailHub.add(tail);
   heli.add(body, rotor, tailHub);
   root.add(heli);
 
