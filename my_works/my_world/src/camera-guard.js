@@ -201,6 +201,13 @@ void main() {
     return (k) => { const t = Math.min(1, Math.max(0, k)) * N, i = Math.min(N - 1, Math.floor(t)); return L[i] + (L[i + 1] - L[i]) * (t - i); };
   };
 
+  /** The camera is never lower than this, whatever moves it: above the ground and the water, at the spot and just around it. */
+  const floorY = (x, z) => {
+    let y = groundY(x, z);
+    for (const [a, b] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) y = Math.max(y, groundY(x + a, z + b));
+    return y + (within(PLANT, x, z) ? CLEAR_IN : 0.9);
+  };
+
   let caught = false;
   /** How much to rise in the next dt at p, moving at v (m/s), so as to be over whatever is ahead when it gets there. */
   const rise = (p, v, dt, low = false) => {
@@ -220,17 +227,64 @@ void main() {
 
   // ---------------------------------------------------------------- per frame, for the orbit camera
   const last = new THREE.Vector3().copy(camera.position), vel = new THREE.Vector3(), v = new THREE.Vector3();
-  let boost = 0, shownY = NaN;
+  const aim = new THREE.Vector3().copy(controls.target);
+  let boost = 0, shownY = NaN, climb = -Infinity, climbing = 0;
+  /** Scrolling, panning or turning into something: a single wheel step can be many metres, far more than looking ahead
+   *  covers. The camera then waits where it was and climbs until the way over is free, instead of passing through. */
+  const wait = (dt) => {
+    const p = camera.position, far = Math.hypot(p.x - last.x, p.z - last.z);
+    if (far > 1e-4 && far < 100) {
+      // steps as long as a map cell, so nothing between the two spots is missed
+      const n = Math.min(100, Math.ceil(far)), had = Math.max(0, need(last.x, last.z, inPlant(last)) - last.y);
+      let top = -Infinity;
+      for (let i = 1; i <= n; i++) {
+        const k = i / n, x = last.x + (p.x - last.x) * k, z = last.z + (p.z - last.z) * k, y = last.y + (p.y - last.y) * k;
+        q.set(x, y, z);
+        const lowest = need(x, z, inPlant(last) || inPlant(q));
+        if (lowest - y > had + 0.6) top = Math.max(top, lowest);
+      }
+      if (top > -Infinity) {
+        p.x = last.x; p.z = last.z; p.y = Math.max(p.y, last.y);
+        controls.target.copy(aim);
+        climb = top; climbing = 0.6;
+      }
+    }
+    if (climbing <= 0) return;
+    climbing -= dt;
+    if (climb > p.y) { p.y += Math.min(climb - p.y, (climb - p.y) * (1 - Math.exp(-dt * 9)) + dt * 2); settle(); }
+    else climbing = 0;
+  };
+  /** Up to the floor at once. The user's own view keeps its direction: the point it turns around rises along. */
+  const stay = (own) => {
+    const d = floorY(camera.position.x, camera.position.z) - camera.position.y;
+    if (d <= 0) return;
+    camera.position.y += d;
+    if (own) controls.target.y += d;
+    settle();
+  };
   /** Before the camera is moved: take back the height lent to a scripted move that has not moved on by itself. */
   const before = () => { if (boost && camera.position.y === shownY) camera.position.y -= boost; };
   /** After it is moved. mode: "free" the user has it, "path" a scripted move sets it every frame, "flight" a planned
    *  flight (already goes over things), "off" leave it alone. */
-  const apply = (dt, mode) => {
+  const apply = (dt, mode, riding = false) => {
+    move(dt, mode, riding);
+    if (mode !== "off") {
+      const y = camera.position.y;
+      stay(mode === "free");
+      if (mode !== "free" && camera.position.y > y) { boost += camera.position.y - y; shownY = camera.position.y; }
+    }
+    if (mode === "free") last.copy(camera.position);
+    aim.copy(controls.target);
+  };
+  /** The camera has been put somewhere else on purpose: nothing lies between the two spots. */
+  const jump = () => { last.copy(camera.position); aim.copy(controls.target); climbing = 0; };
+  const move = (dt, mode, riding) => {
     const p = camera.position;
     v.copy(p).sub(last).divideScalar(Math.max(dt, 1e-3));
     if (mode === "free") v.y = 0;
     if (v.length() > 400 || !(dt > 0)) v.set(0, 0, 0);                                  // a cut, not a move
     vel.lerp(v, 1 - Math.exp(-dt * 12));
+    if (mode === "free" && !riding) wait(dt); else climbing = 0;
     last.copy(p);
     const y = p.y;
     if (mode === "off") boost *= Math.exp(-dt * 3);
@@ -251,5 +305,5 @@ void main() {
   };
   const settle = () => { camera.lookAt(controls.target); camera.updateMatrixWorld(); };
 
-  return { build, get ready() { return ready; }, get version() { return version; }, need, arc, rise, moverTop, before, apply, maps };
+  return { build, get ready() { return ready; }, get version() { return version; }, need, arc, rise, moverTop, before, apply, jump, floorY, maps };
 }

@@ -11,7 +11,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "assets", "models"), FRAMES = 16;
 globalThis.self ??= globalThis;
-const buf = readFileSync(join(dir, "birds.glb"));
+const buf = readFileSync(join(dir, "..", "..", "model-originals", "birds.glb"));
 const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), "");
 const skins = []; gltf.scene.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
 const [body, beak] = skins;                                     // the first bird: its body and wings, and its beak

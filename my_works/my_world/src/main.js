@@ -10,13 +10,14 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 import { makeTextures, createMaterials } from "./materials.js";
 import { Assets } from "./assets.js";
-import { makeSurfaceTextures } from "./textures.js";
+import { filterWild, makeSurfaceTextures } from "./textures.js";
 import { makePaths, OVERVIEW, AIRPORT, YARD_Y, FOREST } from "./layout.js";
 import { Simulation } from "./animations.js";
 import { createFactory, createHighlight } from "./factory.js";
 import { createSite, outside, height, groundMaterial } from "./site.js";
 import { createForestEnvironment } from "./forest-environment.js";
-import { installSoftShadows, VolumetricLightPass } from "./lighting.js";
+import { orderTrees } from "./forest.js";
+import { sharpenOutput, installSoftShadows, VolumetricLightPass } from "./lighting.js";
 import { createDrone } from "./drone.js";
 import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
@@ -146,17 +147,25 @@ rays.enabled = !lite;
 composer.addPass(rays);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 2.6);
 composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const output = new OutputPass(), sharpen = sharpenOutput(output);
+composer.addPass(output);
+const FAST_SCALE = 0.8;       // Fast quality: share of the screen's resolution the scene is worked out at, always the same
 
 let mats = null, falls = null, areas = null, birds = null, covered = false, mapWorld = () => {};   // covered: a section is loading, the view waits
+function resize() {
+  composer.setSize(innerWidth, innerHeight);
+  scene.userData.scale = quality === "high" ? 1 : FAST_SCALE;                // for whatever is sized in pixels
+  sharpen(composer.readBuffer.width, composer.readBuffer.height, quality === "high" ? 0 : 0.7);
+}
 function applyQuality(q) {
   quality = q;
   const hq = q === "high";
   rays.setQuality(hq);
+  filterWild(hq);
   falls?.setQuality(hq);
   renderer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1));
-  composer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1));
-  composer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1) * (hq ? 1 : FAST_SCALE));
+  resize();
   gtao.enabled = hq;
   bloom.strength = hq ? 0.55 : 0.45;
   const size = hq ? 4096 : 1024;
@@ -310,6 +319,7 @@ async function boot() {
         await new Promise((r) => setTimeout(r, 300));                                   // let it come up first
         await areas.load(section, (k) => say(k * 0.95));
         await mapping;
+        if (section === "airport") airport.opening();
         go?.();
         if (go) director.tween?.progress(0.7);                                                  // only the last stretch of the flight is seen
         covered = false;
@@ -334,7 +344,7 @@ async function boot() {
     camera.fov = fitFov(camera.aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
-    composer.setSize(innerWidth, innerHeight);
+    resize();
   });
 
   // Fast quality: shadows are redrawn every other frame
@@ -360,14 +370,15 @@ async function boot() {
     firecopter.update(dt);
     office.update(dt);
     highlight.update(realT, dt);
-    if (!drone.active) { guard.before(); director.update(dt); controls.update(dt); guard.apply(dt, director.motion); }
+    if (!drone.active) { guard.before(); director.update(dt); controls.update(dt); guard.apply(dt, director.motion, director.mode === "follow"); }
     drone.update(dt);
     ui.update(dt);
-    falls.update(dt);
+    falls.update(dt, true, tick2 % 2 === 1);       // the mirror and the shadows take turns, so that every frame costs the same
     areas.update();
     birds?.update(dt);
     bounce.update(dt, seasons.name);
     pace();
+    orderTrees(camera.position);
     composer.render(dt);
     const come = areas.entered(dt);
     if (come && !director.tween?.isActive()) enter(come);

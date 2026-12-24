@@ -14,15 +14,18 @@ const SOFT = /* glsl */ `
 				// 1. how far above is what blocks the sun? The map can only be compared, not read, so ask at three heights
 				//    (as fractions of the shadow depth: about 1.5, 6 and 20 m)
 				vec4 softHit = vec4( 0.0 );
+				for ( int i = 0; i < 4; i ++ ) softHit.x += 1.0 - textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 4, softPhi ) * shadowRadius * 0.8 * softTexel, shadowCoord.z ), 0.0 );
+				shadow = 1.0 - softHit.x * 0.25;
+			#ifndef SOFT_LEAF
+				// (most of the land is in plain sunlight: nothing more to ask there; and on leaves the four are enough)
+				if ( softHit.x > 0.0 ) {
 				for ( int i = 0; i < 4; i ++ ) {
 					vec3 q = vec3( shadowCoord.xy + vogelDiskSample( i, 4, softPhi ) * shadowRadius * 0.8 * softTexel, shadowCoord.z );
-					softHit.x += 1.0 - textureLod( shadowMap, q, 0.0 );
 					softHit.y += 1.0 - textureLod( shadowMap, q - vec3( 0.0, 0.0, 0.008 ), 0.0 );
 					softHit.z += 1.0 - textureLod( shadowMap, q - vec3( 0.0, 0.0, 0.03 ), 0.0 );
 					softHit.w += 1.0 - textureLod( shadowMap, q - vec3( 0.0, 0.0, 0.1 ), 0.0 );
 				}
 				// 2. blur by that height: crisp at the foot of an object, wide under a roof or a treetop
-				if ( softHit.x > 0.0 ) {
 					float softHigh = dot( softHit.yzw / softHit.x, vec3( 0.1, 0.25, 0.65 ) );
 					float softR = max( 1.0, shadowRadius * softHigh ) * softTexel;
 					int softTaps = shadowMapSize.x > 2000.0 ? 12 : 5;
@@ -30,6 +33,7 @@ const SOFT = /* glsl */ `
 					for ( int i = 0; i < softTaps; i ++ ) shadow += textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, softTaps, softPhi ) * softR, shadowCoord.z ), 0.0 );
 					shadow /= float( softTaps );
 				}
+			#endif
 `;
 /** The lamps (furnace, lehr, wildfire…) as one short loop that skips those out of reach, instead of the same code
  *  written out once per lamp in every material: far quicker to compile, and cheaper wherever no lamp shines. */
@@ -39,19 +43,65 @@ function shortLampLoop() {
   if (from < 0 || to < 0 || !src.slice(from, to).includes("pointLights[ i ]")) return console.warn("lighting: three's lamp loop has changed, left as it is");
   C.lights_fragment_begin = src.slice(0, from) + `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
 		pointLight = pointLights[ i ];
+		vec3 toLamp = pointLight.position - geometryPosition;
+		if ( pointLight.distance > 0.0 && dot( toLamp, toLamp ) > pointLight.distance * pointLight.distance ) continue;
 		getPointLightInfo( pointLight, geometryPosition, directLight );
 		if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 	}` + src.slice(to + end.length);
 }
 
+/** Two short cuts that do not show: no shadow is looked up on a face turned away from the light (it is dark anyway; leaves
+ *  let light through, so they ask), and matt surfaces (soil, bark, stone, leaves) get a plain sheen instead of the full highlight. */
+function shortCuts() {
+  const C = THREE.ShaderChunk, ask = "( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap";
+  if (C.lights_fragment_begin.includes(ask)) C.lights_fragment_begin = `#ifdef SOFT_LEAF
+	#define SHADOW_ASK true
+#else
+	#define SHADOW_ASK ( dot( geometryNormal, directLight.direction ) > 0.0 )
+#endif
+` + C.lights_fragment_begin.replace(ask, "( directLight.visible && receiveShadow && SHADOW_ASK ) ? getShadow( directionalShadowMap");
+  else console.warn("lighting: three's shadow lookup has changed, left as it is");
+  const src = C.lights_physical_pars_fragment, from = src.indexOf("void RE_Direct_Physical"), head = /vec3 irradiance = dotNL \* directLight\.color;/.exec(src.slice(from));
+  const at = from < 0 || !head ? -1 : from + head.index + head[0].length;
+  if (at < 0) return console.warn("lighting: three's direct light has changed, left as it is");
+  C.lights_physical_pars_fragment = src.slice(0, at) + `
+	#if ! defined( USE_CLEARCOAT ) && ! defined( USE_SHEEN ) && ! defined( USE_ANISOTROPY ) && ! defined( USE_IRIDESCENCE )
+	if ( dotNL <= 0.0 ) return;
+	if ( material.roughness > 0.84 && material.metalness < 0.01 ) {
+		reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * 0.95;
+		reflectedLight.directSpecular += irradiance * material.specularColor * 0.16;
+		return;
+	}
+	#endif
+` + src.slice(at);
+}
+
 /** Patch the shadow filter; call before any material is compiled. */
 export function installSoftShadows() {
   shortLampLoop();
+  shortCuts();
   const src = THREE.ShaderChunk.shadowmap_pars_fragment;
   // the first 5-tap Vogel block is the directional / spot filter
   const a = src.indexOf("vec2 texelSize = vec2( 1.0 ) / shadowMapSize;"), b = src.indexOf(") * 0.2;", a);
   if (a < 0 || b < 0) { console.info("soft shadows: three's filter has changed, keeping the default"); return; }
   THREE.ShaderChunk.shadowmap_pars_fragment = src.slice(0, a) + SOFT + src.slice(b + ") * 0.2;".length);
+}
+
+// ---------------------------------------------------------------- the last step: scene to screen
+/** Fast quality works the scene out at a steady share of the screen's resolution; the enlargement is sharpened here. The result
+ *  never leaves the range of the pixels around it, so edges get crisper without bright or dark rims. */
+export function sharpenOutput(pass) {
+  const m = pass.material, line = "gl_FragColor = texture2D( tDiffuse, vUv );", u = (m.uniforms.uSharpen = { value: new THREE.Vector3() });        // texel size, amount
+  if (!m.fragmentShader.includes(line)) { console.warn("lighting: three's output pass has changed, not sharpened"); return () => {}; }
+  m.fragmentShader = m.fragmentShader.replace("uniform sampler2D tDiffuse;", "uniform sampler2D tDiffuse; uniform vec3 uSharpen;").replace(line, `${line}
+			if ( uSharpen.z > 0.0 ) {
+				vec3 a = texture2D( tDiffuse, vUv + vec2( uSharpen.x, 0.0 ) ).rgb, b = texture2D( tDiffuse, vUv - vec2( uSharpen.x, 0.0 ) ).rgb;
+				vec3 c = texture2D( tDiffuse, vUv + vec2( 0.0, uSharpen.y ) ).rgb, d = texture2D( tDiffuse, vUv - vec2( 0.0, uSharpen.y ) ).rgb, e = gl_FragColor.rgb;
+				vec3 lo = min( e, min( min( a, b ), min( c, d ) ) ), hi = max( e, max( max( a, b ), max( c, d ) ) );
+				gl_FragColor.rgb = clamp( e + ( e - ( a + b + c + d ) * 0.25 ) * uSharpen.z, lo, hi );
+			}`);
+  m.needsUpdate = true;
+  return (width, height, amount) => u.value.set(1 / width, 1 / height, amount);
 }
 
 // ---------------------------------------------------------------- volumetric light
@@ -95,10 +145,14 @@ uniform sampler2D tLight;
 uniform vec2 uTexel;
 varying vec2 vUv;
 void main() {
+#ifdef STRETCH
+  gl_FragColor = vec4(texture2D(tLight, vUv).rgb, 1.0);
+#else
   // 4 x 4 tent: exactly averages out the per-pixel jitter of the march
   vec3 c = vec3(0.0);
   for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) c += texture2D(tLight, vUv + (vec2(x, y) - 1.5) * uTexel).rgb;
   gl_FragColor = vec4(c / 16.0, 1.0);
+#endif
 }`;
 
 export class VolumetricLightPass extends Pass {
@@ -111,13 +165,16 @@ export class VolumetricLightPass extends Pass {
     const render = renderPass.render.bind(renderPass);
     renderPass.render = (r, w, read, ...rest) => { this.depth = read.depthTexture; render(r, w, read, ...rest); };
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.soft = this.target.clone();
     this.u = {
       tDepth: { value: null }, tShadow: { value: null }, uInvViewProj: { value: new THREE.Matrix4() }, uShadowMat: { value: new THREE.Matrix4() },
       uCam: { value: new THREE.Vector3() }, uSunDir: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() },
       uAmount: { value: 1 }, uGround: { value: ground }, uTime: { value: 0 },
     };
     this.march = new THREE.ShaderMaterial({ defines: { STEPS: 12 }, uniforms: this.u, vertexShader: VERT, fragmentShader: MARCH, depthTest: false, depthWrite: false });
-    this.add = new THREE.ShaderMaterial({ uniforms: { tLight: { value: this.target.texture }, uTexel: { value: new THREE.Vector2() } }, vertexShader: VERT, fragmentShader: BLUR_ADD,
+    // the blur runs at the low resolution of the march, only the sum with the scene at the full one
+    this.blur = new THREE.ShaderMaterial({ uniforms: { tLight: { value: this.target.texture }, uTexel: { value: new THREE.Vector2() } }, vertexShader: VERT, fragmentShader: BLUR_ADD, depthTest: false, depthWrite: false });
+    this.add = new THREE.ShaderMaterial({ defines: { STRETCH: 1 }, uniforms: { tLight: { value: this.soft.texture } }, vertexShader: VERT, fragmentShader: BLUR_ADD,
       depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
     this.quad = new FullScreenQuad(this.march);
     this.div = 4;
@@ -129,7 +186,8 @@ export class VolumetricLightPass extends Pass {
   }
   setSize(w, h) {
     this.target.setSize(Math.max(1, Math.ceil(w / this.div)), Math.max(1, Math.ceil(h / this.div)));
-    this.add.uniforms.uTexel.value.set(1 / this.target.width, 1 / this.target.height);
+    this.soft.setSize(this.target.width, this.target.height);
+    this.blur.uniforms.uTexel.value.set(1 / this.target.width, 1 / this.target.height);
   }
   render(renderer, writeBuffer, readBuffer, dt) {
     const { sun, camera, u } = this, map = sun.shadow.map?.depthTexture;
@@ -147,9 +205,11 @@ export class VolumetricLightPass extends Pass {
     renderer.autoClear = false;
     this.quad.material = this.march;
     renderer.setRenderTarget(this.target); this.quad.render(renderer);
+    this.quad.material = this.blur;
+    renderer.setRenderTarget(this.soft); this.quad.render(renderer);
     this.quad.material = this.add;
     renderer.setRenderTarget(this.renderToScreen ? null : readBuffer); this.quad.render(renderer);
     renderer.autoClear = auto;
   }
-  dispose() { this.target.dispose(); this.march.dispose(); this.add.dispose(); this.quad.dispose(); }
+  dispose() { this.target.dispose(); this.soft.dispose(); this.blur.dispose(); this.march.dispose(); this.add.dispose(); this.quad.dispose(); }
 }

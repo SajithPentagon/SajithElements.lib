@@ -37,7 +37,15 @@ export class TexSet {
 function wrap(c) {
   const out = {};
   for (const [k, v] of Object.entries(c)) out[k] = v.alpha ? { map: tex(v.color, true, 4), alphaMap: tex(v.alpha, false, 4) } : v.color ? new TexSet(v) : tex(v, false, 4);
+  for (const k of WILD) for (const t of !out[k] ? [] : out[k].isTexture ? [out[k]] : Object.values(out[k])) wild.set(t, t.anisotropy);
   return out;
+}
+
+// soil, stone and leaves fill most of the view outdoors and have no straight lines to keep crisp: in Fast quality they are
+// filtered more lightly when seen at a slant (paving, floors and markings keep the full filter)
+const WILD = ["grass", "litter", "rock", "turbulence", "bark", "fern", "needles", "leaves", "tuft"], wild = new Map();
+export function filterWild(full) {
+  for (const [t, most] of wild) { const n = full ? most : Math.min(most, 2); if (t.anisotropy !== n) { t.anisotropy = n; t.needsUpdate = true; } }
 }
 
 // balanced groups (by pixel work) for parallel workers

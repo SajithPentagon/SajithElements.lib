@@ -1,3 +1,5 @@
 node_modules/
 dist/
 test-output/
+# the untouched downloads (large); assets/models holds compressed copies
+model-originals/

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { FOREST, POND, YARD_Y } from "./layout.js";
 import { noise2, rng } from "./forest.js";
-import { COURSE, FALLS, LEVEL, SOURCE, water } from "./terrain.js";
+import { COURSE, FALLS, LEVEL, LIP_ROCKS, SOURCE, water } from "./terrain.js";
 
 const Y = YARD_Y;
 export const ROCK_PARS = /* glsl */ `
@@ -22,20 +22,26 @@ float fallSpray(vec3 p) {                      // wet stone round the falls
   }
   return w;
 }
+vec3 rkDx, rkDy;                               // how fast the position changes from pixel to pixel
+#ifdef ROCK_BRANCH
+  #define RKT(t, uv, dx, dy) textureGrad(t, uv, dx, dy)
+#else
+  #define RKT(t, uv, dx, dy) texture2D(t, uv)
+#endif
 void rockSurface(vec3 p, vec3 n, float wet, out vec3 col, out float rough, out vec3 nrm) {
   vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;
   vec3 q = p * 0.21;
-  vec3 dx = texture2D(uRockData, q.zy).rgb, dy = texture2D(uRockData, q.xz).rgb, dz = texture2D(uRockData, q.xy).rgb;
-  col = texture2D(uRockMap, q.zy).rgb * w.x + texture2D(uRockMap, q.xz).rgb * w.y + texture2D(uRockMap, q.xy).rgb * w.z;
+  vec3 dx = RKT(uRockData, q.zy, (rkDx * 0.21).zy, (rkDy * 0.21).zy).rgb, dy = RKT(uRockData, q.xz, (rkDx * 0.21).xz, (rkDy * 0.21).xz).rgb, dz = RKT(uRockData, q.xy, (rkDx * 0.21).xy, (rkDy * 0.21).xy).rgb;
+  col = RKT(uRockMap, q.zy, (rkDx * 0.21).zy, (rkDy * 0.21).zy).rgb * w.x + RKT(uRockMap, q.xz, (rkDx * 0.21).xz, (rkDy * 0.21).xz).rgb * w.y + RKT(uRockMap, q.xy, (rkDx * 0.21).xy, (rkDy * 0.21).xy).rgb * w.z;
   rough = dot(vec3(dx.b, dy.b, dz.b), w);
   vec3 s = vec3(0.0, dx.g - 0.5, dx.r - 0.5) * w.x + vec3(dy.r - 0.5, 0.0, dy.g - 0.5) * w.y + vec3(dz.r - 0.5, dz.g - 0.5, 0.0) * w.z;
   nrm = normalize(n - s * 1.7);
-  vec3 big = texture2D(uRockMap, p.xz * 0.037 + p.y * 0.021).rgb;
+  vec3 big = RKT(uRockMap, p.xz * 0.037 + p.y * 0.021, rkDx.xz * 0.037 + rkDx.y * 0.021, rkDy.xz * 0.037 + rkDy.y * 0.021).rgb;
   float strata = sin(p.y * 3.1 + big.g * 9.0 + p.x * 0.12) * 0.5 + 0.5;
   col *= (0.72 + big.g * 0.95) * mix(1.0, 0.72 + 0.4 * strata, 1.0 - w.y);
   col = mix(col, col * vec3(1.08, 1.0, 0.88), smoothstep(0.3, 0.5, big.r));
   // turbulence: weathered stains and a net of fine cracks
-  vec3 tu = texture2D(uTurb, p.zy * 0.13).rgb * w.x + texture2D(uTurb, p.xz * 0.13).rgb * w.y + texture2D(uTurb, p.xy * 0.13).rgb * w.z;
+  vec3 tu = RKT(uTurb, p.zy * 0.13, rkDx.zy * 0.13, rkDy.zy * 0.13).rgb * w.x + RKT(uTurb, p.xz * 0.13, rkDx.xz * 0.13, rkDy.xz * 0.13).rgb * w.y + RKT(uTurb, p.xy * 0.13, rkDx.xy * 0.13, rkDy.xy * 0.13).rgb * w.z;
   col *= (0.66 + 0.6 * tu.r) * (1.0 - 0.42 * tu.g);
   col = mix(col, col * vec3(1.16, 1.0, 0.8), smoothstep(0.55, 0.95, tu.b) * 0.5);
   // edge wear: ridges are rubbed bare and pale, creases keep the dirt
@@ -179,6 +185,12 @@ export function createRocks({ height, material, clear = () => false }) {
     const t = r(), a = r() < 0.5 ? -1 : 1, x = SOURCE.x + a * (i < 14 ? 2.7 + r() * 1.5 : r() * 2), z = SOURCE.z + SOURCE.rz + 0.2 + t * 8, s = i < 14 ? 0.55 + r() * 0.9 : 0.25 + r() * 0.4;
     put("boulder", x, height(x, z) + s * 0.15, z, s * (0.8 + r() * 0.5), s * (0.6 + r() * 0.3), s * (0.8 + r() * 0.5), r() * 6.28, 0.5);
   }
+
+  // rocks on the edges of the falls, their crowns just breaking the water that runs over them
+  for (const o of LIP_ROCKS) put("boulder", o.x, o.f.y0 + o.h + 0.05 - o.s * 0.62, o.z, o.s, o.s * 0.78, o.s * 0.85, r() * 6.28, 0.3);
+
+  // and the ledge under the big one, where the parted water would show the gravel of the bed
+  for (const o of LIP_ROCKS) if (o.s > 1) put("block", o.x, o.f.y0 - 0.72, o.f.z - 0.72, 1.75, 0.62, 1.05, 0.05, 0.04);
 
   // instancing: detailed stones close up, plain ones from afar
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);

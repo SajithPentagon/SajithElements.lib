@@ -132,31 +132,29 @@ export function createFish({ height, stones, shared }) {
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     if (shared.uIce.value < 0.98) for (const f of shoals) {
       if (camera.position.distanceTo(f.ball.center) - f.ball.radius > REACH || !frustum.intersectsSphere(f.ball)) { for (const q of f.fish) q.x = NaN; continue; }
-      const lead = f.from + time * f.v + Math.sin(time * 0.21 + f.from) * 1.6;            // they dawdle, then hurry on
+      const lead = f.from + time * f.v + Math.sin(time * 0.21 + f.from) * f.v * 1.3;            // they dawdle, then hurry on
       for (const q of f.fish) {
         const w = (i) => Math.sin(time * q.f[i] + q.p[i]);
-        const d = ((((lead - q.lag + w(0) * f.s * 0.5) / f.len) * f.count) % f.count + f.count) % f.count, i = Math.floor(d) % f.count, j = (i + 1) % f.count, t = d - Math.floor(d);
+        const d = ((((lead - q.lag + w(0) * f.s * 0.33) / f.len) * f.count) % f.count + f.count) % f.count, i = Math.floor(d) % f.count, j = (i + 1) % f.count, t = d - Math.floor(d);
         const tx = f.x[j] - f.x[i], tz = f.z[j] - f.z[i], l = Math.hypot(tx, tz) || 1, off = q.side + w(1) * f.s * 0.2;
         let x = f.x[i] + tx * t - (tz / l) * off, z = f.z[i] + tz * t + (tx / l) * off;
         for (const o of f.stones) {                                                       // round the stones
           const ox = x - o.x, oz = z - o.z, R = o.s * 1.15 + q.size * 0.45, a = Math.hypot(ox, oz) || 0.01;
           if (a < R * 2.5) { const g = Math.pow(a ** 4 + R ** 4, 0.25) / a; x = o.x + ox * g; z = o.z + oz * g; }
         }
-        const fresh = Number.isNaN(q.x);
-        if (!fresh) {                                                                     // no faster than a fish swims, and never through a stone
-          const gx = x - q.x, gz = z - q.z, far = Math.hypot(gx, gz), most = Math.min(1, (f.v * 1.9 * dt) / (far || 1));
-          x = q.x + gx * most; z = q.z + gz * most;
-          for (const o of f.stones) { const ox = x - o.x, oz = z - o.z, R = o.s + q.size * 0.25, a = Math.hypot(ox, oz) || 0.01; if (a < R) { x = o.x + (ox / a) * R; z = o.z + (oz / a) * R; } }
+        // it turns towards a point a little ahead of its place and swims along its nose, faster when it is behind: never backwards
+        const fresh = Number.isNaN(q.x), lx = fresh ? 0 : x - q.x, lz = fresh ? 0 : z - q.z;
+        const want = Math.atan2(-(lz + (tz / l) * 0.9), lx + (tx / l) * 0.9), diff = Math.atan2(Math.sin(want - q.yaw), Math.cos(want - q.yaw));
+        const step = fresh ? diff : THREE.MathUtils.clamp(diff * (1 - Math.exp(-dt * 5)), -dt * 2.8, dt * 2.8);
+        q.yaw += step; q.turn += ((fresh ? 0 : THREE.MathUtils.clamp(step / Math.max(dt, 1e-3), -1, 1)) - q.turn) * Math.min(1, dt * 3);
+        const hx = Math.cos(q.yaw), hz = -Math.sin(q.yaw), pace = fresh ? f.v : THREE.MathUtils.clamp(f.v + (lx * hx + lz * hz) * 1.2, f.v * 0.3, f.v * 1.9);
+        if (!fresh) {
+          x = q.x + hx * pace * dt; z = q.z + hz * pace * dt;
+          for (const o of f.stones) { const ox = x - o.x, oz = z - o.z, R = o.s + q.size * 0.25, a = Math.hypot(ox, oz) || 0.01; if (a < R) { const m = Math.min(R - a, f.v * dt * 3) / a, b = Math.min(0, ox * hx + oz * hz); x += (ox - hx * b) * m; z += (oz - hz * b) * m; } }      // it slides round a stone, never back from it
         }
         const top = f.y[i] + (f.y[j] - f.y[i]) * t, bed = height(x, z), y = Math.max(bed + 0.14 * q.size + 0.05, top - q.deep - 0.12 * q.size - (w(2) * 0.5 + 0.5) * 0.12);
-        // it points where it goes
-        const mx = fresh ? tx : x - q.x, mz = fresh ? tz : z - q.z, go = Math.hypot(mx, mz);
-        if (go > 1e-4) {
-          const want = Math.atan2(-mz, mx), diff = Math.atan2(Math.sin(want - q.yaw), Math.cos(want - q.yaw)), step = fresh ? diff : THREE.MathUtils.clamp(diff * (1 - Math.exp(-dt * 5)), -dt * 3.2, dt * 3.2);
-          q.yaw += step; q.turn += ((fresh ? 0 : THREE.MathUtils.clamp(step / Math.max(dt, 1e-3), -1, 1)) - q.turn) * Math.min(1, dt * 3);
-        }
-        const pace = fresh || dt <= 0 ? f.v : Math.min(2, go / dt);
-        q.stroke -= dt * (3 + 6 * pace / Math.sqrt(q.size));
+        // the wave runs from the head (+x) to the tail: that is what drives a fish forwards
+        q.stroke += dt * (3 + 6 * pace / Math.sqrt(q.size));
         q.x = x; q.z = z; q.y = y; q.over = top - y; q.clear = y - bed;
         // now and then one rolls and shows its silver side
         E.set(q.turn * 0.35 + Math.max(0, w(1) * w(2) - 0.55) * 1.7, q.yaw, 0, "YZX");

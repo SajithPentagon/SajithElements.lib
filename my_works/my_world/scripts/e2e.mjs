@@ -99,10 +99,10 @@ for (let i = 0; i < 12; i++) { await page.mouse.wheel({ deltaY: 400 }); await sl
 await sleep(1500);
 await shot("12-scroll-journey");
 check("scroll journey advances", await page.evaluate(() => window.__factory.director.journey.u > 0.3));
-await page.evaluate(() => { document.getElementById("tg-roof").click(); document.getElementById("tg-walls").click(); window.__factory.ui.setMode("overview"); });
+await page.evaluate(() => { document.getElementById("tg-walls").click(); window.__factory.ui.setMode("overview"); });
 await sleep(2600);
 await shot("13-overview-roof");
-await page.evaluate(() => { document.getElementById("tg-roof").click(); document.getElementById("tg-walls").click(); });
+await page.evaluate(() => { document.getElementById("tg-walls").click(); });
 await page.select("#quality", "low");
 await sleep(1500);
 await shot("14-low-quality");

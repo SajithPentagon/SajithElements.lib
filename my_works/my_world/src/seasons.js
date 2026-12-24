@@ -384,7 +384,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
       drift.x += dt * (0.3 + w * w * 14) * gust;
       drift.y += dt * (0.1 + w * w * 5) * gust;
       drift.set(drift.x % 1100, drift.y % 1100);   // a multiple of every particle box: wrapping is seamless
-      const scale = renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      const scale = (scene.userData.scale ?? 1) * renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
       const snowy = Math.min(1, cur.ground.snow * 1.5);
       const amounts = { ...cur.fx, rain: env.rain * (1 - snowy), snow: Math.max(cur.fx.snow, env.rain * snowy) };
       fx.snow.material.uniforms.uFall.value = 1.1 + env.rain * snowy * 0.9;   // a snowstorm falls faster

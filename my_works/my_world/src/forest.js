@@ -311,6 +311,7 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
 #define SEASON_KIND ${KIND[kind]}
+#define SOFT_LEAF
 uniform vec3 uTint;
 uniform float uDry, uBare, uBloom, uSnow;
 varying float vThin;
@@ -360,6 +361,11 @@ void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryP
 
 // ---------------------------------------------------------------- instancing
 const TILE = 90;   // metres
+const leafy = [];
+/** Nearest trees first, so that what they hide is skipped. (three takes every tile for equally far: their origin is the same.) */
+export function orderTrees(eye) {
+  for (const o of leafy) o.renderOrder = -0.9 + Math.min(0.8, Math.max(0, o.boundingSphere.center.distanceTo(eye) - o.boundingSphere.radius) * 1e-3);
+}
 export class Batch {
   constructor(geo, mat, { shadow = false } = {}) { this.geo = geo; this.mat = mat; this.shadow = shadow; this.items = []; }
   add(m, color) { this.items.push([m, color]); }
@@ -377,6 +383,7 @@ export class Batch {
       im.castShadow = this.shadow;
       im.receiveShadow = this.shadow;
       im.computeBoundingSphere();
+      if (this.mat.alphaTest) leafy.push(im);
       parent.add(im);
     }
   }

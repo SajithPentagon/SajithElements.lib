@@ -74,7 +74,17 @@ export const riverShader = {
     }`,
   fragmentShader: COMMON + /* glsl */ `
     uniform sampler2D tMirror; uniform float uMirror, uPoolY;
+    uniform vec4 uFoot[FALL_COUNT]; uniform float uForce[FALL_COUNT];      // where each fall lands: x, z, half its width, water level; how hard
     varying vec4 vRef, vFlow; varying vec3 vW; varying float vD, vDepth;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
+    /** Rings of single drops: each cell has one that spreads and dies, then another somewhere else in the cell.
+     *  xy = slope, z = crest. */
+    vec3 dropRings(vec2 p, float px) {
+      vec2 id = floor(p); float h = hash(id), t = uTime * (0.55 + 0.4 * h) + h * 9.0, n = floor(t), q = t - n;
+      vec2 o = fract(p) - 0.5 - (vec2(hash(id + n), hash(id - n)) - 0.5) * 0.4;
+      float l = length(o), e = (l - q * 0.3) * 44.0, a = exp(-e * e * 0.12) * (1.0 - q) * smoothstep(0.0, 0.1, q) * (1.0 - smoothstep(0.03, 0.09, px));
+      return vec3(o / max(l, 0.01) * cos(e) * a, max(sin(e + 1.57), 0.0) * a);
+    }
     void main() {
       float ice = uIce * (1.0 - smoothstep(0.35, 0.95, length(vFlow.xy) + vFlow.z));       // only still water freezes
       vec2 vel = vFlow.xy * (1.0 - ice);
@@ -89,6 +99,24 @@ export const riverShader = {
       vec4 nf = mix(texture2D(tNoise, d0 * 0.67), texture2D(tNoise, d1 * 0.67), k);
       float rough = 0.26 + 0.35 * uWind + 0.35 * min(length(vel), 2.0) + vFlow.w * 0.9;
       vec2 s = ((rip.rg - 0.5) * 1.5 + (fine.rg - 0.5) * 0.8) * rough * mix(1.0, 0.1, ice);
+      // where a fall lands: waves roll away from its foot, and the spray sets rings among them
+      float crest = 0.0;
+      vec2 at = vW.xz; float cell = max(length(dFdx(at)), length(dFdy(at)));
+      for (int i = 0; i < FALL_COUNT; i++) {
+        vec4 ft = uFoot[i]; float force = uForce[i];
+        vec2 to = vec2(at.x - clamp(at.x, ft.x - ft.z, ft.x + ft.z), at.y - ft.y);
+        float d = length(to), reach = exp(-d / (5.0 * force)) * step(abs(vW.y - ft.w), 0.5) * (1.0 - ice);
+        if (reach < 0.03) continue;
+        vec2 dir = to / max(d, 0.05);
+        float len = 0.75 + 0.55 * force, wob = (nz.r - 0.5) * 2.4 + (texture2D(tNoise, at * 0.045).r - 0.5) * 9.0;
+        float ph = (d / len - uTime * 0.95) * 6.28318 + wob, sharp = 1.0 - smoothstep(0.12, 0.4, cell / len);
+        float gust = 0.25 + smoothstep(0.3, 0.7, texture2D(tNoise, vec2(at.x * 0.06, (d - uTime * 0.95 * len) * 0.06)).r) * 0.9;      // the waves come and go, never an even ring
+        s += dir * cos(ph) * reach * sharp * gust * 0.32;
+        crest += pow(0.5 + 0.5 * sin(ph), 5.0) * reach * sharp * gust;
+        vec3 rg = dropRings(at * 0.62, cell * 0.62) + dropRings(at * 0.95 + 31.4, cell * 0.95) * 0.8;
+        float wet = smoothstep(0.1, 0.45, reach);
+        s += rg.xy * wet * 0.4; crest += rg.z * wet * 0.55;
+      }
       vec3 n = normalize(vec3(-s.x, 1.0, -s.y)), v = normalize(cameraPosition - vW);
       float fres = 0.025 + 0.975 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
       // what the water mirrors: the rendered mirror image at the pool's level, a guess of trees and sky higher up
@@ -96,19 +124,20 @@ export const riverShader = {
       float gap = smoothstep(0.12, 0.62, r.y + (texture2D(tNoise, vW.xz * 0.05 + r.xz * 0.35).r - 0.5) * 0.5);
       vec3 mirror = mix(vec3(0.035, 0.055, 0.026) * (0.1 + 0.9 * uDay), uSky, gap);
       float level = uMirror * (1.0 - smoothstep(0.5, 1.9, abs(vW.y - uPoolY)));
-      mirror = mix(mirror, texture2D(tMirror, clamp(vRef.xy / vRef.w - s * vec2(0.09, 0.18), 0.002, 0.998)).rgb, level) * 0.8;                 // a dark forest lake
-      // the water itself: amber and clear over the shallows, turquoise, then deep teal; air from the falls whitens it
+      mirror = mix(mirror, texture2D(tMirror, clamp(vRef.xy / vRef.w - s * vec2(0.09, 0.18), 0.002, 0.998)).rgb, level) * mix(vec3(0.8), vec3(0.5, 0.72, 0.5), max(v.y, 0.0) * (1.0 - ice));                 // a dark forest lake
+      // the water itself: muddy brown along the shore, dark green further in, darkest where it is deep; air from the falls whitens it
       float lit = 0.1 + 0.9 * uDay;
-      vec3 body = mix(vec3(0.085, 0.10, 0.052), vec3(0.028, 0.155, 0.142), smoothstep(0.05, 0.8, vDepth));
-      body = mix(body, vec3(0.008, 0.066, 0.072), smoothstep(0.8, 2.1, vDepth));
-      body = mix(body, vec3(0.14, 0.34, 0.33), clamp(vFlow.w * 0.75, 0.0, 0.75)) * lit * 0.62;
+      vec3 body = mix(vec3(0.125, 0.082, 0.042), vec3(0.018, 0.074, 0.034), smoothstep(0.3, 1.15, vDepth + (nz.r - 0.5) * 0.3));
+      body = mix(body, vec3(0.007, 0.046, 0.022), smoothstep(1.0, 2.2, vDepth));
+      body = mix(body, vec3(0.13, 0.24, 0.18), clamp(vFlow.w * 0.75, 0.0, 0.75)) * lit * 0.62;
       body = mix(body, vec3(0.6, 0.7, 0.77) * lit * (0.8 + 0.25 * nz.r), ice * 0.8);
       // light scattered inside the water: ripples that face away from the sun glow when you look towards it
       float through = pow(max(dot(-v, normalize(uSunDir + vec3(n.x, 0.0, n.z) * 1.5)) * 0.5 + 0.5, 0.0), 4.0);
-      body += uSun * vec3(0.012, 0.06, 0.05) * through * clamp(length(s) * 2.4, 0.0, 1.0) * (0.4 + 0.6 * smoothstep(0.1, 0.8, vDepth)) * (1.0 - ice);
+      body += uSun * vec3(0.014, 0.036, 0.02) * through * clamp(length(s) * 2.4, 0.0, 1.0) * (0.4 + 0.6 * smoothstep(0.1, 0.8, vDepth)) * (1.0 - ice);
       float refl = clamp(fres * 1.15 + 0.07, 0.0, 0.94) * (1.0 - 0.5 * clamp(vFlow.z, 0.0, 1.0));
       vec3 col = mix(body, mirror, refl);
       col += uSun * pow(max(dot(n, normalize(uSunDir + v)), 0.0), 420.0) * 0.8;
+      col += foamLight() * min(crest, 1.0) * 0.15;
       // foam: a lace of bubbles that closes into white water where the current is broken
       float want = clamp(vFlow.z * uFoam, 0.0, 1.35) + smoothstep(0.16, 0.0, vDepth) * 0.16 * min(length(vel), 1.0);
       float lace = nz.b * 0.42 + nf.b * 0.22 + nz.r * 0.3 + nf.a * 0.22;
@@ -124,15 +153,16 @@ export const riverShader = {
 export const fallShader = {
   vertexShader: /* glsl */ `
     uniform float uTime, uLayer, uHalf; uniform sampler2D tNoise;
-    attribute vec4 aFall;
-    varying vec4 vFall; varying vec3 vN, vW; varying float vD;
+    attribute vec4 aFall; attribute float aLip;      // aLip: 0…1, behind a rock on the edge
+    varying vec4 vFall; varying vec3 vN, vW; varying float vD, vLip;
     void main() {
-      vFall = aFall;
+      vFall = aFall; vLip = aLip;
       // billows travel down with the water
-      float t = aFall.y - uTime, air = smoothstep(0.0, 0.7, aFall.y);
+      float t = aFall.y - uTime * 1.12, air = smoothstep(0.0, 0.7, aFall.y);
       vec3 p = position;
       float b = texture2D(tNoise, vec2(aFall.x * 0.05 + uLayer * 0.37, t * 0.28)).r - 0.5;
-      p += normal * b * air * (0.9 + uLayer * 0.5);
+      float b2 = texture2D(tNoise, vec2(aFall.x * 0.13 + 0.4, t * 0.6 + uLayer * 0.21)).r - 0.5;
+      p += normal * (b * (1.35 + uLayer * 0.7) + b2 * 0.45) * air;          // it falls in heaving bursts
       vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;
       vN = normalize(mat3(modelMatrix) * normal);
       vec4 mv = viewMatrix * w; vD = -mv.z;
@@ -140,28 +170,32 @@ export const fallShader = {
     }`,
   fragmentShader: COMMON + /* glsl */ `
     uniform float uLayer, uHalf;
-    varying vec4 vFall; varying vec3 vN, vW; varying float vD;
+    varying vec4 vFall; varying vec3 vN, vW; varying float vD, vLip;
     void main() {
       // the pattern is sampled in fall time: it leaves the lip slowly and stretches as gravity speeds it up
-      float t = vFall.y - uTime, x = vFall.x, air = smoothstep(-0.1, 0.75, vFall.y), down = vFall.w;
+      float t = vFall.y - uTime * 1.12, x = vFall.x + (texture2D(tNoise, vec2(vFall.x * 0.08, (vFall.y - uTime * 1.12) * 0.5)).r - 0.5) * 0.6 * smoothstep(0.1, 0.9, vFall.y), air = smoothstep(-0.1, 0.75, vFall.y), down = vFall.w;
       float seed = uLayer * 0.31 + uHalf * 0.13;
       float a = texture2D(tNoise, vec2(x * 0.105 + seed, t * 0.34)).g;                       // ropes of water
       float b = texture2D(tNoise, vec2(x * 0.31 + seed * 2.0 + 0.02 * sin(t * 3.0), t * 0.62 + 0.4)).g;   // strands
       float f = texture2D(tNoise, vec2(x * 0.42 + seed, t * 1.25)).a;                         // broken drops
       float cl = texture2D(tNoise, vec2(x * 0.045 + seed, t * 0.21)).r;                       // surges
-      float body = (a * 0.46 + b * 0.36 + f * 0.18 - 0.5) * 2.7 + (cl - 0.5) * 1.1 + 0.5;       // 0…1
+      float body = (a * 0.46 + b * 0.36 + f * 0.18 - 0.5) * 2.9 + (cl - 0.5) * 1.5 + 0.55;       // 0…1
       // ledges in the rock behind split the sheet into strands that stay where they are
       float split = texture2D(tNoise, vec2(x * 0.062 + uHalf * 0.21, 0.31)).g + (b - 0.5) * 0.35;
       // the sheet tears open on its way down, first at the edges
       float side = 1.0 - abs(vFall.z * 2.0 - 1.0);
       float edge = smoothstep(0.0, 0.16, side + ((b - 0.5) * 0.4 + (cl - 0.5) * 0.34) * air - 0.03 - 0.05 * air);
       float cover = mix(1.0, smoothstep(-0.12 + 0.3 * uLayer, 0.5 + 0.28 * uLayer, body), air * (0.86 + 0.14 * min(uLayer, 1.0)))
-        * mix(1.0, smoothstep(0.34, 0.5, split), air * 0.8 * (1.0 - down * 0.5));
-      float white = clamp(smoothstep(0.15, 0.95, body + down * 0.2) * (0.18 + 0.82 * air) + down * down * 0.22, 0.0, 1.0);
+        * mix(1.0, smoothstep(0.34, 0.5, split), air * 0.66 * (1.0 - down * 0.6));
+      // below a rock on the edge the sheet is parted; it closes again further down, and foams along the parting
+      float gap = vLip * smoothstep(0.02, 0.22, vFall.y) * (1.0 - smoothstep(0.12, 0.62, down + (cl - 0.5) * 0.35));
+      cover *= 1.0 - smoothstep(0.3, 0.75, gap + (b - 0.5) * 0.7) * 0.9;
+      float froth = smoothstep(0.1, 0.4, vLip) * (1.0 - smoothstep(0.6, 0.95, vLip)) * smoothstep(-0.5, 0.05, vFall.y) * (1.0 - smoothstep(0.2, 0.7, down));
+      float white = clamp(froth * (0.3 + 0.7 * f) +smoothstep(0.15, 0.95, body + down * 0.2) * (0.27 + 0.73 * air) + down * down * 0.26, 0.0, 1.0);
       vec3 v = normalize(cameraPosition - vW);
       float fres = pow(1.0 - abs(dot(normalize(vN), v)), 3.0);
       vec3 glass = mix(vec3(0.03, 0.12, 0.115), vec3(0.13, 0.28, 0.28), a) * (0.08 + 0.92 * uDay) + uSky * (0.05 + 0.22 * fres) * (1.0 - air * 0.5);
-      float shade = 0.36 + 0.6 * smoothstep(0.1, 1.0, body * 0.7 + (b - 0.5) * 1.4 + 0.15);
+      float shade = 0.2 + 0.84 * smoothstep(0.18, 0.86, 0.5 + (a - 0.5) * 1.3 + (b - 0.5) * 1.9 + (cl - 0.5) * 1.1 + (f - 0.5) * 0.5);
       vec3 col = mix(glass, foamLight() * shade * vec3(0.95, 1.0, 1.02), white * min(1.0, 0.4 + 0.6 * uFoam));
       // the sheet is thin: with the sun behind it, it lights up from within
       col += uSun * vec3(0.05, 0.11, 0.1) * pow(max(dot(-v, uSunDir), 0.0), 2.0) * (1.0 - 0.6 * white);
@@ -201,17 +235,22 @@ export const mistShader = {
   vertexShader: /* glsl */ `
     uniform float uTime, uWind;
     attribute vec4 aPuff;      // centre, size
-    attribute vec2 aSeed;
+    attribute vec3 aSeed;      // phase, chance, low fog: where across the fall it starts (0: a rising puff)
     varying vec2 vQ; varying float vA, vS, vD;
     void main() {
+      float low = step(0.0001, abs(aSeed.z));
       float life = 7.0 + aSeed.y * 5.0, q = fract(uTime / life + aSeed.x);
       vec3 c = aPuff.xyz + vec3((aSeed.y - 0.5) * 3.0 + uWind * 3.0 * q, q * aPuff.w * 0.75, 1.0 + q * 5.0 * (0.4 + aSeed.y));
-      float s = aPuff.w * (0.45 + 0.75 * q), an = aSeed.x * 6.28 + q * 0.5;
+      // the falling water pushes the air out along the surface: the fog fans out, swells and hardly rises
+      float out_ = 1.0 - (1.0 - q) * (1.0 - q);
+      c = mix(c, aPuff.xyz + vec3(aSeed.z * out_ * 0.9 + uWind * 0.7 * q, 0.25 + q * 0.3, out_ * 1.15) * vec3(aPuff.w) * vec3(1.0, 0.8, 1.0), low);
+      float s = aPuff.w * mix(0.45 + 0.75 * q, 0.7 + 1.1 * out_, low), an = aSeed.x * 6.28 + q * 0.5;
       vec4 mv = viewMatrix * vec4(c, 1.0);
       vec2 o = mat2(cos(an), -sin(an), sin(an), cos(an)) * position.xy * s;
+      o.y *= mix(1.0, 0.55, low);                   // lying flat
       mv.xy += o;
       vQ = position.xy * 2.0; vS = aSeed.x; vD = -mv.z;
-      vA = smoothstep(0.0, 0.2, q) * (1.0 - smoothstep(0.45, 1.0, q)) * smoothstep(1.5, 9.0, -mv.z);
+      vA = smoothstep(0.0, 0.2, q) * (1.0 - smoothstep(0.45, 1.0, q)) * smoothstep(1.5, 9.0, -mv.z) * mix(1.0, 1.7 * smoothstep(-0.5, 0.7, c.y + o.y - aPuff.y), low);
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: COMMON + /* glsl */ `
@@ -222,7 +261,7 @@ export const mistShader = {
       float n = texture2D(tNoise, vQ * 0.16 + vec2(vS * 3.0, vS * 7.0 - uTime * 0.012)).r;
       // turbulence curls the puffs into wisps
       float w = texture2D(tTurb, vQ * 0.2 + vec2(vS * 5.0 + n * 0.12, vS * 3.0 - uTime * 0.021)).r;
-      float a = (1.0 - d) * (1.0 - d) * smoothstep(0.22, 0.8, n) * (0.45 + 1.1 * w) * vA * 0.34 * uMist;
+      float a = (1.0 - d) * (1.0 - d) * smoothstep(0.22, 0.8, n) * (0.45 + 1.1 * w) * vA * 0.36 * uMist;
       gl_FragColor = vec4(mix(foamLight(), uFogColor, 0.35 + 0.65 * smoothstep(uFog.x, uFog.y, vD)), a);
     }`,
 };

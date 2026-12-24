@@ -11,6 +11,7 @@ import { BUILDING, DOCK, YARD_Y, FORMING, LEHR, SILOS, PALLET, CARTON } from "./
 const B = BUILDING;
 const COL_X = [-24, -18, -12, -6, 0, 6, 12, 18, 24];
 const COL_Z = [-14.6, 12.6];
+const FRONT_X = [-24, 0, 24];  // the open front: three posts carry the eaves beam, the view between them stays clear
 const TRUSS_Z = -1;
 const H = B.wallH;            // eaves / truss bottom chord height (the roof sits 1.9 m above it)
 const COL_SY = H / 10;        // the column model is 10 m tall: stretch it to the building height
@@ -130,7 +131,7 @@ export function createFactory(ctx) {
 
   // ---------------------------------------------------------------- steel structure
   const cols = [];
-  for (const x of COL_X) for (const z of COL_Z) cols.push([x, 0, z, Math.PI / 2, COL_SY]);
+  COL_Z.forEach((z, i) => { for (const x of i ? FRONT_X : COL_X) cols.push([x, 0, z, Math.PI / 2, COL_SY]); });
   for (const z of [-8.6, -1, 6.6]) { cols.push([B.x0 + 0.4, 0, z, 0, COL_SY]); cols.push([B.x1 - 0.4, 0, z, 0, COL_SY]); }
   instanced(assets, "column", cols, root);
   instanced(assets, "truss", COL_X.map((x) => [x, H, TRUSS_Z, 0]), root);

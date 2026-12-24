@@ -21,10 +21,12 @@ const FLOCKS = {
     { n: 9, s: 5, v: 9, from: 0.5, route: [[520, 62, 38], [505, 88, 36], ...laps(471, 101, 15, 4, 36, 36, 1.5, 0), [436, 96, 37], [385, 62, 38], [350, 20, 40], [380, -20, 42], [450, -30, 44], [530, -24, 44], [580, 10, 42], [565, 46, 40]] },
   ],
   airport: [
-    // through over the apron, far out across the runway and the forest behind it (well above the aircraft), and round
-    { n: 13, s: 7, v: 11, dark: true, route: [[330, -30, 32], [305, -50, 27], [275, -62, 25], [240, -66, 25], [205, -80, 28], [190, -115, 38], [196, -165, 50], [225, -225, 56], [285, -262, 58], [350, -245, 56], [385, -190, 52], [388, -130, 46], [370, -70, 38]] },
-    { n: 12, s: 7, v: 11, dark: true, from: 0.5, route: [[190, -40, 30], [230, -48, 26], [275, -56, 25], [320, -72, 26], [365, -62, 32], [410, -20, 34], [420, 50, 36], [370, 105, 40], [290, 120, 42], [205, 105, 40], [165, 50, 36], [168, -10, 32]] },
-    { n: 7, s: 5, v: 10, route: [[150, -40, 26], [185, -56, 24], [230, -84, 24], [220, -100, 28], [170, -104, 32], [110, -90, 36], [60, -110, 40], [40, -80, 40], [80, -40, 36], [118, -30, 30]] },
+    // over the buildings only, never the runway, the taxiways or the helipads: round over the terminal, along the hangar roofs, away over the woods by the road
+    { n: 13, s: 5, v: 9, dark: true, route: [...laps(236, -1, 24, 6, 16, 17, 2.5, 0.5), [292, 0, 21], [345, 2, 20], [400, 2, 20], [440, 4, 22], [452, 14, 31], [425, 48, 34], [370, 92, 38], [290, 112, 40], [215, 92, 36], [188, 40, 28]] },
+    // the other way about: it starts over the hangars
+    { n: 12, s: 5, v: 9, dark: true, from: 0.02, route: [...laps(398, 2, 44, 7, 19, 20, 2, 0).reverse(), [345, 10, 22], [290, 4, 21], [240, 0, 17], [205, 4, 20], [180, 30, 32], [210, 85, 38], [290, 125, 41], [375, 95, 38], [430, 45, 33]] },
+    // a small one that stays round the terminal
+    { n: 7, s: 4, v: 8, dark: true, from: 0.4, route: [...laps(238, 0, 27, 8, 20, 21, 2, 0.25), [205, 25, 30], [215, 60, 33], [265, 66, 33], [282, 24, 30]] },
   ],
   factory: [
     // through along the front, over the roof, far out over the woods to the west, and round

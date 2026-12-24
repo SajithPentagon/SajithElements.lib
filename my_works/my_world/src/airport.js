@@ -6,12 +6,14 @@
 // off and climb out over the forest; others approach from the east, land, vacate and taxi to a stand;
 // a business jet is towed in and out of a hangar; helicopters spin up, lift off, hover and fly away, or
 // arrive, hover and land; tugs with baggage trains circle the apron; cars drive in to the terminal.
-// One fixed-wing movement at a time holds the runway and taxiways, so aircraft never meet.
+// Entering the airport opens with a scene of its own: the fighter lands while a DC-8 rolls out to the runway. After that,
+// one fixed-wing movement at a time holds the runway and taxiways, so aircraft never meet.
 import * as THREE from "three";
 import { InstancedAsset, HIDDEN } from "./assets.js";
 import { YARD_Y, AIRPORT } from "./layout.js";
 import { createVegetation, rng } from "./forest.js";
 import { applySurface } from "./surface.js";
+import { createTyreSmoke, wheelSpots } from "./tyre-smoke.js";
 
 const Y = YARD_Y;
 const CLEAR_AIR = 1.7;          // how much further you see than the seasons' base fog
@@ -431,7 +433,8 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   staticModel(M.street_lamp, lampList, root);
 
   // ======== parked aircraft, vehicles and props
-  const pools = {};
+  const pools = {}, wheels = {};
+  const tyreSmoke = createTyreSmoke({ root, scene, y: Y });
   // the DC-8, the private jet and the fighter (its model comes without wheels: give it some)
   const fighterGear = () => {
     const g = new THREE.Group(), leg = new THREE.MeshStandardMaterial({ color: 0xb9bdc0, roughness: 0.45, metalness: 0.5 }), tyre = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.9 });
@@ -443,8 +446,9 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     return g;
   };
   for (const [kind, model, n] of [["dc8", "jet_dc8", 6], ["pc24", "jet_pc24", 5], ["rafale", "jet_rafale", 2]]) {
-    const P = assets.parts(model);
-    pools[kind] = [new Pool(P.body, n, root), new Pool(P.gear ?? fighterGear(), n, root)];
+    const P = assets.parts(model), gear = P.gear ?? fighterGear();
+    wheels[kind] = wheelSpots(gear);
+    pools[kind] = [new Pool(P.body, n, root), new Pool(gear, n, root)];
   }
   // helicopters: MD 500 and the blue and white civilian one, each as body + main rotor + tail rotor
   const heliKinds = Object.fromEntries([["md500", "heli_md500", 2], ["civil", "heli_civil", 2]].map(([k, model, n]) => {
@@ -534,19 +538,21 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const tugOf = (st) => tugs.find((t) => t.st === st);
 
   // ---- the movement script for each operation
-  let op = null, opGap = 4, opCount = 0;
+  let op = null, opGap = 4, opCount = 0, lander = null;        // lander: the fighter of the opening, until it is on its stand
   // the round: each aircraft leaves, flies, lands and parks on its own stand again, one movement at a time
   const ROUND = ["-S2", "-B1", "+S2", "-B2", "+B1", "-S1", "+B2", "+S1"];      // - departs, + comes back
   const say = (s) => { status.text = s; };
   const status = { text: "Airport open" };
 
-  function depart(st) {
+  /** rolling: it has been pushed back already and is on its way. */
+  function depart(st, { rolling = false } = {}) {
     const p = st.plane, T = p.T, sx = st.x, push = T.push;
     op = { kind: "departure", plane: p };
     st.plane = null; p.stand = null;
     const tug = tugOf(st);
     const m = p.m;
     const name = T.name;
+    if (!rolling) {
     say(`${name} pushing back from stand ${st.id}`);
     m.go({ wait: 3.5, onStart: () => { if (tug) tug.attached = p; } });
     m.go({ route: new Route([[sx, st.z], [sx, LANE], [sx - push, LANE]], { r: 14, dec: 0.4 }), reverse: true, vmax: 1.7, acc: 0.3, dec: 0.4 });
@@ -559,6 +565,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
         .go({ route: new Route([[tx + 6, tz], [sx + 6, -72], [sx, -52], [sx, st.z + T.nose + 2.0]], { r: 6 }), vmax: 4, acc: 1, dec: 1 })
         .go({ wait: 2.5, yawTo: Math.PI / 2 });
     } });
+    }
     m.go({ route: new Route([[sx - push, LANE], [CONN.apE, LANE], [CONN.apE, TWY.z], [CONN.rwyE, TWY.z], [CONN.rwyE, RWY.z], [408, RWY.z]], { r: 18, alat: 1.1 }),
       vmax: 8.5, acc: 0.6, dec: 0.7, onStart: () => say(`${name} taxiing to runway 27`) });
     m.go({ wait: 4, onStart: () => say(`${name} lined up on runway 27, cleared for take-off`) });
@@ -576,9 +583,9 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     });
   }
 
-  function arrive(st, kind) {
+  function arrive(st, kind, { beside = false } = {}) {
     const p = makePlane(kind), T = p.T, m = p.m;
-    op = { kind: "arrival", plane: p };
+    if (beside) lander = p; else op = { kind: "arrival", plane: p };
     st.plane = p; p.stand = st; st.since = -999;
     const name = T.name;
     const xTD = 400, x0 = 880;
@@ -593,8 +600,29 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       vmax: 8.5, acc: 0.6, dec: 0.6, brake: 2.6, onStart: () => say(`${name} landed, vacating the runway`),
       pitch: (s) => 0.095 * (1 - smooth(0, 45, s)),
       tick: (k, mm) => { if (mm.v < 9 && status.text.includes("vacating") && k > 0.5) say(`${name} taxiing to stand ${st.id}`); },
-      onEnd: () => { parkAt(p, st); op = null; opGap = 6 + r() * 6; say(`${name} on stand ${st.id}`); },
+      onEnd: () => { parkAt(p, st); if (lander === p) lander = null; else op = null; opGap = 6 + r() * 6; say(`${name} on stand ${st.id}`); },
     });
+  }
+
+  /** The scene is set anew: the fighter on final approach, a DC-8 rolling to the runway, the others on their stands. */
+  function opening() {
+    for (const p of [...planes]) if (p !== hangarJet) freePlane(p);
+    op = lander = null; opGap = 4;
+    for (const st of stands) { st.plane = null; st.since = 10; parkAt(makePlane(st.kind), st); }
+    for (const t of tugs) { t.attached = null; t.m.legs.length = 0; t.m.leg = null; Object.assign(t.m, { x: t.st.x, z: t.st.z + TYPES.dc8.nose + 2.0, yaw: Math.PI / 2, v: 0 }); }
+    const from = stands.find((s) => s.id === "S2"), to = stands.find((s) => s.id === "B2"), big = from.plane;
+    const join = (m, s, v) => { m.update(0); m.s = s; m.v = v; m._pose(); };            // under way already
+    depart(from, { rolling: true });
+    join(big.m, 22, 5);
+    freePlane(to.plane);
+    arrive(to, "rafale", { beside: true });
+    const jet = lander;
+    join(jet.m, 120, jet.T.vapp);
+    // the DC-8 stops short of the runway until the fighter has left it
+    big.hold = () => lander === jet && jet.m.z < TWY.z - 12 && big.m.x > 415 && big.m.z < TWY.z + 2;
+    for (const b of bridges) b.k = b.st.plane ? 1 : 0;
+    opCount = 1;                                                                          // the round goes on after "-S2"
+    say("Rafale fighter landing, DC-8 taxiing to runway 27");
   }
 
   // ---- hangar tow: a business jet is towed out of hangar 1 and back in
@@ -697,12 +725,14 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const tick = (dt) => {
     // ---- fixed-wing scheduler
     for (const st of stands) st.since += dt;
-    if (!op && (opGap -= dt) <= 0) {
+    if (!op && !lander && (opGap -= dt) <= 0) {
       const next = ROUND[opCount % ROUND.length], st = stands.find((s) => s.id === next.slice(1));
       if (next[0] === "-") depart(st); else arrive(st, st.kind);
       opCount++;
     }
-    for (const p of [...planes]) p.m.update(dt);
+    for (const p of [...planes]) p.m.update(dt, p.hold?.() ?? false);
+    for (const p of planes) tyreSmoke.watch(p, wheels[p.kind], dt);
+    tyreSmoke.step(dt);
     // ---- jet bridges swing to the door of a parked DC-8
     for (const b of bridges) {
       const want = b.st.plane && !b.st.plane.m.busy ? 1 : 0;
@@ -789,6 +819,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     }
     for (const c of cars) c.pool.set(c.idx, c.m.x, Y, c.m.z, c.m.yaw, 0, 0);
     for (const p of allPools) p.commit();
+    tyreSmoke.draw(night);
     radar.rotation.y = time * 1.3;
     sock.rotation.y = 0.35 + Math.sin(time * 0.4) * 0.12;
     // anti-collision beacons flash (double flash every 1.3 s); everything else glows brighter at night
@@ -836,6 +867,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   return {
     root,
     status,
+    opening,
     /** dt: real seconds. The airport runs on the plant's playback speed and pauses with it. */
     update(dt) {
       let left = sim.paused ? 0 : Math.min(dt * sim.speed, 0.5);
@@ -844,6 +876,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       draw(clock, night);
       follow();
     },
+    tyreSmoke, wheels,
     get planes() { return planes; },
     get helis() { return helis; },
     get cars() { return cars; },

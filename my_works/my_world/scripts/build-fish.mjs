@@ -12,7 +12,7 @@ import { MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "assets", "models"), TRIS = 620;
-const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(readFileSync(join(dir, "school_of_herring.glb")));
+const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(readFileSync(join(dir, "..", "..", "model-originals", "school_of_herring.glb")));
 const meshes = doc.getRoot().listMeshes(), body = meshes[0].listPrimitives()[0], eyes = meshes[1].listPrimitives()[0];
 const read = (p, name) => { const a = p.getAttribute(name); return Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, [])); };
 const P = read(body, "POSITION"), N = read(body, "NORMAL"), UV = read(body, "TEXCOORD_0"), mean = (l) => [0, 1, 2].map((a) => l.reduce((s, p) => s + p[a], 0) / l.length);

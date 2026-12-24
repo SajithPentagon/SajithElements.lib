@@ -3,8 +3,9 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { FOREST, POND, YARD_Y } from "./layout.js";
-import { FALLS, GRID, SOURCE, LEVEL, water } from "./terrain.js";
+import { FALLS, GRID, SOURCE, LEVEL, lipLift, water } from "./terrain.js";
 import { riverShader } from "./water-shaders.js";
+import { V0 } from "./waterfall.js";
 
 const Y = YARD_Y, F = FOREST.river;
 export const WATER_Y = Y + LEVEL.pool;
@@ -34,9 +35,9 @@ function current(x, z, sd, c, stones, out) {
   if (c.source) { const d = Math.hypot(x - SPRING.x, z - SPRING.z); turb += 0.8 * Math.exp(-d / 2.2); foam += 0.42 * Math.exp(-d / 1.6); }
   const front = [z - FALLS[0].z, z - FALLS[1].z];
   FALLS.forEach((f, i) => {
-    const side = Math.max(0, Math.abs(x - f.x) - f.hw * 0.85), d = Math.hypot(side * 1.7, Math.max(0, front[i] - 2.6)), H = (f.y0 - f.y1) / 16;
-    if (front[i] > 0 && front[i] < 40 && Math.abs(c.y - f.y1) < 0.6) { foam += 1.35 * Math.exp(-d / (1.5 + 2.2 * H)); turb += Math.exp(-d / (2.5 + 4 * H)); }
-    else if (front[i] <= 0 && front[i] > -3 && Math.abs(c.y - f.y0) < 0.6) { vz += 1.6 * (1 + front[i] / 3); foam += 0.22 * (1 + front[i] / 3); }     // drawn over the lip
+    const side = Math.max(0, Math.abs(x - f.x) - f.hw * 0.85), d = Math.hypot(side * 1.7, Math.max(0, front[i] - 3.1)), H = (f.y0 - f.y1) / 16;
+    if (front[i] > 0 && front[i] < 40 && Math.abs(c.y - f.y1) < 0.6) { foam += 1.42 * Math.exp(-d / (1.65 + 2.4 * H)); turb += 1.2 * Math.exp(-d / (3 + 4.5 * H)); }
+    else if (front[i] <= 0 && front[i] > -3 && Math.abs(c.y - f.y0) < 0.6) { vz += 2.2 * (1 + front[i] / 3); foam += 0.34 * (1 + front[i] / 3); }     // drawn over the lip
   });
   const l = Math.hypot(vx, vz) || 1;
   for (const o of stones) {
@@ -57,7 +58,7 @@ export function createRiver({ height, stones, shared }) {
     if (ids[i] >= 0) return ids[i];
     const x = X[i % nx], z = Z[(i / nx) | 0], c = cs[i];
     current(x, z, sd[i], c, stones, out);
-    pos.push(x, Y + c.y, z); flow.push(...out); depth.push(c.y - height(x, z));
+    pos.push(x, Y + c.y + (FALLS.some((f) => Math.abs(c.y - f.y0) < 0.6) ? lipLift(x, z) : 0), z); flow.push(...out); depth.push(c.y - height(x, z));
     return (ids[i] = pos.length / 3 - 1);
   };
   for (let j = 0; j < nz - 1; j++) for (let k = 0; k < nx - 1; k++) {
@@ -81,8 +82,9 @@ export function createRiver({ height, stones, shared }) {
   plane.updateMatrixWorld();
   const inv = plane.matrixWorld.clone().invert(), uniforms = {
     ...shared, tMirror: { value: plane.getRenderTarget().texture }, uMirrorMat: { value: new THREE.Matrix4() }, uMirror: { value: 1 }, uPoolY: { value: WATER_Y },
+    uFoot: { value: FALLS.map((f) => new THREE.Vector4(f.x, f.z + V0 * Math.sqrt((2 * (f.y0 - f.y1)) / 9.8) + 0.2, f.hw * 0.9, Y + f.y1)) }, uForce: { value: FALLS.map((f) => Math.sqrt((f.y0 - f.y1) / 16)) },
   };
-  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: "RiverWater", uniforms, ...riverShader, transparent: true, depthWrite: false }));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: "RiverWater", uniforms, defines: { FALL_COUNT: FALLS.length }, ...riverShader, transparent: true, depthWrite: false }));
   mesh.name = "river";
   mesh.renderOrder = 1;
   return {

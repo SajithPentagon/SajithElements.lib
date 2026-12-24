@@ -6,61 +6,19 @@
   <title>My World · Office, Airport &amp; Glass Factory</title>
   <meta name="description" content="Interactive 3D digital twin of a glass bottle manufacturing plant: melting, forming, annealing, inspection, labelling, packing, palletising and shipping." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <script type="module" crossorigin src="./assets/index-CRh981nR.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-6vnUc8uD.css">
+  <script type="module" crossorigin src="./assets/index-b8tEzk01.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-H34l-6Ky.css">
 </head>
 <body class="minimal">
   <canvas id="scene"></canvas>
 
   <div id="loader">
-    <canvas id="ld-space" aria-hidden="true"></canvas>
     <div class="loader-inner">
-      <div class="ld-solar" aria-hidden="true">
-        <div class="ld-plane">
-          <div class="ld-orb o1"><span class="ld-planet mercury"></span></div>
-          <div class="ld-orb o2"><span class="ld-planet venus"></span></div>
-          <div class="ld-orb o3"><span class="ld-planet earth"></span></div>
-          <div class="ld-orb o4"><span class="ld-planet mars"></span></div>
-          <div class="ld-orb o5"><span class="ld-planet jupiter"></span></div>
-          <div class="ld-orb o6"><span class="ld-planet saturn"></span></div>
-          <div class="ld-sun"></div>
-        </div>
-      </div>
       <div class="loader-title">My <b>World</b></div>
       <div class="loader-bar"><span id="loader-fill"></span></div>
       <div class="ld-foot"><span class="loader-step" id="loader-step">Preparing</span><span class="ld-pct" id="loader-pct">0%</span></div>
     </div>
   </div>
-
-  <script>
-  (() => {
-    const cv = document.getElementById("ld-space"), g = cv.getContext("2d"), L = document.getElementById("loader");
-    let W = 0, H = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
-    const fit = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px"; };
-    const R = Math.random;
-    // stars flying slowly towards us from the centre
-    const stars = Array.from({ length: 900 }, () => ({ x: (R() - 0.5) * 2, y: (R() - 0.5) * 2, z: R() }));
-    const frame = (now) => {
-      g.fillStyle = "#03050c"; g.fillRect(0, 0, W, H);
-      // star field
-      const cx = W / 2, cy = H / 2, f = Math.max(W, H) * 0.5;
-      for (const s of stars) {
-        s.z -= 0.0016; if (s.z <= 0.02) { s.z = 1; s.x = (R() - 0.5) * 2; s.y = (R() - 0.5) * 2; }
-        const k = 0.35 / s.z, x = cx + s.x * f * k, y = cy + s.y * f * k;
-        if (x < 0 || y < 0 || x > W || y > H) continue;
-        const b = Math.min(1, (1 - s.z) * 1.4), sz = (1 - s.z) * 2.2 * dpr + 0.4;
-        g.fillStyle = `rgba(255,255,255,${b})`; g.fillRect(x, y, sz, sz);
-      }
-      if (!L.classList.contains("done") || now - (L._doneAt ||= now) < 1200) requestAnimationFrame(frame);
-      else { removeEventListener("resize", fit); L._doneAt = 0; running = false; }
-    };
-    // runs while the loader is up: at the start, and again whenever a section is loaded
-    let running = false;
-    const run = () => { if (running || L.classList.contains("done")) return; running = true; L._doneAt = 0; fit(); addEventListener("resize", fit); requestAnimationFrame(frame); };
-    new MutationObserver(run).observe(L, { attributes: true, attributeFilter: ["class"] });
-    run();
-  })();
-  </script>
 
   <!-- changing sections: the scene stays, blurred, under a simple progress note -->
   <div id="veil" role="status"><div class="veil-box"><i class="veil-ring"></i><span id="veil-text">Loading</span></div></div>
@@ -164,7 +122,7 @@
     </div>
     </div>
     <div class="fold"><div class="fold-in"><div class="ctl-row">
-      <label class="round tg" title="Roof"><input type="checkbox" id="tg-roof" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></label>
+      <label class="round tg" title="Roof"><input type="checkbox" id="tg-roof" checked /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v9h14v-9"/></svg></label>
       <label class="round tg" title="Walls"><input type="checkbox" id="tg-walls" checked /><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9 5v5M15 10v4.5M9 14.5V19"/></svg></label>
       <button class="round" id="btn-fs" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
       <div class="select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/></svg>

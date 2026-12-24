@@ -40,7 +40,7 @@ const extendGround = (uniforms) => (sh) => {
   Object.assign(sh.uniforms, uniforms);
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aShore; varying float vShore; varying vec3 vRk;")
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShore = aShore; vRk = (modelMatrix * vec4(position, 1.0)).xyz;");
-  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vShore; uniform sampler2D uSplat; uniform vec4 uSplatBox;" + ROCK_PARS)
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n#define ROCK_BRANCH\nvarying float vShore; uniform sampler2D uSplat; uniform vec4 uSplatBox;" + ROCK_PARS)
     .replace("  // snow cover:", `  // texture splatting: a map painted from the trees and the paths (splat-map.js) says how much bare earth, fallen leaves and
   // moss lie here; each layer has a relief of its own, and the highest one shows
   {
@@ -55,17 +55,22 @@ const extendGround = (uniforms) => (sh) => {
     diffuseColor.rgb = diffuseColor.rgb * k.x + (cEarth * k.y + litterC * uLitterTint * 1.1 * k.z + cMoss * k.w) * (1.0 - 0.28 * uWet);
   }
   // gravel and wet sand along the water
-  float shoreN = vShore + (macro - 0.35) * 0.5 + (texture2D(map, vWorldXZ / 9.0).g - 0.35) * 0.35;
+  float soak = 0.0;
+  vec2 wx = dFdx(vWorldXZ), wy = dFdy(vWorldXZ);
+  if (vShore < 0.95) {
+  float shoreN = vShore + (macro - 0.35) * 0.5 + (textureGrad(map, vWorldXZ / 9.0, wx / 9.0, wy / 9.0).g - 0.35) * 0.35;
   float gravel = 1.0 - smoothstep(0.12, 0.5, shoreN);
-  vec3 grit = texture2D(uRockMap, vWorldXZ * 0.62).rgb;
-  diffuseColor.rgb = mix(diffuseColor.rgb, (vec3(0.05, 0.045, 0.035) + grit * vec3(1.0, 0.94, 0.8) * 1.15) * (0.7 + 0.6 * texture2D(uRockMap, vWorldXZ * 0.17).g), gravel);
-  float soak = 1.0 - smoothstep(-0.02, 0.16, vShore + (grit.g - 0.3) * 0.15);
+  vec3 grit = textureGrad(uRockMap, vWorldXZ * 0.62, wx * 0.62, wy * 0.62).rgb;
+  diffuseColor.rgb = mix(diffuseColor.rgb, (vec3(0.05, 0.045, 0.035) + grit * vec3(1.0, 0.94, 0.8) * 1.15) * (0.7 + 0.6 * textureGrad(uRockMap, vWorldXZ * 0.17, wx * 0.17, wy * 0.17).g), gravel);
+  soak = 1.0 - smoothstep(-0.02, 0.16, vShore + (grit.g - 0.3) * 0.15);
   diffuseColor.rgb *= 1.0 - 0.45 * soak;
+  }
   // snow cover:`)
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   vec3 gN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
   float rockK = smoothstep(0.2, 0.36, 1.0 - gN.y + (texture2D(uRockMap, vRk.xz * 0.06).g - 0.33) * 0.35);
   roughnessFactor = mix(roughnessFactor, 0.35, soak * 0.8);
+  rkDx = dFdx(vRk); rkDy = dFdy(vRk);
   if (rockK > 0.01) {
     vec3 rkN, rkCol; float rkRough;
     rockSurface(vRk, gN, max(max(fallSpray(vRk), soak), uRain * 0.8), rkCol, rkRough, rkN);
@@ -243,7 +248,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       hq = FOREST.quality === "auto" ? high : FOREST.quality === "high";
       river.setMirrorSize(hq ? 1024 : 384);
     },
-    update(dt, reflect = true) {
+    update(dt, reflect = true, turn = tick++ % 2 === 0) {
       time += dt;
       const dist = camera.position.distanceTo(heart);
       const close = dist < 420;                          // from the plant and the office only the hill shows, through the haze
@@ -262,7 +267,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       shared.uIce.value += ((seasons.name === "winter" ? 1 : 0) - shared.uIce.value) * Math.min(1, dt * 1.5);
       shared.uFogColor.value.copy(scene.fog.color); shared.uSky.value.copy(scene.fog.color);
       shared.uFog.value.set(scene.fog.near, scene.fog.far);
-      const s = seasons.name, dry = seasons.weather === "rain" ? 0 : 1, px = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      const s = seasons.name, dry = seasons.weather === "rain" ? 0 : 1, px = (scene.userData.scale ?? 1) * renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
       pu.uMote.value = dry * day * (s === "winter" ? 0.25 : 1);
       pu.uFly.value = dry * night * (s === "summer" ? 1 : s === "spring" ? 0.6 : 0);
       pu.uScale.value = px; falls.setScale(px);
@@ -271,11 +276,11 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       camera.updateMatrixWorld();
       fish.update(dt, camera);
 
-      // the mirror image: only when the pool is near and in view (every other frame in Fast quality)
+      // the mirror image: only when the pool is near and in view (every other frame in Fast quality, the one in which the shadows are not drawn)
       const u = river.uniforms.uMirror;
       u.value = mirror ? 1 - THREE.MathUtils.smoothstep(dist, 130, 165) : 0;
-      if (u.value <= 0 || camera.position.y < WATER_Y || !frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(pool)) { tick = 0; return; }
-      if (!reflect || (!hq && tick++ % 2)) return;
+      if (u.value <= 0 || camera.position.y < WATER_Y || !frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(pool)) { return; }
+      if (!reflect || (!hq && !turn)) return;
       const hidden = [...hideInMirror(), pts, river.mesh, fish.root, ferns, ...falls.particles].filter((o) => o?.visible);
       for (const o of hidden) o.visible = false;
       river.renderMirror(renderer, scene, camera);

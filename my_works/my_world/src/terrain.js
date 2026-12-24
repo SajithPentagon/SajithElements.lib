@@ -47,6 +47,16 @@ export const FALLS = [
   { x: 71, z: -305.2, dx: 0, dz: 1, hw: HM, y0: LEVEL.mid, y1: LEVEL.pool },
 ];
 
+/** Rocks on the lips of the falls, a big one in the middle of the upper fall and small ones on the main fall: which fall, metres from its middle, metres in front of the edge, size. The water climbs over them. */
+export const LIP_ROCKS = [[1, -3.1, -0.3, 0.72], [1, -3.95, -0.5, 0.4], [1, 0.15, -0.25, 0.55], [1, 4.3, -0.35, 0.85], [1, 3.35, -0.15, 0.42], [0, 0.1, -0.35, 1.05]]
+  .map(([i, a, b, s]) => { const f = FALLS[i]; return { f, a, x: f.x + f.dz * a + f.dx * b, z: f.z - f.dx * a + f.dz * b, s, h: s * 0.4 }; });
+/** How far these rocks lift the water at a point (metres). */
+export const lipLift = (x, z) => {
+  let y = 0;
+  for (const o of LIP_ROCKS) y = Math.max(y, o.h * Math.exp(-(((x - o.x) / o.s) ** 2) * 0.9 - ((z - o.z) / o.s) ** 2 * 0.5));
+  return y;
+};
+
 export const inForest = (x, z) => x > BX0 && x < BX1 && z > BZ0 && z < BZ1;
 // two still waters: the pond on the hilltop, filled by a spring until it runs over, and the lake the main fall pours into
 export const SOURCE = { ...F.source, w: 10, y: LEVEL.source, b: 3.5, tx: 0, tz: 1, slope: 0, reach: 0, pool: true, source: true };
@@ -135,6 +145,7 @@ export function createTerrain({ height, outside, terrain, material }) {
   mesh.position.y = YARD_Y - 0.04;
   mesh.receiveShadow = true;
   mesh.name = "forest-ground";
+  mesh.renderOrder = 1;                          // after everything that stands on it
 
   const p = terrain.geometry.attributes.position, old = terrain.geometry.index.array, keep = [];
   const inside = (i) => inForest(p.getX(i), p.getZ(i));

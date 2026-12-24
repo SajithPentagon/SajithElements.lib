@@ -117,9 +117,11 @@ export function groundMaterial(grass, litter, extend = null) {
   edge = smoothstep(0.12, 0.88, edge);
   diffuseColor.rgb = mix(diffuseColor.rgb * uGrassTint, litterC * uLitterTint, edge) * (0.82 + macro * 0.45) * (1.0 - 0.28 * uWet);   // rain darkens soil and grass
   // snow cover: settles in patches first, then blankets everything
+  if (uSnow > 0.0) {
   float fine = texture2D(map, vWorldXZ / 11.0).g;
   float sn = uSnow * smoothstep(0.0, 0.25, uSnow * 1.35 - (1.0 - macro) * 0.3 - fine * 0.15);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.9 + macro * 0.1 + fine * 0.06), sn);`);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.9 + macro * 0.1 + fine * 0.06), sn);
+  }`);
     extend?.(sh);
   };
   m.customProgramCacheKey = () => (extend ? "ground-forest" : "ground-blend");
@@ -173,6 +175,7 @@ export function createSite({ assets, mats, tex }) {
   terrain.position.y = Y - 0.04;
   terrain.receiveShadow = true;
   terrain.name = "ground";
+  terrain.renderOrder = 1;                       // after everything that stands on it: what is covered is not worked out
   root.add(terrain);
 
   // ---- paving

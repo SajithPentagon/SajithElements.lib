@@ -106,7 +106,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     showOffice();
     if (instant) {
       office.open(true, { instant: true });
-      director.camera.position.set(...inside.pos); director.controls.target.set(...inside.target);
+      director.camera.position.set(...inside.pos); director.controls.target.set(...inside.target); director.guard?.jump();
       return;
     }
     // to the tower first, then lift the storeys above the office away and look in
@@ -117,6 +117,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
   };
   const goSite = (name, { instant = false } = {}) => {
     if (enter(group(name), () => goSite(name))) return;      // not loaded yet: a loading screen first, then there
+    if (group(name) === "airport" && (place === null || group(place) !== "airport")) airport.opening();
     place = name;
     viewKey = name;
     renderViews(group(name));
@@ -134,13 +135,14 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     director.highlight.hide();
     director.onSection(null);
     (group(name) === "forest" ? showForest : showAirport)();
-    if (instant) { director.camera.position.set(...v.pos); director.controls.target.set(...v.target); }
+    if (instant) { director.camera.position.set(...v.pos); director.controls.target.set(...v.target); director.guard?.jump(); }
     else director.flyTo(v.pos, v.target, director.camera.position.distanceTo(director.controls.target) > 300 || director.controls.target.x < 95 ? 3.6 : 2.2);
   };
   /** Opening: the lake and its waterfall, from a little further out, then settle in. */
   const intro = () => {
     director.camera.position.set(...FOREST.opening.pos);
     director.controls.target.set(...FOREST.opening.target);
+    director.guard?.jump();
     goSite("forest");
   };
   places.addEventListener("click", (e) => { const b = e.target.closest("button[data-place]"); if (b) goSite(b.dataset.place); });

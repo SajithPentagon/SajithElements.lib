@@ -1,4 +1,4 @@
-// Makes the light in-app aircraft from the downloaded models in assets/models (which stay as they are; vite.config.js
+// Makes the light in-app aircraft from the downloaded models in assets/models (untouched in model-originals; vite.config.js
 // keeps them out of the build). Output: metres, nose along +X, wheels on y = 0, one mesh per moving part (body, gear,
 // rotor, tail). Rotors are centred on their own axes; the scene's extras say where those sit on the body.
 //   node scripts/build-aircraft.mjs            -> all;   node scripts/build-aircraft.mjs heli_civil  -> one
@@ -48,7 +48,7 @@ const mul = (m, v, w) => [0, 1, 2].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[
 
 const only = process.argv.slice(2);
 for (const S of SPECS.filter((q) => !only.length || only.includes(q.out))) {
-  const src = await io.read(join(dir, `${S.src}.glb`)), doc = new Document().setLogger(quiet), buf = doc.createBuffer();
+  const src = await io.read(join(dir, "..", "..", "model-originals", `${S.src}.glb`)), doc = new Document().setLogger(quiet), buf = doc.createBuffer();
   doc.createExtension(EXTTextureWebP).setRequired(true);
   doc.getRoot().getAsset().extras = src.getRoot().getAsset().extras;            // author, licence and source travel with the file
   const texs = new Map(), mats = new Map();
@@ -105,6 +105,6 @@ for (const S of SPECS.filter((q) => !only.length || only.includes(q.out))) {
   const path = join(dir, `${S.out}.glb`);
   await io.write(path, doc);
   const tris = doc.getRoot().listMeshes().map((m) => `${m.getName()} ${m.listPrimitives().reduce((t, p) => t + p.getIndices().getCount() / 3, 0) | 0}`).join(", ");
-  console.log(`${S.out}: ${(statSync(path).size / 1024) | 0} KB (from ${(statSync(join(dir, `${S.src}.glb`)).size / 1024) | 0} KB); triangles: ${tris}`);
+  console.log(`${S.out}: ${(statSync(path).size / 1024) | 0} KB (from ${(statSync(join(dir, "..", "..", "model-originals", `${S.src}.glb`)).size / 1024) | 0} KB); triangles: ${tris}`);
   for (const [k, b] of Object.entries(box)) console.log("  ", k, b.lo.map((v) => v.toFixed(2)).join(" "), "..", b.hi.map((v) => v.toFixed(2)).join(" "));
 }

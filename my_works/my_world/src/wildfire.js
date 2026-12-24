@@ -77,7 +77,7 @@ function scarTextures() {
 function scarBox() { return { x0: C.x - RX * 1.4, x1: C.x + RX * 1.4, z0: C.z - RZ * 1.6, z1: C.z + RZ * 1.6 }; }
 
 /** Soft, lumpy smoke puff (alpha in the red channel). */
-function puffTexture() {
+export function puffTexture() {
   const N = 128, cv = document.createElement("canvas");
   cv.width = cv.height = N;
   const g = cv.getContext("2d"), im = g.createImageData(N, N);
