@@ -275,6 +275,8 @@ export const windAmp = { value: 0.3 };
 /** Seasonal look per foliage kind (driven by seasons.js): tint, autumn colour, leaf fall, blossom, snow. */
 const seasonSet = () => ({ uTint: { value: new THREE.Color(1, 1, 1) }, uDry: { value: 0 }, uBare: { value: 0 }, uBloom: { value: 0 }, uSnow: { value: 0 } });
 export const foliageSeason = { needle: seasonSet(), leaf: seasonSet(), grass: seasonSet() };
+/** Trees that always turn golden yellow in autumn, by where they stand (x, z). */
+export const goldenTrees = { value: [new THREE.Vector2(1e6, 0), new THREE.Vector2(1e6, 0)] };
 const KIND = { needle: 0, leaf: 1, grass: 2 };
 
 export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, alphaTest = 0.45, kind = "leaf" } = {}) {
@@ -283,9 +285,10 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWind = windUniform;
     sh.uniforms.uWindAmp = windAmp;
+    sh.uniforms.uGolden = goldenTrees;
     Object.assign(sh.uniforms, S);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform float uBare;\nattribute float aRnd;\nvarying float vRnd;\nvarying float vThin;\nvarying float vInst;\nvarying float vUp;")
+      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform float uBare;\nuniform vec2 uGolden[2];\nvarying float vGold;\nattribute float aRnd;\nvarying float vRnd;\nvarying float vThin;\nvarying float vInst;\nvarying float vUp;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
@@ -303,6 +306,7 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
   transformed.z += (sw * 0.6 + lean * 0.35) * ${sway.toFixed(4)} * hh;
   transformed += normal * sin(uWind * 5.0 + position.x * 41.0 + position.z * 37.0 + ph) * ${flutter.toFixed(4)} * (0.4 + uWindAmp * 3.0);
   vRnd = aRnd;
+  vGold = step(min(distance(ip, uGolden[0]), distance(ip, uGolden[1])), 0.3);
   vInst = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
   vUp = normal.y;
   vThin = clamp(color.r * 1.25 - 0.35, 0.0, 1.0);          // the outer leaves have the least behind them
@@ -315,6 +319,7 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
 uniform vec3 uTint;
 uniform float uDry, uBare, uBloom, uSnow;
 varying float vThin;
+varying float vGold;
 varying float vRnd;
 varying float vInst;
 varying float vUp;`)
@@ -325,8 +330,9 @@ varying float vUp;`)
   #if SEASON_KIND == 1
     // autumn: each tree gets its own mix of gold, orange, red and brown; a few turn late
     float p = fract(vInst * 2.7 + vRnd * 0.45);
+    if (vGold > 0.5) p = vRnd < 0.84 ? 0.7 : 0.1;
     vec3 a = p < 0.3 ? vec3(1.0, 0.55, 0.08) : p < 0.55 ? vec3(0.92, 0.22, 0.06) : p < 0.85 ? vec3(0.96, 0.76, 0.16) : vec3(0.55, 0.3, 0.12);
-    float dry = uDry * smoothstep(0.0, 0.3, vInst + vRnd * 0.25);
+    float dry = uDry * smoothstep(0.0, 0.3, max(vInst, vGold) + vRnd * 0.25);
     c = mix(c, a * (lum * 2.3 + 0.04), dry);
     // spring: blossom on some trees (pink or white)
     float bl = uBloom * step(0.55, vInst) * step(0.45, vRnd);

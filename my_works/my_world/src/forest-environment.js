@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { YARD_Y, POND, FOREST } from "./layout.js";
-import { Batch, Cards, createVegetation, foliageMaterial, fbm2, noise2, rng, spaced } from "./forest.js";
+import { Batch, Cards, createVegetation, foliageMaterial, goldenTrees, fbm2, noise2, rng, spaced } from "./forest.js";
 import { applySurface, wearEdges } from "./surface.js";
 import { C as FIRE } from "./wildfire.js";
 import { COURSE, FALLS, SOURCE, createTerrain, inForest, water } from "./terrain.js";
@@ -132,6 +132,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   const cabinTrees = [[-7.2, 3.4, "broadleaf", 13], [-3.6, 7.2, "broadleaf", 11], [-7.4, -2.4, "spruce", 17], [-5.2, -7.0, "broadleaf", 11], [1.0, -9.0, "broadleaf", 8], [-9.5, 7.5, "spruce", 19], [-9.5, -6.5, "spruce", 14], [2.0, 6.6, "bush", 1.5],
     [2.6, -4.1, "bush", 0.85], [4.6, -4.0, "bush", 0.7], [5.0, 4.0, "bush", 0.6], [5.4, -6.4, "bush", 1.3], [-0.8, -4.4, "bush", 0.8]]
     .map(([front, right, kind, h]) => { const [x, z] = byCabin(front, right); return { x, z, kind, h, keep: true }; });
+  cabinTrees.slice(0, 2).forEach((t, i) => goldenTrees.value[i].set(t.x, t.z));      // the big crown behind the roof
   /** Open ground round the cabin, and towards the lake and the first view of it. */
   const yard = (x, z, low = false) => {
     if (cabinGap(x, z) < (low ? 0 : 3.2)) return true;

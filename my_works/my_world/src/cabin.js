@@ -23,7 +23,7 @@ export function createCabin({ y, detailTex, snowy }) {
   root.position.set(CABIN.x, y, CABIN.z); root.rotation.y = CABIN.yaw; root.scale.setScalar(CABIN.size);
 
   const wood = (color, roughness = 0.78) => snowy(applySurface(new THREE.MeshStandardMaterial({ color, roughness, vertexColors: true }), "wood", detailTex));
-  const M = { wall: wood(0xa07c50), trim: wood(0x80603f, 0.82), deck: wood(0xb58a5c), roof: wood(0x86776a, 0.94), door: wood(0x8c6438, 0.7) };
+  const M = { wall: wood(0x7c5b38), trim: wood(0x62482e, 0.82), deck: wood(0x9f784d), roof: wood(0x86776a, 0.94), door: wood(0x6b4a29, 0.7) };
 
   // ---- boards: size along their own length, height, depth; every one a little lighter or darker
   const sets = new Map(), box = (l, h, d, tone = 0.12) => {
