@@ -4,12 +4,12 @@ import * as THREE from "three";
 import { rng } from "./forest.js";
 
 /** Uniforms every water material shares by reference. */
-export function waterUniforms() {
+export function waterUniforms(turbulence) {
   return {
     uTime: { value: 0 }, uDay: { value: 1 }, uIce: { value: 0 }, uWind: { value: 0.3 }, uFoam: { value: 1 }, uMist: { value: 1 },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Color() }, uSky: { value: new THREE.Color() },
     uFogColor: { value: new THREE.Color() }, uFog: { value: new THREE.Vector2(100, 300) },
-    tRipple: { value: rippleTexture() }, tNoise: { value: noiseTexture() },
+    tRipple: { value: rippleTexture() }, tNoise: { value: noiseTexture() }, tTurb: { value: turbulence },
   };
 }
 
@@ -103,6 +103,9 @@ export const riverShader = {
       body = mix(body, vec3(0.008, 0.066, 0.072), smoothstep(0.8, 2.1, vDepth));
       body = mix(body, vec3(0.14, 0.34, 0.33), clamp(vFlow.w * 0.75, 0.0, 0.75)) * lit * 0.62;
       body = mix(body, vec3(0.6, 0.7, 0.77) * lit * (0.8 + 0.25 * nz.r), ice * 0.8);
+      // light scattered inside the water: ripples that face away from the sun glow when you look towards it
+      float through = pow(max(dot(-v, normalize(uSunDir + vec3(n.x, 0.0, n.z) * 1.5)) * 0.5 + 0.5, 0.0), 4.0);
+      body += uSun * vec3(0.012, 0.06, 0.05) * through * clamp(length(s) * 2.4, 0.0, 1.0) * (0.4 + 0.6 * smoothstep(0.1, 0.8, vDepth)) * (1.0 - ice);
       float refl = clamp(fres * 1.15 + 0.07, 0.0, 0.94) * (1.0 - 0.5 * clamp(vFlow.z, 0.0, 1.0));
       vec3 col = mix(body, mirror, refl);
       col += uSun * pow(max(dot(n, normalize(uSunDir + v)), 0.0), 420.0) * 0.8;
@@ -160,6 +163,8 @@ export const fallShader = {
       vec3 glass = mix(vec3(0.03, 0.12, 0.115), vec3(0.13, 0.28, 0.28), a) * (0.08 + 0.92 * uDay) + uSky * (0.05 + 0.22 * fres) * (1.0 - air * 0.5);
       float shade = 0.36 + 0.6 * smoothstep(0.1, 1.0, body * 0.7 + (b - 0.5) * 1.4 + 0.15);
       vec3 col = mix(glass, foamLight() * shade * vec3(0.95, 1.0, 1.02), white * min(1.0, 0.4 + 0.6 * uFoam));
+      // the sheet is thin: with the sun behind it, it lights up from within
+      col += uSun * vec3(0.05, 0.11, 0.1) * pow(max(dot(-v, uSunDir), 0.0), 2.0) * (1.0 - 0.6 * white);
       col = mix(col, vec3(0.6, 0.74, 0.84) * (0.1 + 0.9 * uDay) * shade, uIce * 0.35);
       float alpha = edge * cover * mix(0.5, 0.96, white) * (1.0 - 0.32 * uLayer) * smoothstep(1.0, 0.95, down + (f - 0.5) * 0.05) * smoothstep(-1.15, -0.5, vFall.y);
       if (alpha < 0.012) discard;
@@ -210,11 +215,14 @@ export const mistShader = {
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: COMMON + /* glsl */ `
+    uniform sampler2D tTurb;
     varying vec2 vQ; varying float vA, vS, vD;
     void main() {
       float d = dot(vQ, vQ); if (d > 1.0) discard;
       float n = texture2D(tNoise, vQ * 0.16 + vec2(vS * 3.0, vS * 7.0 - uTime * 0.012)).r;
-      float a = (1.0 - d) * (1.0 - d) * smoothstep(0.22, 0.8, n) * vA * 0.34 * uMist;
+      // turbulence curls the puffs into wisps
+      float w = texture2D(tTurb, vQ * 0.2 + vec2(vS * 5.0 + n * 0.12, vS * 3.0 - uTime * 0.021)).r;
+      float a = (1.0 - d) * (1.0 - d) * smoothstep(0.22, 0.8, n) * (0.45 + 1.1 * w) * vA * 0.34 * uMist;
       gl_FragColor = vec4(mix(foamLight(), uFogColor, 0.35 + 0.65 * smoothstep(uFog.x, uFog.y, vD)), a);
     }`,
 };

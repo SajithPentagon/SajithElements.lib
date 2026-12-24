@@ -619,6 +619,22 @@ function detail() {
   return c;
 }
 
+/** Turbulence (Perlin): octaves of folded noise |2n - 1| added up. R: turbulence, creased like smoke and broken stone;
+ *  G: its ridges, a net of thin veins; B: marble, a sine bent by the turbulence; A unused. Tiles. */
+function turbulence() {
+  const S = 512, n1 = new Noise(171), n2 = new Noise(172), n3 = new Noise(173), c = canvas(S, S), g = c.getContext("2d"), img = g.createImageData(S, S);
+  const turb = (n, u, v, f, oct) => { let s = 0, a = 1, t = 0; for (let o = 0; o < oct; o++) { s += a * Math.abs(2 * n.v(u * f, v * f, f, f) - 1); t += a; a *= 0.5; f *= 2; } return s / t; };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, i = (y * S + x) * 4, t = turb(n1, u, v, 5, 6), wu = (u + t * 0.09) % 1, wv = (v + (1 - t) * 0.09) % 1;
+    img.data[i] = clamp01(t * 1.55) * 255;
+    img.data[i + 1] = Math.pow(1 - Math.min(1, Math.abs(2 * n2.fbm(wu, wv, 6, 6, 3) - 1) * 2.6), 5) * 255;
+    img.data[i + 2] = (0.5 + 0.5 * Math.sin((u * 3 + v * 2 + turb(n3, u, v, 4, 5) * 1.7) * Math.PI * 2)) * 255;
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
 export const SURFACES = {
   floor: concreteFloor,
   cladding: () => cladding(21, [0.84, 0.86, 0.88]),
@@ -637,6 +653,7 @@ export const SURFACES = {
   bark,
   rock,
   fern,
+  turbulence,
 };
 /** Surfaces as raw canvases: sets are { color, rough, bump }, detail is a single canvas. */
 export function generateSurfaceCanvases(names = Object.keys(SURFACES)) {

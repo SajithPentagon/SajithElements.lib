@@ -106,6 +106,9 @@ src/seasons.js          environment: season presets (foliage / ground uniforms, 
                         blending, time of day (sun path, dusk, moon, stars, lamps), weather (sunny / cloudy / rain,
                         wet surfaces), wind, GPU particles (petals, leaves, snow, rain) kept out of the building
 src/birds.js            flocks over every section, wing beat baked from birds.glb by scripts/build-birds.mjs
+src/global-light.js     one-bounce global illumination: a top-down map of the land's colour and height that every lit material reads
+src/splat-map.js        texture splatting: earth, fallen leaves and moss, painted from the trees and the paths
+src/surface.js          also marks the sharp edges of models (wearEdges) for the edge wear in its shader
 src/fish.js             shoals in the lake, the ponds and the river; the fish is baked from school_of_herring.glb by scripts/build-fish.mjs
 src/vehicles.js         airport ground vehicles: baggage tractor and carts, fuel truck, apron bus
 src/areas.js            sections (lake, office, airport, factory): the lake loads first, each other one when it is picked or its border is

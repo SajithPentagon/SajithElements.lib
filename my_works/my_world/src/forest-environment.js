@@ -6,14 +6,15 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { YARD_Y, POND, FOREST } from "./layout.js";
-import { Batch, Cards, createVegetation, foliageMaterial, fbm2, noise2, rng } from "./forest.js";
-import { applySurface } from "./surface.js";
+import { Batch, Cards, createVegetation, foliageMaterial, fbm2, noise2, rng, spaced } from "./forest.js";
+import { applySurface, wearEdges } from "./surface.js";
 import { C as FIRE } from "./wildfire.js";
 import { COURSE, FALLS, SOURCE, createTerrain, inForest, water } from "./terrain.js";
 import { ROCK_PARS, createRocks, rockMaterial, rockUniforms } from "./rock-formations.js";
 import { WATER_Y, createRiver } from "./river.js";
 import { createWaterfalls } from "./waterfall.js";
 import { createFish } from "./fish.js";
+import { SPLAT_BOX, paintSplat } from "./splat-map.js";
 import { waterUniforms } from "./water-shaders.js";
 
 const Y = YARD_Y;
@@ -39,9 +40,20 @@ const extendGround = (uniforms) => (sh) => {
   Object.assign(sh.uniforms, uniforms);
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aShore; varying float vShore; varying vec3 vRk;")
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShore = aShore; vRk = (modelMatrix * vec4(position, 1.0)).xyz;");
-  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vShore;" + ROCK_PARS)
-    .replace("  // snow cover:", `  // moss creeps over the forest floor
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.125, 0.03) * (0.5 + 1.6 * macro), vForest * smoothstep(0.3, 0.52, texture2D(map, vWorldXZ / 23.0).g + macro * 0.35 - 0.06) * 0.75);
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vShore; uniform sampler2D uSplat; uniform vec4 uSplatBox;" + ROCK_PARS)
+    .replace("  // snow cover:", `  // texture splatting: a map painted from the trees and the paths (splat-map.js) says how much bare earth, fallen leaves and
+  // moss lie here; each layer has a relief of its own, and the highest one shows
+  {
+    vec3 sp = texture2D(uSplat, (vWorldXZ - uSplatBox.xy) / uSplatBox.zw).rgb;
+    vec3 tb = texture2D(uTurb, vWorldXZ / 8.3).rgb, tf = texture2D(uTurb, vWorldXZ / 2.3).rgb;
+    vec3 cEarth = mix(vec3(0.075, 0.052, 0.034), vec3(0.19, 0.145, 0.1), tf.r * 0.6 + tb.r * 0.4) * (0.75 + 0.7 * texture2D(uRockMap, vWorldXZ * 0.45).g);
+    vec3 cMoss = vec3(0.085, 0.125, 0.03) * (0.55 + 1.3 * macro + 0.5 * tf.r);
+    vec4 k = vec4(1.0 - 0.75 * max(sp.r, max(sp.g, sp.b)), sp) + (vec4(dot(diffuseColor.rgb, vec3(1.4)), tf.r, dot(litterC, vec3(1.5)), tb.r) - 0.35) * 0.55;
+    k -= step(vec4(-1.0, sp), vec4(0.04)) * vec4(0.0, 9.0, 9.0, 9.0);
+    k = max(k - max(max(k.x, k.y), max(k.z, k.w)) + 0.16, 0.0);
+    k /= k.x + k.y + k.z + k.w;
+    diffuseColor.rgb = diffuseColor.rgb * k.x + (cEarth * k.y + litterC * uLitterTint * 1.1 * k.z + cMoss * k.w) * (1.0 - 0.28 * uWet);
+  }
   // gravel and wet sand along the water
   float shoreN = vShore + (macro - 0.35) * 0.5 + (texture2D(map, vWorldXZ / 9.0).g - 0.35) * 0.35;
   float gravel = 1.0 - smoothstep(0.12, 0.5, shoreN);
@@ -66,12 +78,12 @@ const extendGround = (uniforms) => (sh) => {
 export function createForestEnvironment({ scene, renderer, camera, sun, seasons, tex, mats, height, outside, site, groundMaterial, hideInMirror, mirror = true }) {
   const root = new THREE.Group();
   root.name = "waterfall-forest";
-  const r = rng(4242), season = site.season.ground, shared = waterUniforms();
+  const r = rng(4242), season = site.season.ground, shared = waterUniforms(tex.surf.turbulence);
   shared.uFoam.value = FOREST.foam; shared.uMist.value = FOREST.mist;
 
   // ---------------------------------------------------------------- land and rock
-  const rockU = rockUniforms(tex, season), rockMat = rockMaterial(rockU);
-  root.add(createTerrain({ height, outside, terrain: site.root.getObjectByName("ground"), material: groundMaterial(tex.surf.grass, tex.surf.litter, extendGround(rockU)) }));
+  const rockU = rockUniforms(tex, season), splat = { uSplat: { value: null }, uSplatBox: { value: new THREE.Vector4(...SPLAT_BOX) } }, rockMat = rockMaterial(rockU);
+  root.add(createTerrain({ height, outside, terrain: site.root.getObjectByName("ground"), material: groundMaterial(tex.surf.grass, tex.surf.litter, extendGround({ ...rockU, ...splat })) }));
   const rocks = createRocks({ height, material: rockMat, clear: onDeck });
   root.add(rocks.group);
 
@@ -84,6 +96,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     const set = (list, mat, turn) => {
       const mesh = new THREE.Mesh(mergeGeometries(list.map(([x, y, z, l, h, d]) => new THREE.BoxGeometry(l, h, d).translate(x, y, z))), mat);
       turn?.(mesh);
+      mesh.geometry = wearEdges(mesh.geometry);
       mesh.castShadow = mesh.receiveShadow = true;
       jetty.add(mesh);
     };
@@ -137,6 +150,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     ornamental: big, tufts: 7000, tuftShade: 0.5, tuftBox: [-20, -372, 170, 136],
   });
   root.add(veg.group);
+  splat.uSplat.value = paintSplat(veg.trees, { deck: [JETTY.x0, JETTY.z] });
 
   // ferns: rosettes of arched fronds, thick along the water and under the edge of the trees
   const ferns = new THREE.Group();
@@ -153,9 +167,10 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     const fern = tex.surf.fern;
     for (const t of [fern.map, fern.alphaMap]) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; }
     const batch = new Batch(C.geometry(), foliageMaterial(fern, { sway: 0.03, alphaTest: 0.38, kind: "grass" })), q = new THREE.Quaternion(), e = new THREE.Euler();
-    for (let i = 0, n = 0; i < 9000 && n < 1500 * FOREST.treeDensity; i++) {
+    const apart = spaced(0.62);
+    for (let i = 0, n = 0; i < 14000 && n < 1500 * FOREST.treeDensity; i++) {
       const c = COURSE[(r() * COURSE.length) | 0], s = r() < 0.5 ? -1 : 1, d = c.w + 0.9 + r() * r() * 15, x = c.x - c.tz * s * d, z = c.z + c.tx * s * d;
-      if (x < -60 || taken(x, z) || onDeck(x, z) || noise2(x * 0.16, z * 0.16) < 0.42 || water(x, z).sd < 0.9 || steep(x, z) > 1.3) continue;
+      if (x < -60 || taken(x, z) || onDeck(x, z) || noise2(x * 0.16, z * 0.16) < 0.42 || water(x, z).sd < 0.9 || steep(x, z) > 1.3 || !apart(x, z)) continue;
       const h = 0.55 + r() * 0.75;
       batch.add(new THREE.Matrix4().compose(V(x, Y + height(x, z) - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35)), V(h, h * (0.8 + r() * 0.4), h)), new THREE.Color().setHSL(0.22 + r() * 0.07, 0.3 + r() * 0.25, 0.5 + r() * 0.28));
       n++;

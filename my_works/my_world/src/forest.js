@@ -25,6 +25,44 @@ export function noise2(x, z) {
 }
 export const fbm2 = (x, z) => noise2(x, z) * 0.6 + noise2(x * 2.1 + 5.2, z * 2.1 - 3.1) * 0.3 + noise2(x * 4.3 - 1.7, z * 4.3 + 8.4) * 0.1;
 
+/** Poisson disk sampling (Bridson): points spread at random over a rectangle, never closer than dist, with no gaps. */
+export function poissonDisk(x0, z0, w, d, dist, r, tries = 14) {
+  const c = dist / Math.SQRT2, nx = Math.ceil(w / c), nz = Math.ceil(d / c), grid = new Int32Array(nx * nz).fill(-1), pts = [], live = [];
+  const add = (x, z) => { grid[Math.floor(z / c) * nx + Math.floor(x / c)] = pts.length; live.push(pts.length); pts.push([x, z]); };
+  const free = (x, z) => {
+    if (x < 0 || z < 0 || x >= w || z >= d) return false;
+    const i = Math.floor(x / c), j = Math.floor(z / c);
+    for (let b = Math.max(0, j - 2); b <= Math.min(nz - 1, j + 2); b++) for (let a = Math.max(0, i - 2); a <= Math.min(nx - 1, i + 2); a++) {
+      const q = grid[b * nx + a];
+      if (q >= 0 && (pts[q][0] - x) ** 2 + (pts[q][1] - z) ** 2 < dist * dist) return false;
+    }
+    return true;
+  };
+  add(r() * w * 0.999, r() * d * 0.999);
+  while (live.length) {
+    const k = (r() * live.length) | 0, [px, pz] = pts[live[k]];
+    let found = false;
+    for (let t = 0; t < tries && !found; t++) {
+      const a = r() * 6.2832, l = dist * (1 + r()), x = px + Math.cos(a) * l, z = pz + Math.sin(a) * l;
+      if (free(x, z)) { add(x, z); found = true; }
+    }
+    if (!found) { live[k] = live[live.length - 1]; live.pop(); }
+  }
+  return pts.map(([x, z]) => [x + x0, z + z0]);
+}
+/** The same rule for points that come one by one (dart throwing): true, and remembered, if nothing taken is closer than dist. */
+export function spaced(dist) {
+  const cells = new Map();
+  return (x, z) => {
+    const i = Math.floor(x / dist), j = Math.floor(z / dist);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of cells.get(`${i + a},${j + b}`) ?? []) if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < dist * dist) return false;
+    const k = `${i},${j}`;
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push([x, z]);
+    return true;
+  };
+}
+
 // ---------------------------------------------------------------- card geometry builder
 export class Cards {
   constructor(seed = 1) { this.p = []; this.n = []; this.uv = []; this.i = []; this.c = []; this.k = []; this.r = rng(seed * 7 + 3); }
@@ -55,6 +93,7 @@ export class Cards {
     return g;
   }
 }
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 
@@ -246,7 +285,7 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
     sh.uniforms.uWindAmp = windAmp;
     Object.assign(sh.uniforms, S);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform float uBare;\nattribute float aRnd;\nvarying float vRnd;\nvarying float vInst;\nvarying float vUp;")
+      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform float uBare;\nattribute float aRnd;\nvarying float vRnd;\nvarying float vThin;\nvarying float vInst;\nvarying float vUp;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
@@ -266,6 +305,7 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
   vRnd = aRnd;
   vInst = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
   vUp = normal.y;
+  vThin = clamp(color.r * 1.25 - 0.35, 0.0, 1.0);          // the outer leaves have the least behind them
   if (aRnd < uBare) transformed = vec3(0.0);   // fallen leaves: the card collapses (degenerate, never rasterised)`);
     // the same soft "volume" normal on both faces of a card (no dark back faces)
     sh.fragmentShader = sh.fragmentShader
@@ -273,6 +313,7 @@ export function foliageMaterial({ map, alphaMap }, { flutter = 0, sway = 0.012, 
 #define SEASON_KIND ${KIND[kind]}
 uniform vec3 uTint;
 uniform float uDry, uBare, uBloom, uSnow;
+varying float vThin;
 varying float vRnd;
 varying float vInst;
 varying float vUp;`)
@@ -299,6 +340,17 @@ varying float vUp;`)
     c = mix(c, vec3(0.9, 0.93, 0.98) * (0.85 + lum * 0.6), clamp(sn, 0.0, 0.85));
     diffuseColor.rgb = c;
   }`)
+      // subsurface scattering: a leaf is thin, so sunlight that lands on its far side comes through, warmer and yellower
+      .replace("#include <lights_physical_pars_fragment>", `#include <lights_physical_pars_fragment>
+void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+  RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  float wrap = saturate( 0.35 - 0.65 * dot( geometryNormal, directLight.direction ) );
+  float glow = pow( saturate( dot( geometryViewDir, - normalize( directLight.direction + geometryNormal * 0.3 ) ) ), 3.0 );
+  vec3 leaf = material.diffuseColor * vec3( 1.2, 1.12, 0.5 );
+  reflectedLight.directDiffuse += directLight.color * leaf * RECIPROCAL_PI * ( wrap * 0.55 + glow * 2.6 ) * ( 0.25 + 0.75 * vThin ) * ( 1.0 - 0.7 * uSnow );
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Leaf`)
       .replace("#include <normal_fragment_begin>",
         THREE.ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));
   };
@@ -372,7 +424,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     return g;
   })();
 
-  const batches = new Map();
+  const batches = new Map(), trees = [];
   const batch = (key, geo, mat, shadow) => {
     const k = key + (shadow ? ":s" : "");
     if (!batches.has(k)) batches.set(k, new Batch(geo, mat, { shadow }));
@@ -389,6 +441,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
       batch("bush", bushGeo, matLeaf, shadow).add(M4.clone(), col(0.24 + r() * 0.06, 0.25 + r() * 0.2, 0.62 + r() * 0.2));
       return;
     }
+    trees.push({ x, z, h, kind });
     const v = (r() * 3) | 0, vv = variants[kind][v][lod];
     S.set(h * (0.9 + r() * 0.25), h, h * (0.9 + r() * 0.25));
     M4.compose(P.set(x, y, z), Q, S);
@@ -397,13 +450,12 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     batch(`${kind}${v}t${lod}`, vv.trunk, vv.birch ? matBirch : matBark, shadow).add(M4.clone(), null);
   };
 
-  // ---- forest: jittered grid, organic edge from outside() + noise
+  // ---- forest: Poisson disk (even but never in rows, no two trunks in one spot), organic edge from outside() + noise
   const r = rng(2024);
   const step = 5.6 / Math.sqrt(density);
   const [cx, cz] = center;
-  for (let x = cx - radius; x <= cx + radius; x += step) {
-    for (let z = cz - radius; z <= cz + radius; z += step) {
-      const px = x + (r() - 0.5) * step * 0.9, pz = z + (r() - 0.5) * step * 0.9;
+  {
+    for (const [px, pz] of poissonDisk(cx - radius, cz - radius, radius * 2, radius * 2, step * 0.83, r)) {
       if (Math.hypot(px - cx, pz - cz) > radius) continue;
       const dc = Math.min(...(focus[0].length ? focus : [[...focus, 0]]).map(([fx, fz, far]) => Math.hypot(px - fx, pz - fz) + far));      // detail and shadows fall off from here
       const d = outside(px, pz) + (fbm2(px * 0.05, pz * 0.05) - 0.5) * 14;
@@ -430,8 +482,9 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
 
   // ---- grass tufts on the open grass, ferns / tufts along the forest floor edge
   const tg = tuftGeo();
-  for (let i = 0; i < tufts; i++) {
-    const x = tuftBox[0] + r() * tuftBox[2], z = tuftBox[1] + r() * tuftBox[3];
+  // Poisson disk again, set closer than needed and then thinned in patches, so the grass stands in loose clumps
+  for (const [x, z] of poissonDisk(...tuftBox, Math.sqrt((0.7 * tuftBox[2] * tuftBox[3]) / (tufts * 1.9)), r, 8)) {
+    if (r() > smoothstep(0.3, 0.72, noise2(x * 0.17 + 9, z * 0.17)) * 1.05) continue;
     const d = outside(x, z);
     const onGrass = isGrass(x, z), onEdge = d > 0 && d < 30;
     if (!onGrass && !onEdge) continue;
@@ -444,7 +497,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
   for (const b of batches.values()) b.build(group);
   let last = null;
   return {
-    group,
+    group, trees,
     update(t) {
       const dt = last === null ? 0 : Math.min(0.1, t - last);
       last = t;

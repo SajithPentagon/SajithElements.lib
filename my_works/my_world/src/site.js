@@ -112,7 +112,9 @@ export function groundMaterial(grass, litter, extend = null) {
       .replace("#include <map_fragment>", `#include <map_fragment>
   vec3 litterC = texture2D(litterMap, vWorldXZ / 4.0).rgb;
   float macro = texture2D(map, vWorldXZ / 97.0).g;           // large-scale variation (breaks tiling)
-  float edge = smoothstep(0.0, 1.0, vForest + (macro - 0.35) * 0.8);
+  // splatting by height: where grass and forest floor meet, the taller one shows (leaves lie in the hollows of the grass)
+  float edge = vForest + (macro - 0.35) * 0.8 + (dot(litterC, vec3(0.6)) - dot(diffuseColor.rgb, vec3(0.6))) * 1.6 * smoothstep(0.0, 0.2, vForest) * (1.0 - smoothstep(0.8, 1.0, vForest));
+  edge = smoothstep(0.12, 0.88, edge);
   diffuseColor.rgb = mix(diffuseColor.rgb * uGrassTint, litterC * uLitterTint, edge) * (0.82 + macro * 0.45) * (1.0 - 0.28 * uWet);   // rain darkens soil and grass
   // snow cover: settles in patches first, then blankets everything
   float fine = texture2D(map, vWorldXZ / 11.0).g;

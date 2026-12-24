@@ -22,6 +22,13 @@ export const PRESETS = {
   ground:    [0.12,  0.06,  0.25,  0.0,   0.06,  0.0,   0],
 };
 
+/** How worn the edges get (0 … 1) and what shows underneath: bare steel, raw concrete, pale wood. */
+const WEAR = {
+  paint: [0.6, [0.42, 0.42, 0.43]], paintDark: [0.5, [0.4, 0.4, 0.41]], iron: [0.7, [0.45, 0.42, 0.4]], metal: [0.35, [0.75, 0.76, 0.78]], plastic: [0.25, [0.6, 0.6, 0.6]],
+  concrete: [0.6, [0.62, 0.6, 0.56]], refractory: [0.6, [0.5, 0.42, 0.36]], wood: [0.6, [0.6, 0.5, 0.38]],
+};
+const REACH = 0.1;         // metres from an edge that aWear can tell
+
 const GLB_PRESET = [
   [/^(glow_|screen|glass|guard_glass|window_glass|cab_glass|cullet_glass|lens|headlight|taillight|beacon_|lamp_|film_roll|label_gold|cab_white|box_white|cab_blue|livery_gold|reflex_|plate_|seam_|grille_bar|car_paint|car_glass)/, null],
   [/^(stainless|hopper_steel|chute_steel|cylinder_steel|fan_steel|fan_blade|fan_hub|stack_steel|peel_steel|roller_steel|rim_steel|tank_alu|gripper_alu|fork_steel|mesh_belt|vacuum_plate|shear_steel|rail_alu|rim_alloy)$/, "metal"],
@@ -43,6 +50,9 @@ export function presetForGLB(name) {
 const VERT_PARS = `
 varying vec3 vTpPos;
 varying vec3 vTpNrm;`;
+const FRAG_WEAR = `
+uniform vec4 tpC;   // edge wear: colour underneath, amount
+varying vec3 vWear;`;
 const FRAG_PARS = `
 uniform sampler2D tpTex;
 uniform vec4 tpA;   // scale, colour variation, grime, bump
@@ -90,19 +100,21 @@ vec3 tpPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
 export function applySurface(mat, preset, detailTex) {
   const p = typeof preset === "string" ? PRESETS[preset] : preset;
   if (!p || !mat || mat.userData.tp || !mat.isMeshStandardMaterial || mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return mat;
+  const wear = typeof preset === "string" && WEAR[preset];
   const u = {
     tpTex: { value: detailTex },
     tpA: { value: new THREE.Vector4(p[0], p[1], p[2], p[3]) },
     tpB: { value: new THREE.Vector4(p[4], p[5], p[6], p[7] || 0) },
   };
+  if (wear) { u.tpC = { value: new THREE.Vector4(...wear[1], wear[0]) }; mat.userData.wear = true; }
   mat.userData.tp = u;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>" + VERT_PARS)
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTpPos = transformed;\nvTpNrm = objectNormal;");
+      .replace("#include <common>", "#include <common>" + VERT_PARS + (wear ? "\nattribute vec3 aWear; varying vec3 vWear;" : ""))
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTpPos = transformed;\nvTpNrm = objectNormal;" + (wear ? "\nvWear = aWear;" : ""));
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>" + FRAG_PARS)
+      .replace("#include <common>", "#include <common>" + FRAG_PARS + (wear ? FRAG_WEAR : ""))
       .replace("#include <color_fragment>", `#include <color_fragment>
 vec3 tpw = tpW();
 vec3 tpS = tpSample(tpA.x, tpw);
@@ -117,15 +129,56 @@ if (tpB.w > 0.5) {
   vec2 wd = tpWood(vTpPos);
   diffuseColor.rgb *= mix(vec3(1.12, 1.08, 1.0), vec3(0.62, 0.5, 0.4), wd.x * 0.75) * (1.0 - 0.22 * wd.y);
   tpH = tpD * 0.25 + wd.x * 0.35 - wd.y * 0.3;
-}`)
+}` + (wear ? `
+// edge wear: the finish is rubbed and chipped off along the real edges of the part, more in some stretches than in others
+float tpEdge = (1.0 - max(vWear.x, max(vWear.y, vWear.z))) * ${REACH.toFixed(2)};
+float tpSoft = max(fwidth(tpEdge), 0.0015), tpChip = 0.0015 + 0.013 * smoothstep(0.5, 0.9, tpBig * 0.55 + tpS.r * 0.5);
+float tpWorn = (1.0 - smoothstep(tpChip - tpSoft, tpChip + tpSoft, tpEdge)) * min(1.0, tpChip / tpSoft) * tpC.w;
+diffuseColor.rgb = mix(diffuseColor.rgb, tpC.rgb * (0.75 + 0.5 * tpS.r), tpWorn);
+tpH -= tpWorn * 0.3;` : ""))
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor + (tpD - 0.5) * 2.0 * tpB.x + tpG * 0.35, 0.04, 1.0);`)
+roughnessFactor = clamp(roughnessFactor + (tpD - 0.5) * 2.0 * tpB.x + tpG * 0.35, 0.04, 1.0);` + (wear ? "\nroughnessFactor = mix(roughnessFactor, 0.5, tpWorn * 0.7);" : ""))
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 float tpFade = 1.0 - smoothstep(6.0, 34.0, length(vViewPosition));
 if (tpA.w * tpFade > 0.001) normal = tpPerturb(-vViewPosition, normal, vec2(dFdx(tpH), dFdy(tpH)) * tpA.w * tpFade * 0.02, faceDirection);`);
   };
   const prev = mat.customProgramCacheKey.bind(mat);
-  mat.customProgramCacheKey = () => prev() + "|tp";
+  mat.customProgramCacheKey = () => prev() + (wear ? "|tpw" : "|tp");
   mat.needsUpdate = true;
   return mat;
+}
+
+/**
+ * Marks the sharp outer edges of a mesh for the edge wear: aWear is 1 on such an edge and falls off with distance (one value
+ * per side of the triangle, so it stays exact inside it). Meshes without it simply show no wear.
+ */
+export function wearEdges(geo, { angle = 32, most = 16000 } = {}) {
+  const P = geo.attributes.position, idx = geo.index ? geo.index.array : Uint32Array.from({ length: P.count }, (_, i) => i), tris = idx.length / 3;
+  if (tris > most) return geo;
+  const ids = new Map(), id = new Uint32Array(P.count);
+  for (let i = 0; i < P.count; i++) { const k = `${Math.round(P.getX(i) * 5e3)},${Math.round(P.getY(i) * 5e3)},${Math.round(P.getZ(i) * 5e3)}`; let v = ids.get(k); if (v === undefined) ids.set(k, (v = ids.size)); id[i] = v; }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new Float32Array(tris * 3), H = new Float32Array(tris * 3), edges = new Map(), limit = Math.cos((angle * Math.PI) / 180), size = ids.size;
+  for (let t = 0; t < tris; t++) {
+    A.fromBufferAttribute(P, idx[t * 3]); B.fromBufferAttribute(P, idx[t * 3 + 1]); C.fromBufferAttribute(P, idx[t * 3 + 2]);
+    const la = B.distanceTo(C), lb = C.distanceTo(A), lc = A.distanceTo(B);
+    B.sub(A); C.sub(A); B.cross(C); const area = B.length();
+    if (area < 1e-10) continue;
+    N.set([B.x / area, B.y / area, B.z / area], t * 3); H.set([area / la, area / lb, area / lc], t * 3);       // height above the side opposite each corner
+    for (let k = 0; k < 3; k++) { const a = id[idx[t * 3 + ((k + 1) % 3)]], b = id[idx[t * 3 + ((k + 2) % 3)]], key = a < b ? a * size + b : b * size + a; const e = edges.get(key); if (e) e.push(t * 3 + k); else edges.set(key, [t * 3 + k]); }
+  }
+  const sharp = new Uint8Array(tris * 3);
+  let any = 0;
+  for (const e of edges.values()) {
+    if (e.length !== 2) continue;
+    const [p, q] = e, s = (p / 3) | 0, t = (q / 3) | 0;
+    if (N[s * 3] * N[t * 3] + N[s * 3 + 1] * N[t * 3 + 1] + N[s * 3 + 2] * N[t * 3 + 2] > limit) continue;
+    A.fromBufferAttribute(P, idx[q]).sub(B.fromBufferAttribute(P, idx[s * 3 + (((p % 3) + 1) % 3)]));                // the neighbour's far corner: below this face on an outer edge
+    if (A.x * N[s * 3] + A.y * N[s * 3 + 1] + A.z * N[s * 3 + 2] > -1e-5) continue;
+    sharp[p] = sharp[q] = 1; any++;
+  }
+  if (!any) return geo;
+  const out = geo.index ? geo.toNonIndexed() : geo, wear = new Float32Array(tris * 9);
+  for (let t = 0; t < tris; t++) for (let k = 0; k < 3; k++) for (let v = 0; v < 3; v++) wear[(t * 3 + v) * 3 + k] = !sharp[t * 3 + k] ? -20 : v === k ? 1 - H[t * 3 + k] / REACH : 1;
+  out.setAttribute("aWear", new THREE.BufferAttribute(wear, 3));
+  return out;
 }

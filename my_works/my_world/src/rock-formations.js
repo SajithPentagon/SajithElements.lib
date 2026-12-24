@@ -11,7 +11,8 @@ const Y = YARD_Y;
 export const ROCK_PARS = /* glsl */ `
 uniform sampler2D uRockMap, uRockData;       // colour; normal slope (RG) + roughness (B)
 uniform vec4 uFallA[2]; uniform vec2 uFallB[2];
-uniform float uRockSnow, uRain;
+uniform float uRockSnow, uRain; uniform sampler2D uTurb;
+float rockEdge = 0.0;                          // how far this spot stands out: worn pale on the stones
 varying vec3 vRk;
 float fallSpray(vec3 p) {                      // wet stone round the falls
   float w = 0.0;
@@ -33,8 +34,15 @@ void rockSurface(vec3 p, vec3 n, float wet, out vec3 col, out float rough, out v
   float strata = sin(p.y * 3.1 + big.g * 9.0 + p.x * 0.12) * 0.5 + 0.5;
   col *= (0.72 + big.g * 0.95) * mix(1.0, 0.72 + 0.4 * strata, 1.0 - w.y);
   col = mix(col, col * vec3(1.08, 1.0, 0.88), smoothstep(0.3, 0.5, big.r));
+  // turbulence: weathered stains and a net of fine cracks
+  vec3 tu = texture2D(uTurb, p.zy * 0.13).rgb * w.x + texture2D(uTurb, p.xz * 0.13).rgb * w.y + texture2D(uTurb, p.xy * 0.13).rgb * w.z;
+  col *= (0.66 + 0.6 * tu.r) * (1.0 - 0.42 * tu.g);
+  col = mix(col, col * vec3(1.16, 1.0, 0.8), smoothstep(0.55, 0.95, tu.b) * 0.5);
+  // edge wear: ridges are rubbed bare and pale, creases keep the dirt
+  float bare = smoothstep(0.12, 0.6, rockEdge + (tu.r - 0.45) * 0.5);
+  col = mix(col * (1.0 - 0.35 * smoothstep(0.05, 0.5, -rockEdge)), col * 1.18 + vec3(0.04, 0.038, 0.034), bare);
   // moss lies where the stone faces up and thins out on the edges
-  float moss = smoothstep(0.3, 0.78, nrm.y + (big.g - 0.33) * 2.1 + (rough - 0.8) * 0.5) * (1.0 - 0.55 * wet);
+  float moss = smoothstep(0.3, 0.78, nrm.y + (big.g - 0.33) * 2.1 + (rough - 0.8) * 0.5) * (1.0 - 0.55 * wet) * (1.0 - 0.3 * bare);
   col = mix(col, vec3(0.075, 0.115, 0.022) * (0.65 + 2.1 * col.g + big.g), moss * 0.88);
   rough = mix(rough, 1.0, moss);
   col *= 1.0 - 0.52 * wet;
@@ -46,24 +54,25 @@ export function rockUniforms(tex, ground) {
     uRockMap: { value: tex.surf.rock.map }, uRockData: { value: tex.surf.rock.roughnessMap },
     uFallA: { value: FALLS.map((f) => new THREE.Vector4(f.x + f.dx * 1.2, f.z + f.dz * 1.2, f.hw, 0)) },
     uFallB: { value: FALLS.map((f) => new THREE.Vector2(Y + f.y0, Y + f.y1)) },
-    uRockSnow: ground.uSnow, uRain: ground.uWet,
+    uTurb: { value: tex.surf.turbulence }, uRockSnow: ground.uSnow, uRain: ground.uWet,
   };
 }
 export function rockMaterial(uniforms) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 1.1 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRk;\nattribute float aWater; varying float vWater;")
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRk;\nattribute float aWater, aEdge; varying float vWater, vEdge;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-  vWater = aWater;
+  vWater = aWater; vEdge = aEdge;
 #ifdef USE_INSTANCING
   vRk = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
 #else
   vRk = (modelMatrix * vec4(position, 1.0)).xyz;
 #endif`);
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vWater;" + ROCK_PARS)
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vWater, vEdge;" + ROCK_PARS)
       .replace("#include <normal_fragment_maps>", `
   float rkRough; vec3 rkN, rkCol;
+  rockEdge = vEdge;
   float rkWet = max(max(fallSpray(vRk), 1.0 - smoothstep(0.04, 0.32, vRk.y - vWater)), uRain * 0.8);
   rockSurface(vRk, inverseTransformDirection(normal, viewMatrix), rkWet, rkCol, rkRough, rkN);
   diffuseColor.rgb = rkCol; roughnessFactor = rkRough;
@@ -98,7 +107,16 @@ function stoneGeo(seed, detail, blocky) {
   for (let i = 0; i < p.count; i++) { const k = key(i), o = sum.get(k) || new THREE.Vector3(); sum.set(k, o.add(v.fromBufferAttribute(n, i))); }
   for (let i = 0; i < p.count; i++) { v.copy(sum.get(key(i))).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
   g.deleteAttribute("uv");
-  return mergeVertices(g, 1e-4);
+  // how far each corner stands out from its neighbours: > 0 on ridges, < 0 in cracks
+  const m = mergeVertices(g, 1e-4), P = m.attributes.position, N = m.attributes.normal, I = m.index.array, rise = new Float32Array(P.count), num = new Float32Array(P.count), a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) {
+    const p0 = I[i + k], p1 = I[i + ((k + 1) % 3)];
+    a.fromBufferAttribute(P, p0); b.fromBufferAttribute(P, p1).sub(a); const l = b.length() || 1;
+    rise[p0] -= b.dot(a.fromBufferAttribute(N, p0)) / l; num[p0]++;
+    rise[p1] += b.dot(a.fromBufferAttribute(N, p1)) / l; num[p1]++;
+  }
+  m.setAttribute("aEdge", new THREE.BufferAttribute(rise.map((v, i) => Math.max(-1, Math.min(1, (v / num[i]) * 3))), 1));
+  return m;
 }
 
 export function createRocks({ height, material, clear = () => false }) {
@@ -171,7 +189,7 @@ export function createRocks({ height, material, clear = () => false }) {
       stones[kind].forEach((o, i) => { if (i % variants !== v) return; const k = `${Math.floor(o.x / 45)},${Math.floor((o.z + 25) / 55)}`; if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(o); });
       for (const list of tiles.values()) {
         const g = new THREE.BufferGeometry();
-        g.setAttribute("position", shape.attributes.position); g.setAttribute("normal", shape.attributes.normal); g.setIndex(shape.index);
+        g.setAttribute("position", shape.attributes.position); g.setAttribute("normal", shape.attributes.normal); g.setAttribute("aEdge", shape.attributes.aEdge); g.setIndex(shape.index);
         g.setAttribute("aWater", new THREE.InstancedBufferAttribute(new Float32Array(list.map((o) => Y + o.w)), 1));
         const im = new THREE.InstancedMesh(g, material, list.length);
         list.forEach((o, i) => im.setMatrixAt(i, m.compose(V(o.x, Y + o.y, o.z), q.setFromEuler(e.set(o.tx, o.yaw, o.tz)), V(o.sx, o.sy, o.sz))));

@@ -25,6 +25,7 @@ import { createOffice } from "./office.js";
 import { createFireCopter } from "./firecopter.js";
 import { createAreas } from "./areas.js";
 import { createBirds } from "./birds.js";
+import { createGlobalLight } from "./global-light.js";
 import { createCameraGuard } from "./camera-guard.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
@@ -252,6 +253,9 @@ async function boot() {
   falls = createForestEnvironment({ scene, renderer, camera, sun, seasons, tex, mats, height, outside, site, groundMaterial, hideInMirror: () => far, mirror: !lite });
   falls.setQuality(quality === "high");
   scene.add(falls.root);
+  // light that bounces off the land (every material learns to read its map before it is compiled)
+  const bounce = createGlobalLight({ scene, renderer, sun, hemi, fill, reveal: () => areas.reveal(), roots: () => [site.root, ...(areas.isReady("airport") ? still : []), falls.root] });
+  bounce.adopt();
   // compile for the buffer the scene is really drawn into (its output format is part of every shader), in parallel
   // and behind the loader; then draw one frame there too, so nothing is left to freeze the opening
   if (!["capture", "site", "mode"].some((k) => params.has(k))) { camera.position.set(...FOREST.opening.pos); camera.lookAt(...FOREST.opening.target); }   // the opening view
@@ -362,6 +366,7 @@ async function boot() {
     falls.update(dt);
     areas.update();
     birds?.update(dt);
+    bounce.update(dt, seasons.name);
     pace();
     composer.render(dt);
     const come = areas.entered(dt);
@@ -372,7 +377,7 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
   // opening: start at the office tower and open it up to show the office floor; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
@@ -383,8 +388,9 @@ async function boot() {
   if (!params.has("capture") && drone.phase === "idle") drone.dock();
   // where things stand, for the camera: mapped again whenever a section has come in
   let mapping = Promise.resolve();
-  mapWorld = () => (mapping = mapping.then(() => guard.build()).catch((err) => console.error(err)));
+  mapWorld = () => (mapping = mapping.then(() => { bounce.refresh(); return guard.build(); }).catch((err) => console.error(err)));
   await mapWorld();
+  bounce.bake();
   // fish in the water, birds over every section
   const fish = falls.fish.load({ renderer, scene, camera, target: () => composer.readBuffer }).catch((err) => console.error(err));
   birds = createBirds({ scene, renderer, camera, target: () => composer.readBuffer, areas, guard });

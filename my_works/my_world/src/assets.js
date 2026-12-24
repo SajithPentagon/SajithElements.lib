@@ -4,6 +4,7 @@ import { createVehicles } from "./vehicles.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { tuneGLBMaterial } from "./materials.js";
+import { wearEdges } from "./surface.js";
 
 export const MODEL_NAMES = [
   "bottle", "furnace", "forming_machine", "mould_half", "lehr", "fan_blades", "inspection", "labeller", "label_roll",
@@ -104,6 +105,7 @@ export class Assets {
         o.material = cache.get(src);
         if (o.material === this.mats.molten) planarUV(o.geometry, 1.2);
         if (o.material === this.mats.screen) planarUV(o.geometry, 0);
+        if (o.material.userData.wear && !/^(jet|heli)_/.test(name)) o.geometry = wearEdges(o.geometry);
         if (o.material.transparent) o.castShadow = false;
       });
       this.models[name] = root;

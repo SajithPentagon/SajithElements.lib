@@ -41,7 +41,7 @@ function wrap(c) {
 }
 
 // balanced groups (by pixel work) for parallel workers
-const GROUPS = [["floor"], ["detail", "slats", "needles", "tuft"], ["cladding", "roof", "grating", "leaves"], ["precast", "asphalt", "chain", "bark"], ["grass", "litter"], ["rock", "fern"]];
+const GROUPS = [["floor"], ["detail", "slats", "needles", "tuft"], ["cladding", "roof", "grating", "leaves"], ["precast", "asphalt", "chain", "bark"], ["grass", "litter"], ["rock", "fern"], ["turbulence"]];
 
 function runWorker(names) {
   return new Promise((resolve, reject) => {
