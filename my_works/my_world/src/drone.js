@@ -4,10 +4,12 @@
 //  - Drone camera: fly with the arrow keys (or W A S D) the way the camera looks (look up and go forward to climb),
 //    turn and tilt it by moving the mouse (the pointer is captured while flying; touch screens drag), rise and sink straight up/down with Space / E and C / Q,
 //    Shift to go faster, Esc (or the Exit button) to hand back. On touch screens a pad and up/down buttons appear.
-//  - It never passes through or under anything: it climbs over what is ahead (camera-guard.js), and every move is
+//  - It flies into buildings through their doors and open sides (rooms.js), slower under a roof.
+//  - Anywhere else it never passes through or under anything: it climbs over what is ahead (camera-guard.js), and every move is
 //    swept against the scene's solid meshes too, going up whatever it still meets.
 import * as THREE from "three";
 import { YARD_Y } from "./layout.js";
+import { SEA_Y } from "./coast.js";
 
 const DOCK = { x: 0.78, y: 0.68, dist: 17 };   // where it waits: screen position (NDC) and distance from the camera
 const R = 0.9;                                 // collision radius (m)
@@ -16,9 +18,9 @@ const V = new THREE.Vector3(), V2 = new THREE.Vector3(), Q = new THREE.Quaternio
 function buildModel() {
   const g = new THREE.Group();
   const shell = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.35, metalness: 0.1 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x24282d, roughness: 0.45, metalness: 0.3 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0b1320, roughness: 0.05, metalness: 0.6 });
-  const prop = new THREE.MeshStandardMaterial({ color: 0x30353a, roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x24282d, roughness: 0.4 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x0b1320, roughness: 0.12 });
+  const prop = new THREE.MeshStandardMaterial({ color: 0x30353a, roughness: 0.4 });
   const blur = new THREE.MeshBasicMaterial({ color: 0x9aa4ad, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
   const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   // body: a rounded shell over a dark chassis, the front (-z) carries the camera
@@ -146,7 +148,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
   let yaw = 0, pitch = 0, roll = 0;
   const saved = { pos: new THREE.Vector3(), target: new THREE.Vector3(), mode: null };
   const camFrom = new THREE.Vector3(), qFrom = new THREE.Quaternion();
-  const keys = new Set(), pad = new Set();
+  const keys = new Set(), pad = new Set(), at = { room: null };      // at: the building it is in
 
   /** World point at screen position (nx, ny) (NDC), d metres from the camera. */
   const screenPoint = (nx, ny, d, out) => {
@@ -192,7 +194,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
     const h = ray.intersectObjects(list, false)[0];
     return h ? { d: h.distance, n: h.face ? V2.copy(h.face.normal).transformDirection(h.object.matrixWorld).clone() : dir.clone().negate() } : null;
   };
-  const groundY = (x, z) => YARD_Y + height(x, z);
+  const groundY = (x, z) => Math.max(YARD_Y + height(x, z), SEA_Y + 0.8);
   const offs = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
   const side = new THREE.Vector3(), upv = new THREE.Vector3();
   let bumped = 0;
@@ -310,7 +312,8 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
     const dir = want.clone().sub(camera.position), len = dir.length(); dir.normalize();
     const h = cast(near(camera.position, len + 2), camera.position, dir, len);
     pos.copy(h ? camera.position.clone().addScaledVector(dir, Math.max(0, h.d - R * 1.5)) : want);
-    pos.y = Math.max(pos.y, groundY(pos.x, pos.z) + 2);
+    at.room = guard.rooms.locate(camera.position);
+    if (at.room) pos.copy(camera.position); else pos.y = Math.max(pos.y, groundY(pos.x, pos.z) + 2);
     E.setFromQuaternion(camera.quaternion, "YXZ");
     yaw = E.y; pitch = THREE.MathUtils.clamp(E.x, -1.2, 0.6); roll = 0;
     vel.set(0, 0, 0);
@@ -385,7 +388,8 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
     } else if (phase === "flying") {
       // input → wanted velocity (level forward / right, plus up)
       const has = (k) => keys.has(k) || pad.has(k);
-      const sp = keys.has("fast") || held ? 40 : 14;   // Shift or a held mouse button: fast
+      const near = at.room ? (guard.rooms.roofed(at.room, pos) ? 0.4 : 0.7) : 1;
+      const sp = (keys.has("fast") || held ? 40 : 14) * near;   // Shift or a held mouse button: fast
       // forward is where the camera looks: looking up and going forward climbs, looking down dives (back: the opposite)
       fwd.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
       want.set(0, 0, 0)
@@ -397,12 +401,14 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
       vel.lerp(want, 1 - Math.exp(-dt * 3.2));
       // move without passing through anything; keep above the ground and inside the world
       if ((collT -= dt) <= 0) { collT = 1.5; buildColliders(); }
-      const step = V.copy(vel).multiplyScalar(dt).clone();
-      sweep(pos, step);
-      const up = guard.rise(pos, vel, dt);
-      if (up > 0) { pos.y += up; if (vel.y < 0) vel.y = 0; }
-      const gy = groundY(pos.x, pos.z) + R + 0.4;
-      if (pos.y < gy) { pos.y = gy; if (vel.y < 0) vel.y = 0; }
+      if (!guard.fly(at, pos, vel, dt)) {
+        const step = V.copy(vel).multiplyScalar(dt).clone();
+        sweep(pos, step);
+        const up = guard.rise(pos, vel, dt);
+        if (up > 0) { pos.y += up; if (vel.y < 0) vel.y = 0; }
+        const gy = groundY(pos.x, pos.z) + R + 0.4;
+        if (pos.y < gy) { pos.y = gy; if (vel.y < 0) vel.y = 0; }
+      }
       pos.y = Math.min(pos.y, 320);
       const rr = Math.hypot(pos.x - 150, pos.z + 60);
       if (rr > 760) { pos.x = 150 + (pos.x - 150) * 760 / rr; pos.z = -60 + (pos.z + 60) * 760 / rr; }
@@ -417,7 +423,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
       // HUD read-outs
       $h("#dh-alt").textContent = Math.max(0, Math.round(pos.y - groundY(pos.x, pos.z)));
       $h("#dh-spd").textContent = Math.round(vel.length() * 3.6);
-      soundUpdate(vel.length(), vel.y, sp > 20);
+      soundUpdate(vel.length(), vel.y, sp > 20 * near);
       $h("#dh-hdg").textContent = Math.round(((-yaw * 180) / Math.PI % 360 + 360) % 360);
       bumped = Math.max(0, bumped - dt);
       $h("#dh-bump").style.opacity = String(bumped * 2);

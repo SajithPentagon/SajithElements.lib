@@ -49,7 +49,7 @@ export function filterWild(full) {
 }
 
 // balanced groups (by pixel work) for parallel workers
-const GROUPS = [["floor"], ["detail", "slats", "needles", "tuft"], ["cladding", "roof", "grating", "leaves"], ["precast", "asphalt", "chain", "bark"], ["grass", "litter"], ["rock", "fern"], ["turbulence"]];
+const GROUPS = [["floor"], ["detail", "slats", "needles", "tuft"], ["cladding", "roof", "grating", "leaves"], ["precast", "asphalt", "chain", "bark"], ["rock", "fern"], ["turbulence"]];
 
 function runWorker(names) {
   return new Promise((resolve, reject) => {
@@ -60,20 +60,28 @@ function runWorker(names) {
   });
 }
 
-/** Generate every surface texture set in parallel workers; resolves to { floor, cladding, ..., detail }. */
+// meadow and forest floor are modelled blade by blade in Blender (blender/ground.py): colour, and one picture with height (red) and roughness (green)
+const GROUND = { grass: [new URL("../assets/textures/ground_meadow.webp", import.meta.url).href, new URL("../assets/textures/ground_meadow_h.webp", import.meta.url).href], litter: [new URL("../assets/textures/ground_floor.webp", import.meta.url).href, new URL("../assets/textures/ground_floor_h.webp", import.meta.url).href] };
+const picture = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
+async function loadGround() {
+  return Object.fromEntries(await Promise.all(Object.entries(GROUND).map(async ([k, u]) => { const [color, relief] = await Promise.all(u.map(picture)); return [k, { color, rough: relief, bump: relief }]; })));
+}
+
+/** Generate every surface texture set in parallel workers, and load the ground; resolves to { floor, cladding, ..., detail }. */
 export async function makeSurfaceTextures() {
+  const ground = loadGround();
   if (typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined") {
     try {
       const n = Math.max(1, Math.min(GROUPS.length, (navigator.hardwareConcurrency || 4) - 1));
       const buckets = Array.from({ length: n }, () => []);
       GROUPS.forEach((g, i) => buckets[i % n].push(...g));
       const parts = await Promise.all(buckets.map(runWorker));
-      return wrap(Object.assign({}, ...parts));
+      return wrap(Object.assign({}, ...parts, await ground));
     } catch (err) {
       console.warn("texture workers unavailable, generating on the main thread", err);
     }
   }
-  return wrap(generateSurfaceCanvases());
+  return wrap({ ...generateSurfaceCanvases(GROUPS.flat()), ...(await ground) });
 }
 
 /**

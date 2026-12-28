@@ -34,10 +34,11 @@ export class CameraDirector {
   /** Overview camera along the OVERVIEW viewing direction, pulled in until the building just fills the
    *  viewport at the current aspect ratio (small margin), so the plant reads full screen on any window. */
   overview() {
-    const B = BUILDING, t = new THREE.Vector3((B.x0 + B.x1) / 2 + 1.5, 2, (B.z0 + B.z1) / 2);
+    const B = BUILDING, t = new THREE.Vector3((B.x0 + B.x1) / 2 + 1.5, 9, (B.z0 + B.z1) / 2);
     const dir = v3(OVERVIEW.pos).sub(v3(OVERVIEW.target)).normalize();
     const cam = this.camera.clone(), corners = [];
     for (const x of [B.x0 - 1, B.x1 + 4]) for (const y of [0, B.wallH]) for (const z of [B.z0 - 1, B.z1 + 1]) corners.push(new THREE.Vector3(x, y, z));
+    for (const x of [-9.5, 5.8]) corners.push(new THREE.Vector3(x, B.wallH + 20, -9.5));      // the chimneys
     const fits = (d) => {
       cam.position.copy(t).addScaledVector(dir, d);
       cam.lookAt(t);
@@ -62,7 +63,7 @@ export class CameraDirector {
 
   /** What moves the camera right now, for the guard that keeps it out of things (see camera-guard.js). */
   get motion() {
-    if (this.tour || this.tween?.isActive()) return "flight";
+    if (this.tour || (this.tween && this.tween.totalProgress() < 1)) return "flight";
     if (this.mode === "scroll") return "path";
     // following a product: through the annealing tunnel it looks in at the windows from right beside it
     if (this.mode === "follow" && this.follow.sph) return this.enclosed ? "off" : "path";
@@ -71,6 +72,10 @@ export class CameraDirector {
 
   /** Smooth flight of camera position + orbit target, up and over whatever stands in between. */
   flyTo(pos, target, dur = 2.2, onComplete) {
+    // out of a building and into one through its door
+    const here = this.camera.position, there = v3(pos), out = this.guard?.way(here, there) ?? [], back = this.guard?.way(there, here) ?? [];
+    if (out.length) return this.follow3([here.clone(), ...out.map(v3)], this.controls.target.clone(), null, () => this.flyTo(pos, target, dur, onComplete));
+    if (back.length) return this.flyTo(back[2], back[0], dur, () => this.follow3([v3(back[2]), v3(back[1]), v3(back[0]), there], v3(back[0]), v3(target), onComplete));
     this.tween?.kill();
     const s = { k: 0 };
     const p0 = this.camera.position.clone(), t0 = this.controls.target.clone();
@@ -83,6 +88,25 @@ export class CameraDirector {
         this.camera.position.lerpVectors(p0, p1, s.k);
         this.camera.position.y += hop(s.k) + (over ? over(s.k) : 0);
         this.controls.target.lerpVectors(t0, t1, s.k);
+      },
+      onComplete,
+    });
+    return this.tween;
+  }
+
+  /** Through a door: along the points, looking from `look` over the way ahead to `end` (or on ahead, if there is none). */
+  follow3(pts, look, end, onComplete) {
+    this.tween?.kill();
+    const way = new THREE.CatmullRomCurve3(pts, false, "centripetal"), s = { k: 0 }, ahead = new THREE.Vector3(), dir = new THREE.Vector3(), p = new THREE.Vector3();
+    const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    this.tween = gsap.to(s, {
+      k: 1, duration: Math.min(4.5, Math.max(1.4, way.getLength() / 6)), ease: "sine.inOut",
+      onUpdate: () => {
+        way.getPointAt(s.k, p); way.getTangentAt(s.k, dir); dir.y *= 0.3;
+        ahead.copy(p).addScaledVector(dir.normalize(), 9); ahead.y -= 0.9;
+        this.camera.position.copy(p);
+        this.controls.target.copy(look).lerp(ahead, smooth(0, 0.35, s.k));
+        if (end) this.controls.target.lerp(end, smooth(0.45, 1, s.k));
       },
       onComplete,
     });
@@ -117,6 +141,15 @@ export class CameraDirector {
     this.highlight.show(key);
     this.onSection(sec);
     this.flyTo(sec.pos, sec.target, 2.0);
+  }
+
+  /** Closer to a spot that was double-clicked (see zoom.js); from there the view is the user's own. */
+  zoomTo(pos, target, dur) {
+    this.kill();
+    if (this.mode !== "airport") this.mode = "free";
+    this.follow.obj = null;
+    this.highlight.hide();
+    this.flyTo(pos, target, dur);
   }
 
   // ---------------------------------------------------------------- cinematic tour

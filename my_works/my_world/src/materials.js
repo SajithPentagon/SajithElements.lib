@@ -2,6 +2,8 @@
 // (per-instance hot-glass cooling, progressive label wrap, flowing molten glass, heat haze).
 import * as THREE from "three";
 import { applySurface, presetForGLB } from "./surface.js";
+import { finish } from "./finish.js";
+import { contactFloor } from "./shapes.js";
 
 function canvasTex(w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
   const c = document.createElement("canvas");
@@ -204,7 +206,10 @@ export function createMaterials(tex, labelMap, hq) {
     apron: std({ color: 0xa9adb2, roughness: 0.9 }),
     stainless: std({ color: 0xc6c9cd, metalness: 0.9, roughness: 0.28 }),
     paintBlue: std({ color: 0x1a2b4d, metalness: 0.45, roughness: 0.45 }),
+    machineBlue: std({ color: 0x1c3157, metalness: 0.25, roughness: 0.45 }),
+    mech: std({ color: 0x2c3034, metalness: 0.45, roughness: 0.5 }),
     paintWhite: std({ color: 0xe6e8eb, metalness: 0.1, roughness: 0.4 }),
+    chimneyRed: std({ color: 0x9c3527, metalness: 0, roughness: 0.75 }), chimneyWhite: std({ color: 0xc9c7c0, metalness: 0, roughness: 0.8 }),      // aviation marking on painted concrete
     paintGrey: std({ color: 0x8a9099, metalness: 0.4, roughness: 0.5 }),
     yellow: std({ color: 0xf2b33d, metalness: 0.2, roughness: 0.45 }),
     rubber: std({ color: 0x111214, roughness: 0.85 }),
@@ -253,24 +258,23 @@ export function createMaterials(tex, labelMap, hq) {
   // triplanar surface detail on everything procedural (Forma GLB materials get it in tuneGLBMaterial)
   m.detailTex = sf.detail;
   const surf = {
-    paint: ["paintBlue", "paintBlueDS", "paintWhite", "paintGrey", "yellow", "pipeBlue", "pipeYellow", "lampHousing", "mullion"],
+    paint: ["paintBlue", "paintBlueDS", "machineBlue", "mech", "paintWhite", "paintGrey", "yellow", "pipeBlue", "pipeYellow", "lampHousing", "mullion"],
     metal: ["stainless", "stainlessDS", "duct", "pipeGrey", "roller", "rollerPallet"],
     plastic: ["desk"],
     rubber: ["rubber", "cable"],
+    concrete: ["chimneyRed", "chimneyWhite"],
     paper: ["kraft", "kraftInner", "tape"],
     floor: ["floor", "slab", "wallBase"],
     ground: ["asphalt"],
   };
   for (const [preset, names] of Object.entries(surf)) for (const n of names) applySurface(m[n], preset, sf.detail);
+  m.setContact = contactFloor(m.floor);
   return m;
 }
 
 /** Post-process GLB materials by name: transparent glass/guards, animated glow, screens. */
-export function tuneGLBMaterial(mat, mats) {
-  const n = mat.name || "";
-  if (/glass|film_roll/.test(n) && mat.transparent !== true && mat.opacity === 1) {
-    // cab_glass is opaque tinted glass
-  }
+export function tuneGLBMaterial(mat, mats, vehicle = false) {
+  const n = mat.name || "", detail = vehicle ? undefined : finish(mat);           // vehicles and aircraft come with their own colours
   if (mat.opacity < 1 || /guard_glass|window_glass|film_roll/.test(n)) {
     mat.transparent = true;
     mat.depthWrite = false;
@@ -285,8 +289,9 @@ export function tuneGLBMaterial(mat, mats) {
   if (n === "lamp_head") { mat.roughness = 0.3; mat.metalness = 0.5; mat.envMapIntensity = 0.5; mat.color.setRGB(0.55, 0.57, 0.6); }
   if (n === "lamp_led") mat.emissiveIntensity = 0.6;
   if (n === "car_paint") { mat.color.setRGB(1, 1, 1); mat.roughness = 0.2; mat.metalness = 0.45; mat.envMapIntensity = 1.5; }
-  if (n === "cab_glass" || n === "car_glass") { mat.color.setRGB(0.02, 0.03, 0.04); mat.roughness = 0.03; mat.metalness = 1.0; mat.envMapIntensity = 2.6; }
-  applySurface(mat, presetForGLB(n), mats.detailTex);
+  if (vehicle && (n === "cab_glass" || n === "car_glass")) { mat.color.setRGB(0.02, 0.03, 0.04); mat.roughness = 0.03; mat.metalness = 1.0; mat.envMapIntensity = 2.6; }
+  if (detail === undefined || detail) applySurface(mat, detail ?? presetForGLB(n), mats.detailTex);
+  if (detail !== undefined) { mat.envMapIntensity = mat.metalness > 0.3 ? 0.85 : 0.7; return mat; }
   // satin finish: paint, metal and glass catch the light softly instead of mirroring the sky
   if (!mat.transparent && !/^lamp_|^beacon_|^runway_lens|^glow_/.test(n)) {
     const metal = /stainless|steel|alu|chrome|rim|rail|tank/.test(n);

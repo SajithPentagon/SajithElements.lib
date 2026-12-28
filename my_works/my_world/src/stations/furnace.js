@@ -1,6 +1,7 @@
 // Section A: batch silos, inclined batch conveyor, regenerative furnace with molten-glass glow,
 // forehearth and heat haze.
 import * as THREE from "three";
+import { rounded } from "../shapes.js";
 import { FURNACE, SILOS, BUILDING } from "../layout.js";
 
 export function createFurnace(ctx) {
@@ -36,11 +37,11 @@ export function createFurnace(ctx) {
   beltTex.needsUpdate = true;
   beltTex.repeat.set(1, len / 0.5);
   const beltMat = new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.75 });
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, len), beltMat);
+  const belt = new THREE.Mesh(rounded(0.5, 0.04, len), beltMat);
   belt.receiveShadow = true;
   beltGroup.add(belt);
   for (const k of [-1, 1]) {
-    const side = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, len), mats.paintBlue);
+    const side = new THREE.Mesh(rounded(0.05, 0.16, len), mats.machineBlue);
     side.position.x = k * 0.28;
     side.position.y = 0.04;
     side.castShadow = true;
@@ -50,7 +51,7 @@ export function createFurnace(ctx) {
   // supports
   for (const u of [0.15, 0.55, 0.9]) {
     const p = start.clone().lerp(end, u);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, p.y - 0.05, 0.1), mats.paintBlue);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, p.y - 0.05, 14), mats.paintBlue);
     post.position.set(p.x, (p.y - 0.05) / 2, p.z);
     post.castShadow = true;
     group.add(post);

@@ -1,6 +1,7 @@
 // Section D: vision inspection (scanning light sweeps, stack light flashes green/red per bottle)
 // and the reject system: pneumatic pusher -> side conveyor -> cullet bin.
 import * as THREE from "three";
+import { rounded } from "../shapes.js";
 import { INSPECT, REJECT, BELT_Y } from "../layout.js";
 import { AccumLine, buildBeltConveyor } from "../conveyor.js";
 import { smooth, clamp, lerp } from "../util.js";
@@ -19,7 +20,7 @@ export function createInspection(ctx) {
   const laser = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.3), mats.scan);
   laser.rotation.x = -Math.PI / 2;
   laser.position.set(INSPECT.x, BELT_Y + 0.15, INSPECT.z);
-  const scanBar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.46, 0.03), new THREE.MeshStandardMaterial({ color: 0x9fe0ff, emissive: 0x7fd4ff, emissiveIntensity: 6 }));
+  const scanBar = new THREE.Mesh(rounded(0.03, 0.46, 0.03), new THREE.MeshStandardMaterial({ color: 0x9fe0ff, emissive: 0x7fd4ff, emissiveIntensity: 6 }));
   scanBar.position.set(INSPECT.x, BELT_Y + 0.23, INSPECT.z - 0.36);
   group.add(curtain, laser, scanBar);
 
@@ -38,7 +39,7 @@ export function createInspection(ctx) {
   assets.place("pusher", group, REJECT.x, BELT_Y + 0.1, REJECT.z + 0.14);
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.stainless);
   rod.rotation.x = Math.PI / 2;
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.02), mats.paintBlue);
+  const pad = new THREE.Mesh(rounded(0.14, 0.1, 0.024), mats.machineBlue);
   group.add(rod, pad);
   group.add(buildBeltConveyor(paths.reject, mats, { width: 0.2 }));
   assets.place("cullet_bin", group, REJECT.x, 0, REJECT.binZ);

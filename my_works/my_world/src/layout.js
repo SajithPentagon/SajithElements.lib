@@ -127,9 +127,19 @@ export const AIRPORT = {
   places: {
     airport: { pos: [318, 150, 105], target: [292, 0, -88] },
     terminal: { pos: [262, 34, 26], target: [236, 0, -42] },
+    hall: { pos: [223.5, 2.6, -6.2], target: [240, 1.2, -18] },           // the check-in hall, just inside the doors
     runway: { pos: [318, 46, -78], target: [276, 0, -152] },
     hangars: { pos: [372, 40, -112], target: [400, 2, -28] },
     helipads: { pos: [196, 42, -18], target: [146, 0, -66] },
+  },
+};
+
+// ---------------------------------------------------------------- the island as a whole
+export const ISLAND = {
+  places: {
+    island: { pos: [180, 850, 690], target: [185, 0, -118] },
+    shore: { pos: [58, 27, 288], target: [-6, -2, 212] },          // the stone landing at the end of the forest road
+    cape: { pos: [-190, 34, -330], target: [-84, 0, -262] },       // where the river runs into the sea
   },
 };
 
@@ -142,6 +152,7 @@ export const OFFICE = {
   plot: [424, 49, 522, 128],             // cleared land around the tower
   views: {
     tower: { pos: [532, 46, 2], target: [471, 17, 78] },       // the tower from across the road
+    lobby: { pos: [474.6, 1.0, 64.6], target: [469.4, 0.3, 72.4] },   // inside, by the entrance
     office: { pos: [471, 51, 118], target: [471, 17.8, 80] },  // the opened office floor from above
   },
 };
@@ -163,7 +174,6 @@ export const FOREST = {
   foam: 1,
   mist: 1,
   quality: "auto",                       // "auto" follows the page's Fast / High switch; or "low" / "high"
-  opening: { pos: [112, 66, -204], target: [70, 5, -300] },     // where the first view starts, settling into places.forest
   places: {
     source: { pos: [80, 36.5, -355], target: [65, 25.5, -386] },
     forest: { pos: [92, 40, -234], target: [68, 6.5, -304] },

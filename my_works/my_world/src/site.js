@@ -1,20 +1,22 @@
 // The plant's surroundings: forest-floor terrain blending into mown grass, a two-lane road along the
 // front of the plant with a forest road leading away, the truck yard, front and side car parks with
 // marked bays, kerbs, grass medians, parked cars, street lamps, park trees and a sky dome.
+import { skyDome } from "./clouds.js";
 import * as THREE from "three";
 import { YARD_Y, BUILDING, AIRPORT, OFFICE, POND } from "./layout.js";
 import { createVegetation, rng, fbm2, foliageSeason, windAmp } from "./forest.js";
 import { applySurface } from "./surface.js";
 import { forestHeight } from "./terrain.js";
+import { LAND, LANDINGS, coast, shoreHeight } from "./coast.js";
 
-const B = BUILDING;
+const B = BUILDING, [WEST, EAST, SOUTH] = LANDINGS;      // where the roads end, by the sea
 
 // ---------------------------------------------------------------- site plan (x0, z0, x1, z1), metres
 export const SITE = {
   // cleared land (the forest starts beyond these, with an organic edge)
-  clearings: [[-80, -44, 78, 59], [-420, 31, 940, 56], [-21, 40, 4, 420], AIRPORT.bounds, AIRPORT.approach, OFFICE.plot, POND.clearing],
-  road: [-420, 37, 940, 49],            // two-lane road along the front of the plant (centre z = 43), on past the airport
-  forestRoad: [-12, 49, -5, 420],       // road leading away from the front into the forest
+  clearings: [[-80, -44, 78, 59], [WEST.x, 31, EAST.x, 56], [-21, 40, 4, SOUTH.z], AIRPORT.bounds, AIRPORT.approach, OFFICE.plot, POND.clearing],
+  road: [WEST.x + 10, 37, EAST.x - 10, 49],      // two-lane road along the front of the plant (centre z = 43), on past the airport, from sea to sea
+  forestRoad: [-12, 49, -5, SOUTH.z - 10],       // road leading away from the front through the forest to the sea
   yard: [27.2, -22, 62, 37],            // truck yard (connects to the road)
   lotFront: [-58, 16, 27.2, 37],        // front car park
   lotLeft: [-58, -24, -29, 16],         // side (left / west) car park
@@ -28,7 +30,7 @@ function sdRect(x, z, [x0, z0, x1, z1]) {
   return dx < 0 && dz < 0 ? Math.max(dx, dz) : Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
 }
 /** Signed distance outside the cleared land (> 0 in the forest). */
-export const outside = (x, z) => Math.min(...SITE.clearings.map((r) => sdRect(x, z, r)));
+export const outside = (x, z) => Math.min(coast(x, z) - 6, ...LANDINGS.map((l) => Math.hypot(x - l.x, z - l.z) - 13), ...SITE.clearings.map((r) => sdRect(x, z, r)));
 const PAVED = [SITE.road, SITE.forestRoad, SITE.yard, SITE.lotFront, SITE.lotLeft, SITE.walkFront, SITE.walkLeft];
 const SLAB = [B.x0 - 1, B.z0 - 1, B.x1 + 1.2, B.z1 + 1];
 export const isPaved = (x, z) => PAVED.some((r) => inR(x, z, r)) || inR(x, z, SLAB);
@@ -36,7 +38,7 @@ const isGrass = (x, z) => outside(x, z) < -0.5 && (!isPaved(x, z) || SITE.median
 /** Gentle hills in the forest (flat on the cleared site). */
 export const height = (x, z) => {
   const d = outside(x, z), k = Math.min(1, Math.max(0, d - 8) / 50);
-  return forestHeight(x, z, (fbm2(x * 0.012, z * 0.012) - 0.35) * 9 * k * k);   // the waterfall's hill and valley
+  return shoreHeight(x, z, forestHeight(x, z, (fbm2(x * 0.012, z * 0.012) - 0.35) * 9 * k * k));   // the waterfall's hill and valley
 };
 
 // ---------------------------------------------------------------- helpers
@@ -108,17 +110,21 @@ export function groundMaterial(grass, litter, extend = null) {
       .replace("#include <common>", "#include <common>\nattribute float aForest;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvForest = aForest;\nvWorldXZ = (modelMatrix * vec4(position, 1.0)).xz;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D litterMap;\nuniform vec3 uGrassTint, uLitterTint;\nuniform float uSnow, uWet;\nvarying float vForest;\nvarying vec2 vWorldXZ;")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D litterMap;\nuniform vec3 uGrassTint, uLitterTint;\nuniform float uSnow, uWet;\nvarying float vForest;\nvarying vec2 vWorldXZ;\n#define lush(p) min(texture2D(map, p, 2.0).g * 3.2, 1.0)")
       .replace("#include <map_fragment>", `#include <map_fragment>
-  vec3 litterC = texture2D(litterMap, vWorldXZ / 4.0).rgb;
-  float macro = texture2D(map, vWorldXZ / 97.0).g;           // large-scale variation (breaks tiling)
+  // every tile lies twice, the second turned and larger, and drifts of a few metres decide which one shows: no pattern to be seen from above
+  float swap = smoothstep(0.30, 0.40, lush(vWorldXZ / 41.0)); vec2 turned = mat2(0.798, 0.602, -0.602, 0.798) * vWorldXZ / 5.3;
+  diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, turned).rgb, swap);
+  // lush(): how thick the grass stands, about 0.35 on the whole
+  vec3 litterC = mix(texture2D(litterMap, vWorldXZ / 4.0).rgb, texture2D(litterMap, turned).rgb, swap);
+  float macro = lush(vWorldXZ / 97.0);           // large-scale variation (breaks tiling)
   // splatting by height: where grass and forest floor meet, the taller one shows (leaves lie in the hollows of the grass)
   float edge = vForest + (macro - 0.35) * 0.8 + (dot(litterC, vec3(0.6)) - dot(diffuseColor.rgb, vec3(0.6))) * 1.6 * smoothstep(0.0, 0.2, vForest) * (1.0 - smoothstep(0.8, 1.0, vForest));
   edge = smoothstep(0.12, 0.88, edge);
   diffuseColor.rgb = mix(diffuseColor.rgb * uGrassTint, litterC * uLitterTint, edge) * (0.82 + macro * 0.45) * (1.0 - 0.28 * uWet);   // rain darkens soil and grass
   // snow cover: settles in patches first, then blankets everything
   if (uSnow > 0.0) {
-  float fine = texture2D(map, vWorldXZ / 11.0).g;
+  float fine = lush(vWorldXZ / 11.0);
   float sn = uSnow * smoothstep(0.0, 0.25, uSnow * 1.35 - (1.0 - macro) * 0.3 - fine * 0.15);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.9 + macro * 0.1 + fine * 0.06), sn);
   }`);
@@ -128,27 +134,6 @@ export function groundMaterial(grass, litter, extend = null) {
   return m;
 }
 
-function skyDome() {
-  const g = new THREE.SphereGeometry(650, 32, 16);
-  const p = g.attributes.position, c = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
-  g.setAttribute("color", c);
-  const t = new THREE.Color();
-  /** Recolour the gradient: zenith, mid sky, horizon. */
-  const set = (top, mid, hor) => {
-    for (let i = 0; i < p.count; i++) {
-      const h = p.getY(i) / 650;
-      if (h > 0.12) t.copy(mid).lerp(top, Math.min(1, (h - 0.12) / 0.6)); else t.copy(hor).lerp(mid, Math.max(0, h / 0.12));
-      c.setXYZ(i, t.r, t.g, t.b);
-    }
-    c.needsUpdate = true;
-  };
-  set(new THREE.Color(0x6f9ccc), new THREE.Color(0xb6cde0), new THREE.Color(0xdfe7ea));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-  m.renderOrder = -1;
-  m.name = "sky";
-  return { mesh: m, set };
-}
-
 // ---------------------------------------------------------------- build
 export function createSite({ assets, mats, tex }) {
   const root = new THREE.Group();
@@ -156,9 +141,9 @@ export function createSite({ assets, mats, tex }) {
   const r = rng(77);
 
   // ---- terrain (forest floor + grass), with hills away from the site
-  const tg = new THREE.PlaneGeometry(2000, 1700, 230, 196);   // x -750 … 1250, z -850 … 850: the plant, the airport and the land around
+  const tg = new THREE.PlaneGeometry(LAND.w, LAND.d, LAND.nx, LAND.nz);   // the whole island and the sea bed round it
   tg.rotateX(-Math.PI / 2);
-  tg.translate(250, 0, 0);
+  tg.translate(LAND.x0 + LAND.w / 2, 0, LAND.z0 + LAND.d / 2);
   const tp = tg.attributes.position, forest = new Float32Array(tp.count);
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i);
@@ -185,7 +170,7 @@ export function createSite({ assets, mats, tex }) {
   asphalt.polygonOffsetFactor = -1;
   asphalt.polygonOffsetUnits = -1;
   for (const k of ["road", "forestRoad", "yard", "lotFront", "lotLeft"]) rect(...SITE[k], asphalt, root, Y, 7);
-  const concrete = new THREE.MeshStandardMaterial({ color: 0xcfccc4, roughness: 0.92 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0xb9b6ad, roughness: 0.92 });
   applySurface(concrete, "concrete", mats.detailTex);
   // rain: paving darkens and turns glossy (sky reflections on wet asphalt)
   const wetBase = [asphalt, concrete].map((m) => ({ m, color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }));
@@ -308,7 +293,7 @@ export function createSite({ assets, mats, tex }) {
   for (const z of [-10, 2]) lamps.push({ x: -28, y: Y, z, r: Math.PI });
   for (const z of [-23.3, 14.6]) lamps.push({ x: -45.7, y: Y, z, r: z < 0 ? -Math.PI / 2 : Math.PI / 2 });
   for (let x = -150; x <= 230; x += 34) if (Math.abs(x - fc) > 6) lamps.push({ x, y: Y, z: rz1 + 1.2, r: Math.PI / 2 });
-  for (let z = 62; z <= 230; z += 32) lamps.push({ x: fx0 - 1.2, y: Y, z, r: 0 });
+  for (let z = 62; z <= SOUTH.z - 22; z += 32) lamps.push({ x: fx0 - 1.2, y: Y, z, r: 0 });
   instanceModel(assets.models.street_lamp, lamps.map((l) => ({ ...l, color: null })), root);
   // night lighting: the LED lens material, plus a warm pool of light on the ground under each head
   let lampLed = null;

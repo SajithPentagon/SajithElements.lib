@@ -13,10 +13,14 @@ import { InstancedAsset, HIDDEN } from "./assets.js";
 import { YARD_Y, AIRPORT } from "./layout.js";
 import { createVegetation, rng } from "./forest.js";
 import { applySurface } from "./surface.js";
+import { snowOn } from "./finish.js";
 import { createTyreSmoke, wheelSpots } from "./tyre-smoke.js";
+import { createPeople } from "./life.js";
+import { createHall } from "./interiors.js";
+import { LANDINGS } from "./coast.js";
 
-const Y = YARD_Y;
-const CLEAR_AIR = 1.7;          // how much further you see than the seasons' base fog
+const Y = YARD_Y, SEASIDE = LANDINGS[1];      // where the road ends in the east
+const CLEAR_AIR = 2.1;          // how much further you see than the seasons' base fog
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -40,10 +44,10 @@ const HANGARS = [355, 400, 445];
 const HANGAR_Z = -10;
 const PADS = [{ x: 138, z: -45 }, { x: 138, z: -85 }, { x: 165, z: -65 }];
 const TYPES = {
-  // nose: metres ahead of the centre; vr: lift-off speed; push: pushback length; look: wheelbase; tug: needs a stand tug
-  dc8: { name: "DC-8", nose: 17.05, vr: 32, accTO: 2.1, climb: 0.23, vapp: 33, glide: 0.1, push: 30, look: 13.6, tug: true },
-  pc24: { name: "PC-24 private jet", nose: 8.4, vr: 27, accTO: 3.0, climb: 0.3, vapp: 28, glide: 0.11, push: 18, look: 6.2 },
-  rafale: { name: "Rafale fighter", nose: 7.9, vr: 38, accTO: 6.5, climb: 0.55, vapp: 36, glide: 0.11, push: 18, look: 4.8 },
+  // nose: metres ahead of the centre; vr: lift-off speed (low enough to be well above the trees west of the runway); push: pushback length; look: wheelbase; tug: needs a stand tug
+  dc8: { name: "DC-8", nose: 17.05, vr: 29, accTO: 2.9, climb: 0.26, vapp: 33, glide: 0.165, push: 30, look: 13.6, tug: true },
+  pc24: { name: "PC-24 private jet", nose: 8.4, vr: 27, accTO: 3.0, climb: 0.3, vapp: 28, glide: 0.165, push: 18, look: 6.2 },
+  rafale: { name: "Rafale fighter", nose: 7.9, vr: 38, accTO: 6.5, climb: 0.55, vapp: 36, glide: 0.165, push: 18, look: 4.8 },
 };
 
 // ---------------------------------------------------------------- routes: polylines with rounded corners
@@ -242,7 +246,7 @@ const fenceTex = () => canvasTex(64, 64, (g, w) => {
 }, { repeat: true });
 
 // ---------------------------------------------------------------- build
-export function createAirport({ assets, mats, tex, outside, height, sim, sun, scene, camera, controls }) {
+export function createAirport({ assets, mats, tex, outside, height, sim, sun, scene, camera, controls, snow }) {
   const root = new THREE.Group();
   root.name = "airport";
   const r = rng(909);
@@ -252,8 +256,18 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const asphalt = mats.asphalt;
   const runwayMat = asphalt.clone();
   runwayMat.color = asphalt.color.clone().multiplyScalar(0.78);
-  const concrete = new THREE.MeshStandardMaterial({ color: 0xc9c6be, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  applySurface(concrete, "concrete", mats.detailTex);
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x9f9e99, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  applySurface(concrete, "paving", mats.detailTex);
+  const worn = concrete.onBeforeCompile;
+  concrete.onBeforeCompile = (sh) => {               // cast in bays of six metres: sealed joints, and no two bays quite the same grey
+    worn(sh);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vBay;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBay = position.xz / 6.0;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vBay;").replace("#include <color_fragment>", `#include <color_fragment>
+  { vec2 b = floor(vBay), f = abs(fract(vBay) - 0.5), w = fwidth(vBay); float tone = fract(sin(dot(b, vec2(12.99, 78.23))) * 43758.5);
+    vec2 j = smoothstep(vec2(0.5 - 0.004) - w, vec2(0.5), f) * min(vec2(1.0), 0.008 / w);
+    diffuseColor.rgb *= (0.94 + 0.10 * tone) * (1.0 - 0.55 * max(j.x, j.y)); }`);
+  };
+  concrete.customProgramCacheKey = () => "apron";
   const paved = [];
   const slab = (x0, z0, x1, z1, mat, y = Y, tile = 7) => {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
@@ -340,6 +354,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   place("guard_cabin", 240, 29);
   place("guard_cabin", 211, 18, Math.PI);
   const sock = place("windsock", 130, -112);
+  for (const name of ["terminal", "control_tower", "hangar", "jet_bridge", "bridge_link", "guard_cabin"]) snowOn(assets.models[name], snow);
   // jet bridges: swing onto the front door of a parked DC-8, park clear of the stand otherwise
   const bridges = STANDS.filter((s) => TYPES[s.kind].tug).map((st) => {
     const g = new THREE.Group();
@@ -350,14 +365,23 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     b.scale.set(len / 20.1, 1, 1);
     g.add(b);
     root.add(g);
-    const link = new THREE.Mesh(new THREE.BoxGeometry(3, 3.1, 3.2), concrete);
-    link.position.set(rx, Y + 4.15, -25.9);
-    link.castShadow = link.receiveShadow = true;
-    root.add(link);
+    place("bridge_link", rx, -25.9, 0, Y + 4.15);
     const docked = yawOf(dx, dz);
     g.rotation.y = docked - 0.42;
     return { st, g, docked, k: 0 };
   });
+  // people on the kerb of the terminal, and ground crew on the apron side
+  const K = Y + 0.13, people = createPeople([
+    { path: [[208, -1.6], [221, -1.2], [233, -1.5]], y: K, coat: 0x3f5a78, bag: true }, { path: [[262, -0.8], [250, -1.2], [239, -0.9]], y: K, coat: 0x8a4a3c, bag: true, long: true },
+    { path: [[214, -0.7], [230, -0.6], [247, -0.7]], y: K, coat: 0x6c7a64 }, { path: [[258, -1.8], [244, -1.7], [226, -1.8]], y: K, coat: 0xb9a78a, long: true },
+    { at: [228.6, -1.35], yaw: 1.2, y: K, coat: 0x2f3a46 }, { at: [229.5, -1.0], yaw: -1.9, y: K, coat: 0xc7b7a0, long: true, bag: true }, { at: [246.2, -1.5], yaw: 0.2, y: K, coat: 0x4f7f86, bag: true },
+    { at: [252.4, -0.9], yaw: 2.4, y: K, coat: 0x5d5148 }, { at: [253.1, -1.6], yaw: -0.6, y: K, coat: 0xa5563f, long: true }, { at: [217.0, -1.5], yaw: 0.1, y: K, coat: 0x7d8790 },
+    { at: [217.5, -25.5], yaw: 2.7, y: K, coat: 0xc8b13c }, { at: [218.5, -25.7], yaw: -2.2, y: K, coat: 0xc8b13c }, { path: [[244, -25.6], [256, -25.5]], y: K, coat: 0xc8b13c },
+  ]);
+  root.add(people.root);
+  const hall = createHall({ assets, ...TERMINAL, walkers: [people] });      // behind the terminal's doors
+  root.add(hall.root);
+  for (const o of assets.models.terminal.children) if (/^(cab_glass|lamp_lobby)$/.test(o.material.name)) o.material.side = THREE.FrontSide;      // clear from inside
   // boom gates at the entrance (in = east lane heading into the airport, out = west lane)
   const booms = [[231.6, 25.6, Math.PI], [218.4, 22.4, 0]].map(([x, z, yaw]) => {
     place("boom_base", x, z, yaw);
@@ -429,7 +453,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const lampList = [];
   for (const z of [30, 6]) lampList.push({ x: 216.8, z, r: 0 }, { x: 233.2, z, r: Math.PI });
   for (const x of [200, 236, 272]) lampList.push({ x, z: 22.4, r: Math.PI / 2 });
-  for (let x = 256; x <= 900; x += 34) lampList.push({ x, z: 50.2, r: Math.PI / 2 });
+  for (let x = 256; x <= SEASIDE.x - 14; x += 34) lampList.push({ x, z: 50.2, r: Math.PI / 2 });
   staticModel(M.street_lamp, lampList, root);
 
   // ======== parked aircraft, vehicles and props
@@ -588,7 +612,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     if (beside) lander = p; else op = { kind: "arrival", plane: p };
     st.plane = p; p.stand = st; st.since = -999;
     const name = T.name;
-    const xTD = 400, x0 = 880;
+    const xTD = 374, x0 = 880;                       // steep enough to stay clear of the trees by the coast
     say(`${name} on final approach, runway 27`);
     m.go({
       route: new Route([[x0, RWY.z], [xTD, RWY.z]]), v0: T.vapp, vmax: T.vapp, vend: T.vapp, acc: 1, dec: 1,
@@ -707,8 +731,8 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const loop = new Route([[192, -31], [328, -31], [328, -39.5], [192, -39.5]], { r: 4, closed: true });
   const trains = [{ s: 0, carts: 3 }, { s: loop.length * 0.5, carts: 2 }].map((t) => ({ ...t, tug: tugPool.alloc(), cartIdx: Array.from({ length: t.carts }, () => cartPool.alloc()) }));
 
-  // ---- landside cars: in from the east along the road, through the gate, drop-off at the terminal, back out
-  const carRoute = new Route([[900, 40], [228, 40], [228, 10], [268, 10], [268, 0.5], [200, 0.5], [200, 18], [222, 18], [222, 46], [900, 46]], { r: 6, alat: 2.2, dec: 2 });
+  // ---- landside cars: from the landing by the sea along the road, through the gate, drop-off at the terminal, back out and round the landing
+  const LX = SEASIDE.x, carRoute = new Route([[LX - 9, 40], [228, 40], [228, 10], [268, 10], [268, 0.5], [200, 0.5], [200, 18], [222, 18], [222, 46], [LX - 9, 46], [LX - 3, 50], [LX + 5, 49], [LX + 7.5, 43], [LX + 5, 37], [LX - 3, 36.5], [LX - 9, 40]], { r: 6, alat: 2.2, dec: 2 });
   const dropS = (() => { let best = 0, bd = 1e9; const o = {}; for (let s = 0; s < carRoute.length; s += 0.5) { carRoute.at(s, o); const d = Math.hypot(o.x - 236, o.z - 0.5); if (d < bd) { bd = d; best = s; } } return best; })();
   const cars = [];
   let carT = 2;
@@ -716,7 +740,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     const kind = carModels[(r() * 4) | 0], pool = carPools[kind], idx = pool.alloc(pickColor());
     if (idx === undefined) return;
     const m = new Mover({ look: 2.7, yawRate: 6 });
-    m.go({ route: carRoute, vmax: 13, acc: 2, dec: 2, vend: 13 });
+    m.go({ route: carRoute, vmax: 13, acc: 2, dec: 2, vend: 7 });
     cars.push({ pool, idx, m, stopped: 0, dropped: false });
   };
 
@@ -733,6 +757,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     for (const p of [...planes]) p.m.update(dt, p.hold?.() ?? false);
     for (const p of planes) tyreSmoke.watch(p, wheels[p.kind], dt);
     tyreSmoke.step(dt);
+    people.update(dt, camera);
     // ---- jet bridges swing to the door of a parked DC-8
     for (const b of bridges) {
       const want = b.st.plane && !b.st.plane.m.busy ? 1 : 0;
@@ -764,7 +789,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     // ---- baggage trains
     for (const t of trains) t.s += dt * 4.2;
     // ---- cars
-    if ((carT -= dt) <= 0) { carT = 7 + r() * 9; if (cars.length < 9) spawnCar(); }
+    if ((carT -= dt) <= 0) { carT = 9 + r() * 12; if (cars.length < 6) spawnCar(); }
     for (const c of cars) {
       const m = c.m;
       if (!c.dropped && m.s > dropS - 0.2) { c.dropped = true; c.stopped = 4; }
@@ -780,7 +805,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
       if (m.leg) m.leg.vmax = slow;
       m.update(dt, blocked);
     }
-    for (let i = cars.length - 1; i >= 0; i--) if (!cars[i].m.busy) { cars[i].pool.release(cars[i].idx); cars.splice(i, 1); }
+    for (const c of cars) if (!c.m.busy) { c.dropped = false; c.m.go({ route: carRoute, vmax: 13, acc: 2, dec: 2, vend: 7, v0: 7 }); }      // round again
     // ---- gate barriers lift for cars
     for (const [bi, b] of booms.entries()) {
       const gx = bi === 0 ? 228 : 222, gz = 24;
@@ -856,9 +881,9 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     const f = scene.fog;
     if (f.near !== fogSet.near || f.far !== fogSet.far) { fogBase.near = f.near; fogBase.far = f.far; }
     // clear air: each season keeps its own haze (winter and rain closer in) but you see far across the land
-    const fk = CLEAR_AIR * clamp(dist / 110, 1, 3);
+    const fk = CLEAR_AIR * clamp(dist / 110, 1, 8);
     f.near = fogSet.near = fogBase.near * fk;
-    f.far = fogSet.far = Math.min(fogBase.far * fk, 1050);
+    f.far = fogSet.far = Math.min(fogBase.far * fk, 3300);
   };
 
   // start: every aircraft on its stand; the DC-8 leaves first
@@ -868,12 +893,14 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
     root,
     status,
     opening,
+    hall,
     /** dt: real seconds. The airport runs on the plant's playback speed and pauses with it. */
     update(dt) {
       let left = sim.paused ? 0 : Math.min(dt * sim.speed, 0.5);
       while (left > 1e-6) { const h = Math.min(left, 0.05); tick(h); clock += h; left -= h; }
       const night = streetLed ? clamp((streetLed.emissiveIntensity - 0.6) / 5, 0, 1) : 0;
       draw(clock, night);
+      hall.update(dt, camera);
       follow();
     },
     tyreSmoke, wheels,

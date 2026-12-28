@@ -24,7 +24,7 @@ const REACHES = [
   // the small pool between the falls
   [[64.5, -323.2, HU + 0.5, LEVEL.mid, 2], [67, -316, HU + 2.4, LEVEL.mid, 2.5], [70.5, -310, HM - 0.2, LEVEL.mid, 2.5], [71, -306.5, HM, LEVEL.mid, 2]],
   // plunge pool, then the river through the forest
-  [[71, -303.4, HM + 0.6, LEVEL.pool, 2], [69, -292, 11, LEVEL.pool, 2.6], [61, -280.5, 6.5, LEVEL.pool - 0.02, 4], [51, -268.5, RW * 1.1, -0.75, 6], [33, -259.5, RW, -1.15, 7], [8, -262, RW * 1.15, -1.5, 7], [-20, -252.5, RW, -1.9, 7], [-48, -261, RW * 1.1, -2.2, 7], [-84, -256, RW, -2.6, 7], [-118, -267, RW, -2.9, 7], [-148, -262, RW, -3.1, 7]],
+  [[71, -303.4, HM + 0.6, LEVEL.pool, 2], [69, -292, 11, LEVEL.pool, 2.6], [61, -280.5, 6.5, LEVEL.pool - 0.02, 4], [51, -268.5, RW * 1.1, -0.75, 6], [33, -259.5, RW, -1.15, 7], [8, -262, RW * 1.15, -1.5, 7], [-20, -252.5, RW, -2.0, 7], [-46, -261, RW * 1.1, -2.6, 7], [-66, -258, RW * 1.2, -3.7, 6], [-84, -257, RW * 1.5, -4.95, 5], [-104, -258, RW * 2, -5.3, 5]],
 ];
 /** Course samples about a metre apart: { x, z, w, y, b, tx, tz, slope, reach }. */
 export const COURSE = [];

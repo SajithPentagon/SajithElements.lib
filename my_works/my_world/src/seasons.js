@@ -20,8 +20,8 @@ export const SEASONS = {
     needle: { tint: T(1.06, 1.12, 0.9), dry: 0, bare: 0, bloom: 0, snow: 0 },
     grass: { tint: T(1.08, 1.16, 0.84), dry: 0, bare: 0, bloom: 0, snow: 0 },
     ground: { grass: T(1.06, 1.14, 0.86), litter: T(0.95, 1.02, 0.9), snow: 0 },
-    sky: [C(0x6aa0d6), C(0xb9d3e8), C(0xe6eef0)],
-    fog: { color: C(0xcfdade), near: 120, far: 340 }, bg: C(0xcad8e2),
+    sky: [C(0x3f7dbd), C(0x92bade), C(0xd3e2ea)],
+    fog: { color: C(0xc6d6e0), near: 140, far: 440 }, bg: C(0xcad8e2),
     sun: { color: C(0xfff6e6), intensity: 2.0, rise: 6, set: 19.5, high: 52 },
     hemi: { sky: C(0xe6efff), ground: C(0x6f6a55), intensity: 0.62 },
     exposure: 0.97, env: 0.42,
@@ -33,8 +33,8 @@ export const SEASONS = {
     needle: { tint: T(1, 1, 1), dry: 0, bare: 0, bloom: 0, snow: 0 },
     grass: { tint: T(1, 1, 1), dry: 0, bare: 0, bloom: 0, snow: 0 },
     ground: { grass: T(1, 1, 1), litter: T(1, 1, 1), snow: 0 },
-    sky: [C(0x6f9ccc), C(0xb6cde0), C(0xdfe7ea)],
-    fog: { color: C(0xc8d3d8), near: 110, far: 330 }, bg: C(0xc9d3de),
+    sky: [C(0x3c76b6), C(0x8fb5d8), C(0xcfdee8)],
+    fog: { color: C(0xc1d1dc), near: 135, far: 430 }, bg: C(0xc9d3de),
     sun: { color: C(0xfff1dc), intensity: 2.0, rise: 5, set: 21, high: 60 },
     hemi: { sky: C(0xe4ecff), ground: C(0x6d6457), intensity: 0.6 },
     exposure: 0.95, env: 0.42,
@@ -45,9 +45,9 @@ export const SEASONS = {
     leaf: { tint: T(1, 1, 1), dry: 1, bare: 0.28, bloom: 0, snow: 0 },
     needle: { tint: T(0.9, 0.92, 0.82), dry: 0, bare: 0, bloom: 0, snow: 0 },
     grass: { tint: T(1.05, 1.0, 0.8), dry: 0.75, bare: 0, bloom: 0, snow: 0 },
-    ground: { grass: T(1.12, 1.0, 0.68), litter: T(1.22, 0.92, 0.62), snow: 0 },
-    sky: [C(0x7d97b2), C(0xc4ccd0), C(0xe8dccb)],
-    fog: { color: C(0xd5cdbf), near: 90, far: 300 }, bg: C(0xd2cdc4),
+    ground: { grass: T(1.10, 1.0, 0.84), litter: T(0.92, 0.97, 0.93), snow: 0 },
+    sky: [C(0x4a7cb0), C(0x9dbbd2), C(0xd9dedd)],
+    fog: { color: C(0xc9d2d6), near: 125, far: 410 }, bg: C(0xd2cdc4),
     sun: { color: C(0xffd5a0), intensity: 1.75, rise: 7, set: 18.5, high: 38 },
     hemi: { sky: C(0xf0e6d6), ground: C(0x6a5544), intensity: 0.58 },
     exposure: 0.95, env: 0.4,
@@ -60,7 +60,7 @@ export const SEASONS = {
     grass: { tint: T(0.9, 0.9, 0.85), dry: 1, bare: 0.9, bloom: 0, snow: 1 },
     ground: { grass: T(0.95, 0.95, 0.9), litter: T(0.9, 0.9, 0.9), snow: 1 },
     sky: [C(0x8b9fb4), C(0xc7d1da), C(0xe5e9ed)],
-    fog: { color: C(0xd8dfe5), near: 70, far: 260 }, bg: C(0xd5dce3),
+    fog: { color: C(0xd3dbe2), near: 85, far: 310 }, bg: C(0xd5dce3),
     sun: { color: C(0xe8eeff), intensity: 1.3, rise: 8, set: 16.5, high: 24 },
     hemi: { sky: C(0xeef3ff), ground: C(0xaab3bd), intensity: 0.85 },
     exposure: 0.88, env: 0.5,
@@ -195,7 +195,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   const S = site.season;
   const fx = {
     snow: particles(9000, { size: 0.09, fall: 1.1, spin: 0, shape: 0, a: 0xffffff, b: 0xe8f0ff, box: [110, 50, 110] }),
-    leaves: particles(1400, { size: 0.16, fall: 1.4, spin: 1.2, shape: 1.25, a: 0xd9731c, b: 0xb8351a, box: [110, 40, 110] }),
+    leaves: particles(1400, { size: 0.10, fall: 1.4, spin: 1.2, shape: 1.25, a: 0xa8743a, b: 0x7d4422, box: [110, 40, 110] }),
     petals: particles(1100, { size: 0.08, fall: 0.6, spin: 1.6, shape: 1, a: 0xffd6e2, b: 0xfff6f2, box: [100, 34, 100] }),
     rain: particles(14000, { size: 0.55, fall: 11, spin: 0, shape: 2, a: 0xc9d4de, b: 0xaebccb, box: [100, 44, 100] }),
   };
@@ -301,11 +301,11 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
       sun.intensity = cur.sun.intensity * smooth(-0.02, 0.12, sinE) * (1 - 0.8 * c);
     } else {
       sun.color.set(0x9fb6ff);
-      sun.intensity = 0.32 * smooth(-0.02, -0.16, sinE) * (1 - 0.7 * c);
+      sun.intensity = 0.62 * smooth(-0.02, -0.16, sinE) * (1 - 0.7 * c);
     }
     hemi.color.copy(cur.hemi.sky).lerp(tmp.set(0x2c3a5c), night).lerp(tmp.set(0xffc49a), warm * 0.3);
     hemi.groundColor.copy(cur.hemi.ground).lerp(tmp.set(0x0b0d14), night);
-    hemi.intensity = cur.hemi.intensity * (0.22 + 0.78 * day) * (1 + 0.45 * c) * (1 - 0.25 * rain);
+    hemi.intensity = cur.hemi.intensity * (0.36 + 0.64 * day) * (1 + 0.45 * c) * (1 - 0.25 * rain);
     if (fill) fill.intensity = 0.45 * (0.1 + 0.9 * day) * (1 - 0.3 * c);
     renderer.toneMappingExposure = cur.exposure * (1 + 0.3 * night);
     scene.environmentIntensity = cur.env * (0.12 + 0.88 * day) * (1 + 0.15 * c);
@@ -384,14 +384,14 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
       drift.x += dt * (0.3 + w * w * 14) * gust;
       drift.y += dt * (0.1 + w * w * 5) * gust;
       drift.set(drift.x % 1100, drift.y % 1100);   // a multiple of every particle box: wrapping is seamless
-      const scale = (scene.userData.scale ?? 1) * renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      const scale = (scene.userData.scale ?? 1) * renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
       const snowy = Math.min(1, cur.ground.snow * 1.5);
       const amounts = { ...cur.fx, rain: env.rain * (1 - snowy), snow: Math.max(cur.fx.snow, env.rain * snowy) };
       fx.snow.material.uniforms.uFall.value = 1.1 + env.rain * snowy * 0.9;   // a snowstorm falls faster
       fx.rain.material.uniforms.uSlant.value = -(0.08 + w * w * 0.9);
       for (const [key, pts] of Object.entries(fx)) {
         const amt = amounts[key];
-        pts.visible = amt > 0.01;
+        pts.visible = amt > 0.01 && !scene.userData.indoors;
         if (!pts.visible) continue;
         const u = pts.material.uniforms;
         u.uAmount.value = amt;

@@ -2,6 +2,7 @@
 // gob sheared -> slides down its chute -> mould closes -> blowhead blows -> mould opens ->
 // takeout tongs lift the red-hot bottle and swing it onto the conveyor exactly when its slot passes.
 import * as THREE from "three";
+import { rounded } from "../shapes.js";
 import { FORMING, PRODUCTION } from "../layout.js";
 import { crossed, mod, smooth, ease, clamp, lerp } from "../util.js";
 
@@ -24,10 +25,10 @@ export function createForming(ctx) {
   blowGeo.translate(0, 0.09, 0);
   const rodGeo = new THREE.CylinderGeometry(0.013, 0.013, 1, 8);
   rodGeo.translate(0, -0.5, 0);
-  const armGeo = new THREE.BoxGeometry(0.05, 0.06, R + 0.06);
+  const armGeo = rounded(0.05, 0.06, R + 0.06);
   armGeo.translate(0, 0, R / 2);
-  const crossGeo = new THREE.BoxGeometry(0.2, 0.05, 0.05);
-  const tongGeo = new THREE.BoxGeometry(0.11, 0.05, 0.07);
+  const crossGeo = rounded(0.2, 0.05, 0.05);
+  const tongGeo = rounded(0.11, 0.05, 0.07);
   const fingerGeo = new THREE.BoxGeometry(0.014, 0.07, 0.04);
   const gobGeo = new THREE.CapsuleGeometry(0.032, 0.075, 4, 12);
   const toolMat = mats.stainless;
@@ -50,7 +51,7 @@ export function createForming(ctx) {
     pivot.add(arm);
     const cross = new THREE.Mesh(crossGeo, mats.paintGrey);
     const rod = new THREE.Mesh(rodGeo, toolMat);
-    const tong = new THREE.Mesh(tongGeo, mats.paintBlue);
+    const tong = new THREE.Mesh(tongGeo, mats.mech);
     const f1 = new THREE.Mesh(fingerGeo, toolMat), f2 = new THREE.Mesh(fingerGeo, toolMat);
     tong.add(f1, f2);
     f1.position.y = f2.position.y = -0.05;

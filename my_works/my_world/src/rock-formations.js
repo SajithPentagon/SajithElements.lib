@@ -88,6 +88,17 @@ export function rockMaterial(uniforms) {
   return m;
 }
 
+/** How far each corner of a mesh stands out from its neighbours: > 0 on ridges, < 0 in cracks. */
+export function edgeOf(m) {
+  const P = m.attributes.position, N = m.attributes.normal, I = m.index.array, rise = new Float32Array(P.count), num = new Float32Array(P.count), a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) {
+    const p0 = I[i + k], p1 = I[i + ((k + 1) % 3)];
+    a.fromBufferAttribute(P, p0); b.fromBufferAttribute(P, p1).sub(a); const l = b.length() || 1;
+    rise[p0] -= b.dot(a.fromBufferAttribute(N, p0)) / l; num[p0]++;
+    rise[p1] += b.dot(a.fromBufferAttribute(N, p1)) / l; num[p1]++;
+  }
+  return new THREE.BufferAttribute(rise.map((v, i) => Math.max(-1, Math.min(1, (v / Math.max(1, num[i])) * 3))), 1);
+}
 /** A stone broken along planes: the shape inside a set of random cuts, softened, then roughened by noise. */
 function stoneGeo(seed, detail, blocky) {
   const r = rng(seed * 31 + 7), cuts = [], v = new THREE.Vector3();
@@ -113,19 +124,12 @@ function stoneGeo(seed, detail, blocky) {
   for (let i = 0; i < p.count; i++) { const k = key(i), o = sum.get(k) || new THREE.Vector3(); sum.set(k, o.add(v.fromBufferAttribute(n, i))); }
   for (let i = 0; i < p.count; i++) { v.copy(sum.get(key(i))).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
   g.deleteAttribute("uv");
-  // how far each corner stands out from its neighbours: > 0 on ridges, < 0 in cracks
-  const m = mergeVertices(g, 1e-4), P = m.attributes.position, N = m.attributes.normal, I = m.index.array, rise = new Float32Array(P.count), num = new Float32Array(P.count), a = new THREE.Vector3(), b = new THREE.Vector3();
-  for (let i = 0; i < I.length; i += 3) for (let k = 0; k < 3; k++) {
-    const p0 = I[i + k], p1 = I[i + ((k + 1) % 3)];
-    a.fromBufferAttribute(P, p0); b.fromBufferAttribute(P, p1).sub(a); const l = b.length() || 1;
-    rise[p0] -= b.dot(a.fromBufferAttribute(N, p0)) / l; num[p0]++;
-    rise[p1] += b.dot(a.fromBufferAttribute(N, p1)) / l; num[p1]++;
-  }
-  m.setAttribute("aEdge", new THREE.BufferAttribute(rise.map((v, i) => Math.max(-1, Math.min(1, (v / num[i]) * 3))), 1));
+  const m = mergeVertices(g, 1e-4);
+  m.setAttribute("aEdge", edgeOf(m));
   return m;
 }
 
-export function createRocks({ height, material, clear = () => false }) {
+export function createRocks({ height, material, clear = () => false, more = () => {} }) {
   const group = new THREE.Group(), near = new THREE.Group(), far = new THREE.Group();
   group.name = "rocks";
   group.add(near, far);
@@ -191,6 +195,8 @@ export function createRocks({ height, material, clear = () => false }) {
 
   // and the ledge under the big one, where the parted water would show the gravel of the bed
   for (const o of LIP_ROCKS) if (o.s > 1) put("block", o.x, o.f.y0 - 0.72, o.f.z - 0.72, 1.75, 0.62, 1.05, 0.05, 0.04);
+
+  more(put, r);
 
   // instancing: detailed stones close up, plain ones from afar
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);

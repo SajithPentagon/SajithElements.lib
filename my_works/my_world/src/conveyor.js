@@ -155,6 +155,25 @@ function ribbon(path, s0, s1, w0, w1, y0, y1, texLen, step = 0.12) {
   return g;
 }
 
+/** A rounded bar that follows the path: w0..w1 across, y0..y1 high. */
+function bar(path, s0, s1, w0, w1, y0, y1, r, step = 0.14) {
+  const [a, b] = w0 < w1 ? [w0, w1] : [w1, w0], ring = [], C = 3;
+  for (const [cx, cy, t0] of [[b - r, y1 - r, 0], [a + r, y1 - r, 1], [a + r, y0 + r, 2], [b - r, y0 + r, 3]]) for (let i = 0; i <= C; i++) { const t = (t0 + i / C) * Math.PI / 2; ring.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r, Math.cos(t), Math.sin(t)]); }
+  const n = Math.max(2, Math.ceil((s1 - s0) / step)), k = ring.length, pos = [], nor = [], idx = [], p = new THREE.Vector3(), nn = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const s = s0 + ((s1 - s0) * i) / n; path.pointAt(s, p); path.normalAt(s, nn);
+    for (const [w, y, nw, ny] of ring) { pos.push(p.x + nn.x * w, y, p.z + nn.z * w); nor.push(nn.x * nw, ny, nn.z * nw); }
+    if (i < n) for (let j = 0; j < k; j++) { const q = i * k + j, u = i * k + ((j + 1) % k); idx.push(q, u, q + k, u, u + k, q + k); }
+  }
+  for (const e of [0, n]) for (let j = 1; j < k - 1; j++) idx.push(...(e ? [e * k, e * k + j, e * k + j + 1] : [0, j + 1, j]));
+  // the sideways direction may point either way along the path: make sure the faces look outwards
+  const A = new THREE.Vector3(...pos.slice(0, 3)), E1 = new THREE.Vector3(...pos.slice(3, 6)).sub(A), E2 = new THREE.Vector3(...pos.slice(k * 3, k * 3 + 3)).sub(A);
+  if (E1.cross(E2).dot(new THREE.Vector3(...nor.slice(0, 3))) < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+
 function inRanges(s, ranges) {
   return ranges.some(([a, b]) => s >= a && s <= b);
 }
@@ -169,8 +188,7 @@ function legs(path, mats, { y, width, every = 1.6, skip = [], size = 0.045, colo
     for (const k of [-1, 1]) list.push([p.x + n.x * k * (width / 2 - 0.02), p.z + n.z * k * (width / 2 - 0.02), path.yawAt(s)]);
   }
   const h = y - 0.1;
-  const geo = new THREE.BoxGeometry(size, h, size);
-  geo.translate(0, h / 2, 0);
+  const R = size / 2, geo = new THREE.LatheGeometry([[0, 0], [R * 1.9, 0], [R * 1.9, 0.012], [R * 1.2, 0.03], [R, 0.05], [R, h], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 12);
   const im = new THREE.InstancedMesh(geo, color || mats.stainless, list.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   list.forEach(([x, z, yaw], i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(1, 1, 1))));
@@ -193,7 +211,7 @@ export function buildBeltConveyor(path, mats, { width = 0.2, railGaps = [], legS
   group.add(ret);
   for (const k of [-1, 1]) {
     const off = k * (width / 2 + 0.012);
-    const side = new THREE.Mesh(ribbon(path, 0, path.length, off, off, y - 0.13, y + 0.012, 1), mats.stainlessDS);
+    const side = new THREE.Mesh(bar(path, 0, path.length, off - k * 0.008, off + k * 0.022, y - 0.13, y + 0.014, 0.011), mats.stainless);
     side.castShadow = true;
     side.receiveShadow = true;
     group.add(side);
@@ -229,12 +247,10 @@ export function buildRollerConveyor(path, mats, { width = 0.5, rollerR = 0.03, p
   const y = path.y;
   for (const k of [-1, 1]) {
     const off = k * (width / 2 + 0.03);
-    const ch = new THREE.Mesh(ribbon(path, 0, path.length, off, off, y - 0.14, y + 0.025, 1), frameMat || mats.paintBlueDS);
+    const ch = new THREE.Mesh(bar(path, 0, path.length, off - k * 0.028, off + k * 0.012, y - 0.14, y + 0.026, 0.016), frameMat || mats.machineBlue);
     ch.castShadow = true;
     ch.receiveShadow = true;
     group.add(ch);
-    const lip = new THREE.Mesh(ribbon(path, 0, path.length, off - k * 0.03, off, y + 0.025, y + 0.025, 1), frameMat || mats.paintBlueDS);
-    group.add(lip);
   }
   const list = [];
   for (let s = pitch / 2; s < path.length; s += pitch) if (!inRanges(s, skip)) list.push(s);
@@ -251,6 +267,6 @@ export function buildRollerConveyor(path, mats, { width = 0.5, rollerR = 0.03, p
   im.receiveShadow = true;
   im.castShadow = true;
   group.add(im);
-  group.add(legs(path, mats, { y, width: width + 0.06, skip: legSkip, every: 1.5, color: frameMat || mats.paintBlue }));
+  group.add(legs(path, mats, { y, width: width + 0.06, skip: legSkip, every: 1.5, color: frameMat || mats.stainless }));
   return group;
 }

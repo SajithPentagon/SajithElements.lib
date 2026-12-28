@@ -4,11 +4,14 @@
 //    own finer maps, so there it only clears the machines and the furniture.
 //  - need() reads from them how high the camera has to be at a spot; moving things (aircraft, cars, trucks) are looked
 //    up where they are right now.
+//  - Buildings can be entered through their doors and open sides: there rooms.js moves the camera (and the drone) instead.
 //  - arc() plans a flight that climbs over what lies between two views; follow-up per frame is apply(), which looks a
 //    second ahead along the camera's own motion so it rises before it arrives.
 import * as THREE from "three";
 import { BUILDING as B, OFFICE, YARD_Y } from "./layout.js";
 import { water } from "./terrain.js";
+import { SEA_Y, coast } from "./coast.js";
+import { createRooms, defineRooms } from "./rooms.js";
 
 const WORLD = { x0: -774, z0: -1024, size: 2048 };                                      // the whole land, seen from above
 const PLANT = { x0: B.x0 - 2, x1: B.x1 + 2, z0: B.z0 - 2, z1: B.z1 + 2 };
@@ -23,7 +26,7 @@ const inPlant = (p) => p.x > B.x0 && p.x < B.x1 && p.z > B.z0 && p.z < B.z1 && p
 export function createCameraGuard({ renderer, scene, camera, controls, height, factory, office, open = [], moving = [], skip = [], reveal = () => () => {}, lite = false }) {
   // ---------------------------------------------------------------- the maps
   const topMat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, blending: THREE.NoBlending, toneMapped: false,
+    side: THREE.DoubleSide, blending: THREE.NoBlending, toneMapped: false, uniforms: { uCut: { value: -1e3 } },      // uCut: a thing cut open there is solid up to it
     vertexShader: `varying float vY;
 void main() {
   vec4 p = vec4(position, 1.0);
@@ -34,9 +37,10 @@ void main() {
   vY = p.y;
   gl_Position = projectionMatrix * viewMatrix * p;
 }`,
-    fragmentShader: `varying float vY;
+    fragmentShader: `varying float vY; uniform float uCut;
 void main() {
-  float v = floor(clamp((vY - ${Y0.toFixed(1)}) / ${YS.toFixed(1)}, 0.0, 1.0) * 65534.0) + 1.0;   // 0: nothing here
+  float y = gl_FrontFacing || uCut < -900.0 ? vY : uCut;
+  float v = floor(clamp((y - ${Y0.toFixed(1)}) / ${YS.toFixed(1)}, 0.0, 1.0) * 65534.0) + 1.0;   // 0: nothing here
   gl_FragColor = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0);
 }`,
   });
@@ -49,7 +53,7 @@ void main() {
   const pause = () => new Promise((r) => setTimeout(r, 0));
   /** Draw the tops of what `pick` chooses over a rectangle, w × h cells, nothing above `cap`; read them back without
    *  holding up the frames. */
-  const draw = async (pick, R, w, h, cap, r) => {
+  const draw = async (pick, R, w, h, cap, r, { cut = false, parked = false } = {}) => {
     const cam = new THREE.OrthographicCamera((R.x0 - R.x1) / 2, (R.x1 - R.x0) / 2, (R.z1 - R.z0) / 2, (R.z0 - R.z1) / 2, 0, cap + 30);
     cam.position.set((R.x0 + R.x1) / 2, cap, (R.z0 + R.z1) / 2);
     cam.up.set(0, 0, -1);
@@ -65,7 +69,7 @@ void main() {
     const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
     const list = [];
     scene.traverse((o) => {
-      if (!o.isMesh || !o.geometry || o.name === "sky" || o.userData.noCollide || movers.has(o) || !shown(o) || skipped(o) || under(o, factory.roof)) return;
+      if (!o.isMesh || !o.geometry || o.name === "sky" || o.userData.noCollide || (movers.has(o) && !parked) || !shown(o) || skipped(o) || under(o, factory.roof)) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!m || m.visible === false || m.isShaderMaterial || (m.transparent && m.opacity < 0.05 && !under(o, office.upper))) return;
       if (pick(under(o, factory.walls) ? "wall" : under(o, office.upper) ? "tower" : "rest")) list.push(o);
@@ -78,6 +82,7 @@ void main() {
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
       scene.background = null; scene.fog = null; scene.overrideMaterial = topMat;
       for (const o of list) o.layers.enable(LAYER);
+      topMat.uniforms.uCut.value = cut ? cap : -1e3;
       renderer.setRenderTarget(rt);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
@@ -129,6 +134,12 @@ void main() {
     got.machines = await draw(rest, PLANT, ...fine(PLANT, 8), 5.2, 3);
     got.walls = await draw((k) => k === "wall", PLANT, ...fine(PLANT, 8), 60, 4);
     got.floor = await draw(rest, FLOOR, ...fine(FLOOR, 8), 60, 3);
+    for (const r of list) {
+      const size = fine(r.R, r.cells), more = { cut: true, parked: !!r.parked };
+      const map = await draw(rest, r.R, ...size, r.cap, Math.round(r.cells * 0.36), more);
+      if (r.over) r.mapOver = await draw(rest, r.R, ...size, r.over, Math.round(r.cells * 0.36), more);
+      r.map = map;
+    }
     Object.assign(maps, got);
     ready = true; version++;
   };
@@ -138,8 +149,10 @@ void main() {
     let y = YARD_Y + height(x, z);
     const w = water(x, z);
     if (w.sd < 1 && w.c) y = Math.max(y, w.c.y);
+    if (coast(x, z) < 1) y = Math.max(y, SEA_Y + 1);                                    // the tops of the waves
     return y;
   };
+  const list = defineRooms({ factory, office }), rooms = createRooms({ rooms: list, ground: groundY });
   /** Lowest camera height at (x, z). `inside`: the camera is in the plant already, under its roof if that is on.
    *  `low`: a guided view of the line, which may pass below the ducts and walkways but not through the machines. */
   const need = (x, z, inside = false, low = false) => {
@@ -209,15 +222,18 @@ void main() {
   };
 
   let caught = false;
+  const q2 = new THREE.Vector3();
   /** How much to rise in the next dt at p, moving at v (m/s), so as to be over whatever is ahead when it gets there. */
   const rise = (p, v, dt, low = false) => {
     const inside = inPlant(p);
     let up = 0;
+    const door = v.lengthSq() > 0.01 ? rooms.entry(p, q2.copy(p).add(v)) : null;                 // from there on the room decides
     for (const t of AHEAD) {
+      if (door && t >= door.k) break;
       const d = need(p.x + v.x * t, p.z + v.z * t, inside, low) - p.y;
       if (d > 0) up = Math.max(up, (d / Math.max(t, dt)) * dt);
     }
-    const here = need(p.x, p.z, inside, low) - p.y;
+    const here = door?.k === 0 ? 0 : need(p.x, p.z, inside, low) - p.y;
     // it only starts out under something when a set view stands there: then up gently, and only once it is moved
     const start = caught;
     caught = here > 0.01 && (caught || v.lengthSq() < 0.01);
@@ -228,6 +244,29 @@ void main() {
   // ---------------------------------------------------------------- per frame, for the orbit camera
   const last = new THREE.Vector3().copy(camera.position), vel = new THREE.Vector3(), v = new THREE.Vector3();
   const aim = new THREE.Vector3().copy(controls.target);
+  const self = { room: null }, d3 = new THREE.Vector3(), r3 = new THREE.Vector3();
+  let own = false;
+  /** The camera in a building, or about to go in: it is moved by the rules of the room, and what it looks at along with it. */
+  const indoors = (dt) => {
+    const p = camera.position;
+    if (!own || p.distanceTo(last) > 100) { self.room = rooms.locate(own ? p : last); if (own) return !!self.room; }
+    r3.copy(last);
+    if (self.room && self.room.active && !self.room.active()) self.room = null;
+    if (!self.room) {
+      const e = rooms.entry(last, p);
+      if (!e) return false;
+      const n = Math.ceil(last.distanceTo(p) * e.k);
+      for (let i = 1; i < n; i++) { const k = (i / n) * e.k, x = last.x + (p.x - last.x) * k, z = last.z + (p.z - last.z) * k; if (need(x, z, inPlant(last)) - (last.y + (p.y - last.y) * k) > 0.6) return false; }
+      self.room = e.room; r3.set(e.x, e.y, e.z);
+    }
+    const room = self.room;
+    rooms.walk(self, r3, d3.copy(p).sub(r3), 0.35);
+    controls.target.add(d3.copy(r3).sub(p)); p.copy(r3);
+    if (!room.parked) { const top = moverTop(p); if (top > p.y && top < p.y + 6) { const y = p.y; rooms.walk(self, p, d3.set(0, (top - p.y) * (1 - Math.exp(-dt * 8)), 0), 0.35); controls.target.y += p.y - y; } }
+    // zooming in goes on for ever: the point it turns around moves ahead before it is reached
+    if (room.door && p.distanceTo(controls.target) < 2.4) controls.target.sub(p).setLength(7).add(p);
+    return true;
+  };
   let boost = 0, shownY = NaN, climb = -Infinity, climbing = 0;
   /** Scrolling, panning or turning into something: a single wheel step can be many metres, far more than looking ahead
    *  covers. The camera then waits where it was and climbs until the way over is free, instead of passing through. */
@@ -277,9 +316,14 @@ void main() {
     aim.copy(controls.target);
   };
   /** The camera has been put somewhere else on purpose: nothing lies between the two spots. */
-  const jump = () => { last.copy(camera.position); aim.copy(controls.target); climbing = 0; };
+  const jump = () => { own = false; last.copy(camera.position); aim.copy(controls.target); climbing = 0; };
   const move = (dt, mode, riding) => {
     const p = camera.position;
+    if (mode === "free" && !riding && dt > 0) {
+      const in_ = indoors(dt);
+      own = true;
+      if (in_) { vel.set(0, 0, 0); boost = 0; shownY = NaN; climbing = 0; last.copy(p); return void settle(); }
+    } else own = false;
     v.copy(p).sub(last).divideScalar(Math.max(dt, 1e-3));
     if (mode === "free") v.y = 0;
     if (v.length() > 400 || !(dt > 0)) v.set(0, 0, 0);                                  // a cut, not a move
@@ -293,7 +337,7 @@ void main() {
       let up = mode === "flight" ? 0 : rise(p, vel, dt, mode === "path");
       const m = moverTop(p) - p.y;
       if (m > 0) up = Math.max(up, m * (1 - Math.exp(-dt * 8)));
-      if (mode === "free") { if (up > 0) p.y += up; p.y = Math.min(p.y, 600); return void (up > 0.001 && settle()); }
+      if (mode === "free") { if (up > 0) p.y += up; p.y = Math.min(p.y, 1000); return void (up > 0.001 && settle()); }
       boost = up > 0 ? boost + up : boost * Math.exp(-dt * 1.5);
       p.y = y;
       if (up <= 0 && mode === "path") boost = Math.max(boost, Math.min(need(p.x, p.z, inPlant(p), true) - y, 60), 0);
@@ -303,7 +347,22 @@ void main() {
     shownY = p.y;
     settle();
   };
+  /** The drone: in a building, or about to go in, it is moved by v · dt there and this returns true. st keeps its room. */
+  const fly = (st, p, v, dt) => {
+    d3.copy(v).multiplyScalar(dt);
+    if (st.room?.active && !st.room.active()) st.room = null;
+    if (!st.room) {
+      const e = rooms.entry(p, q2.copy(p).add(d3));
+      if (!e) return false;
+      st.room = e.room; d3.sub(r3.set(e.x, e.y, e.z).sub(p)); p.set(e.x, e.y, e.z);
+    }
+    r3.copy(p);
+    rooms.walk(st, p, d3, 0.4);
+    // a wall takes the speed out of the move against it
+    if (dt > 0) for (const k of ["x", "y", "z"]) { const got = (p[k] - r3[k]) / dt; if (Math.abs(got) < Math.abs(v[k]) * 0.5) v[k] = got; }
+    return true;
+  };
   const settle = () => { camera.lookAt(controls.target); camera.updateMatrixWorld(); };
 
-  return { build, get ready() { return ready; }, get version() { return version; }, need, arc, rise, moverTop, before, apply, jump, floorY, maps };
+  return { build, get ready() { return ready; }, get version() { return version; }, need, arc, rise, moverTop, before, apply, jump, floorY, maps, fly, rooms, way: rooms.way, get room() { return self.room; } };
 }

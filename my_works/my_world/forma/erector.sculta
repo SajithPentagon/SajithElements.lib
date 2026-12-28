@@ -16,3 +16,6 @@ blanks = box(0.95, 0.36, 0.86, z0=0.58, at=(0.1, 0.92, 0), rot=(-8, 0, 0))
   | mat("kraft", color=(0.66, 0.50, 0.33), roughness=0.85)
 beacon = cyl(0.04, 0.3, segs=16, z0=1.75, at=(0.7, 0.55, 0))
   | mat("beacon_green", color=(0.2, 0.9, 0.4), emissive=(0.1, 1.0, 0.35), emissive_strength=2.0)
+
+vents = box(0.5, 0.016, 0.016, at=[(0.3, -0.652, 0.2 + i * 0.045) for i in range(5)])
+  | mat("handle_dark", color=(0.2, 0.24, 0.27), metallic=0.3, roughness=0.45)

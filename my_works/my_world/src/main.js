@@ -16,8 +16,10 @@ import { Simulation } from "./animations.js";
 import { createFactory, createHighlight } from "./factory.js";
 import { createSite, outside, height, groundMaterial } from "./site.js";
 import { createForestEnvironment } from "./forest-environment.js";
-import { orderTrees } from "./forest.js";
-import { sharpenOutput, installSoftShadows, VolumetricLightPass } from "./lighting.js";
+import { createSea, loadOcean } from "./sea.js";
+import { createZoom } from "./zoom.js";
+import { loadBoughs, orderTrees } from "./forest.js";
+import { safeBloom, sharpenOutput, installSoftShadows, VolumetricLightPass } from "./lighting.js";
 import { createDrone } from "./drone.js";
 import { createAirport } from "./airport.js";
 import { createSeasons } from "./seasons.js";
@@ -30,6 +32,9 @@ import { createGlobalLight } from "./global-light.js";
 import { createCameraGuard } from "./camera-guard.js";
 import { CameraDirector } from "./camera.js";
 import { createUI } from "./ui.js";
+import { createClouds, loadClouds } from "./clouds.js";
+import { snowy } from "./finish.js";
+import { createContactShade } from "./shapes.js";
 import { createFurnace } from "./stations/furnace.js";
 import { createForming } from "./stations/forming.js";
 import { createLehr } from "./stations/lehr.js";
@@ -58,7 +63,7 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 // Start the slow, independent work first so it overlaps renderer / environment / shader setup:
 // procedural textures in parallel Web Workers, meshopt model downloads, label artwork.
 progress(0.02, "Generating textures · loading Forma models");
-const surfP = makeSurfaceTextures();
+const surfP = makeSurfaceTextures(), cloudsP = Promise.all([loadClouds(), loadBoughs(), loadOcean()]);
 const assets = new Assets(null);
 assets.fetch((k, name) => progress(0.05 + k * 0.55, `Loading Forma model: ${name}`));
 const labelP = new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/label.svg`);
@@ -86,7 +91,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;   // with the soft filter from lighting.js
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc9d3de);
+scene.background = new THREE.Color(0xc3ccd0);
 scene.fog = new THREE.Fog(0xc8d3d8, 110, 330);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(createEnvironmentScene(), 0, 0.1, 100, { size: 128 }).texture;
@@ -96,7 +101,7 @@ scene.environmentIntensity = 0.42;
 // Wider field of view on narrow (portrait / phone) screens so they see about as much of the plant
 // side to side as a desktop does: keep at least ~42° across, up to a 62° vertical view.
 const fitFov = (aspect) => Math.min(62, Math.max(35, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / aspect))));
-const camera = new THREE.PerspectiveCamera(fitFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 1100);   // far enough for the wide shot of the plant and the airport
+const camera = new THREE.PerspectiveCamera(fitFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 4600);   // far enough to see the island from above and the sea to the horizon
 camera.position.set(...OVERVIEW.pos);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(...OVERVIEW.target);
@@ -104,7 +109,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = 1.47;
 controls.minDistance = 1.5;
-controls.maxDistance = 480;   // far enough out to take in the plant and the airport together
+controls.maxDistance = 1200;   // far enough out to take in the whole island
 controls.screenSpacePanning = true;
 
 // lighting: sky + sun (shadows through the open cutaway front) + soft interior fill
@@ -143,19 +148,32 @@ composer.addPass(gtao);
   };
 }
 const rays = new VolumetricLightPass({ composer, renderPass, camera, sun, ground: YARD_Y });
-rays.enabled = !lite;
+rays.enabled = !lite; rays.amount = 0.35;
 composer.addPass(rays);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 2.6);
 composer.addPass(bloom);
+safeBloom(bloom);
 const output = new OutputPass(), sharpen = sharpenOutput(output);
 composer.addPass(output);
 const FAST_SCALE = 0.8;       // Fast quality: share of the screen's resolution the scene is worked out at, always the same
+// A phone packs 2 to 3 real pixels into one of the page's: there the scene gets a number of pixels its graphics chip can carry
+// instead. It is settled once, just after the first opening (see settle), and remembered; it never changes while you look around.
+const handheld = matchMedia("(pointer: coarse)").matches && devicePixelRatio > 1.3;
+const STEPS = [1.5e6, 1.0e6, 0.65e6];
+let detail = Math.min(STEPS.length - 1, Math.max(0, parseInt(localStorage.getItem("world-detail") ?? "0", 10) || 0));
+const screenRatio = (hq) => Math.min(devicePixelRatio, hq || handheld ? 2 : 1);
+const sceneRatio = (hq) => (handheld ? Math.min(screenRatio(hq), Math.max(FAST_SCALE, Math.sqrt((hq ? STEPS[0] : STEPS[detail]) / (innerWidth * innerHeight)))) : screenRatio(hq) * (hq ? 1 : FAST_SCALE));
+// on a phone the light shafts are left out: they read the depth of the picture they are added to, which some phone chips answer with flicker
+if (handheld) rays.enabled = false;
 
 let mats = null, falls = null, areas = null, birds = null, covered = false, mapWorld = () => {};   // covered: a section is loading, the view waits
 function resize() {
+  const hq = quality === "high";
+  renderer.setPixelRatio(screenRatio(hq));                                    // these two do nothing if nothing has changed
+  composer.setPixelRatio(sceneRatio(hq));
   composer.setSize(innerWidth, innerHeight);
-  scene.userData.scale = quality === "high" ? 1 : FAST_SCALE;                // for whatever is sized in pixels
-  sharpen(composer.readBuffer.width, composer.readBuffer.height, quality === "high" ? 0 : 0.7);
+  scene.userData.scale = sceneRatio(hq) / screenRatio(hq);                     // for whatever is sized in pixels
+  sharpen(composer.readBuffer.width, composer.readBuffer.height, hq ? 0 : handheld ? 0.35 : 0.7);
 }
 function applyQuality(q) {
   quality = q;
@@ -163,11 +181,9 @@ function applyQuality(q) {
   rays.setQuality(hq);
   filterWild(hq);
   falls?.setQuality(hq);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1));
-  composer.setPixelRatio(Math.min(devicePixelRatio, hq ? 2 : 1) * (hq ? 1 : FAST_SCALE));
   resize();
   gtao.enabled = hq;
-  bloom.strength = hq ? 0.55 : 0.45;
+  bloom.strength = hq ? 0.45 : 0.38;
   const size = hq ? 4096 : 1024;
   if (sun.shadow.mapSize.x !== size) {
     sun.shadow.mapSize.set(size, size);
@@ -189,6 +205,7 @@ applyQuality(quality);
 async function boot() {
   const tex = makeTextures();
   tex.surf = await surfP;
+  await cloudsP;
   const labelMap = await labelP;
   labelMap.colorSpace = THREE.SRGBColorSpace;
   labelMap.anisotropy = 8;
@@ -206,9 +223,10 @@ async function boot() {
   const factory = createFactory(ctx);
   scene.add(factory.root, sim.group);
   const site = createSite({ assets, mats, tex });
+  snowy(mats.roof, site.season.ground.uSnow);
   scene.add(site.root);
   // the airport beside the plant: same scene, same sun, same frame loop
-  const airport = createAirport({ assets, mats, tex, outside, height, sim, sun, scene, camera, controls });
+  const airport = createAirport({ assets, mats, tex, outside, height, sim, sun, scene, camera, controls, snow: site.season.ground.uSnow });
   scene.add(airport.root);
   const add = (st) => { scene.add(st.group); return sim.add(st); };
   add(createFurnace(ctx));
@@ -233,13 +251,13 @@ async function boot() {
   progress(0.97, "Compiling shaders");
   await frame();
   // environment: season, time of day, wind and sunshine. URL (?season=winter&time=18.5&wind=0.8&weather=rain) wins,
-  // otherwise the last settings picked (autumn, 13:00, light breeze, sunny the first time)
+  // otherwise the last settings picked (autumn, 14:30, light breeze, sunny the first time)
   const seasons = createSeasons({ scene, renderer, camera, sun, hemi, fill, site });
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("lumen-env-2") || "{}"); } catch {}
   const pnum = (k) => (params.has(k) ? parseFloat(params.get(k)) : undefined);
   seasons.set(params.get("season") || saved.season || "autumn", { instant: true });
-  seasons.setHour(pnum("time") ?? saved.hour ?? 13);
+  seasons.setHour(pnum("time") ?? saved.hour ?? 14.5);
   seasons.setWind(pnum("wind") ?? saved.wind ?? 0.3);
   const startWeather = params.get("weather") || (params.has("sunny") ? (params.get("sunny") !== "0" ? "sunny" : "cloudy") : saved.weather || (saved.sunny === false ? "cloudy" : "sunny"));
   seasons.setWeather(startWeather, { instant: true });
@@ -255,20 +273,25 @@ async function boot() {
   const firecopter = createFireCopter({ assets, scene, seasons, height, wildfire });
   scene.add(firecopter.root);
   // my office: a multi-storey tower across the road, its 6th floor built from the office seating plan
-  const office = createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets });
+  const office = createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets, snow: site.season.ground.uSnow });
   scene.add(office.root);
   // the waterfall forest, with the pool the helicopter draws from; its mirror leaves out what cannot be seen from the shore
   const far = [factory.root, sim.group, airport.root, office.root, ...sim.stations.map((s) => s.group), site.root.getObjectByName("vegetation")];
   falls = createForestEnvironment({ scene, renderer, camera, sun, seasons, tex, mats, height, outside, site, groundMaterial, hideInMirror: () => far, mirror: !lite });
   falls.setQuality(quality === "high");
   scene.add(falls.root);
+  const sea = createSea({ tex, noise: falls.shared.tNoise.value, ground: site.season.ground, snowy: (m) => snowy(m, site.season.ground.uSnow), height });
+  scene.add(sea.root);
+  const clouds = createClouds({ seasons, sun });
   // light that bounces off the land (every material learns to read its map before it is compiled)
   const bounce = createGlobalLight({ scene, renderer, sun, hemi, fill, reveal: () => areas.reveal(), roots: () => [site.root, ...(areas.isReady("airport") ? still : []), falls.root] });
   bounce.adopt();
+  const contact = createContactShade({ renderer, scene, roots: [factory.root, ...sim.stations.map((s) => s.group)], floor: factory.root.getObjectByName("floor") });
+  mats.setContact(contact.texture);
   // compile for the buffer the scene is really drawn into (its output format is part of every shader), in parallel
   // and behind the loader; then draw one frame there too, so nothing is left to freeze the opening
-  if (!["capture", "site", "mode"].some((k) => params.has(k))) { camera.position.set(...FOREST.opening.pos); camera.lookAt(...FOREST.opening.target); }   // the opening view
-  seasons.update(0); falls.update(0, false);        // no mirror picture yet: it would compile everything on the spot
+  if (!["capture", "site", "mode"].some((k) => params.has(k))) { camera.position.set(...FOREST.places.forest.pos); camera.lookAt(...FOREST.places.forest.target); }   // the opening view
+  seasons.update(0); falls.update(0, false); sea.update(0, { camera, seasons, sun, fog: scene.fog });        // no mirror picture yet: it would compile everything on the spot
   renderer.setRenderTarget(composer.readBuffer);
   // the lights stay in the scene whatever is hidden: every shader depends on how many there are
   scene.updateMatrixWorld(true);
@@ -301,25 +324,26 @@ async function boot() {
   await frame();
 
   // no camera goes through or under anything: it rises over whatever is in its way
-  const guard = createCameraGuard({ renderer, scene, camera, controls, height, factory, office, lite, reveal: () => areas.reveal(), open: [falls.root], skip: [sim.group, wildfire.root, highlight.group], moving: [firecopter.root, ...shipping.trucks.map((t) => t.g)] });
+  const guard = createCameraGuard({ renderer, scene, camera, controls, height, factory, office, lite, reveal: () => areas.reveal(), open: [falls.root, sea.root, airport.hall.root, office.lobby.root], skip: [sim.group, wildfire.root, highlight.group], moving: [firecopter.root, ...shipping.trucks.map((t) => t.g)] });
   const director = new CameraDirector({ camera, controls, sim, shipping, highlight, guard });
   // sections: picked, one loads under a blurred still of the scene and the view then settles into it. Flown or panned across its
   // border (the drone too), everything waits while it loads, then goes on from the same spot
-  const SECTION = { factory: "the glass factory", airport: "the airport", office: "the office tower", forest: "the lake" };
+  const SECTION = { factory: "the glass factory", airport: "the airport", office: "the office tower", forest: "the lake" }, WHOLE = { island: Object.keys(SECTION) };
   /** Returns false if the section is there already; otherwise loads it under the blur and then runs go(). */
   const enter = (section, go = null) => {
-    if (areas.isReady(section)) return false;
+    const parts = (WHOLE[section] ?? [section]).filter((s) => !areas.isReady(s));             // the island: all that is not there yet
+    if (!parts.length) return false;
     if (covered) return true;
     covered = true;
-    const say = (k) => { $("veil-text").textContent = `Loading ${SECTION[section]} · ${Math.round(k * 100)}%`; };
+    const say = (k) => { $("veil-text").textContent = `Loading ${SECTION[section] ?? "the island"} · ${Math.round(k * 100)}%`; };
     say(0);
     $("veil").classList.add("on");                                                      // the last picture stays, blurred
     (async () => {
       try {
         await new Promise((r) => setTimeout(r, 300));                                   // let it come up first
-        await areas.load(section, (k) => say(k * 0.95));
+        for (const [i, s] of parts.entries()) await areas.load(s, (k) => say(((i + k) / parts.length) * 0.95));
         await mapping;
-        if (section === "airport") airport.opening();
+        if (parts.includes("airport")) airport.opening();
         go?.();
         if (go) director.tween?.progress(0.7);                                                  // only the last stretch of the flight is seen
         covered = false;
@@ -339,12 +363,16 @@ async function boot() {
   scene.add(drone.root);
   for (const id of ["places", "views"]) $(id).addEventListener("click", () => { if (drone.active) drone.exit(); }, true);
 
+  // double-click or double-tap: closer to what is there
+  const zoom = createZoom({ renderer, scene, camera, controls, canvas, director, guard, busy: () => covered || drone.active, onSpot: ui.onSpot });
+
   addEventListener("resize", () => {
     camera.aspect = innerWidth / innerHeight;
     camera.fov = fitFov(camera.aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     resize();
+    composer.render(0);                         // a new size empties the canvas: never show it empty
   });
 
   // Fast quality: shadows are redrawn every other frame
@@ -353,6 +381,18 @@ async function boot() {
     const fast = quality !== "high";
     renderer.shadowMap.autoUpdate = !fast;
     if (fast && tick2++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+  };
+
+  // a phone: if the opening runs too slowly, one step fewer pixels, then left alone
+  let watch = handheld && quality !== "high" && !params.has("capture") ? [] : null;
+  const settle = (dt) => {
+    if (!watch || covered || document.hidden) return;
+    watch.push(dt);
+    if (watch.length < 75) return;
+    const slow = watch.slice(15).sort((a, b) => a - b)[30] > 0.045;            // the first few frames still upload things
+    watch = slow && detail < STEPS.length - 1 ? [] : null;
+    if (slow && watch) { detail++; resize(); }
+    try { localStorage.setItem("world-detail", detail); } catch {}
   };
 
   const timer = new THREE.Timer();
@@ -364,6 +404,7 @@ async function boot() {
     sim.update(dt);
     factory.update(sim.time);
     site.update(realT);
+    scene.userData.indoors = guard.rooms.under(camera.position);     // no rain, snow or leaves under a roof
     seasons.update(dt);
     airport.update(dt);
     wildfire.update(dt);
@@ -376,19 +417,25 @@ async function boot() {
     falls.update(dt, true, tick2 % 2 === 1);       // the mirror and the shadows take turns, so that every frame costs the same
     areas.update();
     birds?.update(dt);
+    clouds.update(dt);
+    sea.update(sim.paused ? 0 : dt, { camera, seasons, sun, fog: scene.fog });
+    factory.smoke.update(sim.paused ? 0 : dt, { day: seasons.light.day, wind: seasons.wind, sun: sun.color, far: scene.fog.far });
     bounce.update(dt, seasons.name);
     pace();
     orderTrees(camera.position);
     composer.render(dt);
     const come = areas.entered(dt);
     if (come && !director.tween?.isActive()) enter(come);
+    // from far out the whole island is seen: whatever part is not there yet is fetched
+    else if (staged && !director.tween?.isActive() && camera.position.distanceTo(controls.target) > 430) enter("island");
   };
   renderer.setAnimationLoop((ts) => {
     timer.update(ts);
+    settle(timer.getDelta());
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, zoom, sea, contact, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
   // opening: start at the office tower and open it up to show the office floor; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)

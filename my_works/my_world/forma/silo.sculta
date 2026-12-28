@@ -15,3 +15,7 @@ ladder = box(0.04, 0.04, 5.0, z0=2.6, at=[(-0.2, -1.16, 0), (0.2, -1.16, 0)])
   | mat("frame_yellow", color=(0.95, 0.74, 0.10), metallic=0.3, roughness=0.45)
 band = cyl(1.12, 0.12, segs=48, z0=6.4)
   | mat("brand_blue", color=(0.08, 0.16, 0.32), metallic=0.4, roughness=0.4)
+
+ribs = cyl(1.115, 0.05, segs=48, z0=3.7)
+  | add(cyl(1.115, 0.05, segs=48, z0=5.0))
+  | mat("rib_steel", color=(0.72, 0.77, 0.8), metallic=0.4, roughness=0.4)

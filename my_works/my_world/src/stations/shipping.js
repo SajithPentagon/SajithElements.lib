@@ -2,6 +2,7 @@
 // a box truck. When the truck holds 4 pallets it pulls away, closes its doors and leaves; the next
 // truck drives in, turns, opens its doors and reverses onto the dock leveller.
 import * as THREE from "three";
+import { rounded } from "../shapes.js";
 import { DOCK, YARD_Y, PRODUCTION, PALLET } from "../layout.js";
 import { smooth, ease, clamp, lerpAngle } from "../util.js";
 import { metricUV } from "../textures.js";
@@ -96,11 +97,11 @@ export function createShipping(ctx) {
   lip.receiveShadow = true;
   lipPivot.add(lip);
   group.add(lipPivot);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.04, 2.2), mats.hazard);
+  const plate = new THREE.Mesh(rounded(1.8, 0.04, 2.2), mats.hazard);
   plate.position.set(DOCK.wallX - 0.9, 0.005, DOCK.z);
   plate.receiveShadow = true;
   group.add(plate);
-  const bumpers = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.3, 0.25), mats.rubber);
+  const bumpers = new THREE.Mesh(rounded(0.16, 0.3, 0.25), mats.rubber);
   for (const dz of [-1.35, 1.35]) { const b = bumpers.clone(); b.position.set(DOCK.wallX + 0.08, -0.25, DOCK.z + dz); group.add(b); }
   const dockLight = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), mats.beaconRed.clone());
   dockLight.position.set(DOCK.wallX - 0.1, DOCK.doorH + 0.55, DOCK.z + 2.1);

@@ -3,7 +3,9 @@
 // utilities (ducts, pipes, cable trays), high-bay lighting, racking, control room and the main
 // bottle conveyor. Station machinery lives in src/stations/*.
 import * as THREE from "three";
+import { createSmoke } from "./life.js";
 import { InstancedAsset } from "./assets.js";
+import { rounded, roundedMerge } from "./shapes.js";
 import { metricUV } from "./textures.js";
 import { buildBeltConveyor } from "./conveyor.js";
 import { BUILDING, DOCK, YARD_Y, FORMING, LEHR, SILOS, PALLET, CARTON } from "./layout.js";
@@ -29,7 +31,7 @@ export const SECTION_AREAS = {
 };
 
 function box(w, h, d, mat, x, y, z, parent, { cast = true, receive = true, uv = null } = {}) {
-  const geo = new THREE.BoxGeometry(w, h, d);
+  const geo = uv || mat.transparent ? new THREE.BoxGeometry(w, h, d) : rounded(w, h, d);
   if (uv) metricUV(geo, uv[0], uv[1], uv[2] || 0, uv[3] || 0, uv[4] || 0);
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
@@ -46,16 +48,13 @@ function tube(points, r, mat, parent, seg = 10) {
   parent.add(m);
   return m;
 }
-/** Instanced boxes from a list of [x, y, z, sx, sy, sz, rotY]. */
+/** Rounded boxes from a list of [x, y, z, sx, sy, sz, rotY], drawn as one mesh. */
 function boxes(list, mat, parent, { cast = true } = {}) {
-  const geo = new THREE.BoxGeometry(1, 1, 1);
-  const im = new THREE.InstancedMesh(geo, mat, list.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  list.forEach(([x, y, z, sx, sy, sz, r = 0], i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r), new THREE.Vector3(sx, sy, sz))));
-  im.castShadow = cast;
-  im.receiveShadow = true;
-  parent.add(im);
-  return im;
+  const m = new THREE.Mesh(roundedMerge(list), mat);
+  m.castShadow = cast;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
 }
 function instanced(assets, name, list, parent, opts) {
   const ia = new InstancedAsset(assets.models[name], list.length, opts);
@@ -80,6 +79,15 @@ function frame(x0, z0, x1, z1, w, mat, parent) {
   strip(x0, z0, x0 + w, z1, mat, parent);
   strip(x1 - w, z0, x1, z1, mat, parent);
 }
+const POST = new Map();
+/** A round post standing on y, its foot in a small collar. */
+function post(r, h, mat, x, y, z, parent) {
+  const key = `${r}|${h}`;
+  if (!POST.has(key)) POST.set(key, new THREE.CylinderGeometry(r, r, h, 12));
+  const m = new THREE.Mesh(POST.get(key), mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m);
+  return m;
+}
 function railing(points, mat, parent, h = 1.05) {
   // posts + top rail + knee rail along a polyline at floor y of each point
   for (let i = 0; i < points.length - 1; i++) {
@@ -90,7 +98,7 @@ function railing(points, mat, parent, h = 1.05) {
     for (let k = 0; k <= n; k++) {
       if (k === n && i < points.length - 2) continue;
       const u = k / n;
-      box(0.045, h, 0.045, mat, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + h / 2, z0 + (z1 - z0) * u, parent);
+      post(0.024, h, mat, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + h / 2, z0 + (z1 - z0) * u, parent);
     }
   }
 }
@@ -103,7 +111,7 @@ function fence(x0, z0, x1, z1, mats, parent, h = 2.0) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   parent.add(panel);
   const n = Math.max(1, Math.round(len / 1.4));
-  for (let k = 0; k <= n; k++) box(0.06, h, 0.06, mats.yellow, x0 + ((x1 - x0) * k) / n, h / 2, z0 + ((z1 - z0) * k) / n, parent);
+  for (let k = 0; k <= n; k++) post(0.034, h, mats.yellow, x0 + ((x1 - x0) * k) / n, h / 2, z0 + ((z1 - z0) * k) / n, parent);
   box(len, 0.05, 0.05, mats.yellow, (x0 + x1) / 2, h, (z0 + z1) / 2, parent).rotation.y = panel.rotation.y;
 }
 
@@ -160,6 +168,22 @@ export function createFactory(ctx) {
     panel.castShadow = true;
     if (i === 1) box(B.x1 - B.x0 + 0.8, 0.04, 2.1, mats.windowGlass, cx, H + 1.92, z0 + 6.1, roof, { cast: false });
   }
+
+  // three striped chimneys with round caps
+  const stripeA = mats.chimneyRed, stripeB = mats.chimneyWhite, puffs = [];
+  for (const [x, z, h, r0] of [[-9.5, -9.5, 17, 2.1], [-1.6, -6.6, 11, 1.95], [5.8, -9.5, 16, 2.1]]) {
+    const y0 = H + 1.94, n = 5, part = (a, b, mat) => {
+      const rad = (t) => r0 * (1 - 0.3 * t), m = new THREE.Mesh(new THREE.CylinderGeometry(rad(b), rad(a), (b - a) * h, 32), mat);
+      m.position.set(x, y0 + ((a + b) / 2) * h, z); m.castShadow = m.receiveShadow = true; roof.add(m);
+    };
+    for (let i = 0; i < n; i++) part(i / n, (i + 1) / n, i === 3 ? stripeA : stripeB);
+    const cap = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.5], [0.7, 0.46], [1.02, 0.3], [1.1, 0.1], [1.0, -0.12], [0.7, -0.16]].map(([a, b]) => new THREE.Vector2(a * r0 * 0.82, b * 1.6)).reverse(), 32), mats.paintGrey);
+    cap.position.set(x, y0 + h, z); cap.castShadow = true; roof.add(cap);
+    puffs.push([x, y0 + h + 0.5, z]);
+  }
+  // thick smoke, the same as the cabin's
+  const smoke = createSmoke({ noise: ctx.tex.surf.turbulence, from: puffs, count: 60, size: 5.5, thick: 1.7 });
+  smoke.smoke.name = "factory-smoke"; roof.add(smoke.smoke);
 
   // ---------------------------------------------------------------- clad walls with window bands (toggle)
   const cl = mats.cladding;
@@ -256,7 +280,7 @@ export function createFactory(ctx) {
   const pY = 2.4, px0 = FORMING.x - 2.3, px1 = FORMING.x + 4.0, pz0 = -12.7, pz1 = -11.35;
   box(px1 - px0, 0.06, pz1 - pz0, mats.grating, (px0 + px1) / 2, pY, (pz0 + pz1) / 2, root, { uv: [0.5, 0.5] });
   box(px1 - px0, 0.2, 0.08, mats.yellow, (px0 + px1) / 2, pY - 0.1, pz1, root);
-  for (let x = px0 + 0.1; x <= px1; x += 2.1) for (const z of [pz0 + 0.06, pz1 - 0.06]) box(0.12, pY, 0.12, mats.paintBlue, x, pY / 2, z, root);
+  for (let x = px0 + 0.1; x <= px1; x += 2.1) for (const z of [pz0 + 0.06, pz1 - 0.06]) box(0.12, pY, 0.12, mats.machineBlue, x, pY / 2, z, root);
   railing([[px0, pY, pz1], [px1, pY, pz1]], mats.yellow, root);
   railing([[px0, pY, pz0], [px0, pY, pz1]], mats.yellow, root);
   const steps = [], nSt = 12, run = 0.27;
@@ -290,15 +314,15 @@ export function createFactory(ctx) {
   // gas line to the furnace burners
   tube([[-11, 6.75, B.z0 + 0.45], [-12.2, 6.75, B.z0 + 0.45], [-12.4, 6.6, -14.2], [-12.4, 4.6, -14.2]], 0.07, mats.pipeYellow, util, 10);
   // cable trays at truss height with drops to the cabinets
-  const tray = [];
-  for (const z of [-6.2, 1.2]) tray.push([1, 7.6, z, 40, 0.06, 0.45]);
-  tray.push([-12.6, 7.6, 1.2 + (-6.2 - 1.2) / 2, 0.45, 0.06, 7.4]);
-  boxes(tray, mats.grating, util);
+  const TRAY = 13.5, tray = [];      // well above the close-up views of the machines
+  for (const z of [-6.2, 1.2]) tray.push([1, TRAY, z, 40, 0.06, 0.45]);
+  tray.push([-12.6, TRAY, 1.2 + (-6.2 - 1.2) / 2, 0.45, 0.06, 7.4]);
+  boxes(tray, mats.grating, util).userData.noCollide = true;
   const hang = [];
-  for (let x = -18; x <= 21; x += 3) for (const z of [-6.2, 1.2]) hang.push([x, (7.6 + H) / 2, z, 0.03, H - 7.6, 0.03]);
-  boxes(hang, mats.paintGrey, util, { cast: false });
-  tube([[-1.4, 7.6, -6.2], [-1.4, 7.6, -13.9], [-1.4, 2.0, -13.9]], 0.05, mats.cable, util, 8);
-  tube([[4.2, 7.6, 1.2], [4.2, 2.6, 1.2], [4.2, 2.0, 0.9]], 0.04, mats.cable, util, 8);
+  for (let x = -18; x <= 21; x += 3) for (const z of [-6.2, 1.2]) hang.push([x, (TRAY + H) / 2, z, 0.03, H - TRAY, 0.03]);
+  boxes(hang, mats.paintGrey, util, { cast: false }).userData.noCollide = true;
+  tube([[-1.4, TRAY, -6.2], [-1.4, TRAY, -13.9], [-1.4, 2.0, -13.9]], 0.05, mats.cable, util, 8);
+  tube([[4.2, TRAY, 1.2], [4.2, 2.6, 1.2], [4.2, 2.0, 0.9]], 0.04, mats.cable, util, 8);
   // silo fill pipes up through the roof
   for (const s of SILOS) tube([[s.x, 7.55, s.z], [s.x, H + 2.6, s.z]], 0.1, mats.pipeGrey, util, 10);
 
@@ -388,10 +412,10 @@ export function createFactory(ctx) {
 
   root.traverse((o) => { if (o.isMesh && o.material?.transparent) o.castShadow = false; });
   // the tabletop chain runs continuously at line speed (bottles slip on it while they accumulate)
-  const beltMaps = [mats.belt.map, mats.belt.roughnessMap, mats.belt.bumpMap];
+  const beltMaps = [mats.belt.map, mats.belt.roughnessMap, mats.belt.bumpMap].filter(Boolean);
   return {
     root, walls, roof, mainConveyor: mainConv,
-    update(t) { for (const m of beltMaps) m.offset.y = -(t * 0.6) / 0.5; },
+    smoke, update(t) { for (const m of beltMaps) m.offset.y = -(t * 0.6) / 0.5; },
   };
 }
 

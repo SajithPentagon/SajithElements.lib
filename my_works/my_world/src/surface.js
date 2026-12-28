@@ -7,12 +7,13 @@ import * as THREE from "three";
 
 //            scale  colVar grime  bump   roughV streak brick  grain
 export const PRESETS = {
-  paint:     [2.2,   0.05,  0.20,  0.35,  0.16,  0.0,   0],
-  paintDark: [2.2,   0.08,  0.12,  0.35,  0.18,  0.0,   0],
-  plastic:   [3.0,   0.03,  0.10,  0.18,  0.10,  0.0,   0],
+  paint:     [2.2,   0.03,  0.08,  0.10,  0.16,  0.0,   0],
+  paintDark: [2.2,   0.06,  0.08,  0.12,  0.18,  0.0,   0],
+  plastic:   [3.0,   0.02,  0.05,  0.06,  0.10,  0.0,   0],
   metal:     [1.6,   0.04,  0.08,  0.10,  0.14,  1.0,   0],
   iron:      [3.5,   0.16,  0.32,  0.9,   0.22,  0.2,   0],
-  concrete:  [1.2,   0.20,  0.35,  0.9,   0.15,  0.0,   0],
+  concrete:  [1.2,   0.11,  0.13,  0.9,   0.15,  0.0,   0],
+  paving:    [0.35,  0.10,  0.12,  0.3,   0.12,  0.0,   0],
   refractory:[1.8,   0.12,  0.30,  0.7,   0.12,  0.0,   1],
   brick:     [1.4,   0.22,  0.35,  1.0,   0.12,  0.0,   1],
   rubber:    [6.0,   0.06,  0.15,  0.35,  0.10,  0.0,   0],
@@ -127,7 +128,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * 0.55 + vec3(0.18), diffuseColor.rgb, t
 float tpH = tpD * 0.7 + tpMortar * 0.9;
 if (tpB.w > 0.5) {
   vec2 wd = tpWood(vTpPos);
-  diffuseColor.rgb *= mix(vec3(1.12, 1.08, 1.0), vec3(0.62, 0.5, 0.4), wd.x * 0.75) * (1.0 - 0.22 * wd.y);
+  diffuseColor.rgb *= mix(vec3(1.12, 1.08, 1.0), vec3(0.78, 0.70, 0.62), wd.x * 0.75) * (1.0 - 0.22 * wd.y);
   tpH = tpD * 0.25 + wd.x * 0.35 - wd.y * 0.3;
 }` + (wear ? `
 // edge wear: the finish is rubbed and chipped off along the real edges of the part, more in some stretches than in others

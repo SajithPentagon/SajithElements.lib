@@ -1,4 +1,8 @@
-# Lumen Glassworks: interactive 3D glass bottle factory
+# My World
+
+An island in a rolling sea, drawn as true to life as a browser allows: a lake with a waterfall and a cabin, an office tower, a working airport and a working glass factory. [`my_world_cartoon`](../my_world_cartoon) is the same world as a calm miniature; nothing is shared between the two.
+
+## The glass factory
 
 This is a real-time digital twin of a glass bottle plant. It covers raw batch, furnace, IS forming, annealing lehr, inspection, labelling, robotic packing, palletising and wrapping, and truck loading. All machinery is modelled as code with **Forma / Sculta** and exported to GLB. The plant is then assembled, lit and animated with **Three.js**.
 
@@ -37,6 +41,9 @@ URL options:
 
 | Control | Action |
 |---|---|
+| Double-click / double-tap | The camera flies closer to that spot; on a machine of the factory seen from further off, to that machine's view |
+| Island (first in the bottom bar) or `I` | The whole island: Overview, Landing or River mouth |
+| Walk in | Zoom through the doors of the terminal hall, the office lobby and the hangars; walls stop the camera |
 | Drag / right-drag / wheel | Orbit / pan / zoom. The camera (and the drone) goes up and over whatever is in its way, never through or under it. |
 | Section dock A–H (bottom) or keys `1`–`8` | Fly to a section, highlight its floor area and show its info panel |
 | On load | Opens on the lake and its waterfall, then the drone flies in to its corner. `?site=factory`, `office` or `airport` opens elsewhere. |
@@ -90,11 +97,19 @@ src/texture-worker.js   runs texgen in Web Workers, returns ImageBitmaps
 src/textures.js         parallel worker pool, TexSet (map/roughness/bump), metric box UVs
 src/surface.js          triplanar detail + bump shader patch for machine materials
 src/environment.js      lightweight unlit reflection room for PMREM
-src/site.js             surroundings: grass/forest-floor terrain with hills, front road + forest road, truck yard,
+src/site.js             surroundings: meadow and forest-floor terrain with hills, front road + forest road, truck yard,
                         front and side car parks (marked bays, accessible bays, wheel stops, kerbs, grass medians),
                         parked cars with per-instance paint, street lamps, park trees, sky dome
-src/forest.js           procedural spruce / broadleaf / bush / grass-tuft geometry from alpha cards, per-vertex AO,
-                        instanced with LOD and wind sway; a seasonal shader adds autumn colour, leaf fall, blossom and snow
+src/forest.js           plants the trees modelled in Blender, near and far versions, with wind sway; a seasonal shader adds autumn colour,
+                        leaf fall, blossom and snow, and lets sunlight through the leaves
+src/finish.js           the real finish (colour, roughness, metalness, surface) of every material that carries no picture of its own
+src/shapes.js           rounded edges and the soft contact shade under the machines
+src/coast.js, sea.js    outline of the island, level of the sea; swell, surf, coast rocks and landings
+src/clouds.js           the sky: gradient, glow round the sun, drifting clouds
+src/interiors.js        the terminal hall and the office lobby; src/rooms.js: where camera and drone may go in
+src/life.js             people, the rowing boat, chimney smoke
+src/cabin.js            the lake cabin
+src/zoom.js             double-click: finds what is there and flies closer
 src/forest-environment.js  the waterfall forest: puts the modules below together with woods, ferns, jetty, motes and fireflies
 src/terrain.js          its landform and the river's course (one height function for ground, water, rocks and trees)
 src/rock-formations.js  PBR rock shader (triplanar colour, normal, roughness; moss, wet stone, snow), cliffs, boulders
@@ -129,6 +144,8 @@ scripts/gen-cars.py      writes the car (saloon, hatchback, SUV, pickup) and str
 scripts/gen-truck.py     writes the truck sources (cab-over cab, box body, rear door, dual-ready wheel): `python scripts/gen-truck.py forma`
 scripts/build-aircraft.mjs  makes the light aircraft from the downloaded models
 scripts/compress-models.mjs  glTF-Transform: dedup, weld, quantize, meshopt
+scripts/bake-*.mjs       pack the pictures made in Blender (leaves, ground, ocean) and the clouds into assets/textures/
+scripts/soften.mjs       bevels the edges of the machine models when `npm run models` builds them
 scripts/e2e.mjs         automated browser test
 ```
 
@@ -138,8 +155,8 @@ scripts/e2e.mjs         automated browser test
 |---|---|
 | Displacement | Hill, cliffs and river bed from one height function, broken-stone boulders, billowing falls, trunk root flare |
 | Procedural wood grain | `wood` preset in `src/surface.js`: solid growth rings on desks, tables, pallets and the jetty |
-| Alpha mask | Oak, maple and birch leaves cut to their outline (`leaves()` in `src/texgen.js`) |
-| Fractal trees | Every broadleaf tree is one recursive branching rule (`fractalTreeGeo` in `src/forest.js`) |
+| Modelled ground | Meadow and forest floor are built blade by blade and leaf by leaf in Blender and photographed as tiles (`blender/ground.py`) |
+| Modelled trees | Spruces with whorled branches, broadleaf trees with forked limbs; their boughs are modelled twig by twig (`blender/trees.py`, `leaves.py`) |
 | Soft shadows | Sharp at the foot, softer with height, in both qualities |
 | Planar reflection | The lake; 384 px every other frame in Fast, 1024 px every frame in High, only while in view |
 | Flow map | The river's current carries ripples and foam downstream, round the stones and out of the pool |
@@ -175,6 +192,27 @@ All in `FOREST` in `src/layout.js`: `bounds` (position and size), `terrainHeight
 | Fish (lake, ponds, river) | `fish.bin`, `fish.webp` | [School of Herring](https://sketchfab.com/3d-models/school-of-herring-9805dabc1d3f4cc1a09367fb5afad980) by [radiator](https://sketchfab.com/radiator) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): credit. Changed: one fish, simplified, texture reduced |
 
 The aircraft fly in turn (`ROUND` in `src/airport.js`): each pushes back, takes off, comes round, lands and parks on its own stand again.
+
+## Models made in Blender
+
+| Script in `blender/` | Models | Then run |
+|---|---|---|
+| `ground.py -- meadow`, `ground.py -- floor` | Meadow and forest floor, 4 m tiles | `node scripts/bake-ground.mjs` |
+| `leaves.py` | A leafy and a spruce bough | `node scripts/bake-leaves.mjs` |
+| `trees.py` | Trees and bush | `node scripts/compress-models.mjs trees` |
+| `coast.py` | Coast rocks, landings, ocean waves | compress `coast`, and `node scripts/bake-ocean.mjs` |
+| `cabin.py`, `plants.py`, `life.py` | Cabin; ferns, grass, daisies, reeds; people, boat, chimney | compress the same name |
+| `airport.py` | Terminal and control tower | compress `terminal control_tower` |
+| `buildings.py` | Hangars, jet bridges, office windows, roof and door | compress `hangar jet_bridge bridge_link office_bay office_roof office_door` |
+| `interiors.py` | Check-in hall and lobby | compress `terminal_hall office_lobby` |
+| `machines.py` | Finer parts for furnace, forming machine and robots | compress `machine_details` |
+
+```bash
+blender -b --factory-startup --python blender/trees.py
+node scripts/compress-models.mjs trees
+```
+
+To change a colour or finish everywhere, edit `FINISH` in `src/finish.js`.
 
 ## Models (Forma / Sculta)
 
