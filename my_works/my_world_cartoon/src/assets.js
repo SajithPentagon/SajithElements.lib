@@ -1,10 +1,13 @@
 // GLB asset loading (Forma/Sculta exports in assets/models) and an instancing helper.
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createVehicles } from "./vehicles.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { realPaint, tuneGLBMaterial } from "./materials.js";
 import { softNormals } from "./studio.js";
+import { readTrees } from "./forest.js";
+import { readCabin } from "./cabin.js";
 
 const AIRPORT = /^(hangar|terminal|jet_bridge|control_tower|radar_mast|radar_antenna|guard_cabin|boom_base|boom_arm|runway_light|taxi_sign|windsock|fence_post|flood_mast)$/;      // these take the paint of toon.js
 const REAL = /^(jet_|heli_|car_|truck_|wheel$|forklift)/;      // aircraft and vehicles are the realistic ones, with their own colours
@@ -59,6 +62,11 @@ function flatten(root) {
       for (let i = 0; i < n.count; i++) { nf[i * 3] = n.getX(i); nf[i * 3 + 1] = n.getY(i); nf[i * 3 + 2] = n.getZ(i); }
       ng.setAttribute("normal", new THREE.BufferAttribute(nf, 3));
     }
+    if (g.attributes.color) {      // tone and soft shade, stored divided by 1.25 (blender/airport.py)
+      const c = g.attributes.color, cf = new Float32Array(c.count * 3);
+      for (let i = 0; i < c.count; i++) cf.fill(c.getX(i) * 1.25, i * 3, i * 3 + 3);
+      ng.setAttribute("color", new THREE.BufferAttribute(cf, 3));
+    }
     if (g.attributes.uv && o.material.map) {      // textured models (the downloaded aircraft)
       const t = g.attributes.uv, tf = new Float32Array(t.count * 2);
       for (let i = 0; i < t.count; i++) { tf[i * 2] = t.getX(i); tf[i * 2 + 1] = t.getY(i); }
@@ -84,12 +92,14 @@ export class Assets {
   /** Download + decode all models (can start before the materials exist). */
   fetch(onProgress) {
     let done = 0;
+    // made in Blender, with their shade in the vertex colours: they go straight to the code that plants and builds them
+    const own = Promise.all([["trees", readTrees], ["cabin", readCabin], ["machine_details", (root) => { flatten(root); this.details = root; }]].map(async ([name, read]) => read((await this.loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`)).scene)));
     this.raw = Promise.all(MODEL_NAMES.map(async (name) => {
       const gltf = await this.loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`);
       flatten(gltf.scene);
       onProgress?.(++done / MODEL_NAMES.length, name);
       return [name, gltf.scene];
-    }));
+    })).then((list) => own.then(() => list));
     return this.raw;
   }
   /** Apply the material library to the downloaded models. */
@@ -98,7 +108,11 @@ export class Assets {
     const list = await this.raw;
     Object.assign(this.models, createVehicles());
     for (const root of Object.values(this.models)) root.traverse((o) => { if (o.isMesh) o.material.userData.toon = true; });
+    // the finer parts of the machines (blender/machines.py), named model__material: they melt into the mesh of that material, or become a new one
+    const details = new Map();
+    for (const o of this.details.children) { const [name, mat] = o.name.split("__"); if (!details.has(name)) details.set(name, new Map()); details.get(name).set(mat, o); }
     for (const [name, root] of list) {
+      const extra = details.get(name);
       const cache = new Map(), real = REAL.test(name), studio = !real && !AIRPORT.test(name);
       root.traverse((o) => {
         if (!o.isMesh) return;
@@ -108,10 +122,17 @@ export class Assets {
         if (!cache.has(src)) cache.set(src, real ? realPaint(src, this.mats) : tuneGLBMaterial(src, this.mats, name, studio));
         o.material = cache.get(src);
         if (studio && !o.material.transparent) o.geometry = softNormals(o.geometry);
+        const more = extra?.get(src.name);
+        if (more) { extra.delete(src.name); o.geometry = mergeGeometries([o.geometry, more.geometry]); }
         if (o.material === this.mats.molten) planarUV(o.geometry, 1.2);
         if (o.material === this.mats.screen) planarUV(o.geometry, 0);
         if (o.material.transparent) o.castShadow = false;
       });
+      for (const o of extra?.values() ?? []) {
+        o.material = tuneGLBMaterial(o.material, this.mats, name, true);
+        o.castShadow = o.receiveShadow = true;
+        root.add(o);
+      }
       this.models[name] = root;
     }
   }

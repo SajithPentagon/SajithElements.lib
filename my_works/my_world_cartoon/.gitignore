@@ -3,3 +3,6 @@ dist/
 test-output/
 # the untouched downloads (large); assets/models holds compressed copies
 model-originals/
+blender/*.log
+blender/*.blend1
+blender/__pycache__/

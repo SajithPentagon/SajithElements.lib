@@ -45,7 +45,7 @@ const extendGround = (uniforms) => (sh) => {
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShore = aShore; vRk = (modelMatrix * vec4(position, 1.0)).xyz;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vShore; uniform sampler2D uSplat; uniform vec4 uSplatBox;" + ROCK_PARS)
     .replace("  // snow cover:", `  float path = smoothstep(0.42, 0.5, texture2D(uSplat, (vWorldXZ - uSplatBox.xy) / uSplatBox.zw).r + (pb.r - 0.5) * 0.12);
-  vec3 sand = mix(vec3(0.597, 0.558, 0.468), vec3(0.687, 0.651, 0.565), two) * (1.0 + felt * 0.12);
+  vec3 sand = mix(vec3(0.539, 0.434, 0.279), vec3(0.665, 0.558, 0.376), two) * (1.0 + felt * 0.12);
   // the beach: dry sand, a darker wet edge, pale sand under the shallows
   float beach = 1.0 - smoothstep(0.86, 0.98, vShore + (pb.g - 0.5) * 0.5), soak = 1.0 - smoothstep(0.06, 0.2, vShore + (pb.r - 0.5) * 0.06);
   diffuseColor.rgb = mix(diffuseColor.rgb, sand * vec3(0.90, 0.84, 0.76), path);
@@ -78,7 +78,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   const jetty = new THREE.Group();
   {
     const wood = (color, rough = 0.6) => snowy(plastic(color, rough), season.uSnow);
-    const deckMat = wood(0xbfa988), postMat = wood(0x94826c);
+    const deckMat = wood(0xa3845f), postMat = wood(0x76563a);
     // every piece is modelled lying along x (the grain direction), then the whole set is turned into place
     const set = (list, mat, turn) => {
       const mesh = new THREE.Mesh(mergeGeometries(list.map(([x, y, z, l, h, d]) => new THREE.BoxGeometry(l, h, d).translate(x, y, z))), mat);
@@ -168,12 +168,12 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       const c = COURSE[(r() * COURSE.length) | 0], s = r() < 0.5 ? -1 : 1, d = c.w + 0.9 + r() * r() * 15, x = c.x - c.tz * s * d, z = c.z + c.tx * s * d;
       if (x < -60 || taken(x, z) || onDeck(x, z) || noise2(x * 0.16, z * 0.16) < 0.42 || water(x, z).sd < 0.9 || steep(x, z) > 1.3 || !apart(x, z) || cabinGap(x, z) < 0.3) continue;
       const h = 0.7 + r() * 0.8;
-      batch.add(new THREE.Matrix4().compose(V(x, Y + height(x, z) - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35)), V(h, h * (0.8 + r() * 0.4), h)), new THREE.Color().setHSL(0.30 + r() * 0.05, 0.18, 0.37 + r() * 0.08));
+      batch.add(new THREE.Matrix4().compose(V(x, Y + height(x, z) - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35)), V(h, h * (0.8 + r() * 0.4), h)), new THREE.Color().setHSL(0.30 + r() * 0.05, 0.32, 0.30 + r() * 0.08));
       n++;
     }
     for (const l of rocks.ledges) if (r() < 0.5) {      // hanging from the ledges of the cliffs
       const h = 0.45 + r() * 0.5;
-      batch.add(new THREE.Matrix4().compose(V(l.x, Y + l.y, l.z), q.setFromEuler(e.set(0.35, r() * 6.28, 0)), V(h, h, h)), new THREE.Color().setHSL(0.29 + r() * 0.05, 0.18, 0.38 + r() * 0.08));
+      batch.add(new THREE.Matrix4().compose(V(l.x, Y + l.y, l.z), q.setFromEuler(e.set(0.35, r() * 6.28, 0)), V(h, h, h)), new THREE.Color().setHSL(0.29 + r() * 0.05, 0.32, 0.31 + r() * 0.08));
     }
     batch.build(ferns);
     root.add(ferns);
@@ -186,7 +186,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       if (noise2(x * 0.3, z * 0.3) < 0.55 || onDeck(x, z) || Math.hypot(x - 59, z + 278) < 8) continue;
       list.push([x, z]);
     }
-    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 1, 6).translate(0, 0.5, 0), plastic(0x9aa886, 0.8), list.length);
+    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 1, 6).translate(0, 0.5, 0), plastic(0x84994f, 0.8), list.length);
     list.forEach(([x, z], i) => im.setMatrixAt(i, m.compose(V(x, WATER_Y - 0.3, z), q.setFromEuler(e.set((r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3)), V(1, 1.1 + r(), 1))));
     ferns.add(im);
   }

@@ -114,8 +114,8 @@ export function groundMaterial(grass, litter, extend = null) {
   vec3 pa = texture2D(map, vWorldXZ / 46.0).rgb, pb = texture2D(map, vWorldXZ / 11.0).rgb, tuftN = texture2D(map, vWorldXZ / 7.0).rgb;
   float macro = pa.r, felt = (tuftN.b - 0.5) * (1.0 - smoothstep(40.0, 130.0, length(vViewPosition)));
   float two = smoothstep(0.40, 0.62, pa.r * 0.55 + pb.g * 0.45);                                   // mown lawn in two sage greens
-  vec3 lawn = mix(vec3(0.319, 0.386, 0.275), vec3(0.356, 0.423, 0.309), two) * (1.0 + felt * 0.16);
-  vec3 under = mix(vec3(0.250, 0.309, 0.212), vec3(0.287, 0.347, 0.246), two) * (1.0 + felt * 0.20);   // under the trees: deeper
+  vec3 lawn = mix(vec3(0.198, 0.258, 0.120), vec3(0.238, 0.305, 0.150), two) * (1.0 + felt * 0.16);
+  vec3 under = mix(vec3(0.141, 0.188, 0.095), vec3(0.171, 0.227, 0.117), two) * (1.0 + felt * 0.20);   // under the trees: deeper
   float edge = smoothstep(0.35, 0.65, vForest + (pb.r - 0.5) * 0.5);
   diffuseColor.rgb = mix(lawn * uGrassTint, under * uLitterTint, edge) * (1.0 - 0.2 * uWet);
   // snow cover:
@@ -247,7 +247,7 @@ export function createSite({ assets, mats, tex }) {
   rowZ(-22, 14, -45.7, -40.7, -1);                // L2 / L3 back to back
   rowZ(-22, 14, -50.7, -45.7, 1);
   // accessible bays near the entrance (blue)
-  const blue = plastic(0x8a9aa6, 0.6, { polygonOffset: true, polygonOffsetFactor: -2 });
+  const blue = plastic(0x5c7f9c, 0.6, { polygonOffset: true, polygonOffsetFactor: -2 });
   const access = [9, 10].map((i) => bays[i]);
   paintStrips(access.map((b) => [b.x - 1.15, 16.4, b.x + 1.15, 16.3 + depth - 0.1]), blue, root, Y + 0.003);
   paintStrips(lines, white, root);
@@ -261,7 +261,7 @@ export function createSite({ assets, mats, tex }) {
   boxes(stops, concrete, root, { cast: false });
 
   // ---- parked cars: quiet paint palette, ~70 % occupancy, some reversed into the bay
-  const palette = [[0xe8ebed, 7], [0xb7c4cc, 6], [0x566f83, 4], [0x7f97a6, 4], [0x9aa3a9, 4], [0x4b565e, 3], [0xd0bd97, 1], [0x4c6072, 2]];
+  const palette = [[0xf0f0ee, 7], [0xb4b9bd, 6], [0x2f4f78, 3], [0x5d7f9e, 2], [0x7c8287, 4], [0x25282c, 4], [0x87403a, 2], [0xb9aa8a, 1], [0x3f5a48, 1]];
   const pick = () => { let t = r() * palette.reduce((a, p) => a + p[1], 0); for (const [c, w] of palette) if ((t -= w) <= 0) return new THREE.Color(c); return new THREE.Color(0xffffff); };
   const kinds = [["car_sedan", 0.33, 4.75], ["car_hatch", 0.25, 4.1], ["car_suv", 0.3, 4.65], ["car_pickup", 0.12, 5.3]];
   const perModel = Object.fromEntries(kinds.map(([k]) => [k, []]));

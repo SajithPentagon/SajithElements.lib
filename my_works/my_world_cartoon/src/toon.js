@@ -1,13 +1,13 @@
-// The calm miniature look: one palette of whites, cool greys, navy and sage, soft matte surfaces and a gentle light round the edges of everything.
+// The miniature look: natural material colours (wood, stone, steel, painted metal), soft matte surfaces and a gentle light round the edges of everything.
 //  - paint(material) gives any material its place in the palette. Models are matched by the names of their materials,
 //    everything else by its own colour: greys turn slightly cool, strong colours calm down, metal becomes matte paint.
 //  - installToon() adds the soft edge light to every lit material; call it before any material is compiled.
 import * as THREE from "three";
 
 export const P = {
-  blue: 0x566f83, sky: 0xb9c8d1, indigo: 0x4c6072, navy: 0x3b4b5a, orange: 0xcfab7c, amber: 0xddc08a, yellow: 0xe3cf9f,
-  white: 0xeef1f2, cream: 0xe6e8e7, slate: 0x9aa6ae, silver: 0xc0ccd4, dark: 0x46525b, tyre: 0x2c343a, red: 0xb07a6c, coral: 0xc49c8b,
-  green: 0x9fb39c, lime: 0xb4c3a2, teal: 0x8fa9ab, wood: 0xc2a884, woodDark: 0xa98f6d, card: 0xcdb391, floor: 0xf0f2f3, glass: 0xc9d8df,
+  blue: 0x4a6a86, sky: 0xa9b9c3, indigo: 0x475d72, navy: 0x2f4560, orange: 0xd08a45, amber: 0xd2a650, yellow: 0xe6bd55,
+  white: 0xf1f1ee, cream: 0xe6e0d4, slate: 0x9aa6ae, silver: 0xc0ccd4, dark: 0x46525b, tyre: 0x2c343a, red: 0xb5483a, coral: 0xc27a5c,
+  green: 0x6d9a63, lime: 0x9ab565, teal: 0x4f8f95, wood: 0xb98a57, woodDark: 0x8a6340, card: 0xc79d6c, floor: 0xf0f2f3, glass: 0xc9d8df,
 };
 
 // first match wins: [name, colour, roughness]
@@ -48,7 +48,7 @@ export function paint(m) {
     m.color.getHSL(hsl, THREE.SRGBColorSpace);
     const { h, s, l } = hsl;
     if (s < 0.16 || l < 0.1) { if (l < 0.93) m.color.setHSL(0.57, 0.09, l < 0.35 ? 0.24 + l * 0.6 : 0.42 + l * 0.5, THREE.SRGBColorSpace); }      // greys: a little cool
-    else m.color.setHSL(h, Math.min(0.34, s * 0.42), Math.min(0.8, Math.max(0.38, l * 1.08)), THREE.SRGBColorSpace);
+    else m.color.setHSL(h, Math.min(0.46, s * 0.62), Math.min(0.8, Math.max(0.38, l * 1.08)), THREE.SRGBColorSpace);
     m.roughness = Math.min(0.75, Math.max(0.36, m.roughness));
   }
   m.metalness = 0;

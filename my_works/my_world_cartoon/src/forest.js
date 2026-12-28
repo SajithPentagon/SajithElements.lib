@@ -103,34 +103,26 @@ export function trunkGeo(h, r0, r1, { rings = 5, sides = 9, curve = null, deep =
   return g;
 }
 
-/** Broadleaf trees of unit height: 0, 1: balls stacked like a clipped hedge; 2: a cloud of balls on a pale stem. */
-function roundTree(kind, lod) {
-  const r = rng(41 + kind * 13), d = lod ? 1 : 3, L = [];
-  if (kind === 0) for (const [y, rad] of [[0.36, 0.215], [0.555, 0.19], [0.735, 0.155], [0.89, 0.115]]) L.push(ball((r() - 0.5) * 0.02, y, (r() - 0.5) * 0.02, rad, rad * 0.66, rad, d, r));
-  else if (kind === 1) for (const [y, rad] of [[0.45, 0.26], [0.69, 0.215], [0.885, 0.15]]) L.push(ball((r() - 0.5) * 0.03, y, (r() - 0.5) * 0.03, rad, rad * 0.74, rad, d, r));
-  else {
-    L.push(ball(0, 0.69, 0, 0.235, 0.24, 0.235, d, r));
-    for (let i = 0; i < 5; i++) { const a = i * 1.257 + r() * 0.4, q = 0.145 + r() * 0.03; L.push(ball(Math.cos(a) * 0.185, 0.56 + (i % 2) * 0.13 + r() * 0.04, Math.sin(a) * 0.185, q, q * 0.95, q, lod ? 1 : 2, r)); }
-    L.push(ball(0.03, 0.89, 0.02, 0.135, 0.11, 0.135, lod ? 1 : 2, r));
-  }
-  return { foliage: mergeGeometries(L), trunk: trunkGeo(0.46, 0.03, 0.021, { sides: lod ? 6 : 10 }) };
-}
-/** Fir of unit height: three or four plump bells, one over the other. */
-function firTree(kind, lod) {
-  const r = rng(11 + kind * 7), tiers = 3 + (kind % 2), prof = [], seg = lod ? 9 : 20, L = [];
-  for (let i = 0; i < tiers; i++) {
-    const y0 = 0.13 + i * (0.62 / tiers), rad = 0.235 * (1 - i * (0.62 / tiers)) + 0.015 * kind, h = (i === tiers - 1 ? 1.0 - y0 : 0.40), pts = [];
-    for (const [a, b] of lod ? [[0.2, 0.06], [0.98, 0.0], [0.86, 0.22], [0.42, 0.66], [0.0, 1]] : [[0.2, 0.08], [0.78, -0.02], [0.96, 0.01], [1, 0.07], [0.94, 0.17], [0.76, 0.36], [0.52, 0.6], [0.28, 0.83], [0.1, 0.96], [0, 1]]) pts.push(new THREE.Vector2(rad * a, y0 + h * b));
-    const g = new THREE.LatheGeometry(pts, seg);
-    L.push(piece(g, r(), (x, y, z) => 0.5 + 0.5 * smoothstep(0.02, 0.6, (y - y0) / h * 0.75 + Math.hypot(x, z) / rad * 0.42)));
-  }
-  return { foliage: mergeGeometries(L), trunk: trunkGeo(0.3, 0.032, 0.026, { rings: 3, sides: lod ? 6 : 10 }) };
-}
-/** Bush: a heap of balls sitting on the ground, about as wide as it is high. */
-function bushGeo() {
-  const r = rng(71), L = [ball(0, 0.4, 0, 0.42, 0.42, 0.42, 2, r)];
-  for (let i = 0; i < 5; i++) { const a = i * 1.257 + r() * 0.5, q = 0.25 + r() * 0.07; L.push(ball(Math.cos(a) * 0.36, q * 0.8 + r() * 0.08, Math.sin(a) * 0.36, q, q, q, 2, r)); }
-  return mergeGeometries(L);
+/**
+ * Trees and bush, modelled in Blender (blender/trees.py -> assets/models/trees.glb), one unit high: spruce0-2, broadleaf0-2 (2 is the birch) and bush,
+ * each `_0` for close by or `_1` for far off, trunks with `_stem`. Filled by assets.js before any place is built.
+ */
+export const treeShapes = {};
+export function readTrees(root) {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const { position: p, normal: n, color: k } = o.geometry.attributes, N = p.count, g = new THREE.BufferGeometry();
+    const pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), shade = new Float32Array(N * 3), tone = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      pos.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3); nor.set([n.getX(i), n.getY(i), n.getZ(i)], i * 3);
+      shade.fill(k.getX(i), i * 3, i * 3 + 3); tone[i] = k.getY(i);
+    }
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setIndex(o.geometry.index);
+    g.applyMatrix4(o.matrixWorld);
+    g.setAttribute("color", new THREE.BufferAttribute(shade, 3)); g.setAttribute("aRnd", new THREE.BufferAttribute(tone, 1));
+    treeShapes[o.name] = g;
+  });
 }
 /** The flowers of a bush: small daisies on its upper side. */
 function flowersGeo() {
@@ -229,13 +221,13 @@ float feltH = 0.0;`)
   #if ${KIND[kind]} == 1
     // autumn: most trees stay sage, the others turn olive, straw or a dusty tan, each tree one colour
     float p = fract(vInst * 7.31);
-    vec3 a = p < 0.62 ? c * vec3(1.05, 1.0, 0.94) : p < 0.76 ? vec3(0.266, 0.292, 0.175) : p < 0.88 ? vec3(0.434, 0.371, 0.275) : p < 0.94 ? vec3(0.392, 0.323, 0.262) : vec3(0.258, 0.314, 0.195);
-    if (vGold > 0.5) a = vec3(0.552, 0.456, 0.262);
+    vec3 a = p < 0.62 ? c * vec3(1.05, 1.0, 0.94) : p < 0.76 ? vec3(0.275, 0.254, 0.080) : p < 0.88 ? vec3(0.434, 0.246, 0.080) : p < 0.94 ? vec3(0.319, 0.133, 0.080) : vec3(0.223, 0.266, 0.098);
+    if (vGold > 0.5) a = vec3(0.539, 0.332, 0.080);
     c = mix(c, a, uDry * (0.9 + 0.1 * vRnd));
-    c = mix(c, mix(vec3(0.610, 0.456, 0.456), vec3(0.745, 0.651, 0.631), step(0.8, vInst)), uBloom * step(0.55, vInst) * 0.92);     // spring: pink trees
+    c = mix(c, mix(vec3(0.708, 0.352, 0.423), vec3(0.863, 0.631, 0.665), step(0.8, vInst)), uBloom * step(0.55, vInst) * 0.92);     // spring: pink trees
     c = mix(c, vec3(0.423, 0.479, 0.509), smoothstep(0.5, 0.9, uBare) * 0.55);
   #elif ${KIND[kind]} == 2
-    c = mix(c, vec3(0.451, 0.440, 0.283), uDry * (0.25 + 0.35 * vRnd));
+    c = mix(c, vec3(0.397, 0.366, 0.107), uDry * (0.25 + 0.35 * vRnd));
   #endif
     // felt: tufts of a lighter and a darker tone, finer ones close up
     ${fuzz ? `float w = max(length(dFdx(vFelt)), length(dFdy(vFelt)));
@@ -305,16 +297,14 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
   const matLeaf = foliageMaterial({ sway: 0.014, kind: "leaf", fuzz: 0 });
   const matTuft = foliageMaterial({ sway: 0.05, kind: "grass", fuzz: 0, side: THREE.DoubleSide });
   const matFlower = foliageMaterial({ sway: 0.014, kind: "flower", fuzz: 0 });
-  const matBark = plastic(0x8d7f70, 0.75, { vertexColors: true });
-  const matBirch = plastic(0xd9d6cc, 0.75, { vertexColors: true });
+  const matBark = plastic(0x7d6149, 0.75, { vertexColors: true });
+  const matBirch = plastic(0xe2dccf, 0.75, { vertexColors: true });
 
-  // variants (geometry is built once per variant + LOD)
-  const variants = { spruce: [], broadleaf: [], bush: [] };
+  const variants = { spruce: [], broadleaf: [] };
   for (let v = 0; v < 3; v++) for (const lod of [0, 1]) {
-    (variants.spruce[v] ||= [])[lod] = firTree(v, lod);
-    (variants.broadleaf[v] ||= [])[lod] = { ...roundTree(v, lod), birch: v === 2 };
+    for (const kind of ["spruce", "broadleaf"]) (variants[kind][v] ||= [])[lod] = { foliage: treeShapes[`${kind}${v}_${lod}`], trunk: treeShapes[`${kind}${v}_${lod}_stem`], birch: kind === "broadleaf" && v === 2 };
   }
-  const bush = bushGeo(), flowers = flowersGeo();
+  const bush = treeShapes.bush_0, flowers = flowersGeo();
 
   const batches = new Map(), trees = [];
   const nowhere = { add() {} };
@@ -335,8 +325,8 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
       S.set(h * (0.9 + r() * 0.4), h, h * (0.9 + r() * 0.4));
       M4.compose(P.set(x, y, z), Q, S);
       const hue = r(), warm = r();
-      batch("bush", bush, matLeaf, shadow).add(M4.clone(), col(0.27 + hue * 0.06, 0.14, 0.38 + warm * 0.08));
-      if (hue > 0.45) batch("flowers", flowers, matFlower, false).add(M4.clone(), warm < 0.6 ? new THREE.Color(0xe6d9b0) : warm < 0.8 ? new THREE.Color(0xf2f2ee) : new THREE.Color(0xd8bdbd));
+      batch("bush", bush, matLeaf, shadow).add(M4.clone(), col(0.27 + hue * 0.06, 0.24, 0.35 + warm * 0.08));
+      if (hue > 0.45) batch("flowers", flowers, matFlower, false).add(M4.clone(), warm < 0.6 ? new THREE.Color(0xf0c84a) : warm < 0.8 ? new THREE.Color(0xf2f2ee) : new THREE.Color(0xd9879b));
       return;
     }
     if (!skip) trees.push({ x, z, h, kind });
@@ -390,7 +380,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     Q.setFromAxisAngle(UP, r() * Math.PI);
     M4.compose(P.set(x, y0 + height(x, z) - 0.02, z), Q, S.set(s * (1 + r() * 0.6), s, s * (1 + r() * 0.6)));
     skip = clear(x, z, true);
-    batch("tuft", tg, matTuft, false).add(M4.clone(), (onGrass ? col(0.26 + r() * 0.05, 0.12, 0.56 + r() * 0.08) : col(0.27 + r() * 0.06, 0.10, 0.50 + r() * 0.08)));
+    batch("tuft", tg, matTuft, false).add(M4.clone(), (onGrass ? col(0.25 + r() * 0.04, 0.24, 0.42 + r() * 0.08) : col(0.26 + r() * 0.05, 0.22, 0.37 + r() * 0.08)));
   }
 
   for (const b of batches.values()) b.build(group);

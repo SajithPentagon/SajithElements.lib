@@ -28,11 +28,11 @@ for (const f of files) {
   const b0 = statSync(path).size;
   const doc = await io.read(path);
   await doc.transform(
-    dedup(),
+    dedup({ keepUniqueNames: true }),      // the page paints by material name
     weld(),
-    quantize({ quantizePosition: 14, quantizeNormal: 10 }),
+    quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 }),
     meshopt({ encoder: MeshoptEncoder, level: "high" }),
-    prune(),
+    prune({ keepAttributes: f === "cabin.glb" }),      // its uv is for the wood grain, which the page adds
     textureCompress({ encoder: sharp, targetFormat: "webp", formats: /^image\/(jpeg|png)$/, quality: 88 }),
   );
   await io.write(path, doc);

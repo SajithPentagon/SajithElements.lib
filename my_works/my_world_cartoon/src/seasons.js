@@ -20,10 +20,10 @@ export const SEASONS = {
     needle: { tint: T(1.06, 1.06, 0.95), dry: 0, bare: 0, bloom: 0, snow: 0 },
     grass: { tint: T(1.05, 1.05, 0.95), dry: 0, bare: 0, bloom: 0, snow: 0 },
     ground: { grass: T(1.05, 1.05, 0.95), litter: T(1.05, 1.08, 0.95), snow: 0 },
-    sky: [C(0xa9bcc7), C(0xc3d0d6), C(0xdde4e6)],
-    fog: { color: C(0xd6dddf), near: 105, far: 470 }, bg: C(0xd6dddf),
-    sun: { color: C(0xfff8ee), intensity: 2.80, rise: 6, set: 19.5, high: 52 },
-    hemi: { sky: C(0xe8eef1), ground: C(0xb9c0ae), intensity: 1.00 },
+    sky: [C(0x6fa3cd), C(0xa9cbe2), C(0xe0ebee)],
+    fog: { color: C(0xcfdfe6), near: 105, far: 470 }, bg: C(0xcfdfe6),
+    sun: { color: C(0xfff2dc), intensity: 2.80, rise: 6, set: 19.5, high: 52 },
+    hemi: { sky: C(0xe8eef1), ground: C(0xaab38c), intensity: 1.00 },
     exposure: 0.96, env: 0.5,
     fx: { petals: 1, leaves: 0, snow: 0 },
   },
@@ -33,10 +33,10 @@ export const SEASONS = {
     needle: { tint: T(1, 1, 1), dry: 0, bare: 0, bloom: 0, snow: 0 },
     grass: { tint: T(1, 1, 1), dry: 0, bare: 0, bloom: 0, snow: 0 },
     ground: { grass: T(1, 1, 1), litter: T(1, 1, 1), snow: 0 },
-    sky: [C(0xa0b6c4), C(0xbdccd4), C(0xdae2e5)],
-    fog: { color: C(0xd3dbde), near: 105, far: 470 }, bg: C(0xd3dbde),
-    sun: { color: C(0xfff7ea), intensity: 2.91, rise: 5, set: 21, high: 60 },
-    hemi: { sky: C(0xe6edf0), ground: C(0xb6beab), intensity: 0.96 },
+    sky: [C(0x5c98c9), C(0x9cc4e0), C(0xdce9ee)],
+    fog: { color: C(0xcbdde6), near: 105, far: 470 }, bg: C(0xcbdde6),
+    sun: { color: C(0xfff0d8), intensity: 2.91, rise: 5, set: 21, high: 60 },
+    hemi: { sky: C(0xe6edf0), ground: C(0xa7b088), intensity: 0.96 },
     exposure: 0.95, env: 0.5,
     fx: { petals: 0, leaves: 0, snow: 0 },
   },
@@ -46,10 +46,10 @@ export const SEASONS = {
     needle: { tint: T(1, 1, 0.95), dry: 0, bare: 0, bloom: 0, snow: 0 },
     grass: { tint: T(1.03, 1.0, 0.96), dry: 0.4, bare: 0, bloom: 0, snow: 0 },
     ground: { grass: T(1.03, 1.0, 0.96), litter: T(1.05, 1.0, 0.95), snow: 0 },
-    sky: [C(0xa8b7c0), C(0xc0cbd0), C(0xe2e7e9)],
-    fog: { color: C(0xd3dadd), near: 95, far: 440 }, bg: C(0xd3dadd),
-    sun: { color: C(0xfff4e6), intensity: 2.91, rise: 7, set: 18.5, high: 44 },
-    hemi: { sky: C(0xe7edf0), ground: C(0xbcbfae), intensity: 0.96 },
+    sky: [C(0x6c9dc4), C(0xa8c7da), C(0xe6eae6)],
+    fog: { color: C(0xd2dee1), near: 95, far: 440 }, bg: C(0xd2dee1),
+    sun: { color: C(0xffecd0), intensity: 2.91, rise: 7, set: 18.5, high: 44 },
+    hemi: { sky: C(0xe7edf0), ground: C(0xb0af88), intensity: 0.96 },
     exposure: 0.9, env: 0.5,
     fx: { petals: 0, leaves: 0.6, snow: 0 },
   },
@@ -59,7 +59,7 @@ export const SEASONS = {
     needle: { tint: T(0.95, 1, 1.05), dry: 0, bare: 0, bloom: 0, snow: 1 },
     grass: { tint: T(0.95, 1, 1), dry: 0, bare: 0, bloom: 0, snow: 0.8 },
     ground: { grass: T(1, 1, 1), litter: T(1, 1, 1), snow: 1 },
-    sky: [C(0xb2c0c9), C(0xccd6db), C(0xe8edef)],
+    sky: [C(0x8db3d0), C(0xbfd5e3), C(0xeaf1f4)],
     fog: { color: C(0xdbe2e6), near: 90, far: 400 }, bg: C(0xdbe2e6),
     sun: { color: C(0xfff6ee), intensity: 2.13, rise: 8, set: 16.5, high: 30 },
     hemi: { sky: C(0xebf0f3), ground: C(0xc0c8ce), intensity: 0.92 },
@@ -195,8 +195,8 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   const S = site.season;
   const fx = {
     snow: particles(9000, { size: 0.09, fall: 1.1, spin: 0, shape: 0, a: 0xffffff, b: 0xe8f0ff, box: [110, 50, 110] }),
-    leaves: particles(1400, { size: 0.13, fall: 1.4, spin: 1.2, shape: 1, a: 0xbfae86, b: 0xb09a80, box: [110, 40, 110] }),
-    petals: particles(1100, { size: 0.08, fall: 0.6, spin: 1.6, shape: 1, a: 0xe6d8d6, b: 0xfff6f2, box: [100, 34, 100] }),
+    leaves: particles(1400, { size: 0.13, fall: 1.4, spin: 1.2, shape: 1, a: 0xc9953f, b: 0xb06a3c, box: [110, 40, 110] }),
+    petals: particles(1100, { size: 0.08, fall: 0.6, spin: 1.6, shape: 1, a: 0xf3cdd6, b: 0xfff6f2, box: [100, 34, 100] }),
     rain: particles(14000, { size: 0.55, fall: 11, spin: 0, shape: 2, a: 0xc9d4de, b: 0xaebccb, box: [100, 44, 100] }),
   };
   for (const p of Object.values(fx)) scene.add(p);
@@ -241,7 +241,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
   };
 
   // scratch colours
-  const OVC = [C(0xa3b0b8), C(0xbac5cb), C(0xd4dbde)], RAIN = [C(0x7d8b95), C(0x95a2aa), C(0xaeb9bf)], DUSK = [C(0x858a9e), C(0xcbb0a8), C(0xe0c7a6)], NIGHT = [C(0x18212e), C(0x263341), C(0x3d4c5b)];
+  const OVC = [C(0xa3b0b8), C(0xbac5cb), C(0xd4dbde)], RAIN = [C(0x7d8b95), C(0x95a2aa), C(0xaeb9bf)], DUSK = [C(0x6f7dab), C(0xe0a690), C(0xf5c98e)], NIGHT = [C(0x18212e), C(0x263341), C(0x3d4c5b)];
   const skyC = [new THREE.Color(), new THREE.Color(), new THREE.Color()], fogC = new THREE.Color();
   const sunDir = new THREE.Vector3(), moonDir = new THREE.Vector3(), tmp = new THREE.Color();
   const light = { day: 1, night: 0, sinE: 1 };
@@ -288,7 +288,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
     // sky + fog: season colours → overcast → dawn / dusk → night
     for (let i = 0; i < 3; i++) skyC[i].copy(cur.sky[i]).lerp(OVC[i], c * 0.8).lerp(RAIN[i], rain * 0.75).lerp(DUSK[i], warm).lerp(NIGHT[i], night);
     S.sky(...skyC);
-    fogC.copy(cur.fog.color).lerp(tmp.set(0xc5ced2), c * 0.7).lerp(tmp.set(0xa0acb3), rain * 0.7).lerp(tmp.set(0xd8bfae), warm * 0.7).lerp(tmp.set(0x2b3845), night);
+    fogC.copy(cur.fog.color).lerp(tmp.set(0xc5ced2), c * 0.7).lerp(tmp.set(0xa0acb3), rain * 0.7).lerp(tmp.set(0xe8bfa0), warm * 0.7).lerp(tmp.set(0x2b3845), night);
     scene.fog.color.copy(fogC); scene.background.copy(fogC);
     scene.fog.near = cur.fog.near * (1 - 0.3 * c) * (1 - 0.3 * rain) + 25 * rain; scene.fog.far = cur.fog.far * (1 - 0.18 * c) * (1 - 0.22 * rain);   // rain mist
 
@@ -297,7 +297,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
     const dir = up ? sunDir : moonDir;
     sun.position.copy(sun.target.position).addScaledVector(dir, 90);
     if (up) {
-      sun.color.copy(cur.sun.color).lerp(tmp.set(0xf3b98a), warm * 0.85);
+      sun.color.copy(cur.sun.color).lerp(tmp.set(0xffa35e), warm * 0.85);
       sun.intensity = cur.sun.intensity * smooth(-0.02, 0.12, sinE) * (1 - 0.8 * c);
     } else {
       sun.color.set(0xb9c8dc);

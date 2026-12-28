@@ -18,7 +18,8 @@ mkdirSync(out, { recursive: true });
 mkdirSync(prev, { recursive: true });
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith("--")).map((a) => basename(a, ".sculta"));
-const all = readdirSync(src).filter((f) => f.endsWith(".sculta")).map((f) => basename(f, ".sculta"));
+const BLENDER = ["terminal", "control_tower"];      // these are modelled in Blender now (blender/airport.py); their old sources would overwrite them
+const all = readdirSync(src).filter((f) => f.endsWith(".sculta")).map((f) => basename(f, ".sculta")).filter((n) => !BLENDER.includes(n));
 const names = wanted.length ? wanted : all;
 const noPreview = process.argv.includes("--no-preview");
 

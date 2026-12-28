@@ -8,11 +8,11 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { BUILDING } from "./layout.js";
 
-// On screen: bodies e8ebed, metal b7c4cc, navy 3f566b, green a5b5a3, accents d9b46f, mechanics 343e46, floor f1f2f3. Filmic tones
+// White machine bodies, brushed steel, machine blue, fire-brick, safety yellow, dark mechanics. Filmic tones
 // deepen the middle colours, so the paint itself is a little lighter than what is to be seen.
 export const S = {
-  body: 0xeceff1, metal: 0xc0ccd4, blue: 0x566f83, green: 0xafbdad, accent: 0xd8c194, mech: 0x46525b, floor: 0xf4f5f6,
-  panel: 0xd9dee1, wall: 0xdfe3e5, kraft: 0xcdb391, wood: 0xc2a884, woodDark: 0xa98f6d,
+  body: 0xeceff1, metal: 0xb9c0c5, blue: 0x496a86, green: 0x8fa58a, accent: 0xd3a956, mech: 0x3b4248, floor: 0xf4f5f6,
+  panel: 0xd9dee1, wall: 0xdfe3e5, kraft: 0xc79d6c, wood: 0xb98a57, woodDark: 0x8a6340,
 };
 export const LOOK = { uLook: { value: 1 } };
 
@@ -31,11 +31,12 @@ export const clear = (opacity = 0.2, more = {}) => {
 // first match wins: [name, colour, roughness, metalness]
 const NAMES = [
   [/^(cab_glass|hmi_dark|lens|dark_panel)$/, 0x2c3840, 0.22, 0.1],
-  [/^(cylinder_steel|chute_steel|burner_steel|shear_steel|peel_steel|fan_steel|stack_steel|hopper_steel|roller_steel|bolt_steel|rib_steel|fork_steel|rim_steel|mould_steel|gripper_alu|rail_alu|tank_alu|stainless|section_grey|structural_blue|chimney_brick|painted_blue|frame_blue_dark|lamp_white)$/, S.metal, 0.4, 0.32],
+  [/^(cylinder_steel|chute_steel|burner_steel|shear_steel|peel_steel|fan_steel|stack_steel|hopper_steel|roller_steel|bolt_steel|rib_steel|fork_steel|rim_steel|mould_steel|gripper_alu|rail_alu|tank_alu|stainless|section_grey|structural_blue|chimney_brick|painted_blue|frame_blue_dark|lamp_white)$/, S.metal, 0.36, 0.55],
   [/^(machine_blue|brand_blue|frame_blue|feeder_blue|charger_blue|pedestal_blue|rack_blue|drive_blue|vacuum_plate|valve_blue|cab_blue|carton_print)$/, S.blue, 0.5, 0.08],
-  [/^(refractory|bin_yellow)$/, S.green, 0.68, 0],
+  [/^(refractory)$/, 0xa68c78, 0.8, 0],
+  [/^(bin_yellow)$/, S.green, 0.6, 0],
   [/^(rack_orange|frame_yellow|agv_yellow|robot_accent|label_gold|livery_gold|light_stand|plate_yellow)$/, S.accent, 0.5, 0.05],
-  [/^(panel_inset)$/, 0x70889a, 0.5, 0.08],
+  [/^(panel_inset)$/, 0x6483a0, 0.5, 0.08],
   [/^(panel_soft)$/, S.panel, 0.55, 0.04],
   [/^(robot_white|cabinet_white|cabinet_grey|hood_white|panel_white|wrapper_white|box_white|cab_white|truss_white|silo_white|lehr_panel|section_white)$/, S.body, 0.46, 0.05],
   [/^(robot_dark|agv_dark|camera_body|lidar|frame_dark|chassis_black|bumper_dark|cabinet_dark|handle_dark|grille_dark|lamp_housing_dark|seam_dark|motor_grey|turntable_grey|plate_grey|mould_iron|mesh_belt|fan_hub|fan_blade)$/, S.mech, 0.55, 0.15],

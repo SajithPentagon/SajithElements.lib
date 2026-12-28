@@ -96,7 +96,7 @@
     "slug": "my-cartoon-world",
     "href": "my_works/my_world_cartoon/live/index.html",
     "title": "My World",
-    "desc": "A calm miniature 3D world in white, navy and sage: a waterfall lake, an office, an airport and a glass bottle factory; switch seasons and weather",
+    "desc": "A calm miniature 3D world in natural colours: a waterfall lake, an office, an airport and a glass bottle factory; switch seasons and weather",
     "category": "Three.js / Digital Twin",
     "tags": [
       "3d",
@@ -106,7 +106,7 @@
     "preview": false,
     "autoscroll": false,
     "element": "a calm miniature 3D world with a waterfall lake, office, airport and a premium miniature glass bottle factory",
-    "prompt": "Build a calm miniature real-time 3D world with Three.js and Vite, one quiet palette everywhere: white #EEF1F2, cool greys, navy #3F5368, sage greens, a touch of sand #D9B46F, under a pale misty sky with soft even light and ACES filmic tones. Places: a grey-blue lake with a tiered waterfall, felt-like rounded trees, palms and a slate-roofed cabin; a white office tower with a cutaway floor; an airport with realistic aircraft and vehicles; and a cutaway glass bottle factory with bevelled machines, rounded conveyor frames and robot arms, matte paint, clear glass and a baked soft contact shade. The line really runs: furnace, IS forming, annealing lehr, camera inspection, labeller, packing robot, palletiser, stretch wrapper and forklift loading trucks. One light pill-shaped bar at the bottom: the places, a divider, then the views of the place picked, navy for what is active. Four seasons, time of day, wind and weather, a cinematic tour, follow-a-bottle, a scroll journey and a camera drone. The camera rises over anything in its way. Each place loads when it is first entered, behind a blurred still."
+    "prompt": "Build a calm miniature real-time 3D world with Three.js and Vite, natural material colours everywhere: warm granite, sand, honey wood, slate, brushed steel, machine blue, fire-brick, safety yellow, dark grey floors, dark green trees and aqua water, never oversaturated, under a soft misty sky with soft even light and ACES filmic tones. Places: an aqua lake with a tiered waterfall, smooth rounded trees, palms and a slate-roofed cabin; a white office tower with a cutaway floor; an airport with realistic aircraft and vehicles; and a cutaway glass bottle factory with bevelled machines, rounded conveyor frames and robot arms, matte paint, clear glass and a baked soft contact shade. The line really runs: furnace, IS forming, annealing lehr, camera inspection, labeller, packing robot, palletiser, stretch wrapper and forklift loading trucks. One light pill-shaped bar at the bottom: the places, a divider, then the views of the place picked, navy for what is active. Four seasons, time of day, wind and weather, a cinematic tour, follow-a-bottle, a scroll journey and a camera drone. The camera rises over anything in its way. Each place loads when it is first entered, behind a blurred still."
   },
   {
     "slug": "wave-grid",

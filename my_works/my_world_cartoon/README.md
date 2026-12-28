@@ -1,6 +1,6 @@
 # My World (calm miniature)
 
-The same world as [`my_world`](../my_world) (lake and waterfall, office, airport, working glass factory), drawn as a calm miniature: white, cool greys, navy and sage under a pale misty sky, felt-like rounded trees, palms and a straw hut on the lake. Aircraft and vehicles are the realistic ones of `my_world`. It is a separate copy: nothing in it is shared with `my_world`, and saved settings are kept apart.
+The same world as [`my_world`](../my_world) (lake and waterfall, office, airport, working glass factory), drawn as a calm miniature: natural material colours (wood, stone, steel, painted metal) under a soft misty sky, smooth, naturally shaped trees, palms and a straw hut on the lake. Aircraft and vehicles are the realistic ones of `my_world`. It is a separate copy: nothing in it is shared with `my_world`, and saved settings are kept apart.
 
 "Lumen" is a fictional brand.
 
@@ -25,19 +25,32 @@ URL options: `?season=winter` (also `spring`, `summer`, `autumn`), `?time=18.5`,
 |---|---|
 | `src/toon.js` | The palette `P`, `plastic()` for a toy material, `paintAll()` which recolours every model, and the soft light round the edges |
 | `src/texgen.js`, `src/textures.js` | Flat painted textures: grass, sand, asphalt, floor, walls, roof |
-| `src/forest.js` | Ball trees, bell-shaped firs, bushes with flowers |
+| `blender/trees.py` | Models the spruces, broadleaf trees, birch and bush in Blender (`blender/trees.blend` is the result, to look at) |
+| `src/forest.js` | Plants those trees: their colours in each season, snow, wind, grass and flowers |
+| `blender/cabin.py` | Models the lake cabin in Blender: lapped planks, roof tiles, window frames, shutters, door, porch (`blender/cabin.blend` is the result, to look at) |
+| `blender/airport.py` | Models the airport terminal and the control tower (`blender/airport.blend`) |
+| `blender/machines.py` | Finer parts for the furnace, the forming machine and the robots (`blender/machines.blend`); `src/assets.js` joins them to the machines from `forma/` |
+| `blender/kit.py` | Bevelled boxes, pipes, bolts and glass used by those two |
+| `src/cabin.js` | Places the cabin: wood grain, snow, lit windows, lantern, flowers, footing stones |
 | `src/beach.js` | Palms with coconuts and the straw hut |
 | `src/clouds.js` | White ball clouds |
 | `src/vehicles.js` | Airport vehicles. `realPaint()` in `src/materials.js` leaves aircraft and vehicles their own colours |
 | `src/factory.js` | The building, with its three chimneys and their puffs of smoke |
-| `src/water-shaders.js` | Grey-blue water with a pale light net, foam and falls |
+| `src/water-shaders.js` | Aqua water with a pale light net, foam and falls |
 | `src/seasons.js` | Colours of each season, day and night |
 
 To change a colour everywhere, edit `P` in `src/toon.js`.
 
+To change the shape of the trees, edit `blender/trees.py`, then run it and compress the result (the same goes for `cabin`, for `machines`, which writes `machine_details`, and for `airport`, which writes `terminal` and `control_tower`):
+
+```bash
+blender -b --factory-startup --python blender/trees.py
+node scripts/compress-models.mjs trees
+```
+
 ## The factory look
 
-The glass factory has its own calmer style: a softly rounded industrial miniature, about 70 % neutral greys, 20 % blue and sage green, 10 % safety yellow, with filmic tones and little glow. The same light and filmic tones apply in every place.
+The glass factory has its own calmer style: a softly rounded industrial miniature, white housings, brushed steel, machine blue, fire-brick and safety yellow, with filmic tones and little glow. The same light and filmic tones apply in every place.
 
 | File | What it holds |
 |---|---|
