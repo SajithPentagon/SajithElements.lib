@@ -31,6 +31,7 @@ import { createBirds } from "./birds.js";
 import { createGlobalLight } from "./global-light.js";
 import { createCameraGuard } from "./camera-guard.js";
 import { CameraDirector } from "./camera.js";
+import { createWorldTour } from "./world-tour.js";
 import { createUI } from "./ui.js";
 import { createClouds, loadClouds } from "./clouds.js";
 import { installToon, paintAll, snowy } from "./toon.js";
@@ -358,11 +359,14 @@ async function boot() {
     })().catch((err) => console.error(err));
     return true;
   };
-  const ui = createUI({ enter, sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
+  const tour = createWorldTour({ camera, controls, director, guard, office, canvas });
+  const ui = createUI({ tour, enter, sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
   ui.setQualityValue(quality);
   // a camera drone: flies in on load, waits at the top right; click it to fly its camera
   const drone = createDrone({ scene, camera, controls, director, canvas, height, guard });
   scene.add(drone.root);
+  tour.onStart = () => { drone.root.visible = false; };
+  tour.onStop = () => { drone.root.visible = true; };
   for (const id of ["places", "views"]) $(id).addEventListener("click", () => { if (drone.active) drone.exit(); }, true);
 
   // double-click or double-tap: closer to what is there
@@ -429,7 +433,7 @@ async function boot() {
     firecopter.update(dt);
     office.update(dt);
     highlight.update(realT, dt);
-    if (!drone.active) { guard.before(); director.update(dt); controls.update(dt); guard.apply(dt, director.motion, director.mode === "follow"); }
+    if (!drone.active) { guard.before(); director.update(dt); tour.settle(dt); controls.update(dt); guard.apply(dt, director.motion, director.mode === "follow"); }
     drone.update(dt);
     ui.update(dt);
     falls.update(dt, true, tick2 % 2 === 1);       // the mirror and the shadows take turns, so that every frame costs the same
@@ -454,7 +458,7 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, zoom, sea, look, contact, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, tour, zoom, sea, look, contact, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
   // opening: start at the office tower and open it up to show the office floor; the locations bar goes
   // anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)

@@ -5,7 +5,7 @@ import { SECTIONS, BUILDING, OFFICE, FOREST, ISLAND, POND } from "./layout.js";
 import { coast } from "./coast.js";
 const $ = (id) => document.getElementById(id);
 
-export function createUI({ enter = () => false, sim, director, factory, setQuality, canvas, seasons, airport, office, views }) {
+export function createUI({ tour, enter = () => false, sim, director, factory, setQuality, canvas, seasons, airport, office, views }) {
   // ---- section navigator
   const nav = $("sections");
   nav.innerHTML = "";
@@ -300,10 +300,47 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
   });
   syncHour(seasons.hour); syncWind(seasons.wind); syncWeather(seasons.weather); syncRainLabel(seasons.name);
 
+  // ---- Virtual Tour: its button over the bar while the island is picked, its captions and section steps while it runs
+  const tourBtn = $("tour-btn"), hud = $("tour-hud"), steps = $("tour-steps"), cap = $("tour-cap"), pauseBtn = $("tour-pause");
+  steps.innerHTML = tour.CHAPTERS.map((c, i) => `<button data-step="${i}" title="${c.name}"><span data-short="${c.short ?? c.name}">${c.name}</span><i><u></u></i></button>`).join("");
+  const fills = [...steps.querySelectorAll("u")];
+  const startTour = (from = 0) => {
+    if (enter("island", () => startTour(from))) return;                         // everything it flies over has to be there
+    setModeButtons(null);
+    document.querySelectorAll(".seat-card").forEach((c) => { c.hidden = true; });
+    tour.start(from);
+  };
+  const syncTour = () => { pauseBtn.innerHTML = tour.paused ? ICON_PLAY : ICON_PAUSE; pauseBtn.setAttribute("aria-label", tour.paused ? "Go on with the tour" : "Pause the tour"); };
+  const pauseTour = () => { tour.pause(); syncTour(); };
+  tour.ui = {
+    start() { hud.hidden = false; document.body.classList.add("touring"); syncTour(); },
+    stop() {
+      hud.hidden = true; document.body.classList.remove("touring");
+      siteAcc = 1;                                                              // the bar shows at once where it ended
+    },
+    chapter(i) {
+      $("tour-name").textContent = tour.CHAPTERS[i].name;
+      [...steps.children].forEach((b, k) => { b.classList.toggle("active", k === i); fills[k].style.transform = `scaleX(${k < i ? 1 : 0})`; });
+      steps.children[i].setAttribute("aria-current", "step");
+      for (const b of steps.children) if (b !== steps.children[i]) b.removeAttribute("aria-current");
+    },
+    text(s) {
+      $("tour-text").textContent = s;
+      cap.classList.remove("in"); void cap.offsetWidth; cap.classList.add("in");
+    },
+    progress(i, k) { fills[i].style.transform = `scaleX(${k.toFixed(3)})`; },
+  };
+  tourBtn.addEventListener("click", () => startTour());
+  pauseBtn.addEventListener("click", pauseTour);
+  $("tour-end").addEventListener("click", () => tour.stop());
+  steps.addEventListener("click", (e) => { const b = e.target.closest("button[data-step]"); if (b) startTour(+b.dataset.step); });
+
   // ---- keyboard
   window.addEventListener("keydown", (e) => {
     if (e.target.closest?.("input, select, textarea")) return;
-    if (e.code === "Space") { e.preventDefault(); sim.paused = !sim.paused; syncPlay(); }
+    if (tour.active && (e.code === "Space" || e.key === "Escape")) { e.preventDefault(); if (e.code === "Space") pauseTour(); else tour.stop(); }
+    else if (e.key === "v" || e.key === "V") startTour();
+    else if (e.code === "Space") { e.preventDefault(); sim.paused = !sim.paused; syncPlay(); }
     else if (e.key === "f" || e.key === "F") toggleFullscreen();
     else if (e.key === "o" || e.key === "O" || e.key === "Escape") setMode("overview");
     else if (e.key === "a" || e.key === "A") goSite("airport");
@@ -326,11 +363,12 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     goSite,
     onSpot,
     intro,
+    startTour,
     setQualityValue(v) { quality.value = v; },
     update(dt) {
       acc += dt;
       siteAcc += dt;
-      if (siteAcc > 0.3) {
+      if (siteAcc > 0.3 && !tour.active) {
         siteAcc = 0;
         // highlight the place being looked at: the one picked, until the view wanders off to the other site
         const t = director.controls.target, site = coast(t.x, t.z) < 24 || t.distanceTo(director.camera.position) > 520 ? "island" : office.at(t) ? "office" : Math.hypot(t.x - POND.x, t.z - POND.z) < 125 ? "forest" : t.x > 95 ? "airport" : "factory";
@@ -343,6 +381,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
         }
         for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === group(place));
         renderViews(group(place));
+        tourBtn.hidden = group(place) !== "island";
         // the bottle line's stats, sections and bottle camera modes only belong to the factory
         document.body.classList.toggle("at-airport", place !== "factory");
         if (director.mode === "airport" && group(place) === "airport") $("info-title").textContent = airport.status.text;

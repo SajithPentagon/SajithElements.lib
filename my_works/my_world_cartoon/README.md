@@ -48,6 +48,7 @@ URL options: `?season=winter` (also `spring`, `summer`, `autumn`), `?time=18.5`,
 | `src/coast.js` | The outline of the island (`OUTLINE`), the level of the sea, and where the roads end |
 | `src/sea.js` | The sea with its swell and surf, the rocks along the coast, the landings |
 | `src/zoom.js` | Double-click or double-tap: finds what is there and flies the camera closer |
+| `src/world-tour.js` | The Virtual Tour: every shot of it is a line in `CHAPTERS` (camera, target, seconds, caption); `PACE` sets how fast it goes |
 | `src/factory.js` | The building, with its three smoking chimneys |
 | `src/water-shaders.js` | Aqua water with a pale light net, foam and falls |
 | `src/seasons.js` | Colours of each season, day and night |
@@ -83,6 +84,7 @@ To change a factory colour everywhere, edit `S` in `src/studio.js`.
 | Section dock A–H (bottom) or keys `1`–`8` | Fly to a section, highlight its floor area and show its info panel |
 | On load | Opens on the lake and its waterfall, then the drone flies in to its corner. `?site=factory`, `office` or `airport` opens elsewhere. |
 | Lake (bottom bar) or `L` | Fly to the lake and waterfall: Overview, Falls, Aerial, River or Source pond |
+| Virtual Tour (button over the bar when the island is picked, or `V`) | One unbroken flight of about a minute and a half: down from the sky to the foot of the waterfall, up along it, then airport, office, factory and coast. The steps at the bottom jump to a section, `Space` pauses, `Esc` ends it; dragging or scrolling the view hands it back to you there. |
 | Overview (`O` / `Esc`) | Isometric overview |
 | Cinematic tour (`T`) | Looping tour of every section. Grabbing the view hands control back to you. |
 | Follow a bottle (`B`) | Follows one bottle, then its carton, its pallet and its truck. You can still orbit around it. |
