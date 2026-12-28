@@ -100,12 +100,12 @@ const TVS = [
   { x: 1839, y: 701.5, len: 122, face: "-y" }, { x: 1839, y: 731, len: 122, face: "+y" },   // Tokyo | Osaka
 ];
 const LABELS = [
-  ["Call Center Room", 125, 125, 1, 0, 1], ["Claims Call Center Side", 355, 128, 0.85, 0, 1], ["Dry Pantry", 612, 92, 1, 0, 0],
-  ["Hiroshima", 845, 140, 1, 0, 1], ["Kawasaki", 1075, 140, 1, 0, 1], ["Building Pantry", 1292, 190, 1, 0, 0], ["Pantry", 1757, 255, 1.2, 0, 0],
+  ["Call Center Room", 125, 125, 1, 0, 1], ["Claims Call Center Side", 355, 128, 0.85, 0, 1], ["Dry Pantry", 612, 92, 1, 0, 1],
+  ["Hiroshima", 845, 140, 1, 0, 1], ["Kawasaki", 1075, 140, 1, 0, 1], ["Building Pantry", 1292, 190, 1, 0, 1], ["Pantry", 1757, 255, 1.2, 0, 1],
   ["Server Store", 542, 215, 0.8, 0, 1], ["HR Desk", 1110, 312, 0.9, 0, 1], ["Server Room", 1795, 388, 1, 0, 1], ["Tokyo", 1741, 574, 1.2, 0, 1],
-  ["Osaka", 1742, 811, 1.2, 0, 1], ["Sapporo", 386, 706, 0.8, 0, 1], ["Reception", 1050, 625, 1, 0, 0], ["Lifts", 1309, 745, 1.3, WALL_H, 0],
-  ["Washrooms", 725, 1075, 0.9, 0, 1], ["Stairs down", 570, 478, 0.6, 0, 0], ["Stairs down", 850, 478, 0.6, 0, 0], ["Fire stairs", 522, 1014, 0.55, 0, 0], ["Store", 912, 890, 0.8, 0, 1], ["POD 1 PAX", 1421, 985, 0.7, 0, 1], ["Standing Desk", 1652, 1085, 0.9, 0, 1],
-  ["Senior Managers", 215, 1043, 0.9, 0, 1], ["GM Room", 120, 1268, 1, 0, 1], ["AGM Room", 321, 1300, 1, 0, 1], ["Reception Waiting Area", 1219, 1215, 0.8, 0, 0],
+  ["Osaka", 1742, 811, 1.2, 0, 1], ["Sapporo", 386, 706, 0.8, 0, 1], ["Reception", 1050, 625, 1, 0, 1], ["Lifts", 1309, 745, 1.3, WALL_H, 0],
+  ["Washrooms", 725, 1075, 0.9, 0, 1], ["Stairs down", 570, 478, 0.6, 0, 1], ["Stairs down", 850, 478, 0.6, 0, 1], ["Fire stairs", 522, 1014, 0.55, 0, 1], ["Store", 912, 890, 0.8, 0, 1], ["POD 1 PAX", 1421, 985, 0.7, 0, 1], ["Standing Desk", 1652, 1085, 0.9, 0, 1],
+  ["Senior Managers", 215, 1043, 0.9, 0, 1], ["GM Room", 120, 1268, 1, 0, 1], ["AGM Room", 321, 1300, 1, 0, 1], ["Reception Waiting Area", 1219, 1215, 0.8, 0, 1],
   ["POD 2-4 PAX", 1328, 1354, 0.7, 0, 1], ["HR Room", 1760, 1300, 1, 0, 1], ["Cupboards", 406, 585, 0.6, 2.0, 0], ["Cupboards", 1400, 630, 0.6, 2.0, 0],
 ];
 
@@ -465,8 +465,8 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     const g = holedGeo(CX - W / 2, CZ - D / 2, CX + W / 2, CZ + D / 2, WELLS, 0.01);
     const m = new THREE.Mesh(g, M.carpet); m.receiveShadow = true; floor.add(m);
     const zoneMat = {
-      meet: M.carpet, tile: std({ color: 0xe4ebdf, roughness: 0.5 }, "floor"), server: std({ color: 0x5a6066, roughness: 0.6 }, "floor"),
-      stone: std({ color: 0xe8e4dc, roughness: 0.45 }, "floor"), corridor: M.carpet, exec: M.carpet,
+      meet: M.carpet, tile: std({ color: 0x505356, roughness: 0.5 }, "floor"), server: std({ color: 0x5a6066, roughness: 0.6 }, "floor"),
+      stone: std({ color: 0x55575a, roughness: 0.45 }, "floor"), corridor: M.carpet, exec: M.carpet,
     };
     const byKind = {};
     for (const [x0, y0, x1, y1, k] of ZONES) {
@@ -578,7 +578,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     }
     merged(steps, std({ color: 0xcfcdc7, roughness: 0.85 }, "concrete"), floor);
     merged(liner, M.wall, floor);
-    merged(base, std({ color: 0xbdb9b1, roughness: 0.8 }, "floor"), floor, { cast: false });
+    merged(base, std({ color: 0x505356, roughness: 0.8 }, "floor"), floor, { cast: false });
     merged(rails, M.leg, floor);
   }
 

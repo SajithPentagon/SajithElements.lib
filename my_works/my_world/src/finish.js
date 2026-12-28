@@ -18,11 +18,11 @@ const FINISH = {
   // cladding and roofs
   hangar_cladding: [0x9aa2a8, 0.5, 0.4, "paint"], roof_white: [0xb9bcbc, 0.6, 0.15, "paint"], bridge_white: [0xc9cac6, 0.5, 0.2, "paint"], cabin_white: [0xdededa, 0.55, 0, "paint"], office_panel: [0xb7bab9, 0.48, 0.3, "paint"], office_plant: [0x9ea4a7, 0.5, 0.45, "paint"], office_sign: [0x1c2a3f, 0.4, 0.2, null],
   // mineral
-  terminal_concrete: [0xb5b0a5, 0.85, 0, "concrete"], tower_concrete: [0xbab5aa, 0.85, 0, "concrete"], concrete_plinth: [0x8f8e88, 0.9, 0, "concrete"], hangar_floor: [0x83847f, 0.55, 0, "floor"], office_deck: [0x7f8180, 0.95, 0, "concrete"], office_walk: [0x8d8c87, 0.9, 0, "concrete"], refractory: [0xa88a6c, 0.92, 0, "refractory"],
+  terminal_concrete: [0xb5b0a5, 0.85, 0, "concrete"], tower_concrete: [0xbab5aa, 0.85, 0, "concrete"], concrete_plinth: [0x8f8e88, 0.9, 0, "concrete"], hangar_floor: [0x46484b, 0.55, 0, "floor"], office_deck: [0x7f8180, 0.95, 0, "concrete"], office_walk: [0x8d8c87, 0.9, 0, "concrete"], refractory: [0xa88a6c, 0.92, 0, "refractory"],
   coast_pave: [0x8f887b, 0.88, 0, "concrete"], coast_border: [0xa39d90, 0.85, 0, "concrete"], coast_wall: [0x787267, 0.93, 0, "concrete"], coast_step: [0x99917f, 0.88, 0, "concrete"], coast_mortar: [0x625c52, 0.97, 0, "concrete"],
   chimney_stone: [0x7d766c, 0.93, 0, "concrete"], chimney_mortar: [0x6d675f, 0.97, 0, "concrete"], chimney_pot: [0x96583c, 0.8, 0, "concrete"],
   // rooms
-  hall_floor: [0x8a8984, 0.28, 0, "floor"], hall_joint: [0x5f5e5a, 0.7, 0, null], hall_mat: [0x232528, 1, 0, "rubber"], office_matt: [0x232528, 1, 0, "rubber"], hall_wall: [0xd8d3c8, 0.85, 0, null], hall_wood: [0x8b6440, 0.5, 0, "wood"], hall_seat: [0x2b3744, 0.8, 0, null],
+  hall_floor: [0x45474a, 0.62, 0, "floor"], hall_joint: [0x2b2c2e, 0.7, 0, null], hall_mat: [0x232528, 1, 0, "rubber"], office_matt: [0x232528, 1, 0, "rubber"], hall_wall: [0xd8d3c8, 0.85, 0, null], hall_wood: [0x8b6440, 0.5, 0, "wood"], hall_seat: [0x2b3744, 0.8, 0, null],
   hall_leaf: [0x3c5c2c, 0.65, 0, null], hall_rug: [0x6d7072, 1, 0, null], hall_cushion: [0xb3a386, 0.95, 0, null], hall_picture: [0x6f8388, 0.7, 0, null],
   // rubber, card, wood
   tyre: [0x141416, 0.88, 0, "rubber"], rubber_dark: [0x18181a, 0.85, 0, "rubber"], belt_rubber: [0x1c1d1f, 0.75, 0, "rubber"], kraft: [0xa88054, 0.88, 0, "paper"], carton_print: [0x22335a, 0.75, 0, null],

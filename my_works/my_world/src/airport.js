@@ -256,7 +256,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const asphalt = mats.asphalt;
   const runwayMat = asphalt.clone();
   runwayMat.color = asphalt.color.clone().multiplyScalar(0.78);
-  const concrete = new THREE.MeshStandardMaterial({ color: 0x9f9e99, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x4c4e51, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   applySurface(concrete, "paving", mats.detailTex);
   const worn = concrete.onBeforeCompile;
   concrete.onBeforeCompile = (sh) => {               // cast in bays of six metres: sealed joints, and no two bays quite the same grey

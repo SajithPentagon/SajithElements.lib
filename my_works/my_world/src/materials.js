@@ -200,7 +200,7 @@ export function createMaterials(tex, labelMap, hq) {
   sf.asphalt.repeat(60, 60);
   sf.slats.repeat(1, 2.1);
   const m = {
-    floor: std({ ...sf.floor.props(0.5), color: 0xf2f2f2, roughness: 1.0, metalness: 0.0 }),
+    floor: std({ ...sf.floor.props(0.5), color: 0x66686b, roughness: 1.0, metalness: 0.0 }),
     slab: std({ ...sf.precast.props(0.8), color: 0xd8d8d8, roughness: 1.0 }),
     asphalt: std({ ...sf.asphalt.props(0.6), color: 0xffffff, roughness: 1.0 }),
     apron: std({ color: 0xa9adb2, roughness: 0.9 }),
