@@ -162,7 +162,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
   // ---- views row: under the places, the views of the place picked
   const viewsNav = $("views");
   const VIEWS = {
-    island: [["island", "Whole island"], ["shore", "Landing"], ["cape", "River mouth"]],
+    island: [["island", "Overview"], ["shore", "Landing"], ["cape", "River mouth"]],
     forest: [["forest", "Overview"], ["falls", "Falls"], ["aerial", "Aerial"], ["river", "River"], ["source", "Source pond"]],
     office: [["office", "Office floor"], ["tower", "Tower"], ["lobby", "Lobby"]],
     airport: [["airport", "Overview"], ["terminal", "Terminal"], ["hall", "Terminal hall"], ["runway", "Runway"], ["hangars", "Hangars"], ["helipads", "Helipads"]],

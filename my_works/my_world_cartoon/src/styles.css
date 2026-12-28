@@ -385,7 +385,7 @@ body.drone-mode #scene:active { cursor: grabbing; }
 /* four places on a phone: tighter buttons so the bar fits without scrolling */
 @media (max-width: 480px) {
   body.minimal .places { gap: 0; padding: 4px; }
-  body.minimal .places button { padding: 0 8px; gap: 5px; font-size: 12px; }
+  body.minimal .places button { padding: 0 7px; gap: 5px; font-size: 12px; min-width: 34px; }
   body.minimal .places button svg { width: 16px; height: 16px; }
 }
 
@@ -427,13 +427,16 @@ html, body { background: #d3dadd; }
 .bar { left: 50%; bottom: var(--gap); transform: translateX(-50%); display: flex; align-items: center; padding: 6px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gap)); }
 body.minimal .places, body.minimal .views { position: static; transform: none; padding: 0; max-width: none; }
 body.minimal .places { flex: none; }
-body.minimal .views { flex: 0 1 auto; gap: 2px; min-width: 0; margin-left: 10px; padding-left: 10px; border-left: 1px solid rgba(43, 57, 70, 0.28); border-radius: 0; }
+body.minimal .views { flex: 0 1 auto; gap: 2px; min-width: 0; margin-left: 10px; padding: 0 4px; border-radius: 999px; background: #33465a; }
 body.minimal .views:empty { display: none; }
 .places button, .views button { font-weight: 700; }
 .places button[data-place="factory"] { margin-left: 0; }
 .places button[data-place="factory"]::before { display: none; }
 .places button.active { background: #3f5368; color: #fff; }
-.views button.active { background: #c6d0d8; color: #2b3946; box-shadow: none; }
+/* the camera angles: light text on a dark strip */
+.views button { color: #dbe6ee; }
+.views button:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.views button.active { background: rgba(255, 255, 255, 0.22); color: #fff; box-shadow: none; }
 body.drone-mode .bar { display: none !important; }
 @media (min-width: 901px) and (max-width: 1840px) {
   body.minimal .places button { padding: 0 11px 0 9px; gap: 6px; font-size: 12.5px; }
@@ -441,9 +444,16 @@ body.drone-mode .bar { display: none !important; }
 }
 @media (max-width: 900px) {
   .bar { left: var(--gap); right: var(--gap); transform: none; flex-direction: column; border-radius: 26px; gap: 4px; }
-  body.minimal .places { justify-content: center; max-width: 100%; }
-  body.minimal .views { order: 1; margin: 0; padding: 4px 0 0; border-left: 0; border-top: 1px solid rgba(43, 57, 70, 0.16); max-width: 100%; }
+  body.minimal .places { justify-content: safe center; max-width: 100%; }
+  body.minimal .views { order: 1; margin: 0; padding: 0 4px; max-width: 100%; }
   body.minimal .views button { height: 36px; }
+}
+/* phones: the places are icons only, the camera angles keep their text */
+@media (max-width: 900px) {
+  body.minimal .places { gap: 8px; }
+  body.minimal .places button { width: 54px; height: 42px; padding: 0; }
+  body.minimal .places button span { display: none !important; }
+  body.minimal .places button svg { width: 22px; height: 22px; }
 }
 /* more views than fit: the row scrolls, its end fades */
 @media (max-width: 1840px) { body.minimal .views:has(> :nth-child(7)) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); padding-right: 26px; } }
