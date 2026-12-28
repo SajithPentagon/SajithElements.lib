@@ -1,7 +1,7 @@
 // Rounds the edges of a Sculta source before it is built: every box gets a bevel in proportion to its thinnest side, every
 // larger cylinder a soft rim. Boxes that are only used to cut are left alone, and so is anything thinner than 2.4 cm.
 const AIRPORT = /^(hangar|terminal|jet_bridge|control_tower|radar_mast|radar_antenna|guard_cabin|boom_base|boom_arm|runway_light|taxi_sign|windsock|fence_post|flood_mast)$/;
-export const softens = (name) => !AIRPORT.test(name) && !/^(bottle|fan_blades|label_roll)$/.test(name);
+export const softens = (name) => !AIRPORT.test(name) && !/^(bottle|fan_blades|label_roll|wheel|(car|truck)_.*|forklift.*)$/.test(name);
 
 const close = (s, i) => { let d = 0; for (; i < s.length; i++) { if (s[i] === "(" || s[i] === "[") d++; else if (s[i] === ")" || s[i] === "]") { if (!--d) return i; } } return -1; };
 const split = (s) => { const out = []; let d = 0, a = 0; for (let i = 0; i < s.length; i++) { if ("([".includes(s[i])) d++; else if (")]".includes(s[i])) d--; else if (s[i] === "," && !d) { out.push(s.slice(a, i).trim()); a = i + 1; } } out.push(s.slice(a).trim()); return out; };

@@ -15,10 +15,10 @@ const V = new THREE.Vector3(), V2 = new THREE.Vector3(), Q = new THREE.Quaternio
 
 function buildModel() {
   const g = new THREE.Group();
-  const shell = new THREE.MeshStandardMaterial({ color: 0xff8a2b, roughness: 0.35 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0xfbf8f4, roughness: 0.4 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x2b5fae, roughness: 0.12 });
-  const prop = new THREE.MeshStandardMaterial({ color: 0x3f9bea, roughness: 0.4 });
+  const shell = new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 0.35 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3b4650, roughness: 0.4 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1f2a33, roughness: 0.12 });
+  const prop = new THREE.MeshStandardMaterial({ color: 0xe3e8eb, roughness: 0.4 });
   const blur = new THREE.MeshBasicMaterial({ color: 0x9aa4ad, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
   const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   // body: a rounded shell over a dark chassis, the front (-z) carries the camera

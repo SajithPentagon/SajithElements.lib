@@ -15,13 +15,7 @@ const LAYER = 10;                                        // the lights are on th
 const AMOUNT = 1.5;                                      // the later bounces, which are not followed
 
 const PARS = /* glsl */ `
-uniform sampler2D uGiMap; uniform vec3 uGiLight; uniform vec4 uGiHouse[2]; uniform vec2 uGiRoof; uniform float uLook;
-`;
-// seen from the factory, the land around it steps back (studio.js)
-const CALM = /* glsl */ `
-#ifndef STUDIO
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 0.46) * 0.9, uLook);
-#endif
+uniform sampler2D uGiMap; uniform vec3 uGiLight; uniform vec4 uGiHouse[2]; uniform vec2 uGiRoof;
 `;
 const LIT = /* glsl */ `#include <lights_fragment_begin>
 #if defined( RE_IndirectDiffuse )
@@ -66,8 +60,7 @@ export function createGlobalLight({ scene, renderer, sun, hemi, fill, reveal, ro
           prev.call(m, sh, r);
           Object.assign(sh.uniforms, u, LOOK);
           if (m.userData.studio) sh.fragmentShader = "#define STUDIO\n" + sh.fragmentShader;
-          sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>" + PARS).replace("#include <lights_fragment_begin>", LIT)
-            .replace(/#include <lights_(physical|lambert)_fragment>/, (t) => CALM + t);
+          sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>" + PARS).replace("#include <lights_fragment_begin>", LIT);
         };
         m.customProgramCacheKey = () => key + "|gi" + (m.userData.studio ? "s" : "");
       }

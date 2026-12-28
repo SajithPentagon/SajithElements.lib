@@ -397,21 +397,54 @@ body.drone-mode #scene:active { cursor: grabbing; }
 @keyframes veil-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .veil-ring { animation-duration: 3s; } }
 
-/* ---------- cartoon look: sky-blue loader, chunky white and orange controls ---------- */
-#loader { background: linear-gradient(#2fb0dc, #9be3ea); }
-#loader .loader-title { font-size: 34px; font-weight: 700; letter-spacing: 0; }
-#loader .loader-title b { font-weight: 800; color: #fff3b8; }
-#loader .loader-bar { height: 16px; border-radius: 99px; background: rgba(255, 255, 255, 0.45); padding: 3px; }
-#loader .loader-bar span { border-radius: 99px; background: #ff8a2b; }
-.ld-foot { color: #fff; font-weight: 600; }
-.places button, .views button { font-weight: 700; }
-.places button.active, .views button.active { background: #ff8a2b; color: #fff; box-shadow: inset 0 -3px 0 rgba(170, 70, 0, 0.35); text-shadow: 0 1px 1px rgba(120, 50, 0, 0.35); }
-.seasons button.active, .seg button.active { background: #ffd23c; color: #4a3a00; }
-#veil { background: rgba(70, 170, 220, 0.30); }
-.veil-ring { width: 26px; height: 26px; border-width: 4px; border-top-color: #ff8a2b; }
-.veil-box { font-weight: 700; }
+/* ---------- the calm look: light bars, dark ink, navy for what is picked ---------- */
+:root { --fg: #2b3946; --fg-2: #2b3946; --muted: rgba(43, 57, 70, 0.62); --glass-2: rgba(60, 82, 102, 0.09); --glass-3: #c6d0d8; --edge: rgba(43, 57, 70, 0.14); --solid: #3f5368; --ink: #fff; --hot: #b98a4e; --ok: #6d9a7c; }
+html, body { background: #d3dadd; }
+.glass { background: rgba(244, 246, 247, 0.95); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: none; box-shadow: 0 1px 2px rgba(43, 57, 70, 0.12), 0 10px 28px rgba(43, 57, 70, 0.18); }
+.glass::before { display: none; }
+@media (hover: hover) { .glass:hover { box-shadow: 0 1px 2px rgba(43, 57, 70, 0.14), 0 12px 32px rgba(43, 57, 70, 0.22); } }
+#loader { background: linear-gradient(#d7dee1, #eef1f2); }
+#loader .loader-title { font-size: 34px; font-weight: 600; letter-spacing: 0; color: #2f4153; }
+#loader .loader-title b { font-weight: 800; color: inherit; }
+#loader .loader-bar { height: 10px; border-radius: 99px; background: rgba(63, 83, 104, 0.16); padding: 2px; }
+#loader .loader-bar span { border-radius: 99px; background: #3f5368; }
 #loader .loader-inner { width: min(420px, 84vw); }
-.ld-foot { gap: 16px; }
 #loader .loader-step { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
-.glass { background: rgba(47, 107, 205, 0.80); border: 2px solid rgba(255, 255, 255, 0.85); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 4px 0 rgba(24, 58, 130, 0.35), 0 12px 26px rgba(20, 50, 110, 0.22); }
-.glass::before { background: linear-gradient(rgba(255, 255, 255, 0.22), transparent 48%); }
+.ld-foot { gap: 16px; color: #4a5b6a; font-weight: 600; }
+#veil { background: rgba(222, 228, 231, 0.42); }
+.veil-ring { width: 26px; height: 26px; border-width: 4px; border-color: rgba(63, 83, 104, 0.2); border-top-color: #3f5368; }
+.veil-box { font-weight: 700; color: #2f4153; text-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
+.seasons button.active, .seg button.active, .modes button.active { background: #3f5368; color: #fff; }
+.env-more, .env-panel, .tiles, .info li + li { border-color: var(--edge); }
+.seg, .tile, .info ul, .journey-track { background: rgba(60, 82, 102, 0.08); border-color: var(--edge); }
+#speed, .range { border: 1px solid var(--edge); }
+.play:hover { background: #4d647b; }
+.seat-card .sc-badge.free { background: #7fa58b; } .seat-card .sc-badge.taken { background: #b97f74; }
+.seat-card .sc-status.free { background: rgba(127, 165, 139, 0.2); color: #456b52; } .seat-card .sc-status.taken { background: rgba(185, 127, 116, 0.18); color: #8d5046; }
+.drone-tip { background: #3f5368; color: #fff; border: 2px solid #fff; height: 36px; padding: 0 14px 0 12px; font-weight: 700; }
+.drone-tip:hover { background: #4d647b; color: #fff; }
+/* one bar at the bottom */
+.bar { left: 50%; bottom: var(--gap); transform: translateX(-50%); display: flex; align-items: center; padding: 6px; border-radius: 999px; max-width: calc(100vw - 2 * var(--gap)); }
+body.minimal .places, body.minimal .views { position: static; transform: none; padding: 0; max-width: none; }
+body.minimal .places { flex: none; }
+body.minimal .views { flex: 0 1 auto; gap: 2px; min-width: 0; margin-left: 10px; padding-left: 10px; border-left: 1px solid rgba(43, 57, 70, 0.28); border-radius: 0; }
+body.minimal .views:empty { display: none; }
+.places button, .views button { font-weight: 700; }
+.places button[data-place="factory"] { margin-left: 0; }
+.places button[data-place="factory"]::before { display: none; }
+.places button.active { background: #3f5368; color: #fff; }
+.views button.active { background: #c6d0d8; color: #2b3946; box-shadow: none; }
+body.drone-mode .bar { display: none !important; }
+@media (min-width: 901px) and (max-width: 1840px) {
+  body.minimal .places button { padding: 0 11px 0 9px; gap: 6px; font-size: 12.5px; }
+  body.minimal .views { gap: 0; } body.minimal .views button { padding: 0 9px; font-size: 12px; }
+}
+@media (max-width: 900px) {
+  .bar { left: var(--gap); right: var(--gap); transform: none; flex-direction: column; border-radius: 26px; gap: 4px; }
+  body.minimal .places { justify-content: center; max-width: 100%; }
+  body.minimal .views { order: 1; margin: 0; padding: 4px 0 0; border-left: 0; border-top: 1px solid rgba(43, 57, 70, 0.16); max-width: 100%; }
+  body.minimal .views button { height: 36px; }
+}
+/* more views than fit: the row scrolls, its end fades */
+@media (max-width: 1840px) { body.minimal .views:has(> :nth-child(7)) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); padding-right: 26px; } }
+@media (max-width: 600px) { .drone-tip { height: 30px; padding: 0 9px 0 7px; font-size: 11px; gap: 5px; } }

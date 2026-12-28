@@ -51,11 +51,11 @@ const ribs = (a, b, c, n) => draw(256, (g, S) => {
 });
 
 export const SURFACES = {
-  floor: () => panels("#f1f2f3", "#e0e4e6", "#eeeff1", 6, 6, 0.006),
+  floor: () => panels("#666d73", "#575e64", "#697076", 6, 6, 0.006),
   cladding: () => ribs("#dfe3e5", "#e4e8e9", "#cfd5d8", 6),
   roof: () => ribs("#b7c2c8", "#c1cbd0", "#a4b0b7", 3),
   precast: () => panels("#cdd3d6", "#bcc4c8", "#d1d7da", 2, 2, 0.012),
-  asphalt: () => { const n = noise(5); return set(pixels(256, (u, v, o) => { const k = smooth(0.35, 0.65, n(u, v, 4)) * 0.035; o[0] = 0.46 + k; o[1] = 0.5 + k; o[2] = 0.66 + k; })); },
+  asphalt: () => { const n = noise(5); return set(pixels(256, (u, v, o) => { const k = smooth(0.35, 0.65, n(u, v, 4)) * 0.035; o[0] = 0.345 + k; o[1] = 0.36 + k; o[2] = 0.38 + k; })); },
   grating: () => draw(64, (g, S) => { g.fillStyle = "#aab6bd"; g.fillRect(0, 0, S, S); g.fillStyle = "#7b8991"; for (let y = 6; y < S; y += 16) g.fillRect(6, y, S - 12, 7); }),
   chain: () => draw(64, (g, S) => { g.fillStyle = "#3b464e"; g.fillRect(0, 0, S, S); g.fillStyle = "#465159"; g.fillRect(0, 0, S, 12); g.fillRect(0, 32, S, 12); }),
   slats: () => draw(64, (g, S) => { g.fillStyle = "#e3e7e9"; g.fillRect(0, 0, S, S); g.fillStyle = "#d3d9dc"; g.fillRect(0, 0, S, S / 2); }),

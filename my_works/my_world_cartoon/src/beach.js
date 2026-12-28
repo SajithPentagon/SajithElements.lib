@@ -21,11 +21,11 @@ function palm(seed) {
 export function createBeach({ y: Y, height, snowy }) {
   const root = new THREE.Group(), r = rng(808), kinds = [palm(3), palm(8)];
   root.name = "beach";
-  const leaf = foliageMaterial({ sway: 0.02, kind: "flower", fuzz: 0, side: THREE.DoubleSide }), bark = plastic(0xd18a4c, 0.7, { vertexColors: true }), nut = plastic(P.orange, 0.36);
+  const leaf = foliageMaterial({ sway: 0.02, kind: "flower", fuzz: 0, side: THREE.DoubleSide }), bark = plastic(0x9d8c78, 0.7, { vertexColors: true }), nut = plastic(P.woodDark, 0.36);
   const sets = kinds.map((k) => ({ leaves: new Batch(k.leaves, leaf, { shadow: true }), stem: new Batch(k.stem, bark, { shadow: true }), nuts: new Batch(k.nuts, nut, { shadow: true }) }));
   PALMS.forEach(([x, z, h, turn], i) => {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, Y + height(x, z) - 0.15, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(h, h, h)), s = sets[i % 2];
-    s.leaves.add(m, new THREE.Color().setHSL(0.275 + r() * 0.03, 0.72, 0.31 + r() * 0.05)); s.stem.add(m, null); s.nuts.add(m, null);
+    s.leaves.add(m, new THREE.Color().setHSL(0.275 + r() * 0.03, 0.20, 0.38 + r() * 0.05)); s.stem.add(m, null); s.nuts.add(m, null);
   });
   for (const s of sets) for (const b of Object.values(s)) b.build(root);
 
@@ -46,7 +46,7 @@ export function createBeach({ y: Y, height, snowy }) {
   }
   for (const dz of [-0.12, 0.12]) rod(ridge, [-W - 0.55, 3.32, dz], [W + 0.55, 3.32, dz], 0.1);
   for (const x of [-1.2, 0, 1.2]) rod(ridge, [x, 3.42, -0.2], [x, 3.42, 0.2], 0.07);
-  for (const [list, m] of [[wood, plastic(0xc98445, 0.55)], [straw, snowy(plastic(0xf0b95a, 0.8))], [ridge, plastic(0xffd98a, 0.6)]]) {
+  for (const [list, m] of [[wood, plastic(0xa8957b, 0.55)], [straw, snowy(plastic(0xcfc09e, 0.8))], [ridge, plastic(0xddd2b8, 0.6)]]) {
     const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = o.receiveShadow = true; hut.add(o);
   }
   hut.position.set(HUT.x, Y + height(HUT.x, HUT.z) + 0.05, HUT.z); hut.rotation.y = HUT.yaw; hut.scale.setScalar(HUT.size);

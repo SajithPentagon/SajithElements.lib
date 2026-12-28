@@ -1,19 +1,18 @@
 // The airport's ground vehicles, modelled in code: a baggage tractor, a covered baggage cart with its luggage, an
-// aviation fuel truck, an apron bus and four toy cars. Metres; forward is +x, the ground is y = 0, the origin is the middle.
+// aviation fuel truck and an apron bus. Metres; forward is +x, the ground is y = 0, the origin is the middle.
 // Each comes as one mesh per material, so pools and static instances of it stay cheap.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { P, plastic } from "./toon.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+const std = (color, roughness, metalness = 0, more = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more });
 const HALF = Math.PI / 2;
 
 /** Collects parts by material; build() merges them. */
-export class Kit {
+class Kit {
   constructor() { this.bins = new Map(); }
   add(mat, geo, x = 0, y = 0, z = 0) {
     const g = geo.index ? geo.toNonIndexed() : geo;
-    if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
     g.translate(x, y, z);
     if (!this.bins.has(mat)) this.bins.set(mat, []);
@@ -63,34 +62,14 @@ export class Kit {
 }
 
 function materials() {
-  const c = (color, rough = 0.4, more) => plastic(color, rough, more);
   return {
-    white: c(P.white), yellow: c(P.amber), blue: c(P.blue), grey: c(P.slate), dark: c(P.dark, 0.5), black: c(P.tyre, 0.6), tyre: c(P.tyre, 0.7), rim: c(P.white), steel: c(P.silver),
-    glass: c(0x3f86d8, 0.12, { envMapIntensity: 1.2 }), seat: c(P.navy, 0.6), canvas: c(P.orange, 0.55, { side: THREE.DoubleSide }), red: c(P.red),
-    lamp: c(0xffffff, 0.3, { emissive: 0xfff2d8, emissiveIntensity: 0.6 }), tail: c(P.red, 0.3, { emissive: 0xff2a1c, emissiveIntensity: 0.4 }), amber: c(P.amber, 0.3, { emissive: 0xff8a00, emissiveIntensity: 0.6 }),
-    bagA: c(P.blue), bagB: c(P.coral), bagC: c(P.yellow), bagD: c(P.teal),
-    paint: Object.assign(c(0xffffff, 0.3), { name: "car_paint" }),
+    white: std(0xf1f2f0, 0.32, 0.1), yellow: std(0xf2b41c, 0.38, 0.08), blue: std(0x1f4f8f, 0.35, 0.15), grey: std(0x8e959b, 0.5, 0.35),
+    dark: std(0x202327, 0.65, 0.2), black: std(0x101214, 0.8), tyre: std(0x17181a, 0.93), rim: std(0xb9bec3, 0.38, 0.75), steel: std(0xc4c9cd, 0.3, 0.85),
+    glass: std(0x4a6272, 0.06, 0.75, { envMapIntensity: 1.7 }), seat: std(0x2a2d31, 0.85), canvas: std(0x2d5a96, 0.9, 0, { side: THREE.DoubleSide }), red: std(0xb3221c, 0.4, 0.05),
+    lamp: std(0xffffff, 0.2, 0, { emissive: 0xfff2d8, emissiveIntensity: 0.7 }), tail: std(0x9c1410, 0.3, 0, { emissive: 0xff2a1c, emissiveIntensity: 0.5 }),
+    amber: std(0xffa51f, 0.3, 0, { emissive: 0xff8a00, emissiveIntensity: 0.9 }),
+    bagA: std(0x26415f, 0.7), bagB: std(0x7a2b2b, 0.7), bagC: std(0x5e5a50, 0.8), bagD: std(0x1d1f22, 0.6),
   };
-}
-
-/** Toy cars: a round body, a bubble of glass under a painted roof, fat wheels. The paint takes each car's own colour. */
-function car(M, name, { L, body = 0.62, cab, cabX = -0.1, cabH = 0.78, bed = false }) {
-  const k = new Kit(), W = 1.86, y0 = 0.34, top = y0 + body;
-  k.box(M.paint, 0, y0 + body / 2, 0, L, body, W, 0.27);
-  k.box(M.dark, 0, y0 + 0.08, 0, L * 0.98, 0.2, W * 0.96, 0.09);
-  k.box(M.glass, cabX, top + cabH / 2 - 0.12, 0, cab, cabH, W * 0.86, 0.26);
-  k.box(M.paint, cabX, top + cabH - 0.13, 0, cab * 0.8, 0.2, W * 0.8, 0.095);
-  for (const s of [-1, 1]) k.box(M.paint, cabX, top + cabH / 2 - 0.1, s * W * 0.405, 0.16, cabH * 0.86, 0.12, 0.05);                 // door posts
-  if (bed) { k.box(M.dark, -L * 0.3, top + 0.0, 0, L * 0.34, 0.1, W * 0.74, 0.04); for (const s of [-1, 1]) k.box(M.paint, -L * 0.3, top + 0.08, s * W * 0.43, L * 0.38, 0.26, 0.2, 0.09); k.box(M.paint, -L * 0.47, top + 0.08, 0, 0.2, 0.26, W * 0.9, 0.09); }
-  for (const x of [L * 0.31, -L * 0.31]) for (const s of [-1, 1]) {
-    k.add(M.tyre, new THREE.TorusGeometry(0.27, 0.15, 10, 20).scale(1, 1, 1.05), x, 0.42, s * (W / 2 - 0.1)); k.disc(M.rim, x, 0.42, s * (W / 2 - 0.06), 0.2, 0.16, "z", 16); k.disc(M.yellow, x, 0.42, s * (W / 2 + 0.01), 0.08, 0.06, "z", 12);
-  }
-  for (const s of [-1, 1]) {
-    k.disc(M.lamp, L / 2 - 0.03, y0 + body * 0.58, s * 0.6, 0.15, 0.1, "x", 18); k.disc(M.tail, -L / 2 + 0.03, y0 + body * 0.6, s * 0.62, 0.11, 0.1, "x", 14);
-    k.box(M.paint, cabX + cab * 0.42, top + 0.16, s * (W / 2 + 0.06), 0.16, 0.18, 0.16, 0.07);
-  }
-  k.box(M.white, L / 2, y0 + 0.14, 0, 0.16, 0.16, W * 0.82, 0.07); k.box(M.white, -L / 2, y0 + 0.14, 0, 0.16, 0.16, W * 0.82, 0.07);
-  return k.build(name);
 }
 
 /** Baggage tractor: a low heavy body, bonnet in front, an open cab under a roof on four posts. */
@@ -256,12 +235,8 @@ function bus(M) {
   return k.build("apron_bus");
 }
 
-/** { tug, baggage_cart, fuel_truck, apron_bus, car_sedan, car_hatch, car_suv, car_pickup } */
+/** { tug, baggage_cart, fuel_truck, apron_bus } */
 export function createVehicles() {
   const M = materials();
-  return {
-    tug: tractor(M), baggage_cart: cart(M), fuel_truck: fuelTruck(M), apron_bus: bus(M),
-    car_sedan: car(M, "car_sedan", { L: 4.3, cab: 2.3 }), car_hatch: car(M, "car_hatch", { L: 3.7, cab: 2.3, cabX: -0.35, cabH: 0.84 }),
-    car_suv: car(M, "car_suv", { L: 4.2, body: 0.74, cab: 2.8, cabX: -0.4, cabH: 0.84 }), car_pickup: car(M, "car_pickup", { L: 4.8, body: 0.7, cab: 1.55, cabX: 0.35, bed: true }),
-  };
+  return { tug: tractor(M), baggage_cart: cart(M), fuel_truck: fuelTruck(M), apron_bus: bus(M) };
 }

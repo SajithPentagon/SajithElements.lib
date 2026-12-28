@@ -61,7 +61,7 @@ varying vec2 vUv; varying vec3 vN, vW; varying float vUnder, vD, vTone;
 void main() {
   if (vUnder < 0.0) discard;
   vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(cameraPosition - vW), t = texture2D(tFish, vUv).rgb;
-  t = mix(vec3(1.0, 0.25, 0.015), vec3(1.0, 0.86, 0.66), smoothstep(0.32, 0.5, dot(t, vec3(0.33))));             // goldfish: orange backs, pale bellies
+  t = mix(vec3(0.527, 0.254, 0.125), vec3(0.807, 0.738, 0.631), smoothstep(0.32, 0.5, dot(t, vec3(0.33))));             // goldfish: orange backs, pale bellies
   float lit = 0.08 + 0.92 * uDay;
   // light that dances through the ripples
   float net = texture2D(tRipple, vW.xz * 0.3 + uTime * 0.03).b * texture2D(tRipple, vW.xz * 0.37 - uTime * 0.025).b * 4.0;

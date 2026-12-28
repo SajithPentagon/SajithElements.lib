@@ -89,7 +89,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;   // with the soft filter from lighting.js
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc9d3de);
+scene.background = new THREE.Color(0xc3ccd0);
 scene.fog = new THREE.Fog(0xc8d3d8, 110, 330);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(createEnvironmentScene(), 0, 0.1, 100, { size: 128 }).texture;
@@ -355,7 +355,7 @@ async function boot() {
     resize();
   });
 
-  // the nearer the factory, the calmer the picture: filmic tones, a little less sun and more even light, hardly any glow
+  // the calm picture, the same in every place: filmic tones, a little less sun and more even light, hardly any glow
   // the seasons write these only when something changes, so their value is kept and every frame scales that one, not its own result
   const kept = new Map();
   const scaled = (o, key, by) => {
@@ -365,8 +365,7 @@ async function boot() {
     o[key] = v.out = v.base * by;
   };
   const look = () => {
-    const k = 1 - THREE.MathUtils.smoothstep(Math.hypot(camera.position.x, camera.position.z), 115, 205);
-    LOOK.uLook.value = k;
+    const k = LOOK.uLook.value;
     scaled(renderer, "toneMappingExposure", 1 - 0.27 * k);
     scaled(sun, "intensity", 1 - 0.12 * k); scaled(scene, "environmentIntensity", 1 + 0.1 * k); scaled(hemi, "intensity", 1 - 0.18 * k);
     bloom.strength = (quality === "high" ? 0.3 : 0.25) * (1 - 0.6 * k);

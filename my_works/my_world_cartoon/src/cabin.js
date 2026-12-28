@@ -24,7 +24,7 @@ export function createCabin({ y, detailTex, snowy }) {
   root.position.set(CABIN.x, y, CABIN.z); root.rotation.y = CABIN.yaw; root.scale.setScalar(CABIN.size);
 
   const wood = (color, roughness = 0.6) => snowy(plastic(color, roughness, { vertexColors: true }));
-  const M = { wall: wood(0xdf9a52), trim: wood(0xfff0d2), deck: wood(0xeaaf63), roof: wood(0xf4743b), door: wood(0x35a7b8) };
+  const M = { wall: wood(0xb79f80), trim: wood(0xeceeed), deck: wood(0xbfa988), roof: wood(0x5b6b78), door: wood(0x4c6072) };
 
   // ---- boards: size along their own length, height, depth; every one a little lighter or darker
   const sets = new Map(), box = (l, h, d, tone = 0.12) => {
@@ -65,7 +65,7 @@ export function createCabin({ y, detailTex, snowy }) {
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) UP("trim", sx * W / 2, y0 + H / 2, sz * D / 2, H, 0.17, 0.17);
   // what shows between the boards and behind the windows
-  const inside = new THREE.Mesh(new THREE.BoxGeometry(W - 0.12, H, D - 0.12).translate(0, y0 + H / 2, 0), plastic(0x9a5f2c, 0.9));
+  const inside = new THREE.Mesh(new THREE.BoxGeometry(W - 0.12, H, D - 0.12).translate(0, y0 + H / 2, 0), plastic(0x857460, 0.9));
   root.add(inside);
 
   // ---- windows and door
@@ -180,8 +180,8 @@ export function createCabin({ y, detailTex, snowy }) {
   const px = 1.55, pzz = pz - 0.5, pot = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.18, 0.27], [0.21, 0.27], [0.21, 0.33], [0.17, 0.33], [0.16, 0.28], [0, 0.28]].map(([a, b]) => new THREE.Vector2(a, b)), 18).translate(px, FLOOR, pzz), plastic(0xff8a2b, 0.5));
   const leaf = [], bloom = [], ball = (s, x, y, z) => new THREE.IcosahedronGeometry(s, 0).scale(1, 0.75, 1).rotateY(r() * 6).translate(px + x, FLOOR + 0.4 + y, pzz + z);
   for (let i = 0; i < 34; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 0.23, y = 0.2 * (1 - (d / 0.23) ** 2) * (0.5 + r() * 0.6); leaf.push(ball(0.05 + r() * 0.025, Math.cos(a) * d, y, Math.sin(a) * d)); if (i % 2) bloom.push(ball(0.032 + r() * 0.014, Math.cos(a) * d * 1.08, y + 0.05, Math.sin(a) * d * 1.08)); }
-  const flowers = new THREE.Mesh(mergeGeometries(bloom), plastic(0xff5f7e, 0.6));
-  const green = new THREE.Mesh(mergeGeometries(leaf), plastic(0x5fc043, 0.7));
+  const flowers = new THREE.Mesh(mergeGeometries(bloom), plastic(0xd8c2bd, 0.6));
+  const green = new THREE.Mesh(mergeGeometries(leaf), plastic(0x93a386, 0.7));
   for (const o of [pot, green, flowers]) { o.castShadow = o.receiveShadow = true; root.add(o); }
 
   return {

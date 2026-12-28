@@ -1,20 +1,20 @@
 // The look of the glass factory: a calm, softly rounded industrial miniature. About 70 % neutrals, 20 % blue and green,
-// 10 % safety yellow. The rest of the world keeps the cartoon palette of toon.js.
+// 10 % safety yellow. The rest of the world has the same calm colours in toon.js.
 //  - S is the palette, soft() makes a material from it, studioPaint() gives the models theirs by the names of their materials.
 //  - rounded() and roundedMerge() make the boxes of the building; softNormals() lets a few facets shade as one round edge.
-//  - LOOK.uLook runs from 0 (the rest of the world) to 1 (at the factory): filmic tones, quieter colours around the plant, less glow.
+//  - LOOK.uLook is the strength of the filmic tones and of the quieter glow, everywhere (1 = full, 0 = the old bright cartoon light).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { BUILDING } from "./layout.js";
 
-// On screen: bodies e8ebed, metal b7c4cc, blue 426780, green a5b5a3, accents d9b46f, mechanics 343e46, floor f1f2f3. Filmic tones
+// On screen: bodies e8ebed, metal b7c4cc, navy 3f566b, green a5b5a3, accents d9b46f, mechanics 343e46, floor f1f2f3. Filmic tones
 // deepen the middle colours, so the paint itself is a little lighter than what is to be seen.
 export const S = {
-  body: 0xeceff1, metal: 0xc0ccd4, blue: 0x587f9a, green: 0xafbdad, accent: 0xddc08a, mech: 0x46525b, floor: 0xf4f5f6,
+  body: 0xeceff1, metal: 0xc0ccd4, blue: 0x566f83, green: 0xafbdad, accent: 0xd8c194, mech: 0x46525b, floor: 0xf4f5f6,
   panel: 0xd9dee1, wall: 0xdfe3e5, kraft: 0xcdb391, wood: 0xc2a884, woodDark: 0xa98f6d,
 };
-export const LOOK = { uLook: { value: 0 } };
+export const LOOK = { uLook: { value: 1 } };
 
 /** Matte paint by default; metal: how much of it is bare metal. */
 export function soft(color, roughness = 0.55, metalness = 0.04, more = {}) {
@@ -35,7 +35,7 @@ const NAMES = [
   [/^(machine_blue|brand_blue|frame_blue|feeder_blue|charger_blue|pedestal_blue|rack_blue|drive_blue|vacuum_plate|valve_blue|cab_blue|carton_print)$/, S.blue, 0.5, 0.08],
   [/^(refractory|bin_yellow)$/, S.green, 0.68, 0],
   [/^(rack_orange|frame_yellow|agv_yellow|robot_accent|label_gold|livery_gold|light_stand|plate_yellow)$/, S.accent, 0.5, 0.05],
-  [/^(panel_inset)$/, 0x688ca4, 0.5, 0.08],
+  [/^(panel_inset)$/, 0x70889a, 0.5, 0.08],
   [/^(panel_soft)$/, S.panel, 0.55, 0.04],
   [/^(robot_white|cabinet_white|cabinet_grey|hood_white|panel_white|wrapper_white|box_white|cab_white|truss_white|silo_white|lehr_panel|section_white)$/, S.body, 0.46, 0.05],
   [/^(robot_dark|agv_dark|camera_body|lidar|frame_dark|chassis_black|bumper_dark|cabinet_dark|handle_dark|grille_dark|lamp_housing_dark|seam_dark|motor_grey|turntable_grey|plate_grey|mould_iron|mesh_belt|fan_hub|fan_blade)$/, S.mech, 0.55, 0.15],

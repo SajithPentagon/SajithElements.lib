@@ -101,7 +101,7 @@ export function sharpenOutput(pass) {
 				vec3 lo = min( e, min( min( a, b ), min( c, d ) ) ), hi = max( e, max( max( a, b ), max( c, d ) ) );
 				gl_FragColor.rgb = clamp( e + ( e - ( a + b + c + d ) * 0.25 ) * uSharpen.z, lo, hi );
 			}`);
-  // filmic tones at the factory, the clear ones of the cartoon elsewhere (studio.js)
+  // filmic tones, as strong as the look asks for (studio.js)
   const film = "gl_FragColor.rgb = ACESFilmicToneMapping( gl_FragColor.rgb );";
   if (m.fragmentShader.includes(film)) {
     m.uniforms.uLook = LOOK.uLook;

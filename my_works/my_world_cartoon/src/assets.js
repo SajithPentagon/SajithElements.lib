@@ -1,22 +1,22 @@
 // GLB asset loading (Forma/Sculta exports in assets/models) and an instancing helper.
 import * as THREE from "three";
 import { createVehicles } from "./vehicles.js";
-import { createAircraft } from "./aircraft.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { tuneGLBMaterial } from "./materials.js";
+import { realPaint, tuneGLBMaterial } from "./materials.js";
 import { softNormals } from "./studio.js";
 
-const AIRPORT = /^(hangar|terminal|jet_bridge|control_tower|radar_mast|radar_antenna|guard_cabin|boom_base|boom_arm|runway_light|taxi_sign|windsock|fence_post|flood_mast)$/;      // these keep the cartoon paint
+const AIRPORT = /^(hangar|terminal|jet_bridge|control_tower|radar_mast|radar_antenna|guard_cabin|boom_base|boom_arm|runway_light|taxi_sign|windsock|fence_post|flood_mast)$/;      // these take the paint of toon.js
+const REAL = /^(jet_|heli_|car_|truck_|wheel$|forklift)/;      // aircraft and vehicles are the realistic ones, with their own colours
 
 export const MODEL_NAMES = [
   "bottle", "furnace", "forming_machine", "mould_half", "lehr", "fan_blades", "inspection", "labeller", "label_roll",
   "pusher", "cullet_bin", "robot_base", "robot_turret", "robot_upper", "robot_fore", "robot_wrist", "gripper_bottles",
   "gripper_carton", "carton_closed", "pallet", "erector", "sealer", "wrapper_base", "wrapper_turntable", "wrapper_carriage",
   "dispenser", "truck_cab", "truck_body", "truck_door", "wheel", "forklift", "forklift_forks", "column", "truss", "rack",
-  "cabinet", "silo", "motor", "street_lamp",
+  "cabinet", "silo", "motor", "car_sedan", "car_hatch", "car_suv", "car_pickup", "street_lamp",
   // airport
-  "hangar", "terminal",
+  "heli_md500", "heli_civil", "jet_dc8", "jet_pc24", "jet_rafale", "hangar", "terminal",
   "jet_bridge", "control_tower", "radar_mast", "radar_antenna", "guard_cabin",
   "boom_base", "boom_arm", "runway_light", "taxi_sign", "windsock", "fence_post", "flood_mast",
 ];
@@ -96,15 +96,16 @@ export class Assets {
   async load(onProgress) {
     if (!this.raw) this.fetch(onProgress);
     const list = await this.raw;
-    Object.assign(this.models, createVehicles(), createAircraft());
+    Object.assign(this.models, createVehicles());
+    for (const root of Object.values(this.models)) root.traverse((o) => { if (o.isMesh) o.material.userData.toon = true; });
     for (const [name, root] of list) {
-      const cache = new Map(), studio = !AIRPORT.test(name);
+      const cache = new Map(), real = REAL.test(name), studio = !real && !AIRPORT.test(name);
       root.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;
         o.receiveShadow = true;
         const src = o.material;
-        if (!cache.has(src)) cache.set(src, tuneGLBMaterial(src, this.mats, name, studio));
+        if (!cache.has(src)) cache.set(src, real ? realPaint(src, this.mats) : tuneGLBMaterial(src, this.mats, name, studio));
         o.material = cache.get(src);
         if (studio && !o.material.transparent) o.geometry = softNormals(o.geometry);
         if (o.material === this.mats.molten) planarUV(o.geometry, 1.2);
@@ -114,7 +115,7 @@ export class Assets {
       this.models[name] = root;
     }
   }
-  /** The moving parts of an aircraft from aircraft.js: { body, gear, rotor, tail } groups, plus the rotor axes. */
+  /** The moving parts of an aircraft from the build script of my_world: { body, gear, rotor, tail } groups, plus the rotor axes. */
   parts(name) {
     const m = this.models[name], out = { ...m.userData, axes: { mast: m.userData.mast, tail: m.userData.tail } };
     for (const k of ["body", "gear", "rotor", "tail"]) {

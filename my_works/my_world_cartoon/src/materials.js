@@ -223,7 +223,7 @@ export function createMaterials(tex, labelMap, hq) {
     roof: std(0xffffff, 0.6, 0.05, { ...sf.roof.props(), ...DS }),
     grating: std(0xffffff, 0.6, 0.15, sf.grating.props()),
     hazard: std(0xffffff, 0.7, 0, { map: tex.hazard }),
-    markYellow: mark(S.accent), markWhite: mark(0xfafafa), markGreen: mark(0xc3cec1),
+    markYellow: mark(S.accent), markWhite: mark(0xfafafa), markGreen: mark(0x7d8c7f),
     fence: std(0xffffff, 0.6, 0.1, { map: tex.fence, transparent: true, alphaTest: 0.3, ...DS }),
     kraft: std(S.kraft, 0.78, 0), kraftInner: std(0xb89c78, 0.82, 0, DS), tape: std(0xe4d8bf, 0.55, 0),
     film: clear(0.26, { color: 0xeaf2f5, roughness: 0.12 }),
@@ -260,4 +260,21 @@ export function tuneGLBMaterial(mat, mats, model, studio) {
   if (mat.opacity < 1 || /guard_glass|window_glass|film_roll/.test(n)) { mat.transparent = true; mat.depthWrite = false; mat.side = THREE.DoubleSide; }
   if (n === "lamp_led") mat.emissiveIntensity = 0.6;
   return studio ? studioPaint(mat, model) : paint(mat);
+}
+
+/** Aircraft and vehicles keep the colours and textures they came with; only the finish is evened out to satin. */
+export function realPaint(mat, mats) {
+  const n = mat.name || "";
+  mat.userData.toon = true;
+  if (n === "screen") return mats.screen;
+  if (mat.opacity < 1 || /guard_glass|window_glass/.test(n)) { mat.transparent = true; mat.depthWrite = false; mat.side = THREE.DoubleSide; mat.envMapIntensity = 1.5; }
+  if (n === "car_paint") { mat.color.setRGB(1, 1, 1); mat.metalness = 0.2; }                       // each car brings its own colour
+  if (n === "cab_glass" || n === "car_glass") { mat.color.setRGB(0.02, 0.03, 0.04); mat.metalness = 0.4; }
+  if (!mat.transparent && !/^lamp_|^beacon_|^glow_/.test(n)) {
+    const metal = /stainless|steel|alu|chrome|rim|rail|tank/.test(n), glass = /glass|window/.test(n);
+    mat.roughness = Math.max(mat.roughness, glass ? 0.3 : metal ? 0.45 : 0.55);
+    mat.metalness = Math.min(mat.metalness, metal ? 0.55 : glass ? 0.4 : 0.2);
+    mat.envMapIntensity = metal ? 0.75 : 0.6;
+  }
+  return mat;
 }

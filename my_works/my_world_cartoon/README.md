@@ -1,6 +1,6 @@
-# My Cartoon World
+# My World (calm miniature)
 
-The same world as [`my_world`](../my_world) (lake and waterfall, office, airport, working glass factory), drawn as a 3D cartoon: smooth plastic colours, felt-like ball trees, palms and a straw hut on the lake, striped chimneys, chubby cars and planes. It is a separate copy: nothing in it is shared with `my_world`, and saved settings are kept apart.
+The same world as [`my_world`](../my_world) (lake and waterfall, office, airport, working glass factory), drawn as a calm miniature: white, cool greys, navy and sage under a pale misty sky, felt-like rounded trees, palms and a straw hut on the lake. Aircraft and vehicles are the realistic ones of `my_world`. It is a separate copy: nothing in it is shared with `my_world`, and saved settings are kept apart.
 
 "Lumen" is a fictional brand.
 
@@ -19,7 +19,7 @@ npm run dev          # http://localhost:5181
 
 URL options: `?season=winter` (also `spring`, `summer`, `autumn`), `?time=18.5`, `?wind=0.8`, `?weather=rain`, `?site=factory` (also `office`, `airport`), `?mode=tour` (also `follow`, `scroll`), `?quality=low` or `high`.
 
-## Where the cartoon look is made
+## Where the look is made
 
 | File | What it holds |
 |---|---|
@@ -28,24 +28,23 @@ URL options: `?season=winter` (also `spring`, `summer`, `autumn`), `?time=18.5`,
 | `src/forest.js` | Ball trees, bell-shaped firs, bushes with flowers |
 | `src/beach.js` | Palms with coconuts and the straw hut |
 | `src/clouds.js` | White ball clouds |
-| `src/vehicles.js` | Airport vehicles and the four toy cars |
-| `src/aircraft.js` | Airliner, private jet, fighter and two helicopters |
+| `src/vehicles.js` | Airport vehicles. `realPaint()` in `src/materials.js` leaves aircraft and vehicles their own colours |
 | `src/factory.js` | The building, with its three chimneys and their puffs of smoke |
-| `src/water-shaders.js` | Turquoise water with a white light net, foam and falls |
+| `src/water-shaders.js` | Grey-blue water with a pale light net, foam and falls |
 | `src/seasons.js` | Colours of each season, day and night |
 
 To change a colour everywhere, edit `P` in `src/toon.js`.
 
 ## The factory look
 
-The glass factory has its own calmer style: a softly rounded industrial miniature, about 70 % neutral greys, 20 % blue and sage green, 10 % safety yellow, with filmic tones and little glow. It blends in as the camera comes near the plant; the lake, office and airport stay bright.
+The glass factory has its own calmer style: a softly rounded industrial miniature, about 70 % neutral greys, 20 % blue and sage green, 10 % safety yellow, with filmic tones and little glow. The same light and filmic tones apply in every place.
 
 | File | What it holds |
 |---|---|
 | `src/studio.js` | The palette `S`, the matte, metal and glass materials, rounded boxes, and the soft contact shade under the machines |
 | `scripts/soften.mjs` | Bevels the edges of every machine model when `npm run models` builds them from `forma/` |
 | `src/materials.js` | Floor, walls, glass, conveyor and other factory materials |
-| `src/main.js`, `look()` | How strongly the look applies at each camera distance |
+| `src/main.js`, `look()` | The light and tones of the look |
 
 To change a factory colour everywhere, edit `S` in `src/studio.js`.
 
@@ -91,4 +90,12 @@ Products never teleport or overlap:
 
 ## Credits
 
-The fish are baked from [School of Herring](https://sketchfab.com/3d-models/school-of-herring-9805dabc1d3f4cc1a09367fb5afad980) by [radiator](https://sketchfab.com/radiator), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): one fish, simplified, recoloured. The machine models were written in Sculta (`forma/`). Trees, cars, aircraft, palms and hut are modelled in code.
+The fish are baked from [School of Herring](https://sketchfab.com/3d-models/school-of-herring-9805dabc1d3f4cc1a09367fb5afad980) by [radiator](https://sketchfab.com/radiator), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): one fish, simplified, recoloured. The machine models were written in Sculta (`forma/`). Trees, airport vehicles, palms and hut are modelled in code. The aircraft are downloads, prepared by `scripts/build-aircraft.mjs` in `my_world`:
+
+| In the scene | App file | Model and author | Licence |
+|---|---|---|---|
+| Police helicopter (helipads, hangar 3) | `heli_md500` | [MD 500](https://sketchfab.com/3d-models/md-500-8f3123774eb549cd80a84c6e3fc9359d) by [VTX](https://sketchfab.com/VTX_car) | [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/): credit, **non-commercial**, share alike. Changed: simplified, textures reduced |
+| Civilian helicopter; in red, the fire helicopter | `heli_civil` | [Animated civilian Helicopter](https://sketchfab.com/3d-models/animated-civilian-helicopter-f25c041a8d004eb092e4aa41d1dc33f4) by assetfactory | Sketchfab Standard |
+| Big plane (stand S2) | `jet_dc8` | AFRC Douglas Aircraft DC-8 by [Boeing747-230B](https://sketchfab.com/Boeing747-230B) | Sketchfab Standard |
+| Private jet (stand B1) | `jet_pc24` | Pilatus PC-24 by [helijah](https://sketchfab.com/helijah) | Sketchfab Standard |
+| Fighter jet (stand B2; landing gear added) | `jet_rafale` | Rafale C by [rran81](https://sketchfab.com/rran81) | Sketchfab Standard |

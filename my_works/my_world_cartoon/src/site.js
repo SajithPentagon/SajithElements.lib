@@ -113,13 +113,13 @@ export function groundMaterial(grass, litter, extend = null) {
       .replace("#include <map_fragment>", `
   vec3 pa = texture2D(map, vWorldXZ / 46.0).rgb, pb = texture2D(map, vWorldXZ / 11.0).rgb, tuftN = texture2D(map, vWorldXZ / 7.0).rgb;
   float macro = pa.r, felt = (tuftN.b - 0.5) * (1.0 - smoothstep(40.0, 130.0, length(vViewPosition)));
-  float two = smoothstep(0.40, 0.62, pa.r * 0.55 + pb.g * 0.45);                                   // mown lawn in two greens
-  vec3 lawn = mix(vec3(0.155, 0.470, 0.030), vec3(0.285, 0.630, 0.040), two) * (1.0 + felt * 0.30);
-  vec3 under = mix(vec3(0.090, 0.340, 0.050), vec3(0.165, 0.450, 0.050), two) * (1.0 + felt * 0.34);   // under the trees: deeper
+  float two = smoothstep(0.40, 0.62, pa.r * 0.55 + pb.g * 0.45);                                   // mown lawn in two sage greens
+  vec3 lawn = mix(vec3(0.319, 0.386, 0.275), vec3(0.356, 0.423, 0.309), two) * (1.0 + felt * 0.16);
+  vec3 under = mix(vec3(0.250, 0.309, 0.212), vec3(0.287, 0.347, 0.246), two) * (1.0 + felt * 0.20);   // under the trees: deeper
   float edge = smoothstep(0.35, 0.65, vForest + (pb.r - 0.5) * 0.5);
   diffuseColor.rgb = mix(lawn * uGrassTint, under * uLitterTint, edge) * (1.0 - 0.2 * uWet);
   // snow cover:
-  if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.94, 1.0) * (0.95 + 0.05 * two), uSnow * smoothstep(0.0, 0.25, uSnow * 1.4 - pb.g * 0.35));`);
+  if (uSnow > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.95) * (0.95 + 0.05 * two), uSnow * smoothstep(0.0, 0.25, uSnow * 1.4 - pb.g * 0.35));`);
     extend?.(sh);
   };
   m.customProgramCacheKey = () => (extend ? "ground-forest" : "ground-blend");
@@ -183,7 +183,7 @@ export function createSite({ assets, mats, tex }) {
   asphalt.polygonOffsetFactor = -1;
   asphalt.polygonOffsetUnits = -1;
   for (const k of ["road", "forestRoad", "yard", "lotFront", "lotLeft"]) rect(...SITE[k], asphalt, root, Y, 7);
-  const concrete = plastic(0xe2cb9c, 0.8);
+  const concrete = plastic(0xd3d7d9, 0.8);
   applySurface(concrete, "concrete", mats.detailTex);
   // rain: paving darkens and turns glossy (sky reflections on wet asphalt)
   const wetBase = [asphalt, concrete].map((m) => ({ m, color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }));
@@ -247,7 +247,7 @@ export function createSite({ assets, mats, tex }) {
   rowZ(-22, 14, -45.7, -40.7, -1);                // L2 / L3 back to back
   rowZ(-22, 14, -50.7, -45.7, 1);
   // accessible bays near the entrance (blue)
-  const blue = plastic(0x5f8299, 0.6, { polygonOffset: true, polygonOffsetFactor: -2 });
+  const blue = plastic(0x8a9aa6, 0.6, { polygonOffset: true, polygonOffsetFactor: -2 });
   const access = [9, 10].map((i) => bays[i]);
   paintStrips(access.map((b) => [b.x - 1.15, 16.4, b.x + 1.15, 16.3 + depth - 0.1]), blue, root, Y + 0.003);
   paintStrips(lines, white, root);
@@ -260,8 +260,8 @@ export function createSite({ assets, mats, tex }) {
   }
   boxes(stops, concrete, root, { cast: false });
 
-  // ---- parked cars: toy paint palette, ~70 % occupancy, some reversed into the bay
-  const palette = [[0xe8ebed, 7], [0xb7c4cc, 6], [0x426780, 5], [0x7f97a6, 4], [0xa5b5a3, 4], [0x4b565e, 3], [0xd9b46f, 2], [0xb98a78, 1]];
+  // ---- parked cars: quiet paint palette, ~70 % occupancy, some reversed into the bay
+  const palette = [[0xe8ebed, 7], [0xb7c4cc, 6], [0x566f83, 4], [0x7f97a6, 4], [0x9aa3a9, 4], [0x4b565e, 3], [0xd0bd97, 1], [0x4c6072, 2]];
   const pick = () => { let t = r() * palette.reduce((a, p) => a + p[1], 0); for (const [c, w] of palette) if ((t -= w) <= 0) return new THREE.Color(c); return new THREE.Color(0xffffff); };
   const kinds = [["car_sedan", 0.33, 4.75], ["car_hatch", 0.25, 4.1], ["car_suv", 0.3, 4.65], ["car_pickup", 0.12, 5.3]];
   const perModel = Object.fromEntries(kinds.map(([k]) => [k, []]));

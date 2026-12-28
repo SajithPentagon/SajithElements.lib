@@ -78,7 +78,7 @@ export function piece(g, rnd, shade = () => 1) {
   return g;
 }
 /** A soft ball, a little uneven, darker underneath. */
-export function ball(x, y, z, rx, ry, rz, detail, r, low = 0.62, lump = 0.05) {
+export function ball(x, y, z, rx, ry, rz, detail, r, low = 0.62, lump = 0.015) {
   const g0 = new THREE.IcosahedronGeometry(1, detail); g0.deleteAttribute("uv");
   const g = mergeVertices(g0, 1e-4), p = g.attributes.position, n = g.attributes.normal, s = r() * 9, v = V(0, 0, 0);
   for (let i = 0; i < p.count; i++) {
@@ -117,7 +117,7 @@ function roundTree(kind, lod) {
 }
 /** Fir of unit height: three or four plump bells, one over the other. */
 function firTree(kind, lod) {
-  const r = rng(11 + kind * 7), tiers = 3 + (kind % 2), prof = [], seg = lod ? 8 : 16, L = [];
+  const r = rng(11 + kind * 7), tiers = 3 + (kind % 2), prof = [], seg = lod ? 9 : 20, L = [];
   for (let i = 0; i < tiers; i++) {
     const y0 = 0.13 + i * (0.62 / tiers), rad = 0.235 * (1 - i * (0.62 / tiers)) + 0.015 * kind, h = (i === tiers - 1 ? 1.0 - y0 : 0.40), pts = [];
     for (const [a, b] of lod ? [[0.2, 0.06], [0.98, 0.0], [0.86, 0.22], [0.42, 0.66], [0.0, 1]] : [[0.2, 0.08], [0.78, -0.02], [0.96, 0.01], [1, 0.07], [0.94, 0.17], [0.76, 0.36], [0.52, 0.6], [0.28, 0.83], [0.1, 0.96], [0, 1]]) pts.push(new THREE.Vector2(rad * a, y0 + h * b));
@@ -227,15 +227,15 @@ float feltH = 0.0;`)
   {
     vec3 c = diffuseColor.rgb / max(vShade, 0.05) * uTint;
   #if ${KIND[kind]} == 1
-    // autumn: many trees stay green, the others turn gold, orange or coral, each tree one colour
+    // autumn: most trees stay sage, the others turn olive, straw or a dusty tan, each tree one colour
     float p = fract(vInst * 7.31);
-    vec3 a = p < 0.40 ? c * vec3(1.15, 1.0, 0.8) : p < 0.60 ? vec3(0.86, 0.50, 0.035) : p < 0.82 ? vec3(0.90, 0.235, 0.025) : p < 0.92 ? vec3(0.80, 0.105, 0.045) : vec3(0.60, 0.62, 0.04);
-    if (vGold > 0.5) a = vec3(0.90, 0.54, 0.03);
+    vec3 a = p < 0.62 ? c * vec3(1.05, 1.0, 0.94) : p < 0.76 ? vec3(0.266, 0.292, 0.175) : p < 0.88 ? vec3(0.434, 0.371, 0.275) : p < 0.94 ? vec3(0.392, 0.323, 0.262) : vec3(0.258, 0.314, 0.195);
+    if (vGold > 0.5) a = vec3(0.552, 0.456, 0.262);
     c = mix(c, a, uDry * (0.9 + 0.1 * vRnd));
-    c = mix(c, mix(vec3(1.0, 0.36, 0.52), vec3(1.0, 0.72, 0.78), step(0.8, vInst)), uBloom * step(0.55, vInst) * 0.92);     // spring: pink trees
-    c = mix(c, vec3(0.50, 0.66, 0.74), smoothstep(0.5, 0.9, uBare) * 0.55);
+    c = mix(c, mix(vec3(0.610, 0.456, 0.456), vec3(0.745, 0.651, 0.631), step(0.8, vInst)), uBloom * step(0.55, vInst) * 0.92);     // spring: pink trees
+    c = mix(c, vec3(0.423, 0.479, 0.509), smoothstep(0.5, 0.9, uBare) * 0.55);
   #elif ${KIND[kind]} == 2
-    c = mix(c, vec3(0.62, 0.58, 0.07), uDry * (0.25 + 0.35 * vRnd));
+    c = mix(c, vec3(0.451, 0.440, 0.283), uDry * (0.25 + 0.35 * vRnd));
   #endif
     // felt: tufts of a lighter and a darker tone, finer ones close up
     ${fuzz ? `float w = max(length(dFdx(vFelt)), length(dFdy(vFelt)));
@@ -243,9 +243,9 @@ float feltH = 0.0;`)
     float n2 = k2 > 0.0 ? feltNoise(vFelt * 11.0) : 0.5;
     feltH = (n1 - 0.5) * 0.16 * k1 + (n2 - 0.5) * 0.07 * k2;
     c *= 1.0 + (n1 - 0.5) * 0.34 * k1 + (n2 - 0.5) * 0.42 * k2;` : ""}
-    c *= mix(vec3(0.42, 0.62, 0.66), vec3(1.06, 1.03, 0.94), smoothstep(0.45, 1.0, vShade));                                  // shade turns cool, never black
+    c *= mix(vec3(0.55, 0.62, 0.64), vec3(1.05, 1.03, 0.97), smoothstep(0.45, 1.0, vShade));                                  // shade turns cool, never black
     float sn = uSnow * smoothstep(0.0, 0.45, vUp + (vRnd - 0.5) * 0.3 + feltH);
-    c = mix(c, vec3(0.90, 0.95, 1.0) * (0.8 + 0.2 * vShade), sn * 0.95);
+    c = mix(c, vec3(0.92, 0.94, 0.96) * (0.8 + 0.2 * vShade), sn * 0.95);
     diffuseColor.rgb = c;
   }`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -301,12 +301,12 @@ export class Batch {
 export function createVegetation({ tex, y0, outside, isGrass, height, ornamental = [], center = [0, 10], radius = 215, nearRadius = 85, tufts = 2600, tuftBox = [center[0] - 95, center[1] - 70, 190, 150], density = 1, shadowRadius = 0, clear = () => false, conifers = 0.42, focus = center }) {
   const group = new THREE.Group();
   group.name = "vegetation";
-  const matNeedle = foliageMaterial({ sway: 0.01, kind: "needle" });
-  const matLeaf = foliageMaterial({ sway: 0.014, kind: "leaf" });
+  const matNeedle = foliageMaterial({ sway: 0.01, kind: "needle", fuzz: 0 });
+  const matLeaf = foliageMaterial({ sway: 0.014, kind: "leaf", fuzz: 0 });
   const matTuft = foliageMaterial({ sway: 0.05, kind: "grass", fuzz: 0, side: THREE.DoubleSide });
   const matFlower = foliageMaterial({ sway: 0.014, kind: "flower", fuzz: 0 });
-  const matBark = plastic(0xc4713a, 0.75, { vertexColors: true });
-  const matBirch = plastic(0xffeccb, 0.75, { vertexColors: true });
+  const matBark = plastic(0x8d7f70, 0.75, { vertexColors: true });
+  const matBirch = plastic(0xd9d6cc, 0.75, { vertexColors: true });
 
   // variants (geometry is built once per variant + LOD)
   const variants = { spruce: [], broadleaf: [], bush: [] };
@@ -335,15 +335,15 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
       S.set(h * (0.9 + r() * 0.4), h, h * (0.9 + r() * 0.4));
       M4.compose(P.set(x, y, z), Q, S);
       const hue = r(), warm = r();
-      batch("bush", bush, matLeaf, shadow).add(M4.clone(), col(0.27 + hue * 0.08, 0.62, 0.4 + warm * 0.1));
-      if (hue > 0.45) batch("flowers", flowers, matFlower, false).add(M4.clone(), warm < 0.6 ? new THREE.Color(0xffd023) : warm < 0.8 ? new THREE.Color(0xfff6ea) : new THREE.Color(0xff7fa8));
+      batch("bush", bush, matLeaf, shadow).add(M4.clone(), col(0.27 + hue * 0.06, 0.14, 0.38 + warm * 0.08));
+      if (hue > 0.45) batch("flowers", flowers, matFlower, false).add(M4.clone(), warm < 0.6 ? new THREE.Color(0xe6d9b0) : warm < 0.8 ? new THREE.Color(0xf2f2ee) : new THREE.Color(0xd8bdbd));
       return;
     }
     if (!skip) trees.push({ x, z, h, kind });
     const v = (r() * 3) | 0, vv = variants[kind][v][lod];
     S.set(h * (0.9 + r() * 0.25), h, h * (0.9 + r() * 0.25));
     M4.compose(P.set(x, y, z), Q, S);
-    const tint = kind === "spruce" ? col(0.38 + r() * 0.07, 0.52 + r() * 0.12, 0.36 + r() * 0.08) : vv.birch ? col(0.2 + r() * 0.04, 0.68, 0.5 + r() * 0.05) : col(0.245 + r() * 0.08, 0.62 + r() * 0.1, 0.42 + r() * 0.1);
+    const tint = kind === "spruce" ? col(0.37 + r() * 0.05, 0.14 + r() * 0.05, 0.345 + r() * 0.06) : vv.birch ? col(0.28 + r() * 0.04, 0.15, 0.45 + r() * 0.05) : col(0.33 + r() * 0.05, 0.14 + r() * 0.05, 0.39 + r() * 0.07);
     batch(`${kind}${v}f${lod}`, vv.foliage, kind === "spruce" ? matNeedle : matLeaf, shadow).add(M4.clone(), tint);
     batch(`${kind}${v}t${lod}`, vv.trunk, vv.birch ? matBirch : matBark, shadow).add(M4.clone(), null);
   };
@@ -390,7 +390,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     Q.setFromAxisAngle(UP, r() * Math.PI);
     M4.compose(P.set(x, y0 + height(x, z) - 0.02, z), Q, S.set(s * (1 + r() * 0.6), s, s * (1 + r() * 0.6)));
     skip = clear(x, z, true);
-    batch("tuft", tg, matTuft, false).add(M4.clone(), (onGrass ? col(0.24 + r() * 0.05, 0.68, 0.46 + r() * 0.1) : col(0.27 + r() * 0.06, 0.6, 0.38 + r() * 0.1)));
+    batch("tuft", tg, matTuft, false).add(M4.clone(), (onGrass ? col(0.26 + r() * 0.05, 0.12, 0.56 + r() * 0.08) : col(0.27 + r() * 0.06, 0.10, 0.50 + r() * 0.08)));
   }
 
   for (const b of batches.values()) b.build(group);

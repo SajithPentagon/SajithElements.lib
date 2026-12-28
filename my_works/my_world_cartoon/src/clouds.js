@@ -13,7 +13,7 @@ export function createClouds({ scene, seasons }) {
     list.push({ x, y, z, s, p }, { x: x + Math.cos(yaw) * s * 1.05, y: y - s * 0.32, z: z + Math.sin(yaw) * s * 1.05, s: s * (0.5 + r() * 0.16), p });
     if (r() < 0.55) list.push({ x: x - Math.cos(yaw) * s * 1.0, y: y - s * 0.42, z: z - Math.sin(yaw) * s * 1.0, s: s * (0.38 + r() * 0.14), p });
   }
-  const mat = plastic(0xffffff, 0.95, { fog: false, emissive: 0xbfe2f5, emissiveIntensity: 0.2 });
+  const mat = plastic(0xffffff, 0.95, { fog: false, emissive: 0xdde3e6, emissiveIntensity: 0.2 });
   const g = ball(0, 0, 0, 1, 0.94, 1, 6, r, 1, 0); g.deleteAttribute("color"); g.deleteAttribute("aRnd");
   const im = new THREE.InstancedMesh(g, mat, list.length), m = new THREE.Matrix4();
   im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -25,7 +25,7 @@ export function createClouds({ scene, seasons }) {
     list.forEach((c, i) => im.setMatrixAt(i, m.makeScale(c.s, c.s, c.s).setPosition(c.x + Math.sin(t * 0.03 + c.p) * 14, c.y + Math.sin(t * 0.35 + c.p) * 1.6, c.z)));
     im.instanceMatrix.needsUpdate = true;
     const { day } = seasons.light, dull = seasons.weather === "sunny" ? 1 : seasons.weather === "rain" ? 0.62 : 0.85;
-    mat.color.setRGB(dull * 0.98, dull, dull * 1.02); mat.emissiveIntensity = 0.03 + 0.2 * day * dull;
+    mat.color.setRGB(dull * 0.98, dull, dull * 1.0); mat.emissiveIntensity = 0.03 + 0.2 * day * dull;
   };
   update(0);
   return { root, update };

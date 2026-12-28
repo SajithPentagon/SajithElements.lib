@@ -2,7 +2,7 @@
   "name": "my-world-cartoon",
   "version": "1.0.0",
   "private": true,
-  "description": "My World as a 3D cartoon: a toy island lake, office, airport and glass factory (Three.js)",
+  "description": "My World as a calm miniature: lake, office, airport and glass factory (Three.js)",
   "type": "module",
   "scripts": {
     "dev": "vite",

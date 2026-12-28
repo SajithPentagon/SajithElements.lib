@@ -220,14 +220,14 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
 
   // ---- materials
   const M = {
-    paving: plastic(0xe2cb9c, 0.8, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    paving: plastic(0x6c7378, 0.8, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     slab: plastic(PAINT.cream, 0.6),
-    spandrel: plastic(PAINT.orange, 0.42),
-    mullion: plastic(PAINT.white, 0.42),
-    glass: plastic(0x58b6ee, 0.2, { emissive: 0xffffff, emissiveIntensity: 0, envMapIntensity: 1 }),
+    spandrel: plastic(PAINT.white, 0.45),
+    mullion: plastic(PAINT.silver, 0.42),
+    glass: plastic(0x97a8b3, 0.2, { emissive: 0xffffff, emissiveIntensity: 0, envMapIntensity: 1 }),
     roof: plastic(PAINT.cream, 0.7),
-    plant: plastic(PAINT.blue, 0.42),
-    carpet: plastic(0x8f9bd0, 0.9),
+    plant: plastic(PAINT.silver, 0.42),
+    carpet: plastic(0x646b71, 0.9),
     wall: std({ color: 0xffffff, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.28 }),   // plain white walls (no texture, lifted so shading stays white)
     core: std({ color: 0xffffff, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.28 }),
     liftDoor: std({ color: 0xc7ccd0, roughness: 0.3, metalness: 0.7 }, "metal"),
@@ -237,13 +237,13 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     partGlass: new THREE.MeshStandardMaterial({ color: 0xdcebf0, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }),   // faded, frosted-looking glass
     frost: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.6, depthWrite: false }),
     frame: std({ color: 0xc2c6c9, roughness: 0.35, metalness: 0.6 }, "metal"),
-    wood: std({ color: 0xd9b27c, roughness: 0.6 }, "wood"),
-    walnut: std({ color: 0xa8622c, roughness: 0.55 }, "wood"),
+    wood: std({ color: 0xc9b596, roughness: 0.6 }, "wood"),
+    walnut: std({ color: 0x9b826a, roughness: 0.55 }, "wood"),
     leg: std({ color: 0xcfd2d4, roughness: 0.35, metalness: 0.6 }, "metal"),
     deskLeg: std({ color: 0xf1f2f2, roughness: 0.45 }, "plastic"),            // white square desk legs, as in the photo
     grommet: std({ color: 0x9da3a8, roughness: 0.35, metalness: 0.7 }, "metal"),
-    screenBlue: std({ color: 0x5e97d1, roughness: 1 }),
-    screenGreen: std({ color: 0xaecb52, roughness: 1 }),
+    screenBlue: std({ color: 0x8199aa, roughness: 1 }),
+    screenGreen: std({ color: 0xa9b7a0, roughness: 1 }),
     divider: std({ color: 0xf4f4f2, roughness: 0.6 }, "plastic"),
     chairFrame: std({ color: 0xf3f3f1, roughness: 0.45 }, "plastic"),
     chairBase: std({ color: 0xb9bdc1, roughness: 0.35, metalness: 0.6 }, "metal"),
@@ -252,7 +252,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     appliance: std({ color: 0xe9eaeb, roughness: 0.5 }, "plastic"),
     dark: std({ color: 0x2b2f33, roughness: 0.6 }, "plastic"),
     steel: std({ color: 0xc9ccce, roughness: 0.3, metalness: 0.7 }, "metal"),
-    water: new THREE.MeshStandardMaterial({ color: 0x66b6e8, roughness: 0.1, transparent: true, opacity: 0.75 }),
+    water: new THREE.MeshStandardMaterial({ color: 0xb4c9d3, roughness: 0.1, transparent: true, opacity: 0.75 }),
     skin: std({ color: 0xb98764, roughness: 0.8 }),
     shirt: std({ color: 0xffffff, roughness: 0.85 }),
     trousers: std({ color: 0x2f3742, roughness: 0.85 }),
@@ -292,7 +292,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     merged(lines, std({ color: 0xf4f4f0, roughness: 0.8 }), root, { cast: false });
     if (assets) {
       const models = ["car_sedan", "car_suv", "car_hatch", "car_pickup"].filter((n) => assets.models[n]);
-      const pal = [0xff8a2b, 0x35c0bd, 0xffd23c, 0x3f9bea, 0xf2553d, 0xfbf8f4];
+      const pal = [0xe8ebed, 0x566f83, 0xb7c4cc, 0x4b565e, 0x9aa3a9, 0xe8ebed];
       cars.forEach((x, i) => {
         const car = assets.models[models[i % models.length]].clone(true);
         car.traverse((o) => {
@@ -306,7 +306,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
       });
     }
   }
-  merged(shrubs, std({ color: 0x4f7a3a, roughness: 1 }), root);
+  merged(shrubs, std({ color: 0x87967c, roughness: 1 }), root);
 
   // forest round the tower (the airport's and the plant's woods stop short of it)
   const veg = createVegetation({
@@ -411,8 +411,8 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     const g = holedGeo(CX - W / 2, CZ - D / 2, CX + W / 2, CZ + D / 2, WELLS, 0.01);
     const m = new THREE.Mesh(g, M.carpet); m.receiveShadow = true; floor.add(m);
     const zoneMat = {
-      meet: M.carpet, tile: std({ color: 0xe4ebdf, roughness: 0.5 }, "floor"), server: std({ color: 0x5a6066, roughness: 0.6 }, "floor"),
-      stone: std({ color: 0xe8e4dc, roughness: 0.45 }, "floor"), corridor: M.carpet, exec: M.carpet,
+      meet: M.carpet, tile: std({ color: 0x757c81, roughness: 0.5 }, "floor"), server: std({ color: 0x5a6066, roughness: 0.6 }, "floor"),
+      stone: std({ color: 0x757c81, roughness: 0.45 }, "floor"), corridor: M.carpet, exec: M.carpet,
     };
     const byKind = {};
     for (const [x0, y0, x1, y1, k] of ZONES) {
@@ -523,7 +523,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     }
     merged(steps, std({ color: 0xcfcdc7, roughness: 0.85 }, "concrete"), floor);
     merged(liner, M.wall, floor);
-    merged(base, std({ color: 0xbdb9b1, roughness: 0.8 }, "floor"), floor, { cast: false });
+    merged(base, std({ color: 0x6c7378, roughness: 0.8 }, "floor"), floor, { cast: false });
     merged(rails, M.leg, floor);
   }
 
@@ -615,7 +615,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     void cx;
   }
   const all = seatPos.concat(extra);
-  const LIME = new THREE.Color(0x9cc63b), TEAL = new THREE.Color(0x1aa0b8), NAVY = new THREE.Color(0x2a6f8f), GREY = new THREE.Color(0x9aa0a4);
+  const LIME = new THREE.Color(0xa5b5a3), TEAL = new THREE.Color(0x566f83), NAVY = new THREE.Color(0x46637a), GREY = new THREE.Color(0x9aa0a4);
   const fabricCols = SEATS.map((s, i) => ((i * 7) % 5 === 0 ? TEAL : LIME)).concat(CHAIRS.map((c) => (c.kind === "stool" ? GREY : NAVY)), extra.slice(CHAIRS.length).map(() => NAVY));
   instanced(cg.base, M.chairBase, all, floor);
   instanced(cg.frame, M.chairFrame, all, floor);
@@ -625,7 +625,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   const pg = personGeos();
   const busy = SEATS.map((s, i) => [s, i]).filter(([s]) => s.booked);
   const ppl = busy.map(([s]) => [wx(s.x) - Math.cos(s.face) * 0.05, 0, wz(s.y) - Math.sin(s.face) * 0.05, -s.face]);
-  const SHIRTS = [0x3f6fb5, 0xe9e7e1, 0x9a5fb0, 0x3c3f45, 0x7fa6c9, 0xc9884a].map((c) => new THREE.Color(c));
+  const SHIRTS = [0x566f83, 0xe9e7e1, 0xa9a3b0, 0x3c3f45, 0x7fa6c9, 0xc4ad8c].map((c) => new THREE.Color(c));
   const SKINS = [0x8d5a3b, 0xc69676, 0xa8734f, 0xe0b899, 0x6f4a33].map((c) => new THREE.Color(c));
   if (ppl.length) {
     instanced(pg.skin, M.skin, ppl, floor, { colors: ppl.map((_, i) => SKINS[i % SKINS.length]) });
@@ -676,7 +676,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   }
 
   // seat status rings and pick targets
-  const FREE = new THREE.Color(0x26b36b), TAKEN = new THREE.Color(0xe0484f);
+  const FREE = new THREE.Color(0x7fa58b), TAKEN = new THREE.Color(0xb97f74);
   const ringGeo = new THREE.RingGeometry(0.42, 0.5, 32); ringGeo.rotateX(-Math.PI / 2);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
   const rings = instanced(ringGeo, ringMat, SEATS.map((s) => [wx(s.x), 0.04, wz(s.y), 0]), floor, { cast: false, receive: false, colors: SEATS.map((s) => (s.booked ? TAKEN : FREE)) });
@@ -757,7 +757,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     upper.visible = o > 0.01;
     floor.visible = k > 0.001;
     officeGlass.opacity = 0.96 - 0.8 * smooth(0, 0.6, k);
-    officeGlass.color.set(0x4fb0ec).lerp(new THREE.Color(0xcfe3ea), smooth(0, 0.6, k));
+    officeGlass.color.set(0x97a8b3).lerp(new THREE.Color(0xd5dfe4), smooth(0, 0.6, k));
     if (k < 0.95) { card.hidden = true; canvas.style.cursor = ""; }
   };
   setLift(0);

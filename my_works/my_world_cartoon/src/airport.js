@@ -226,7 +226,7 @@ const numberTex = (text) => canvasTex(256, 384, (g, w, h) => {
   g.save(); g.translate(w / 2, h / 2); g.scale(0.62, 1.15); g.fillText(text, 0, 10); g.restore();
 });
 const helipadTex = () => canvasTex(512, 512, (g, w) => {
-  g.strokeStyle = "#f4c21a"; g.lineWidth = 22;
+  g.strokeStyle = "#d9b46f"; g.lineWidth = 22;
   g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 30, 0, TAU); g.stroke();
   g.strokeStyle = "#f2f3f4"; g.lineWidth = 8;
   g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 6, 0, TAU); g.stroke();
@@ -253,7 +253,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   const asphalt = mats.asphalt;
   const runwayMat = asphalt.clone();
   runwayMat.color = asphalt.color.clone().multiplyScalar(0.86);
-  const concrete = plastic(0xe2cb9c, 0.8, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const concrete = plastic(0x6c7378, 0.8, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   applySurface(concrete, "concrete", mats.detailTex);
   const paved = [];
   const slab = (x0, z0, x1, z1, mat, y = Y, tile = 7) => {
@@ -478,7 +478,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   place("fuel_truck", 186, -46, -Math.PI / 2);
   place("apron_bus", 452, -62, Math.PI / 2);
   // landside car park
-  const pal = [0xff8a2b, 0x3f9bea, 0xffd23c, 0xf2553d, 0xfbf8f4, 0x52c46a, 0x35c0bd, 0xff8fb8];
+  const pal = [0xe8ebed, 0xb7c4cc, 0x566f83, 0x7f97a6, 0x9aa3a9, 0x4b565e, 0xe8ebed, 0xd0bd97];
   const pickColor = () => new THREE.Color(pal[(r() * pal.length) | 0]);
   for (let i = 0; i < 9; i++) if (r() < 0.75) { const p = carPools[carModels[(r() * 4) | 0]]; const k = p.alloc(pickColor()); p.set(k, 239.3 + i * 2.6, Y, 17.6, (r() < 0.8 ? -Math.PI / 2 : Math.PI / 2) + (r() - 0.5) * 0.05, 0, 0); }
 

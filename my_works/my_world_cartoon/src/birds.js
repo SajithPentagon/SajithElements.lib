@@ -81,7 +81,7 @@ attribute float aBeat;`).replace("#include <begin_vertex>", `float beat = fract(
       g.setAttribute("aBeat", beat);
       const mesh = new THREE.InstancedMesh(g, mat, d.n);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      for (let i = 0; i < d.n; i++) mesh.setColorAt(i, d.dark ? new THREE.Color(r() < 0.5 ? 0x5566d6 : 0x3f9bea) : new THREE.Color().setScalar(0.9 + r() * 0.1));
+      for (let i = 0; i < d.n; i++) mesh.setColorAt(i, d.dark ? new THREE.Color(r() < 0.5 ? 0x55656f : 0x7b8b96) : new THREE.Color().setScalar(0.9 + r() * 0.1));
       mesh.frustumCulled = false; mesh.visible = false; mesh.userData.noCollide = true;
       root.add(mesh);
       const birds = Array.from({ length: d.n }, (_, i) => ({

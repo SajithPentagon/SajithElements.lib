@@ -24,13 +24,13 @@ void rockSurface(vec3 p, vec3 n, float wet, float grass, out vec3 col, out float
   vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;
   vec3 t = texture2D(uTurb, p.zy * 0.045).rgb * w.x + texture2D(uTurb, p.xz * 0.045).rgb * w.y + texture2D(uTurb, p.xy * 0.045).rgb * w.z;
   float band = smoothstep(-0.25, 0.25, sin(p.y * 1.15 + t.b * 3.0));
-  col = mix(vec3(0.300, 0.262, 0.262), vec3(0.500, 0.440, 0.405), smoothstep(0.3, 0.7, t.r));
+  col = mix(vec3(0.258, 0.275, 0.283), vec3(0.434, 0.451, 0.445), smoothstep(0.3, 0.7, t.r));
   col *= mix(0.90, 1.06, band) * (0.86 + 0.2 * smoothstep(-0.5, 0.9, n.y));
   float lawn = smoothstep(0.62, 0.72, n.y + (t.g - 0.5) * 0.22) * grass;
-  col = mix(col, mix(vec3(0.150, 0.440, 0.035), vec3(0.270, 0.600, 0.045), smoothstep(0.35, 0.65, t.g)), lawn);
+  col = mix(col, mix(vec3(0.319, 0.386, 0.250), vec3(0.381, 0.451, 0.305), smoothstep(0.35, 0.65, t.g)), lawn);
   col *= 1.0 - 0.22 * wet;
   rough = mix(0.72, 0.3, wet * (1.0 - lawn));
-  col = mix(col, vec3(0.90, 0.95, 1.0), uRockSnow * smoothstep(0.35, 0.6, n.y) * (1.0 - wet * 0.7) * 0.96);
+  col = mix(col, vec3(0.92, 0.94, 0.96), uRockSnow * smoothstep(0.35, 0.6, n.y) * (1.0 - wet * 0.7) * 0.96);
 }`;
 export function rockUniforms(tex, ground) {
   return {

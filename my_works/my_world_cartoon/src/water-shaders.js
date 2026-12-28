@@ -55,7 +55,7 @@ const COMMON = /* glsl */ `
 uniform float uTime, uDay, uIce, uWind, uFoam, uMist;
 uniform vec3 uSunDir, uSun, uSky, uFogColor; uniform vec2 uFog;
 uniform sampler2D tRipple, tNoise;
-vec3 foamLight() { return vec3(0.86, 0.95, 1.0) * (0.07 + 0.93 * uDay) + uSun * max(uSunDir.y, 0.0) * 0.03; }
+vec3 foamLight() { return vec3(0.90, 0.94, 0.96) * (0.07 + 0.93 * uDay) + uSun * max(uSunDir.y, 0.0) * 0.03; }
 `;
 
 /** The river and pools: clear turquoise in soft steps, a white light net dragged along by the current, crisp foam. */
@@ -116,14 +116,14 @@ export const riverShader = {
       float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0), lit = 0.1 + 0.9 * uDay;
       // three clear blues by depth, their borders wavering a little
       float dep = vDepth + (nz.r - 0.5) * 0.35;
-      vec3 body = mix(vec3(0.42, 0.90, 0.74), vec3(0.02, 0.62, 0.62), smoothstep(0.12, 0.75, dep));
-      body = mix(body, vec3(0.0, 0.43, 0.54), smoothstep(0.8, 1.9, dep));
-      body = mix(body, vec3(0.30, 0.80, 0.86), clamp(vFlow.w * 0.7, 0.0, 0.7));
+      vec3 body = mix(vec3(0.456, 0.730, 0.723), vec3(0.188, 0.503, 0.565), smoothstep(0.12, 0.75, dep));
+      body = mix(body, vec3(0.068, 0.323, 0.418), smoothstep(0.8, 1.9, dep));
+      body = mix(body, vec3(0.314, 0.610, 0.665), clamp(vFlow.w * 0.7, 0.0, 0.7));
       // the light net that plays over the water, as drawn with a white brush
       float net = mix(texture2D(tNoise, d0 * 0.043 + (rip.rg - 0.5) * 0.05).b, texture2D(tNoise, d1 * 0.043 + (rip.rg - 0.5) * 0.05).b, k);
       float far = 1.0 - smoothstep(0.10, 0.5, cell);
-      body = mix(body, vec3(0.62, 0.96, 0.97), smoothstep(0.60, 0.82, net) * 0.5 * mix(0.35, 1.0, far) * smoothstep(0.1, 0.5, vDepth));
-      body = mix(body, vec3(0.70, 0.88, 0.97), ice * 0.85) * lit;
+      body = mix(body, vec3(0.610, 0.823, 0.839), smoothstep(0.60, 0.82, net) * 0.5 * mix(0.35, 1.0, far) * smoothstep(0.1, 0.5, vDepth));
+      body = mix(body, vec3(0.708, 0.776, 0.815), ice * 0.85) * lit;
       float level = uMirror * (1.0 - smoothstep(0.5, 1.9, abs(vW.y - uPoolY)));
       vec3 mirror = mix(uSky, texture2D(tMirror, clamp(vRef.xy / vRef.w - s * vec2(0.05, 0.1), 0.002, 0.998)).rgb, level);
       vec3 col = mix(body, mirror, 0.10 + 0.42 * fres);
@@ -185,10 +185,10 @@ export const fallShader = {
       float froth = smoothstep(0.1, 0.4, vLip) * (1.0 - smoothstep(0.6, 0.95, vLip)) * smoothstep(-0.5, 0.05, vFall.y) * (1.0 - smoothstep(0.2, 0.7, down));
       // painted water: three flat tones with soft steps, white where it breaks
       float w = clamp(froth * 0.6 + body * (0.35 + 0.65 * air) + down * 0.28 + (a - 0.5) * 0.9, 0.0, 1.4);
-      vec3 col = mix(vec3(0.05, 0.55, 0.72), vec3(0.32, 0.82, 0.92), smoothstep(0.26, 0.36, w));
-      col = mix(col, vec3(0.74, 0.96, 1.0), smoothstep(0.50, 0.60, w));
+      vec3 col = mix(vec3(0.175, 0.445, 0.527), vec3(0.407, 0.672, 0.716), smoothstep(0.26, 0.36, w));
+      col = mix(col, vec3(0.745, 0.815, 0.839), smoothstep(0.50, 0.60, w));
       col = mix(col, vec3(1.0), smoothstep(0.80, 0.90, w)) * (0.08 + 0.92 * uDay);
-      col = mix(col, vec3(0.72, 0.90, 1.0) * (0.1 + 0.9 * uDay), uIce * 0.6);
+      col = mix(col, vec3(0.80, 0.88, 0.92) * (0.1 + 0.9 * uDay), uIce * 0.6);
       float alpha = smoothstep(0.32, 0.5, edge * cover) * 0.96 * smoothstep(1.0, 0.96, down + (f - 0.5) * 0.05) * smoothstep(-1.15, -0.5, vFall.y);
       if (alpha < 0.012) discard;
       gl_FragColor = vec4(mix(col, uFogColor, smoothstep(uFog.x, uFog.y, vD)), alpha);

@@ -27,7 +27,12 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
   // ---- the helicopter: the civilian model, its blue repainted fire-service red
   const M = assets.parts("heli_civil");
   const paint = new Map(), red = (m) => {
-    if (!paint.has(m)) { const c = m.clone(); if (m.name === "livery") c.color.setHex(0xf2453a); paint.set(m, c); }
+    if (!paint.has(m)) {
+      const c = m.clone();
+      c.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.02, 0.012), smoothstep(0.04, 0.16, diffuseColor.b - diffuseColor.r));"); };
+      c.customProgramCacheKey = () => "heli-red";
+      paint.set(m, c);
+    }
     return paint.get(m);
   };
   const heli = new THREE.Group();
