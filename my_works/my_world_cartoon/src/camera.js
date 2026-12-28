@@ -64,7 +64,7 @@ export class CameraDirector {
 
   /** What moves the camera right now, for the guard that keeps it out of things (see camera-guard.js). */
   get motion() {
-    if (this.world) return "flight";
+    if (this.world) return this.world.held ? "free" : "flight";
     if (this.tour || (this.tween && this.tween.totalProgress() < 1)) return "flight";
     if (this.mode === "scroll") return "path";
     // following a product: through the annealing tunnel it looks in at the windows from right beside it

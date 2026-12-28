@@ -332,7 +332,7 @@ export function createWildfire({ scene, seasons, height }) {
   const trees = [];   // { mesh, index, base colour, char 0..1, scorch 0..1 }
   const M4 = new THREE.Matrix4(), col = new THREE.Color();
   scene.traverse((o) => {
-    if (!o.isInstancedMesh || !o.instanceColor || !/^foliage/.test(o.material.customProgramCacheKey?.() || "")) return;
+    if (!o.isInstancedMesh || !o.instanceColor || !/^felt[\d.]+(needle|leaf)/.test(o.material.customProgramCacheKey?.() || "")) return;
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, M4);
       const x = M4.elements[12], z = M4.elements[14];
@@ -357,7 +357,7 @@ export function createWildfire({ scene, seasons, height }) {
   };
 
   // ---------------------------------------------------------------- frame
-  let time = 0, level = 0;
+  let time = 0, level = 0, forced = false;
   const drop = flameU.uDrop.value;
   root.visible = false;
   const fogC = new THREE.Color();
@@ -365,14 +365,16 @@ export function createWildfire({ scene, seasons, height }) {
     root,
     get level() { return level; },
     center: C,
+    /** The Virtual Tour lets it burn in any season while it passes. */
+    force(on) { forced = on; },
     /** Water dropped at (x, z) over radius r: the flames there die down, then slowly come back. */
     douse(x, z, r = 16) { drop.set(x, z, r, 1); },
     update(dt) {
       time += dt;
       drop.w *= Math.exp(-dt / 22);
       const summer = seasons.name === "summer";
-      const target = summer ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
-      level += (target - level) * (1 - Math.exp(-dt * (target > level ? 0.6 : 1.2)));
+      const target = forced ? 1 : summer ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
+      level += (target - level) * (1 - Math.exp(-dt * (target > level ? (forced ? 1.6 : 0.6) : 1.2)));
       if (level < 0.002 && target === 0) level = 0;
       // the scar and burnt trees stay for the whole summer (even while rain damps the flames)
       const scarK = Math.min(1, level * 3);

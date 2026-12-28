@@ -35,7 +35,35 @@ function sheet(f, layer) {
   return g;
 }
 
-export function createWaterfalls({ shared }) {
+/** The rock each fall runs over: a ledge just under the water, from the bed to the lip, and the face it drops down in front of. It fills
+ *  what would be open between the coarse ground and the thin sheets, and rises to a bank on either side. */
+function ledge(f) {
+  const nu = 72, nv = 64, H = f.y0 - f.y1, half = f.hw + 2.7, pos = [], wet = [], idx = [], sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const across = (i / nu) * 2 * half - half, off = Math.abs(across) - f.hw, bank = sm(0.05, 1.0, off), end = sm(1.7, 2.7, off), v = j / nv;
+    const n = noise2(across * 0.55 + f.x, 7.7) - 0.5;
+    let fwd, y;
+    if (v < 0.2) {                                              // up from the bed to the lip, under the water
+      const k = v / 0.2; fwd = -3.4 + 3.4 * k;
+      y = f.y0 - 0.14 - 0.9 * (1 - sm(0, 0.75, k)) + bank * (0.62 + n * 0.5) - end * 1.1 + 0.05 * n;
+      y += lipLift(f.x + f.dz * across + f.dx * fwd, f.z - f.dx * across + f.dz * fwd) * 0.9;
+    } else {                                                    // down behind the water: always nearer to the rock than the sheet flies
+      const k = (v - 0.2) / 0.8, h = (H + 1.6) * k * k * 0.35 + (H + 1.6) * k * 0.65, fly = 0.75 * V0 * Math.sqrt((2 * h) / G);
+      const bed = noise2(across * 0.16 + 3 + f.x, h * 0.95) * 0.6 + noise2(across * 0.7 + f.x, h * 0.4 + 5) * 0.4;      // beds and joints
+      fwd = fly * (0.42 + 0.36 * bed) + bank * (0.35 + 0.5 * bed) * Math.min(1, h);
+      y = f.y0 - 0.14 - h + (bank * (0.62 + n * 0.5) - end * 1.1) * (1 - k) + lipLift(f.x + f.dz * across, f.z - f.dx * across) * 0.9 * Math.max(0, 1 - h * 1.5);
+    }
+    pos.push(f.x + f.dx * fwd + f.dz * across, Y + y, f.z + f.dz * fwd - f.dx * across); wet.push(Y + f.y1);
+    if (i && j) { const a = j * (nu + 1) + i; idx.push(a - nu - 2, a - 1, a, a - nu - 2, a, a - nu - 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aWater", new THREE.Float32BufferAttribute(wet, 1));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+export function createWaterfalls({ shared, rock }) {
   const group = new THREE.Group(), r = rng(808), layers = [];
   group.name = "waterfalls";
   for (const f of FALLS) for (let layer = 0; layer < 3; layer++) {
@@ -47,6 +75,8 @@ export function createWaterfalls({ shared }) {
     group.add(m);
     if (layer === 2) layers.push(m);
   }
+
+  for (const f of FALLS) { const m = new THREE.Mesh(ledge(f), rock); m.name = "fall-ledge"; m.castShadow = m.receiveShadow = true; group.add(m); }
 
   // droplets: thrown up along the foot of each fall, more of them at the big one; shuffled so any part looks whole
   const MAX = 3400, FAST = 1750, sp = { ...shared, uScale: { value: 500 } };

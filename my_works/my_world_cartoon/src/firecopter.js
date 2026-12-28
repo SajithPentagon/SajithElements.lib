@@ -122,7 +122,7 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
   // ---- flight state
   const pos = SPAWN.clone(), vel = new THREE.Vector3(), prevVel = new THREE.Vector3();
   let yaw = 0, pitch = 0, roll = 0, yawRate = 0, spin = 1;
-  let state = "away", hold = 0, water = 0, dropT = null, runDir = new THREE.Vector3(1, 0, 0);
+  let state = "away", hold = 0, water = 0, pour = 3, dropT = null, runDir = new THREE.Vector3(1, 0, 0);
   const hook = new THREE.Vector3(), b = new THREE.Vector3(), bPrev = new THREE.Vector3();
   const resetBucket = () => { hook.copy(pos).y -= 0.2; b.copy(hook).y -= ROPE; bPrev.copy(b); };
   resetBucket();
@@ -192,7 +192,7 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
       const along = (pos.x - dropT.x) * runDir.x + (pos.z - dropT.z) * runDir.z;
       if (along > -22 && water > 0) {
         status = "Fire helicopter dropping water on the fire";
-        water = Math.max(0, water - dt / 3);
+        water = Math.max(0, water - dt / pour);
         for (let k = 0; k < 260 * dt; k++) {
           const a = Math.random() * Math.PI * 2, rr = Math.random() * 0.45;
           emit(b.x + Math.cos(a) * rr, b.y - 0.1, b.z + Math.sin(a) * rr,
@@ -200,7 +200,7 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
         }
         if (water <= 0) wildfire.douse(dropT.x + runDir.x * 10, dropT.z + runDir.z * 10, 20);
       }
-      if (along > 70) state = "toPond";
+      if (along > 70) { state = "toPond"; pour = 3; }
     } else if (state === "leave") {
       fly(dt, SPAWN.x, SPAWN.y, SPAWN.z, 34, { arrive: false, cruise: Y + 90 });
       if (pos.distanceTo(SPAWN) < 40 || fire < 0.01 && pos.distanceTo(FIRE_V) > 900) {
@@ -208,7 +208,7 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
       }
     }
     // dripping while full
-    if (water > 0.05 && state !== "fill" && Math.random() < dt * 10) emit(b.x, b.y - 0.1, b.z, 0, -1, 0, 3, 0);
+    if (water > 0.05 && state !== "fill" && pour === 3 && Math.random() < dt * 10) emit(b.x, b.y - 0.1, b.z, 0, -1, 0, 3, 0);
 
     // ---- integrate the helicopter, then orient it from its motion
     pos.addScaledVector(vel, dt);
@@ -252,10 +252,23 @@ export function createFireCopter({ assets, scene, seasons, height, wildfire }) {
   };
 
   const UP = new THREE.Vector3(0, 1, 0);
+  /** For the Virtual Tour: on its run to the head of the fire with a full bucket, which opens `delay` seconds from now. */
+  const attack = (delay) => {
+    const [x, z] = edge(0.12, 0.9), v = 13;
+    dropT = new THREE.Vector3(x, 0, z);
+    runDir.set(x - POND.x, 0, z - POND.z).normalize();
+    const back = 22 + v * delay;
+    pos.set(x - runDir.x * back, Y + height(x, z) + ROPE + 26, z - runDir.z * back);
+    vel.copy(runDir).multiplyScalar(v); prevVel.copy(vel); yaw = Math.atan2(-vel.z, vel.x);
+    resetBucket(); bPrev.addScaledVector(vel, -1 / 60);
+    state = "drop"; water = 1; pour = 5;
+    heli.visible = bucket.visible = rope.visible = true;
+  };
   const FIRE_V = new THREE.Vector3(FIRE.x, Y, FIRE.z);
   let time = 0;
   return {
     root,
+    attack,
     get status() { return status; },
     get state() { return state; },
     get water() { return water; },

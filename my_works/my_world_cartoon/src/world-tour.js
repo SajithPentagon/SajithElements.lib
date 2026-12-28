@@ -6,29 +6,46 @@
 //  - Dragging or scrolling the view hands it back to the user, right where the tour is.
 import * as THREE from "three";
 import { SECTIONS, BUILDING as B, ISLAND } from "./layout.js";
+import { EDGE } from "./coast.js";
 
 const sec = (key) => SECTIONS.find((s) => s.key === key);
-const machine = (key, secs, more = {}) => ({ p: sec(key).pos, t: sec(key).target, s: secs, text: sec(key).name, mark: key, free: true, ...more });
+/** A shot of a machine of the line; the first of each carries its name. */
+const line = (p, t, key) => ({ p, t, s: 2, free: true, ...(key ? { text: sec(key).name, mark: key } : {}) });
+/** A shot beside the coast: near the edge point closest to (x, z), `out` metres from it on the sea side, looking along the shore. */
+const shore = (x, z, out, y, ahead, ty, more) => {
+  const n = EDGE.length, i = EDGE.reduce((b, e, k) => (Math.hypot(e.x - x, e.z - z) < Math.hypot(EDGE[b].x - x, EDGE[b].z - z) ? k : b), 0), e = EDGE[i];
+  const way = Math.sign(Math.hypot(EDGE[(i + 9) % n].x - WEST[0], EDGE[(i + 9) % n].z - WEST[1]) - Math.hypot(EDGE[(i - 9 + n) % n].x - WEST[0], EDGE[(i - 9 + n) % n].z - WEST[1])) || 1;
+  const a = EDGE[(((i - way * Math.round(ahead / 3)) % n) + n) % n];                // towards the river mouth
+  return { p: [e.x + e.nx * out, y, e.z + e.nz * out], t: [a.x + a.nx * 2, ty, a.z + a.nz * 2], close: true, ...more };
+};
+const WEST = [-204, 10];
 const END = ISLAND.places.island;
 
-/** p: camera, t: what it looks at, s: seconds from the shot before, text: caption from here on, free: it flies in among things on purpose, now: the caption comes at once, min: never quicker than this (s), on(tour): done on the way there. */
+/** p: camera, t: what it looks at, s: seconds from the shot before (before PACE), text: caption from here on, free: it flies in among things on purpose,
+ *  close: it may pass close over things, now: the caption comes at once, min: never quicker than this (s), on(tour): done on the way there. pace: how fast
+ *  that chapter goes, instead of PACE; turn: degrees a second it may turn at. */
 export const CHAPTERS = [
   { key: "forest", name: "Lake", shots: [
     { p: [116, 205, -120], t: [72, 4, -296], s: 4.2, text: "Down from the sky to the waterfall" },
     { p: [84, 58, -226], t: [70, 3, -300], s: 2.6 },
-    { p: [68, 3.2, -279], t: [71, 6, -305], s: 2.8, text: "At the foot of the falls" },
-    { p: [66.5, 1.5, -288], t: [71, 13.5, -305.4], s: 2.8 },                         // low over the pool, looking up
-    { p: [72, 4, -289.5], t: [70.5, 16, -306], s: 2.6 },
-    { p: [74, 17, -289], t: [68.5, 15.5, -312], s: 3.0, text: "Up along the main fall" },
-    { p: [70, 27, -301], t: [64, 21.5, -327], s: 2.6, text: "The upper fall" },
-    { p: [74, 36, -334], t: [66, 25, -376], s: 2.8 },
-    { p: [90, 38, -372], t: [66, 24.5, -391], s: 3.0, text: "The spring on the hilltop" },
-    { p: [106, 52, -398], t: [82, 25, -366], s: 3.0 },
+    { p: [68, 3.4, -278], t: [71, 6, -305], s: 2.8, text: "At the foot of the falls" },
+    { p: [68, 2.2, -287], t: [71, 13, -305.4], s: 1.6 },                             // low over the pool, looking up
+    { p: [73, 16, -287], t: [69, 16, -311], s: 1.7, text: "Up along the falls" },
+    { p: [71, 29, -302], t: [65, 21, -330], s: 1.7 },
+    { p: [74, 37, -334], t: [66, 25, -376], s: 2.2 },
+    { p: [90, 38, -372], t: [66, 24.5, -391], s: 2.6, text: "The spring on the hilltop" },
+  ] },
+  { key: "fire", name: "Wildfire", short: "Fire", pace: { look: 1, travel: 1 }, turn: 56, shots: [
+    { p: [96, 60, -374], t: [44, 40, -326], s: 1.6, text: "Smoke over the forest" },                                // round over the trees, not down into them
+    { p: [108, 62, -352], t: [172, 40, -246], s: 2.2 },
+    { p: [134, 50, -276], t: [192, 28, -249], s: 2.6, on: (o) => o.firecopter.attack(3.4) },
+    { p: [180, 42, -194], t: [226, 29, -238], s: 2.6, text: "The fire helicopter fights the flames" },
+    { p: [218, 40, -180], t: [256, 31, -229], s: 2.6, text: "Water on the fire" },
+    { p: [254, 34, -178], t: [292, 26, -214], s: 2.2 },
   ] },
   { key: "airport", name: "Airport", shots: [
-    { p: [128, 68, -360], t: [168, 18, -270], s: 2.8, text: "Over the forest to the airport" },
-    { p: [186, 28, -205], t: [300, 1, -150], s: 2.4, text: "Runway 27" },
-    { p: [290, 15, -126], t: [392, 4, -66], s: 3.6 },
+    { p: [282, 22, -172], t: [352, 3, -128], s: 3.4, text: "Runway 27", on: (o) => o.wildfire.force(false) },
+    { p: [330, 15, -122], t: [398, 4, -52], s: 2.4 },
     { p: [392, 15, -76], t: [400, 3, -18], s: 3.0, text: "The hangars" },
     { p: [352, 17, -62], t: [318, 2, -40], s: 3.0 },
     { p: [262, 30, -72], t: [238, 3, -30], s: 3.2, text: "The terminal and its stands" },
@@ -46,37 +63,60 @@ export const CHAPTERS = [
     { p: [260, 4, 13], t: [290, 8, 46], s: 1.8, free: true },
     { p: [274, 13, 36], t: [340, 14, 56], s: 2.2 },
   ] },
-  { key: "office", name: "My office", short: "Office", shots: [
+  { key: "office", name: "My office", short: "Office", pace: { look: 0.56, travel: 0.42 }, turn: 54, shots: [
     { p: [398, 24, 24], t: [471, 17, 78], s: 2.4, text: "Across to the office tower" },
     { p: [470, 27, 8], t: [471, 17, 78], s: 2.8 },
     { p: [536, 38, 44], t: [471, 18, 80], s: 3.0, text: "The storeys above lift away", now: true, on: (o) => o.office.open(true) },
     { p: [524, 50, 118], t: [471, 18, 80], s: 2.8 },
-    { p: [503, 33, 110], t: [476, 18, 84], s: 2.4, text: "The open-plan office floor", free: true },
-    { p: [484, 25, 99], t: [468, 18, 84], s: 2.6, free: true },
-    { p: [465, 23.6, 97], t: [458, 18, 82], s: 2.8, free: true },
-    { p: [449, 25, 88], t: [460, 18, 72], s: 2.8, free: true },
-    { p: [438, 37, 68], t: [428, 10, 4], s: 2.8, free: true },
+    { p: [508, 44, 116], t: [474, 18, 82], s: 2.4, text: "The open-plan office floor", free: true },
+    { p: [482, 36, 108], t: [470, 18, 80], s: 2.6, free: true },
+    { p: [455, 34, 102], t: [468, 18, 78], s: 2.8, free: true },
+    { p: [440, 35, 82], t: [468, 18, 76], s: 2.8, free: true },
+    { p: [434, 41, 62], t: [440, 14, 14], s: 2.8, free: true },
     { p: [418, 50, 50], t: [330, 22, 41], s: 2.6, free: true },
   ] },
-  { key: "factory", name: "Glass factory", short: "Factory", shots: [
+  { key: "factory", name: "Glass factory", short: "Factory", pace: { look: 0.56, travel: 0.42 }, turn: 72, shots: [
     { p: [330, 50, 58], t: [170, 12, 34], s: 1.8, text: "Along the road to the glass factory", on: (o) => o.office.open(false) },
     { p: [130, 34, 58], t: [0, 8, 4], s: 2.2 },
-    { p: [44, 24, 48], t: [2, 3, 0], s: 2.4 },
-    { p: [8, 9, 21], t: [-13, 3, -8], s: 2.4, free: true },
-    machine("furnace", 2.4), machine("forming", 3.6), machine("lehr", 3.6), machine("inspection", 3.4), machine("labeller", 3.4), machine("packing", 3.4), machine("palletising", 3.4),
-    machine("shipping", 3.8),
-    { p: [23, 9, 32], t: [46, 3, 20], s: 2.6 },
+    { p: [40, 20, 42], t: [2, 3, 0], s: 2.4 },
+    { p: [12, 10, 17], t: [-12, 2, -5], s: 2.0, text: "The whole line", free: true },
+    line([-8, 9, 6], [-21, 2.5, -7]),
+    line([-13.5, 6, -1.5], [-20, 2.4, -10], "furnace"),                                // round each machine, from one side to the other
+    line([-11.5, 4.6, -4.2], [-9.6, 1.6, -10], "forming"),
+    line([-5, 4.4, -4], [-9.6, 1.5, -10]),
+    line([0, 5.2, -3.6], [4.5, 1.2, -9], "lehr"),
+    line([8.6, 5.4, -4.2], [3, 1.2, -9]),
+    line([14.4, 3.6, -4.6], [12.4, 1.2, -9], "inspection"),
+    line([19.8, 4.4, -7], [11, 1.1, -7]),
+    line([15.6, 4, 0.8], [7.7, 1.2, -2.8], "labeller"),
+    line([7.4, 3.4, 2.2], [6.8, 1.2, -3]),
+    line([-0.6, 4.6, 3], [-6, 1, -1.6], "packing"),
+    line([-7, 5.4, 4], [-6, 0.8, -2]),
+    line([-10.5, 6.4, 0.6], [-1, 0.8, 4]),                                             // round over the line, not down at the floor
+    line([-14.4, 6.2, 1.6], [-10.6, 0.8, 7.4], "palletising"),
+    line([-15.5, 6.6, 12.6], [-9, 0.8, 7]),
+    line([-3, 6.4, 14.8], [4, 0.8, 6]),
+    line([12, 4.8, 15], [23, 1.2, 8.4], "shipping"),
+    { p: [22, 6, 24], t: [28, 1.6, 9], s: 2.4, free: true },
+    { p: [24, 12, 34], t: [47, 3, 22], s: 2.4 },
   ] },
-  { key: "island", name: "Coast", shots: [
-    { p: [28, 23, 56], t: [52, 12, 92], s: 2.4, text: "Down the forest road to the sea" },
-    { p: [2, 23, 108], t: [-8, 3, 180], s: 2.8 },
-    { p: [16, 17, 240], t: [-8, -3, 204], s: 4, min: 3.8, text: "The stone landing" },
-    { p: [-34, 9, 266], t: [-84, 0, 216], s: 3.4 },
-    { p: [-232, 14, 120], t: [-226, 4, 0], s: 3.0, text: "Round the coast" },
-    { p: [-222, 18, -130], t: [-120, 2, -240], s: 2.6 },
-    { p: [-172, 24, -300], t: [-84, 0, -262], s: 2.8, text: "The river mouth" },
-    { p: [-190, 120, -350], t: [20, 0, -250], s: 2.8, text: "The whole island" },
-    { p: END.pos, t: END.target, s: 6.5 },
+  { key: "island", name: "Coast", pace: { look: 0.66, travel: 0.62 }, turn: 56, shots: [
+    { p: [28, 23, 56], t: [52, 12, 92], s: 1.8, text: "Down the forest road to the sea" },
+    { p: [2, 23, 108], t: [-8, 3, 180], s: 3.0 },
+    { p: [16, 14, 238], t: [-8, -3, 204], s: 4.6, text: "The stone landing" },
+    shore(-34, 214, 17, 0, 36, -3, { s: 3.4 }),
+    shore(-62, 207, 9, -2.6, 24, -3.4, { s: 2.4, text: "Close by the rocks and the surf" }),
+    shore(-100, 194, 9, -2.8, 24, -3.2, { s: 2.8 }),
+    shore(-138, 166, 10, -2.2, 26, -2.6, { s: 3.0 }),
+    shore(-180, 104, 18, 3, 50, -2, { s: 3.4, text: "Round the coast" }),
+    shore(-204, 10, 30, 13, 80, 0, { s: 3.6 }),
+    { p: [-206, 24, -140], t: [-104, 2, -246], s: 4.2 },
+    { p: [-176, 32, -286], t: [-84, 0, -262], s: 3.8, text: "The river mouth" },
+    { p: [-196, 130, -340], t: [10, 0, -250], s: 4.0, text: "The whole island" },
+    { p: [-150, 420, 330], t: [150, 60, -160], s: 5.0 },
+    { p: [180, 400, 800], t: [185, 152, -118], s: 5.0 },                               // the island below, the horizon and some sky above it
+    { p: [180, 403, 803], t: [185, 155, -118], s: 5.4, min: 5.4, text: "Three fighter jets", now: true, on: (o) => o.jets.start() },
+    { p: END.pos, t: END.target, s: 5.2 },
   ] },
 ];
 
@@ -106,9 +146,9 @@ function hermite(P, M, T, i, t, out) {
 function paced(from, shots) {
   let p = v3(from.pos), t = v3(from.target);
   return shots.map((s) => {
-    const p1 = v3(s.p), t1 = v3(s.t), turn = THREE.MathUtils.radToDeg(t.clone().sub(p).angleTo(t1.clone().sub(p1))), dash = s.open || p.distanceTo(p1) / s.s > DASH;
+    const p1 = v3(s.p), t1 = v3(s.t), turn = THREE.MathUtils.radToDeg(t.clone().sub(p).angleTo(t1.clone().sub(p1))), dash = s.open || p.distanceTo(p1) / s.s > DASH, pace = s.pace ?? PACE;
     p = p1; t = t1;
-    return { ...s, s: Math.max(s.s * (dash ? PACE.travel : PACE.look), turn / TURN, s.min ?? 0.8) };
+    return { ...s, s: Math.max(s.s * (dash ? pace.travel : pace.look), turn / (s.rate ?? TURN), s.min ?? 0.8) };
   });
 }
 
@@ -125,7 +165,7 @@ function bake(from, shots, guard) {
     hermite(P, MP, T, i, t, a); hermite(Q, MQ, T, i, t, b);
     raw.set([a.x, a.y, a.z, b.x, b.y, b.z], k * 6);
     if (all[i + 1].free) continue;
-    const inside = a.x > B.x0 && a.x < B.x1 && a.z > B.z0 && a.z < B.z1 && a.y < 19, lack = guard.need(a.x, a.z, inside, true) + (inside ? 0.6 : 2.6) - a.y;
+    const inside = a.x > B.x0 && a.x < B.x1 && a.z > B.z0 && a.z < B.z1 && a.y < 19, lack = guard.need(a.x, a.z, inside, true) + (inside || all[i + 1].close ? 0.6 : 2.6) - a.y;
     if (lack > 0) for (let j = Math.max(0, k - wide); j <= Math.min(n - 1, k + wide); j++) lift[j] = Math.max(lift[j], lack * ease(1 - Math.abs(j - k) / (wide + 1)));
   }
   // round off: an average over a moment, weighted like a bell
@@ -137,10 +177,12 @@ function bake(from, shots, guard) {
   return { T, dur, n, out, lift };
 }
 
-export function createWorldTour({ camera, controls, director, guard, office, canvas }) {
+const IDLE = 2;                                     // seconds the view is left alone before the tour goes on
+
+export function createWorldTour({ camera, controls, director, guard, office, wildfire, firecopter, jets, canvas }) {
   const LEVEL = controls.maxPolarAngle, ORBIT = [controls.minDistance, controls.maxDistance];
-  let path = null, shots = [], first = 0, t = 0, at = -1, said = -1, chapter = -1, paused = false, settling = false, speed = 1;
-  const env = { office }, off = new THREE.Vector3();
+  let path = null, shots = [], t = 0, at = -1, said = -1, chapter = -1, paused = false, settling = false, speed = 1, held = false, back = false, idle = 0;
+  const env = { office, wildfire, firecopter, jets }, off = new THREE.Vector3(), fingers = new Set();                      // fingers: pressed on the view
 
   /** Off from wherever the camera is now, to a chapter and on through all that follow. */
   const start = (from = 0) => {
@@ -148,15 +190,15 @@ export function createWorldTour({ camera, controls, director, guard, office, can
     director.mode = "world"; director.follow.obj = null;
     director.highlight.hide(); director.onSection(null);
     office.open(false);
-    first = from;
-    shots = CHAPTERS.slice(from).flatMap((c, i) => c.shots.map((s, k) => ({ ...s, chapter: from + i, open: k === 0 })));
+    wildfire.force(from <= CHAPTERS.findIndex((c) => c.key === "fire"));          // it has caught by the time the camera is there
+    shots = CHAPTERS.slice(from).flatMap((c, i) => c.shots.map((s, k) => ({ ...s, pace: c.pace, rate: c.turn, chapter: from + i, open: k === 0 })));
     // the way to the first shot takes as long as it is far
     const here = camera.position.clone();
     shots[0] = { ...shots[0], s: Math.min(6, Math.max(3.6, 2 + here.distanceTo(v3(shots[0].p)) / 140)) };
     const pose = { pos: here.toArray(), target: controls.target.toArray() };
     shots = paced(pose, shots);
     path = bake(pose, shots, guard);
-    t = 0; at = said = -1; chapter = -1; paused = false; settling = false; speed = 1;
+    t = 0; at = said = -1; chapter = -1; paused = false; settling = false; speed = 1; held = back = false; fingers.clear();
     controls.enabled = false;
     controls.maxPolarAngle = Math.PI - 0.05;                                    // it also looks up
     controls.minDistance = 0.1; controls.maxDistance = 4000;
@@ -166,10 +208,12 @@ export function createWorldTour({ camera, controls, director, guard, office, can
   /** Over: the view is the user's, from where it is. */
   const stop = (done = false) => {
     if (!path) return;
-    path = null;
+    if (back) director.tween?.kill();
+    path = null; held = back = false;
     director.world = null;
     if (director.mode === "world") director.mode = "airport";
     director.highlight.hide();
+    wildfire.force(false);
     // the point it turns around: ahead at a handy distance
     off.copy(controls.target).sub(camera.position);
     if (off.length() < 6) controls.target.copy(camera.position).addScaledVector(off.normalize(), 6);
@@ -180,8 +224,39 @@ export function createWorldTour({ camera, controls, director, guard, office, can
     tour.ui.stop(done); tour.onStop(done);
   };
 
+  /** The view is touched: the tour waits where it is and the camera is the user's. */
+  const hold = () => {
+    if (!path) return;
+    idle = 0;
+    if (back) { director.tween?.kill(); back = false; }
+    else if (held) return;
+    controls.enabled = true;
+    guard.jump();
+    if (!held) { held = true; tour.ui.held(true); }
+  };
+  /** Left alone for a while: back to where the tour was left, and on. */
+  const goBack = () => {
+    const p = [0, 0, 0], q = [0, 0, 0];
+    pose(p, q);
+    const go = () => { held = back = false; speed = 0; guard.jump(); tour.ui.held(false); }, away = camera.position.distanceTo(v3(p));
+    controls.enabled = false;
+    if (away < 0.05 && controls.target.distanceTo(v3(q)) < 0.05) return go();
+    back = true;
+    director.flyTo(p, q, Math.min(3.2, 1.2 + away / 80), go);
+  };
+  /** Camera and target of this moment of the flight. */
+  const pose = (p, q) => {
+    const f = t * RATE, k = Math.min(path.n - 2, Math.floor(f)), w = Math.min(1, f - k), o = path.out, i = k * 6;
+    for (let c = 0; c < 3; c++) { p[c] = o[i + c] + (o[i + 6 + c] - o[i + c]) * w; q[c] = o[i + 3 + c] + (o[i + 9 + c] - o[i + 3 + c]) * w; }
+  };
+  const P = [0, 0, 0], Q = [0, 0, 0];
+
   const update = (dt) => {
     if (!path) return;
+    if (held) {
+      if (!back && !paused && !fingers.size && (idle += dt) > IDLE) goBack();
+      return;
+    }
     speed += ((paused ? 0 : 1) - speed) * (1 - Math.exp(-dt * 5));              // it rolls to a halt and off again
     t = Math.min(path.dur, t + dt * speed);
     while (at < shots.length - 1 && t >= path.T[at + 1] - (at + 1 ? 0.3 : 0)) {
@@ -194,9 +269,9 @@ export function createWorldTour({ camera, controls, director, guard, office, can
       if (s.text) tour.ui.text(s.text);
       if (s.mark) director.highlight.show(s.mark); else director.highlight.hide();
     }
-    const f = t * RATE, k = Math.min(path.n - 2, Math.floor(f)), w = Math.min(1, f - k), o = path.out, i = k * 6, mix = (c) => o[i + c] + (o[i + 6 + c] - o[i + c]) * w;
-    camera.position.set(mix(0), mix(1), mix(2));
-    controls.target.set(mix(3), mix(4), mix(5));
+    pose(P, Q);
+    camera.position.set(...P);
+    controls.target.set(...Q);
     const i0 = shots.findIndex((s) => s.chapter === chapter), i1 = shots.findLastIndex((s) => s.chapter === chapter) + 1;
     tour.ui.progress(chapter, Math.min(1, Math.max(0, (t - path.T[i0]) / (path.T[i1] - path.T[i0]))));
     if (t >= path.dur) stop(true);
@@ -209,20 +284,22 @@ export function createWorldTour({ camera, controls, director, guard, office, can
     if (controls.maxPolarAngle === LEVEL) settling = false;
   };
 
-  // the view is grabbed: a real drag, not a tap
-  let down = null;
-  canvas.addEventListener("pointerdown", (e) => { down = path ? [e.clientX, e.clientY] : null; });
-  addEventListener("pointermove", (e) => { if (down && path && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) { down = null; stop(); } });
-  addEventListener("pointerup", () => { down = null; });
-  addEventListener("pointercancel", () => { down = null; });
-  canvas.addEventListener("wheel", () => { if (path) stop(); }, { passive: true });
+  // the view is touched: ahead of the orbit controls, so that the same drag already turns it
+  canvas.addEventListener("pointerdown", (e) => { if (path) { fingers.add(e.pointerId); hold(); } }, true);
+  const lift = (e) => { if (fingers.delete(e.pointerId)) idle = 0; };
+  addEventListener("pointerup", lift, true);
+  addEventListener("pointercancel", lift, true);
+  addEventListener("blur", () => { fingers.clear(); idle = 0; });
+  canvas.addEventListener("wheel", hold, { passive: true, capture: true });
 
   const tour = {
     start, stop, update, settle, CHAPTERS,
     ui: null, onStart() {}, onStop() {},                                       // ui: filled in by ui.js
     get active() { return !!path; },
     get paused() { return paused; },
-    pause(on = !paused) { paused = on; return paused; },
+    /** The user moves the camera; the tour waits. */
+    get held() { return held && !back; },
+    pause(on = !paused) { paused = on; if (!on) idle = IDLE; return paused; },
     /** For tests: the flight as it was worked out, and a jump to a moment of it. */
     get path() { return path; }, get time() { return t; }, seek(s) { t = s; }, get shots() { return shots; },
   };

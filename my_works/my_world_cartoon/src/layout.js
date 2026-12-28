@@ -136,6 +136,7 @@ export const AIRPORT = {
 
 // ---------------------------------------------------------------- the island as a whole
 export const ISLAND = {
+  opening: { pos: [183.5, 255, 124], target: [185, 0, -118] },      // on load: from here the camera draws back to the whole island
   places: {
     island: { pos: [180, 850, 690], target: [185, 0, -118] },
     shore: { pos: [58, 27, 288], target: [-6, -2, 212] },          // the stone landing at the end of the forest road

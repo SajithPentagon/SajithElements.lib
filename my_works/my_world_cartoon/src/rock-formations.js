@@ -29,7 +29,7 @@ void rockSurface(vec3 p, vec3 n, float wet, float grass, out vec3 col, out float
   float lawn = smoothstep(0.62, 0.72, n.y + (t.g - 0.5) * 0.22) * grass;
   col = mix(col, mix(vec3(0.162, 0.216, 0.102), vec3(0.212, 0.275, 0.133), smoothstep(0.35, 0.65, t.g)), lawn);
   col *= 1.0 - 0.22 * wet;
-  rough = mix(0.72, 0.3, wet * (1.0 - lawn));
+  rough = mix(0.72, 0.42, wet * (1.0 - lawn));
   col = mix(col, vec3(0.92, 0.94, 0.96), uRockSnow * smoothstep(0.35, 0.6, n.y) * (1.0 - wet * 0.7) * 0.96);
 }
 /** Chips and cracks: the light breaks on them, and dirt lies in them. */
