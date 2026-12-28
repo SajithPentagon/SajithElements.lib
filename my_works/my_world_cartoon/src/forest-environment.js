@@ -6,37 +6,26 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { YARD_Y, POND, FOREST } from "./layout.js";
-import { Batch, createVegetation, foliageMaterial, goldenTrees, leafGeo, noise2, rng, spaced } from "./forest.js";
+import { Batch, createVegetation, foliageMaterial, goldenTrees, leafGeo, noise2, rng, spaced, treeShapes } from "./forest.js";
 import { createBeach, onBeach } from "./beach.js";
-import { plastic } from "./toon.js";
+import { plastic, snowy } from "./toon.js";
 import { applySurface, wearEdges } from "./surface.js";
 import { C as FIRE } from "./wildfire.js";
+import { coast } from "./coast.js";
 import { COURSE, FALLS, SOURCE, createTerrain, inForest, water } from "./terrain.js";
 import { ROCK_PARS, createRocks, rockMaterial, rockUniforms } from "./rock-formations.js";
 import { WATER_Y, createRiver } from "./river.js";
 import { createWaterfalls } from "./waterfall.js";
 import { createFish } from "./fish.js";
 import { CABIN, byCabin, cabinGap, createCabin } from "./cabin.js";
-import { SPLAT_BOX, paintSplat } from "./splat-map.js";
+import { SPLAT_BOX, paintSplat, trails } from "./splat-map.js";
+import { createBoat, createChimney } from "./life.js";
 import { waterUniforms } from "./water-shaders.js";
 
 const Y = YARD_Y;
 const JETTY = { x0: 45, x1: 59.5, z: -292.5, w: 2.0, y: Y + 0.42 };
 const onDeck = (x, z) => x > JETTY.x0 - 3 && x < JETTY.x1 + 1.5 && Math.abs(z - JETTY.z) < 2.4;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-
-/** Let the season's snow settle on the upward faces of a material (on top of its surface detail). */
-function snowy(mat, snow) {
-  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
-  mat.onBeforeCompile = (sh, rn) => {
-    prev(sh, rn);
-    sh.uniforms.uSnow = snow;
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uSnow;")
-      .replace("#include <lights_physical_fragment>", "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), uSnow * smoothstep(0.35, 0.75, inverseTransformDirection(normal, viewMatrix).y) * 0.92);\n#include <lights_physical_fragment>");
-  };
-  mat.customProgramCacheKey = () => key() + "|snow";
-  return mat;
-}
 
 /** Adds toy rock on steep ground, trodden sand paths and a beach along the water to the site's ground material. */
 const extendGround = (uniforms) => (sh) => {
@@ -57,6 +46,7 @@ const extendGround = (uniforms) => (sh) => {
   if (rockK > 0.01) {
     vec3 rkCol; float rkRough;
     rockSurface(vRk, gN, fallSpray(vRk), 1.0, rkCol, rkRough);
+    rockDetail(normal, rkCol, rockK * (1.0 - smoothstep(0.6, 0.75, gN.y)));
     diffuseColor.rgb = mix(diffuseColor.rgb, rkCol, rockK);
     roughnessFactor = mix(roughnessFactor, rkRough, rockK);
   }`);
@@ -71,7 +61,20 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   // ---------------------------------------------------------------- land and rock
   const rockU = rockUniforms(tex, season), splat = { uSplat: { value: null }, uSplatBox: { value: new THREE.Vector4(...SPLAT_BOX) } }, rockMat = rockMaterial(rockU);
   root.add(createTerrain({ height, outside, terrain: site.root.getObjectByName("ground"), material: groundMaterial(tex.surf.grass, tex.surf.litter, extendGround({ ...rockU, ...splat })) }));
-  const rocks = createRocks({ height, material: rockMat, clear: onDeck });
+  const BOAT = { x: 53.2, z: JETTY.z + JETTY.w / 2 + 0.95 }, ways = { deck: [JETTY.x0, JETTY.z], door: byCabin(6.8, 0) }, lines = trails(ways);
+  /** How far from the nearest path, in half widths of it: below 1 is trodden ground. */
+  const off = (x, z) => {
+    let best = 1e3;
+    for (const [pts, w] of lines) for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], dx = pts[i][0] - ax, dz = pts[i][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t) / (w * 0.95)); }
+    return best;
+  };
+  const rocks = createRocks({ height, material: rockMat, clear: (x, z) => onDeck(x, z) || (Math.abs(x - BOAT.x) < 3 && Math.abs(z - BOAT.z) < 1.5), more: (put, q) => {
+    // small stones along the edges of the paths
+    for (const [pts, w] of lines) for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], dx = pts[i][0] - ax, dz = pts[i][1] - az, l = Math.hypot(dx, dz);
+      for (let d = 0; d < l; d += 0.22) { const s = q() < 0.5 ? -1 : 1, o = s * w * (0.85 + q() * q() * 0.9), x = ax + (dx * d - dz * o) / l, z = az + (dz * d + dx * o) / l, k = 0.05 + q() * q() * 0.17; if (water(x, z).sd > 0.5 && !onDeck(x, z) && cabinGap(x, z) > 0.2) put("pebble", x, height(x, z) + k * 0.2, z, k * (0.9 + q() * 0.6), k * 0.7, k * (0.9 + q() * 0.5)); }
+    }
+  } });
   root.add(rocks.group);
 
   // ---------------------------------------------------------------- jetty and bench (wood grain along each board)
@@ -110,6 +113,8 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   // ---------------------------------------------------------------- the cabin beside the path to the jetty, and the trees it stands among
   const cabin = createCabin({ y: Y + Math.max(...[[2.4, 2.4], [2.4, -2.4], [-2.4, 2.4], [-2.4, -2.4], [5, 0]].map(([a, b]) => height(...byCabin(a, b)))) - 0.05, detailTex: mats.detailTex, snowy: (m) => snowy(m, season.uSnow) });
   root.add(cabin.root);
+  const chimney = createChimney({ parent: cabin.root, x: 1.05, y: 3.92, z: -0.7, noise: tex.surf.turbulence, snowy: (m) => snowy(m, season.uSnow) });
+  root.add(chimney.smoke);
   const cabinTrees = [[-7.2, 3.4, "broadleaf", 13], [-3.6, 7.2, "broadleaf", 11], [-7.4, -2.4, "spruce", 17], [-5.2, -7.0, "broadleaf", 11], [1.0, -9.0, "broadleaf", 8], [-9.5, 7.5, "spruce", 19], [-9.5, -6.5, "spruce", 14], [2.0, 6.6, "bush", 1.5],
     [2.6, -4.1, "bush", 0.85], [4.6, -4.0, "bush", 0.7], [5.0, 4.0, "bush", 0.6], [5.4, -6.4, "bush", 1.3], [-0.8, -4.4, "bush", 0.8]]
     .map(([front, right, kind, h]) => { const [x, z] = byCabin(front, right); return { x, z, kind, h, keep: true }; });
@@ -126,7 +131,8 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   root.add(beach.root);
   const river = createRiver({ height, stones: rocks.inWater, shared }), falls = createWaterfalls({ shared });
   const fish = createFish({ height, stones: rocks.inWater, shared });
-  root.add(river.mesh, falls.group, fish.root);
+  const boat = createBoat({ ...BOAT, y: WATER_Y + 0.02, yaw: 0.05, snowy: (m) => snowy(m, season.uSnow) });
+  root.add(river.mesh, falls.group, fish.root, boat.root);
 
   // ---------------------------------------------------------------- woods
   const steep = (x, z) => Math.hypot(height(x + 1.2, z) - height(x - 1.2, z), height(x, z + 1.2) - height(x, z - 1.2)) / 2.4;
@@ -137,8 +143,8 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   const taken = (x, z) => Math.hypot((x - FIRE.x) / 80, (z - FIRE.z) / 46) < 1 || Math.hypot(x, z - 10) < 216 || Math.hypot(x - 290, z + 80) < 250;
   /** Room for a tree: > 0 where the bank ends, never on the cliffs, in the burn scar or where trees stand already. */
   const room = (x, z) => {
-    if (taken(x, z) || !inForest(x, z) || glade(x, z) < 0) return -50;
-    const { sd, c } = water(x, z), d = Math.min(sd - (c.pool ? 4.5 : 2.6), 40);
+    if (taken(x, z) || coast(x, z) < 7 || !inForest(x, z) || glade(x, z) < 0) return -50;
+    const { sd, c } = water(x, z), d = Math.min(sd - (c.pool ? 4.5 : 2.6), coast(x, z) - 6, 40);
     return d < -8 || steep(x, z) > 0.95 ? -50 : d;
   };
   const big = [];
@@ -155,28 +161,53 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
     ornamental: big, tufts: 3600, tuftBox: [-20, -372, 170, 136],
   });
   root.add(veg.group);
-  splat.uSplat.value = paintSplat(veg.trees, { deck: [JETTY.x0, JETTY.z], door: byCabin(6.8, 0) });
+  // the woods between here and the plant's, down to the mouth of the river
+  const west = createVegetation({
+    tex: tex.surf, y0: Y, height, center: [-66, -222], radius: 74, tufts: 1, tuftBox: [-66, -222, 1, 1], isGrass: () => false,
+    outside: (x, z) => (Math.hypot(x, z - 10) < 216 || Math.hypot(x - 66, z + 372) < 173 ? -50 : Math.min(coast(x, z) - 6, water(x, z).sd - 3)),
+  });
+  root.add(west.group);
+  splat.uSplat.value = paintSplat(veg.trees, ways);
 
   // big-leaved plants: rosettes of broad arched leaves, thick along the water and under the edge of the trees
   const ferns = new THREE.Group();
   {
     const L = [];
     for (let k = 0; k < 8; k++) L.push(leafGeo(k * 0.785 + r() * 0.3, 0.72 + r() * 0.3, 0.2, k % 2 ? 1.35 : 0.85, k % 2 ? 0.95 : 0.8, r, 4));
-    const batch = new Batch(mergeGeometries(L), foliageMaterial({ sway: 0.03, kind: "flower", fuzz: 0, side: THREE.DoubleSide })), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const leafy = foliageMaterial({ sway: 0.03, kind: "flower", fuzz: 0, side: THREE.DoubleSide }), batch = new Batch(mergeGeometries(L), leafy), fern = new Batch(treeShapes.fern, leafy), q = new THREE.Quaternion(), e = new THREE.Euler();
     const apart = spaced(1.15);
     for (let i = 0, n = 0; i < 14000 && n < 620 * FOREST.treeDensity; i++) {
       const c = COURSE[(r() * COURSE.length) | 0], s = r() < 0.5 ? -1 : 1, d = c.w + 0.9 + r() * r() * 15, x = c.x - c.tz * s * d, z = c.z + c.tx * s * d;
       if (x < -60 || taken(x, z) || onDeck(x, z) || noise2(x * 0.16, z * 0.16) < 0.42 || water(x, z).sd < 0.9 || steep(x, z) > 1.3 || !apart(x, z) || cabinGap(x, z) < 0.3) continue;
       const h = 0.7 + r() * 0.8;
-      batch.add(new THREE.Matrix4().compose(V(x, Y + height(x, z) - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35)), V(h, h * (0.8 + r() * 0.4), h)), new THREE.Color().setHSL(0.30 + r() * 0.05, 0.32, 0.30 + r() * 0.08));
+      (r() < 0.62 ? fern : batch).add(new THREE.Matrix4().compose(V(x, Y + height(x, z) - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35)), V(h, h * (0.8 + r() * 0.4), h)), new THREE.Color().setHSL(0.28 + r() * 0.05, 0.40, 0.205 + r() * 0.06));
       n++;
     }
     for (const l of rocks.ledges) if (r() < 0.5) {      // hanging from the ledges of the cliffs
       const h = 0.45 + r() * 0.5;
-      batch.add(new THREE.Matrix4().compose(V(l.x, Y + l.y, l.z), q.setFromEuler(e.set(0.35, r() * 6.28, 0)), V(h, h, h)), new THREE.Color().setHSL(0.29 + r() * 0.05, 0.32, 0.31 + r() * 0.08));
+      fern.add(new THREE.Matrix4().compose(V(l.x, Y + l.y, l.z), q.setFromEuler(e.set(0.35, r() * 6.28, 0)), V(h, h, h)), new THREE.Color().setHSL(0.28 + r() * 0.05, 0.40, 0.21 + r() * 0.06));
     }
-    batch.build(ferns);
+    batch.build(ferns); fern.build(ferns);
     root.add(ferns);
+  }
+  // the ground near the lake: grass in drifts, daisies among it, fallen leaves under the broad crowns
+  const flowers = new THREE.Group(), litter = new THREE.Group();
+  {
+    const q = new THREE.Quaternion(), yaw = new THREE.Quaternion(), up = V(0, 1, 0), n = V(0, 0, 0), petal = plastic(0xffffff, 0.8, { vertexColors: true, side: THREE.DoubleSide }), fallen = plastic(0xffffff, 0.9, { vertexColors: true, side: THREE.DoubleSide });
+    const leafy = foliageMaterial({ sway: 0.05, kind: "flower", fuzz: 0, side: THREE.DoubleSide }), grass = new Batch(treeShapes.grass, leafy), stems = new Batch(treeShapes.flower_stems, leafy), heads = new Batch(treeShapes.flower_heads, petal), leaves = new Batch(treeShapes.litter, fallen);
+    const lay = (x, z, w, h) => { const a = 0.5; n.set(height(x - a, z) - height(x + a, z), 2 * a, height(x, z - a) - height(x, z + a)).normalize(); return new THREE.Matrix4().compose(V(x, Y + height(x, z), z), q.setFromUnitVectors(up, n).multiply(yaw.setFromAxisAngle(up, r() * 6.28)), V(w, h, w)); };
+    const open = (x, z) => water(x, z).sd > 1.2 && !onDeck(x, z) && cabinGap(x, z) > 0.25 && steep(x, z) < 0.8 && !onBeach(x, z) && off(x, z) > 0.95;
+    for (let i = 0, k = 0; i < 16000 && k < 2600 * FOREST.treeDensity; i++) {
+      const near = r() < 0.55, x = near ? 28 + r() * 80 : 20 + r() * 100, z = near ? -300 + r() * 45 : -345 + r() * 110, m = noise2(x * 0.13 + 5, z * 0.13);
+      if (m < 0.44 || !open(x, z)) continue;
+      const w = 0.7 + r() * 0.5; grass.add(lay(x, z, w, 0.20 + (m - 0.44) * 0.8 + r() * 0.14), new THREE.Color().setHSL(0.235 + r() * 0.05, 0.38, 0.22 + r() * 0.07)); k++;
+      if (noise2(x * 0.09 + 40, z * 0.09) > 0.56 && r() < 0.42) { const h = 0.34 + r() * 0.16, t = lay(x, z, 1.0, h); t.multiply(new THREE.Matrix4().makeScale(1, 1, 1)); stems.add(t, new THREE.Color(0x55703a)); heads.add(t, new THREE.Color([0xf2efe4, 0xf2efe4, 0xe3c25a, 0xb49ac9][(r() * 4) | 0])); }
+    }
+    for (const t of veg.trees) {
+      if (t.kind === "spruce" || t.x < 15 || t.x > 122 || t.z < -345 || t.z > -232) continue;
+      for (let i = 0; i < t.h * 1.1; i++) { const a = r() * 6.28, d = t.h * 0.42 * Math.sqrt(r()), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (water(x, z).sd > 0.4 && !onDeck(x, z) && cabinGap(x, z) > 0.1 && steep(x, z) < 0.9) leaves.add(lay(x, z, 1.1 + r() * 0.5, 1), new THREE.Color().setHSL(0.055 + r() * 0.07, 0.55, 0.30 + r() * 0.12)); }
+    }
+    grass.build(ferns); stems.build(flowers); heads.build(flowers); leaves.build(litter); ferns.add(flowers, litter);
   }
   // reeds in the pool's quiet shallows
   {
@@ -186,7 +217,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       if (noise2(x * 0.3, z * 0.3) < 0.55 || onDeck(x, z) || Math.hypot(x - 59, z + 278) < 8) continue;
       list.push([x, z]);
     }
-    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 1, 6).translate(0, 0.5, 0), plastic(0x84994f, 0.8), list.length);
+    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 1, 6).translate(0, 0.5, 0), snowy(plastic(0x7c8a4c, 0.8), season.uSnow), list.length);
     list.forEach(([x, z], i) => im.setMatrixAt(i, m.compose(V(x, WATER_Y - 0.3, z), q.setFromEuler(e.set((r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3)), V(1, 1.1 + r(), 1))));
     ferns.add(im);
   }
@@ -234,7 +265,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), pool = new THREE.Sphere(V(POND.x, WATER_Y, POND.z), POND.rx * 1.2), heart = V(68, Y + 10, FALLS[1].z);
   let time = 0, hq = false, tick = 0;
   return {
-    root, river, falls, rocks, fish, cabin, WATER_Y,
+    root, river, falls, rocks, fish, cabin, WATER_Y, shared,
     setQuality(high) {
       hq = FOREST.quality === "auto" ? high : FOREST.quality === "high";
       river.setMirrorSize(hq ? 1024 : 384);
@@ -244,14 +275,16 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
       const dist = camera.position.distanceTo(heart);
       const close = dist < 420;                          // from the plant and the office only the hill shows, through the haze
       river.mesh.visible = falls.group.visible = rocks.group.visible = close;
-      ferns.visible = jetty.visible = dist < 150;
-      cabin.root.visible = dist < 260;
+      ferns.visible = jetty.visible = boat.root.visible = dist < 150;
+      flowers.visible = seasons.name !== "winter"; litter.visible = seasons.name === "autumn";
+      cabin.root.visible = chimney.smoke.visible = dist < 260;
       pts.visible = fish.root.visible = false;
       if (!close) return;
       rocks.setDistance(dist);
       falls.setDetail(dist, hq);
       const { day, night } = seasons.light;
       cabin.update(night, shared.uIce.value);
+      boat.update(dt, shared.uIce.value); chimney.update(dt, { day, wind: seasons.wind, sun: sun.color });
       const dir = shared.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
       shared.uSun.value.copy(sun.color).multiplyScalar(sun.intensity * (dir.y > 0 ? 1 : 0));
       shared.uTime.value = time % 3600;

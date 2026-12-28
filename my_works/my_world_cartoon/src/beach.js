@@ -1,7 +1,7 @@
-// The beach on the lake: palm trees with orange coconuts and an open hut with a straw roof.
+// The beach on the lake: palm trees (modelled in Blender, see blender/plants.py) and an open hut with a straw roof.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Batch, ball, foliageMaterial, leafGeo, rng, trunkGeo } from "./forest.js";
+import { Batch, foliageMaterial, rng, treeShapes } from "./forest.js";
 import { P, plastic } from "./toon.js";
 
 const HUT = { x: 95.6, z: -297.4, yaw: -0.45, size: 1.45 };
@@ -9,23 +9,14 @@ const PALMS = [[100.4, -300.2, 10.4, 0.4], [99.6, -292.4, 9.2, 5.6], [94.6, -284
 /** Open sand: nothing grows by itself where these stand. */
 export const onBeach = (x, z) => Math.hypot(x - HUT.x, z - HUT.z) < 5.8 || PALMS.some(([a, b]) => Math.hypot(x - a, z - b) < 2.6);
 
-/** Palm of unit height: a bent ringed stem, two rows of toothed leaves, three coconuts. */
-function palm(seed) {
-  const r = rng(seed), bend = 0.2 + r() * 0.08, curve = (t) => [bend * t * t, 0], L = [], top = 0.8, x = bend * 0.99;
-  for (let i = 0; i < 7; i++) L.push(leafGeo(i * 0.898 + r() * 0.2, 0.40 + r() * 0.05, 0.088, 0.20, 0.36, r, 10, x, top, 0, 0.36));
-  for (let i = 0; i < 5; i++) L.push(leafGeo(i * 1.257 + 0.4 + r() * 0.2, 0.33 + r() * 0.04, 0.08, 0.36, 0.38, r, 10, x, top + 0.01, 0, 0.36));
-  const nuts = [0.3, 2.3, 4.3].map((a) => ball(x + Math.cos(a) * 0.05, top - 0.05, Math.sin(a) * 0.05, 0.047, 0.049, 0.047, 2, r, 0.75, 0));
-  return { leaves: mergeGeometries(L), stem: trunkGeo(top + 0.01, 0.046, 0.03, { rings: 9, sides: 12, curve, deep: 0.09 }), nuts: mergeGeometries(nuts) };
-}
-
 export function createBeach({ y: Y, height, snowy }) {
-  const root = new THREE.Group(), r = rng(808), kinds = [palm(3), palm(8)];
+  const root = new THREE.Group(), r = rng(808), kinds = [0, 1].map((k) => ({ leaves: treeShapes[`palm${k}_leaves`], stem: treeShapes[`palm${k}_stem`], nuts: treeShapes[`palm${k}_nuts`] }));
   root.name = "beach";
-  const leaf = foliageMaterial({ sway: 0.02, kind: "flower", fuzz: 0, side: THREE.DoubleSide }), bark = plastic(0x8a6a4b, 0.7, { vertexColors: true }), nut = plastic(P.woodDark, 0.36);
+  const leaf = foliageMaterial({ sway: 0.02, kind: "flower", fuzz: 0, side: THREE.DoubleSide }), bark = plastic(0xa08a70, 0.85, { vertexColors: true }), nut = plastic(0x8a6236, 0.55, { vertexColors: true });
   const sets = kinds.map((k) => ({ leaves: new Batch(k.leaves, leaf, { shadow: true }), stem: new Batch(k.stem, bark, { shadow: true }), nuts: new Batch(k.nuts, nut, { shadow: true }) }));
   PALMS.forEach(([x, z, h, turn], i) => {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, Y + height(x, z) - 0.15, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(h, h, h)), s = sets[i % 2];
-    s.leaves.add(m, new THREE.Color().setHSL(0.275 + r() * 0.03, 0.28, 0.33 + r() * 0.05)); s.stem.add(m, null); s.nuts.add(m, null);
+    s.leaves.add(m, new THREE.Color().setHSL(0.275 + r() * 0.03, 0.42, 0.235 + r() * 0.04)); s.stem.add(m, null); s.nuts.add(m, null);
   });
   for (const s of sets) for (const b of Object.values(s)) b.build(root);
 

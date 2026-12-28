@@ -3,6 +3,7 @@
 // utilities (ducts, pipes, cable trays), high-bay lighting, racking, control room and the main
 // bottle conveyor. Station machinery lives in src/stations/*.
 import * as THREE from "three";
+import { createSmoke } from "./life.js";
 import { InstancedAsset } from "./assets.js";
 import { rounded, roundedMerge } from "./studio.js";
 import { metricUV } from "./textures.js";
@@ -168,7 +169,7 @@ export function createFactory(ctx) {
     if (i === 1) box(B.x1 - B.x0 + 0.8, 0.04, 2.1, mats.windowGlass, cx, H + 1.92, z0 + 6.1, roof, { cast: false });
   }
 
-  // three striped chimneys with round caps, puffing little clouds
+  // three striped chimneys with round caps
   const stripeA = mats.machineBlue, stripeB = mats.paintWhite, puffs = [];
   for (const [x, z, h, r0] of [[-9.5, -9.5, 17, 2.1], [-1.6, -6.6, 11, 1.95], [5.8, -9.5, 16, 2.1]]) {
     const y0 = H + 1.94, n = 5, part = (a, b, mat) => {
@@ -178,15 +179,11 @@ export function createFactory(ctx) {
     for (let i = 0; i < n; i++) part(i / n, (i + 1) / n, i === 3 ? stripeA : stripeB);
     const cap = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.5], [0.7, 0.46], [1.02, 0.3], [1.1, 0.1], [1.0, -0.12], [0.7, -0.16]].map(([a, b]) => new THREE.Vector2(a * r0 * 0.82, b * 1.6)).reverse(), 32), mats.paintGrey);
     cap.position.set(x, y0 + h, z); cap.castShadow = true; roof.add(cap);
-    for (let k = 0; k < 5; k++) puffs.push({ x, y: y0 + h + 0.9, z, t: k / 5 + x * 0.07, s: r0 });
+    puffs.push([x, y0 + h + 0.5, z]);
   }
-  const puffIm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 3), new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 1, emissive: 0xdfe8ec, emissiveIntensity: 0.12 }), puffs.length), pm = new THREE.Matrix4();
-  puffIm.frustumCulled = false; puffIm.userData.noCollide = true; puffIm.name = "chimney-puffs"; roof.add(puffIm);
-  const puff = (t) => {
-    puffs.forEach((p, i) => { const k = (((t * 0.085 + p.t) % 1) + 1) % 1, s = p.s * (0.35 + 1.25 * Math.sqrt(k)) * Math.min(1, k * 9) * Math.min(1, (1 - k) * 5); puffIm.setMatrixAt(i, pm.makeScale(s, s * 0.94, s).setPosition(p.x + k * k * 9 + Math.sin(k * 7 + p.t * 9) * 0.7, p.y + k * 13, p.z)); });
-    puffIm.instanceMatrix.needsUpdate = true;
-  };
-  puff(0);
+  // thick smoke, the same as the cabin's
+  const smoke = createSmoke({ noise: ctx.tex.surf.turbulence, from: puffs, count: 60, size: 5.5, thick: 1.7 });
+  smoke.smoke.name = "factory-smoke"; roof.add(smoke.smoke);
 
   // ---------------------------------------------------------------- clad walls with window bands (toggle)
   const cl = mats.cladding;
@@ -418,7 +415,7 @@ export function createFactory(ctx) {
   const beltMaps = [mats.belt.map];
   return {
     root, walls, roof, mainConveyor: mainConv,
-    update(t) { puff(t); for (const m of beltMaps) m.offset.y = -(t * 0.6) / 0.5; },
+    smoke, update(t) { for (const m of beltMaps) m.offset.y = -(t * 0.6) / 0.5; },
   };
 }
 

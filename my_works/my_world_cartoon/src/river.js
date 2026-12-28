@@ -1,5 +1,6 @@
 // The river: one surface built from the river's course on the same grid as the ground, from the spring on the hill
 // through both pools to the edge of the forest, broken only where the falls take over.
+import { SEA } from "./coast.js";
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { FOREST, POND, YARD_Y } from "./layout.js";
@@ -63,7 +64,7 @@ export function createRiver({ height, stones, shared }) {
   };
   for (let j = 0; j < nz - 1; j++) for (let k = 0; k < nx - 1; k++) {
     const a = j * nx + k, q = [a, a + nx, a + nx + 1, a + 1];
-    if (Math.min(...q.map((i) => sd[i])) > 0.7) continue;
+    if (Math.min(...q.map((i) => sd[i])) > 0.7 || Math.min(...q.map((i) => cs[i].y)) < SEA) continue;     // from there it is sea
     const ys = q.map((i) => cs[i].y);
     if (Math.max(...ys) - Math.min(...ys) > 0.6) continue;                          // the falls take over here
     const [p0, p1, p2, p3] = q.map(vert);

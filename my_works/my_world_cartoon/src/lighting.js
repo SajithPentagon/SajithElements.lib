@@ -77,10 +77,23 @@ function shortCuts() {
 ` + src.slice(at);
 }
 
+/** Mist: besides the haze of distance, a thin layer that lies in the low land and thins out upwards, so the hills stand one behind the other. */
+function valleyMist() {
+  const C = THREE.ShaderChunk, u = MIST.toFixed(2);
+  if (!C.fog_vertex.includes("vFogDepth = - mvPosition.z;") || !C.fog_fragment.includes("float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );")) return console.warn("lighting: three's fog has changed, no mist");
+  C.fog_pars_vertex += "\n#ifdef USE_FOG\n\tvarying float vFogHigh;\n#endif";
+  C.fog_pars_fragment += "\n#ifdef USE_FOG\n\tvarying float vFogHigh;\n#endif";
+  C.fog_vertex += "\n#ifdef USE_FOG\n\tvFogHigh = cameraPosition.y + dot( viewMatrix[ 1 ].xyz, mvPosition.xyz );\n#endif";
+  C.fog_fragment = C.fog_fragment.replace("float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );", `float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+		fogFactor = 1.0 - ( 1.0 - fogFactor ) * ( 1.0 - ${u} * exp( - max( vFogHigh, 0.0 ) / 13.0 ) * smoothstep( 90.0, 330.0, vFogDepth ) );`);
+}
+const MIST = 0.26;
+
 /** Patch the shadow filter; call before any material is compiled. */
 export function installSoftShadows() {
   shortLampLoop();
   shortCuts();
+  valleyMist();
   const src = THREE.ShaderChunk.shadowmap_pars_fragment;
   // the first 5-tap Vogel block is the directional / spot filter
   const a = src.indexOf("vec2 texelSize = vec2( 1.0 ) / shadowMapSize;"), b = src.indexOf(") * 0.2;", a);
@@ -89,6 +102,16 @@ export function installSoftShadows() {
 }
 
 // ---------------------------------------------------------------- the last step: scene to screen
+/** One invalid pixel would be spread by the glow into a block that flashes; phone chips are quicker to make one. */
+export function safeBloom(pass) {
+  const m = pass.materialHighPassFilter, line = "vec4 texel = texture2D( tDiffuse, vUv );";
+  if (!m.fragmentShader.includes(line)) return console.warn("lighting: three's bloom has changed, not guarded");
+  m.fragmentShader = m.fragmentShader.replace(line, `${line}
+			if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );
+			texel = min( texel, vec4( 60.0 ) );`);
+  m.needsUpdate = true;
+}
+
 /** Fast quality works the scene out at a steady share of the screen's resolution; the enlargement is sharpened here. The result
  *  never leaves the range of the pixels around it, so edges get crisper without bright or dark rims. */
 export function sharpenOutput(pass) {

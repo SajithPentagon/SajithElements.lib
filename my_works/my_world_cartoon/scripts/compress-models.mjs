@@ -32,7 +32,7 @@ for (const f of files) {
     weld(),
     quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 }),
     meshopt({ encoder: MeshoptEncoder, level: "high" }),
-    prune({ keepAttributes: f === "cabin.glb" }),      // its uv is for the wood grain, which the page adds
+    prune({ keepAttributes: f === "cabin.glb" || f === "trees.glb" }),      // their uv is for the wood grain and the needles, which the page adds
     textureCompress({ encoder: sharp, targetFormat: "webp", formats: /^image\/(jpeg|png)$/, quality: 88 }),
   );
   await io.write(path, doc);

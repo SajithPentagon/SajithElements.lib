@@ -1,7 +1,8 @@
 // DOM user interface: section navigator + info panel, live production stats, playback controls,
 // camera modes, environment (season, time of day, wind, weather), roof/wall toggles, quality switch, fullscreen, keyboard shortcuts, scroll journey.
-import { SECTIONS, OFFICE, FOREST, POND } from "./layout.js";
+import { SECTIONS, BUILDING, OFFICE, FOREST, ISLAND, POND } from "./layout.js";
 
+import { coast } from "./coast.js";
 const $ = (id) => document.getElementById(id);
 
 export function createUI({ enter = () => false, sim, director, factory, setQuality, canvas, seasons, airport, office, views }) {
@@ -93,8 +94,17 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     $("info-text").textContent = "A spring fills the pond on the hilltop until it runs over. The stream drops over two cliffs into the lake and goes on west through the forest. In summer the fire helicopter fills its bucket here.";
     $("info-specs").innerHTML = [["Upper fall", `${FOREST.falls.upper.drop} m`], ["Main fall", `${FOREST.falls.main.drop} m`], ["Pool", `${POND.rx * 2} × ${POND.rz * 2} m`]].map(([k, v]) => `<li>${k}<b>${v}</b></li>`).join("");
   };
+  const showIsland = () => {
+    info.hidden = false;
+    $("info-tag").textContent = "◉";
+    $("info-tag").style.background = "var(--ok)";
+    $("info-eyebrow").textContent = "The island";
+    $("info-title").textContent = "One island, sea all round";
+    $("info-text").textContent = "The lake, the airport, the office and the glass factory share one wooded island. The river runs into the sea in the west, and each road ends at a stone landing with steps down to the water. Double-click anywhere to go there.";
+    $("info-specs").innerHTML = [["Across", "about 780 m"], ["Coast", "about 2.7 km"], ["Landings", "3"]].map(([k, v]) => `<li>${k}<b>${v}</b></li>`).join("");
+  };
   /** Which location a place or view belongs to. */
-  const group = (p) => (p === "factory" || p === "office" ? p : FOREST.places[p] ? "forest" : "airport");
+  const group = (p) => (ISLAND.places[p] ? "island" : p === "factory" || p === "office" ? p : FOREST.places[p] ? "forest" : "airport");
   let place = null;
   const goOffice = ({ instant = false } = {}) => {
     const { tower, office: inside } = OFFICE.views;
@@ -112,7 +122,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     // to the tower first, then lift the storeys above the office away and look in
     const far = !office.at(director.controls.target);
     const reveal = () => { office.open(true); director.flyTo(inside.pos, inside.target, 3.0); };
-    if (far || !office.isOpen) director.flyTo(tower.pos, tower.target, far ? 3.8 : 1.8, () => setTimeout(() => { if (place === "office") reveal(); }, 500));
+    if (far || !office.isOpen) director.flyTo(tower.pos, tower.target, far ? 3.8 : 1.8, () => setTimeout(() => { if (place === "office" && viewKey === "office") reveal(); }, 500));
     else reveal();
   };
   const goSite = (name, { instant = false } = {}) => {
@@ -128,23 +138,18 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
       if (instant) director.tween?.progress(1);
       return;
     }
-    const v = FOREST.places[name] || views.places[name] || views.places.airport;
+    const v = ISLAND.places[name] || FOREST.places[name] || views.places[name] || views.places.airport;
     setModeButtons(null);
     director.kill();
     director.mode = "airport";
     director.highlight.hide();
     director.onSection(null);
-    (group(name) === "forest" ? showForest : showAirport)();
+    (group(name) === "forest" ? showForest : group(name) === "island" ? showIsland : showAirport)();
     if (instant) { director.camera.position.set(...v.pos); director.controls.target.set(...v.target); director.guard?.jump(); }
     else director.flyTo(v.pos, v.target, director.camera.position.distanceTo(director.controls.target) > 300 || director.controls.target.x < 95 ? 3.6 : 2.2);
   };
-  /** Opening: the lake and its waterfall, from a little further out, then settle in. */
-  const intro = () => {
-    director.camera.position.set(...FOREST.opening.pos);
-    director.controls.target.set(...FOREST.opening.target);
-    director.guard?.jump();
-    goSite("forest");
-  };
+  /** Opening: straight on the overview of the lake. */
+  const intro = () => goSite("forest", { instant: true });
   places.addEventListener("click", (e) => { const b = e.target.closest("button[data-place]"); if (b) goSite(b.dataset.place); });
 
   // ---- side menu: seasons, weather, time of day and the playback controls
@@ -157,9 +162,10 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
   // ---- views row: under the places, the views of the place picked
   const viewsNav = $("views");
   const VIEWS = {
+    island: [["island", "Whole island"], ["shore", "Landing"], ["cape", "River mouth"]],
     forest: [["forest", "Overview"], ["falls", "Falls"], ["aerial", "Aerial"], ["river", "River"], ["source", "Source pond"]],
-    office: [["office", "Office floor"], ["tower", "Tower"]],
-    airport: [["airport", "Overview"], ["terminal", "Terminal"], ["runway", "Runway"], ["hangars", "Hangars"], ["helipads", "Helipads"]],
+    office: [["office", "Office floor"], ["tower", "Tower"], ["lobby", "Lobby"]],
+    airport: [["airport", "Overview"], ["terminal", "Terminal"], ["hall", "Terminal hall"], ["runway", "Runway"], ["hangars", "Hangars"], ["helipads", "Helipads"]],
     factory: [["factory", "Overview"], ...SECTIONS.map((s) => [`sec:${s.key}`, s.name])],
   };
   let viewGroup = null, viewKey = null;
@@ -175,12 +181,12 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     const b = e.target.closest("button[data-view]");
     if (!b) return;
     const k = b.dataset.view;
-    if (k === "tower") {
-      const { tower } = OFFICE.views;
-      place = "office"; viewKey = "tower";
+    if (k === "tower" || k === "lobby") {
+      const to = OFFICE.views[k];
+      place = "office"; viewKey = k;
       setModeButtons(null); director.kill(); director.mode = "airport"; director.highlight.hide();
       office.open(false);
-      director.flyTo(tower.pos, tower.target, 2.4);
+      director.flyTo(to.pos, to.target, 2.4);
     } else if (k.startsWith("sec:")) {
       place = "factory"; viewKey = k;
       setModeButtons(null);
@@ -189,6 +195,23 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     markViews();
   });
   modes.addEventListener("click", () => { place = "factory"; });
+  /** A spot was double-clicked, `dist` metres off. A machine of the line seen from further away: its own view (true). Otherwise the camera just goes closer. */
+  const onSpot = (p, dist) => {
+    const B = BUILDING, m = 0.6;
+    setModeButtons(null);
+    for (const c of document.querySelectorAll(".seat-card")) c.hidden = true;             // it belongs to the view that is left
+    if (dist > 22 && p.x > B.x0 + m && p.x < B.x1 - m && p.z > B.z0 + m && p.z < B.z1 - m && p.y < 9) {
+      const off = (s) => Math.hypot(s.target[0] - p.x, s.target[2] - p.z), s = SECTIONS.reduce((a, b) => (off(b) < off(a) ? b : a));
+      place = "factory"; viewKey = `sec:${s.key}`;
+      markViews();
+      director.focus(s.key);
+      return true;
+    }
+    if (director.mode !== "airport") director.onSection(null);
+    viewKey = null;
+    markViews();
+    return false;
+  };
   canvas.addEventListener("wheel", (e) => {
     if (director.wheel(e.deltaY)) e.preventDefault();
   }, { passive: false });
@@ -285,6 +308,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
     else if (e.key === "o" || e.key === "O" || e.key === "Escape") setMode("overview");
     else if (e.key === "a" || e.key === "A") goSite("airport");
     else if (e.key === "l" || e.key === "L") goSite("forest");
+    else if (e.key === "i" || e.key === "I") goSite("island");
     else if (e.key === "g" || e.key === "G") goSite("factory");
     else if (e.key === "m" || e.key === "M") goSite("office");
     else if (e.key === "t" || e.key === "T") setMode("tour");
@@ -300,6 +324,7 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
   return {
     setMode,
     goSite,
+    onSpot,
     intro,
     setQualityValue(v) { quality.value = v; },
     update(dt) {
@@ -308,13 +333,13 @@ export function createUI({ enter = () => false, sim, director, factory, setQuali
       if (siteAcc > 0.3) {
         siteAcc = 0;
         // highlight the place being looked at: the one picked, until the view wanders off to the other site
-        const t = director.controls.target, site = office.at(t) ? "office" : Math.hypot(t.x - POND.x, t.z - POND.z) < 125 ? "forest" : t.x > 95 ? "airport" : "factory";
+        const t = director.controls.target, site = coast(t.x, t.z) < 24 || t.distanceTo(director.camera.position) > 520 ? "island" : office.at(t) ? "office" : Math.hypot(t.x - POND.x, t.z - POND.z) < 125 ? "forest" : t.x > 95 ? "airport" : "factory";
         const flying = director.tween?.isActive?.();   // a flight between places passes over others: judge where it lands
         if (!flying && group(place) !== site) {
           place = site;
           viewKey = null;
           if (site !== "office") office.open(false);
-          if (director.mode === "airport") (site === "office" ? showOffice : site === "forest" ? showForest : site === "airport" ? showAirport : () => {})();
+          if (director.mode === "airport") (site === "office" ? showOffice : site === "forest" ? showForest : site === "island" ? showIsland : site === "airport" ? showAirport : () => {})();
         }
         for (const b of places.querySelectorAll("button")) b.classList.toggle("active", b.dataset.place === group(place));
         renderViews(group(place));

@@ -8,8 +8,10 @@ import { realPaint, tuneGLBMaterial } from "./materials.js";
 import { softNormals } from "./studio.js";
 import { readTrees } from "./forest.js";
 import { readCabin } from "./cabin.js";
+import { readLife } from "./life.js";
+import { readCoast } from "./sea.js";
 
-const AIRPORT = /^(hangar|terminal|jet_bridge|control_tower|radar_mast|radar_antenna|guard_cabin|boom_base|boom_arm|runway_light|taxi_sign|windsock|fence_post|flood_mast)$/;      // these take the paint of toon.js
+const AIRPORT = /^(hangar|terminal|jet_bridge|bridge_link|office_bay|office_roof|office_door|terminal_hall|office_lobby|control_tower|radar_mast|radar_antenna|guard_cabin|boom_base|boom_arm|runway_light|taxi_sign|windsock|fence_post|flood_mast)$/;      // these take the paint of toon.js
 const REAL = /^(jet_|heli_|car_|truck_|wheel$|forklift)/;      // aircraft and vehicles are the realistic ones, with their own colours
 
 export const MODEL_NAMES = [
@@ -21,7 +23,7 @@ export const MODEL_NAMES = [
   // airport
   "heli_md500", "heli_civil", "jet_dc8", "jet_pc24", "jet_rafale", "hangar", "terminal",
   "jet_bridge", "control_tower", "radar_mast", "radar_antenna", "guard_cabin",
-  "boom_base", "boom_arm", "runway_light", "taxi_sign", "windsock", "fence_post", "flood_mast",
+  "bridge_link", "office_bay", "office_roof", "office_door", "terminal_hall", "office_lobby", "boom_base", "boom_arm", "runway_light", "taxi_sign", "windsock", "fence_post", "flood_mast",
 ];
 
 /** Planar UVs (largest two axes) for meshes that need a texture but were exported without UVs. */
@@ -93,7 +95,7 @@ export class Assets {
   fetch(onProgress) {
     let done = 0;
     // made in Blender, with their shade in the vertex colours: they go straight to the code that plants and builds them
-    const own = Promise.all([["trees", readTrees], ["cabin", readCabin], ["machine_details", (root) => { flatten(root); this.details = root; }]].map(async ([name, read]) => read((await this.loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`)).scene)));
+    const own = Promise.all([["trees", readTrees], ["plants", readTrees], ["cabin", readCabin], ["life", (root) => { flatten(root); readLife(root); }], ["coast", (root) => { flatten(root); readCoast(root); }], ["machine_details", (root) => { flatten(root); this.details = root; }]].map(async ([name, read]) => read((await this.loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`)).scene)));
     this.raw = Promise.all(MODEL_NAMES.map(async (name) => {
       const gltf = await this.loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`);
       flatten(gltf.scene);

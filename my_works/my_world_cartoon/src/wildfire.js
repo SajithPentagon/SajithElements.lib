@@ -8,12 +8,13 @@
 import * as THREE from "three";
 import { YARD_Y } from "./layout.js";
 import { fbm2, rng } from "./forest.js";
+import { LAND } from "./coast.js";
 
 const Y = YARD_Y;
 export const C = { x: 168, z: -242 };       // centre of the burnt area (north-west of the runway, outside the fence)
 const RX = 62, RZ = 30;              // burnt area half-extents (it runs downwind, west → east)
 const WIND = new THREE.Vector3(0.94, 0, -0.34).normalize();   // the fire spreads and the smoke drifts this way
-const TERRAIN = { x0: -750, z0: -850, dx: 2000 / 230, dz: 1700 / 196 };   // the site terrain grid (site.js)
+const TERRAIN = { x0: LAND.x0, z0: LAND.z0, dx: LAND.w / LAND.nx, dz: LAND.d / LAND.nz };   // the site terrain grid (site.js)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Normalised distance from the fire's centre: < 1 inside the burnt area (with a ragged edge). */

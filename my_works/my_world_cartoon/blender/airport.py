@@ -30,15 +30,19 @@ def terminal():
             a, b = X0 + i * bay, X0 + (i + 1) * bay; hall = (a + b) / 2 < HX; rows = [(0.62, 2.2), (2.2, 4.45), (5.35, 7.6), (7.6, 9.85)]; top = 9.85
             for y0, y1 in rows:
                 m = (a + b) / 2
+                if s > 0 and any(abs(m - q) < 1.4 for q in (-18.67, 0.0, 18.67)):      # the porches: open to the hall behind
+                    if y0 < 1: continue
+                    if y0 < 3: y0 = 3.45
                 for p, q in ((a, m), (m, b)): glass([V(p, y0, z), V(q, y0, z), V(q, y1, z), V(p, y1, z)], n, 0.36 if y0 > 5 else 0.24)
                 box(MUL, m, (y0 + y1) / 2, z + s * 0.02, 0.05, y1 - y0, 0.06, bevel=0.01, omit="b" if s > 0 else "f")
             for k in (0, 1): plate(CON, V(a + bay * (0.25 + k * 0.5), 4.90, z - s * 0.02), n, bay / 2 - 0.03, 0.86, 0.10, bevel=0.015, tone=0.05)       # floor band
             if hall:                                                              # clerestory up to the roof
                 y1 = arc(ZW) - 0.35; glass([V(a, 10.25, z), V(b, 10.25, z), V(b, y1, z), V(a, y1, z)], n, 0.5); plate(CON, V(m, 10.05, z - s * 0.02), n, bay - 0.03, 0.40, 0.10, bevel=0.015, tone=0.05)
             else: plate(CON, V(m, 10.42, z - s * 0.02), n, bay - 0.03, 1.12, 0.10, bevel=0.015, tone=0.05)
-        for y in (0.64, 2.2, 4.43, 5.37, 7.6, 9.83): box(MUL, 0, y, z + s * 0.05, 64, 0.07, 0.12, bevel=0.015, seg=24)
+        for y in (0.64, 2.2, 4.43, 5.37, 7.6, 9.83):
+            for u, v in (((-32, -21.33), (-16.0, -2.67), (2.67, 16.0), (21.33, 32)) if s > 0 and y < 3 else ((-32, 32),)): box(MUL, (u + v) / 2, y, z + s * 0.05, v - u, 0.07, 0.12, bevel=0.015, seg=max(4, round((v - u) / 2.67)))
         for i in range(25):                                                       # fins
-            x = X0 + i * bay; h = (arc(ZW) - 0.35 if x < HX + 0.1 else 10.9) - 0.6; box(ST, x, 0.6 + h / 2, z + s * 0.17, 0.09, h, 0.34, bevel=0.02, seg=6)
+            x = X0 + i * bay; y0 = 3.47 if s > 0 and i in (5, 12, 19) else 0.6; h = (arc(ZW) - 0.35 if x < HX + 0.1 else 10.9) - y0; box(ST, x, y0 + h / 2, z + s * 0.17, 0.09, h, 0.34, bevel=0.02, seg=6)
     # ---- end walls: panels of cast stone, a tall window, louvres
     for s in (1, -1):
         n = X * s; x = s * 32.0
@@ -123,8 +127,8 @@ def terminal():
     for x in (-18.67, 0.0, 18.67):
         z = 11.7
         box(ST, x, 3.32, z - 0.65, 5.6, 0.30, 1.7, bevel=0.04, seg=2); [box(ST, x + a, 1.72, z + 0.10, 0.16, 3.05, 0.16, bevel=0.03) for a in (-2.7, -1.35, 1.35, 2.7)]
-        for a, b in ((-2.62, -1.43), (-1.27, -0.03), (0.03, 1.27), (1.43, 2.62)): poly(LIT, [V(x + a, 0.24, z + 0.08), V(x + b, 0.24, z + 0.08), V(x + b, 3.17, z + 0.08), V(x + a, 3.17, z + 0.08)], Z, 1.1); box(MUL, x + (a + b) / 2, 1.05, z + 0.10, b - a, 0.05, 0.05, bevel=0.01)
-        for s in (-1, 1): poly(GL, [V(x + s * 2.7, 0.24, 10.3), V(x + s * 2.7, 0.24, z + 0.1), V(x + s * 2.7, 3.2, z + 0.1), V(x + s * 2.7, 3.2, 10.3)], X * s); box(MUL, x + s * 0.03, 1.7, z + 0.11, 0.05, 2.95, 0.06, bevel=0.01); box(ST, x + s * 0.14, 1.25, z + 0.17, 0.03, 0.6, 0.04, bevel=0.01)
+        for a, b in ((-2.62, -1.43), (1.43, 2.62)): poly("porch_glass", [V(x + a, 0.24, z + 0.08), V(x + b, 0.24, z + 0.08), V(x + b, 3.17, z + 0.08), V(x + a, 3.17, z + 0.08)], Z, 1.1); box(MUL, x + (a + b) / 2, 1.05, z + 0.10, b - a, 0.05, 0.05, bevel=0.01)
+        for s in (-1, 1): poly("porch_glass", [V(x + s * 2.7, 0.24, 10.3), V(x + s * 2.7, 0.24, z + 0.1), V(x + s * 2.7, 3.2, z + 0.1), V(x + s * 2.7, 3.2, 10.3)], X * s)      # the leaves between them slide (blender/interiors.py)
         plate("sign_blue", V(x, 3.32, z + 0.20), Z, 2.0, 0.20, 0.03)
     for i in range(22):
         x = -27.3 + i * 2.6

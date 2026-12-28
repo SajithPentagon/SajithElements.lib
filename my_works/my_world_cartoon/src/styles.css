@@ -448,3 +448,12 @@ body.drone-mode .bar { display: none !important; }
 /* more views than fit: the row scrolls, its end fades */
 @media (max-width: 1840px) { body.minimal .views:has(> :nth-child(7)) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); padding-right: 26px; } }
 @media (max-width: 600px) { .drone-tip { height: 30px; padding: 0 9px 0 7px; font-size: 11px; gap: 5px; } }
+
+/* phones: no blur laid over the canvas, it makes some of them flicker; the still picture itself is blurred while a section loads */
+@media (pointer: coarse) { #veil { -webkit-backdrop-filter: none; backdrop-filter: none; } body:has(#veil.on) #scene { filter: blur(12px); } }
+
+/* the drone's camera view: light text on clear dark bars */
+.drone-hud { --fg: #f3f7f8; }
+.drone-hud .glass { color: #f3f7f8; background: rgba(20, 30, 40, 0.42); box-shadow: none; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.drone-hud .glass:hover { background: rgba(20, 30, 40, 0.42); box-shadow: none; }
+.drone-hud button.glass:hover { background: rgba(243, 247, 248, 0.24); color: #fff; }

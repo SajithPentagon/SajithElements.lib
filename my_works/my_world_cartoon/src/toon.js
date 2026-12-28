@@ -15,12 +15,15 @@ const NAMES = [
   [/^(car_paint)$/, 0xffffff, 0.32],
   [/^(cab_glass|car_glass|cabin_window_dark|hmi_dark|lens)$/, 0x3a4c5a, 0.12],
   [/glass|film_roll/, P.glass, 0.12],
+  [/^hall_floor$/, 0x71787d, 0.42], [/^hall_joint$/, 0x565d62, 0.6], [/^hall_mat$/, 0x33393e, 1], [/^hall_wall$/, 0xe6e2d9, 0.7], [/^hall_wood$/, 0xa67c50, 0.55], [/^hall_seat$/, 0x40576c, 0.7],
+  [/^hall_screen$/, 0x22384a, 0.3], [/^hall_leaf$/, 0x4f7a48, 0.75], [/^hall_rug$/, 0x8c949c, 1], [/^hall_cushion$/, 0xcdbc9f, 0.9], [/^hall_picture$/, 0x86a0a6, 0.8],
   [/^(tyre|rubber.*|gripper_rubber|car_trim_black|seat_black|car_grille_dark|grille_dark)$/, P.tyre, 0.7],
   [/^(structural_blue|frame_blue|frame_blue_dark|rack_blue|drive_blue|vacuum_plate)$/, P.indigo, 0.42],
   [/^(machine_blue|painted_blue|pedestal_blue|brand_blue|valve_blue|cab_blue|sign_blue|luggage_blue|carton_print)$/, P.blue, 0.38],
   [/^(refractory)$/, P.amber, 0.55],
   [/^(chimney_brick)$/, P.white, 0.5],
   [/^(hangar_cladding|door_panel)$/, P.sky, 0.42],
+  [/^(office_alu)$/, 0xaab5bc, 0.36], [/^(office_panel)$/, 0xe4e5e1, 0.5], [/^(office_sign)$/, 0x2f4560, 0.4], [/^(office_plant)$/, 0xb3bcc1, 0.45], [/^(office_deck)$/, 0x969c9e, 0.85], [/^(office_walk)$/, 0x7d8488, 0.8], [/^(office_matt)$/, 0x2c3034, 1], [/^(solar_blue)$/, 0x1d304a, 0.2],
   [/^(roof_white)$/, 0xcbd3d8, 0.5], [/^(canopy_steel)$/, P.blue, 0.45],
   [/^(terminal_concrete|tower_concrete|cabin_white|bridge_white)$/, P.cream, 0.55],
   [/^(hangar_floor|concrete_plinth)$/, 0xc9cfd2, 0.7],
@@ -65,6 +68,25 @@ export const plastic = (color, roughness = 0.45, more = {}) => {
   m.userData.toon = true;
   return m;
 };
+
+/** Snow settles on whatever faces up, as much of it as lies on the ground (snow: the uniform of the ground). Before the material is compiled, once. */
+export function snowy(mat, snow) {
+  if (mat.userData.snowy) return mat;
+  mat.userData.snowy = true;
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (sh, rn) => {
+    prev(sh, rn);
+    sh.uniforms.uSnow = snow;
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uSnow;")
+      .replace("#include <lights_physical_fragment>", "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), uSnow * smoothstep(0.35, 0.75, inverseTransformDirection(normal, viewMatrix).y) * 0.92);\n#include <lights_physical_fragment>");
+  };
+  mat.customProgramCacheKey = () => key() + "|snow";
+  return mat;
+}
+/** The same for a whole building; not for what lies under its roof, shines or is glass. */
+export function snowOn(root, snow) {
+  root.traverse((o) => { if (o.isMesh && !o.material.transparent && !/floor|lamp_|beacon_|glass|sign|tyre/.test(o.material.name)) snowy(o.material, snow); });
+}
 
 let done = false;
 export function installToon() {

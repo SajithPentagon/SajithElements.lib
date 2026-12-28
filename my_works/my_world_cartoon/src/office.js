@@ -8,11 +8,13 @@
 //    white-framed mesh chairs, meeting tables, pantry appliances and room names on the floor.
 //  - Every seat of the plan is a desk you can click: a ring shows whether it is free (green) or taken (red),
 //    taken desks have someone at work, and a card shows the desk number, who sits there and their role.
+import { createPeople } from "./life.js";
+import { createLobby } from "./interiors.js";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { YARD_Y, OFFICE } from "./layout.js";
 import { applySurface } from "./surface.js";
-import { P as PAINT, plastic } from "./toon.js";
+import { P as PAINT, plastic, snowOn, snowy } from "./toon.js";
 import { createVegetation } from "./forest.js";
 import { SEATS, DESKS, SCREENS, DIVIDERS, TABLES, CHAIRS, SOFAS, DOORS, APPLIANCES } from "./office-plan.js";
 
@@ -139,6 +141,50 @@ function windowsTexture() {
   return t;
 }
 
+/** Windows with rooms behind them: where the line of sight ends inside is worked out per pixel, so there is nothing to build.
+ *  One room per three bays: floor, ceiling with lamps, walls, desks with screens, here and there a blind that is down. */
+function roomGlass(m, uniforms) {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRoomP, vRoomN;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoomP = (modelMatrix * vec4(position, 1.0)).xyz; vRoomN = mat3(modelMatrix) * normal;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vRoomP, vRoomN; uniform float uDay, uNight;
+float roomRnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
+      .replace("#include <emissivemap_fragment>", `
+  {
+    vec3 I = normalize(vRoomP - cameraPosition), N = normalize(vRoomN); N *= dot(N, I) > 0.0 ? -1.0 : 1.0;      // towards the viewer
+    float bay = vEmissiveMapUv.x * 128.0, st = floor(vEmissiveMapUv.y * ${OFFICE.storeys.toFixed(1)}), y = vRoomP.y - ${(YARD_Y).toFixed(3)} - st * ${H.toFixed(2)};
+    vec2 id = vec2(floor(bay / 3.0), st); float w = 4.5, x = fract(bay / 3.0) * w, D = 4.6 + 2.0 * roomRnd(id + 3.0), C = 3.42;
+    vec3 d = vec3(dot(I, vec3(-N.z, 0.0, N.x)), abs(I.y) < 1e-4 ? 1e-4 : I.y, max(0.02, -dot(I, N)));
+    vec3 t3 = vec3(((d.x > 0.0 ? w : 0.0) - x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), ((d.y > 0.0 ? C : 0.02) - y) / d.y, D / d.z);
+    float t = max(0.0, min(t3.x, min(t3.y, t3.z))); vec3 p = vec3(x, y, 0.0) + d * t, col;
+    float tone = roomRnd(id + 9.0), on = step(0.45, roomRnd(id + 5.0)), lamp = 0.0;
+    if (t >= t3.y) {
+      if (d.y > 0.0) { vec2 g = abs(fract(vec2(p.x / 1.5, p.z / 1.8)) - 0.5); lamp = step(g.x, 0.30) * step(g.y, 0.10); col = vec3(0.62); }
+      else col = mix(vec3(0.16, 0.19, 0.22), vec3(0.25, 0.22, 0.19), step(0.6, tone)) * (0.9 + 0.1 * step(0.5, fract(p.x * 2.0)));
+    } else if (t >= t3.z) {
+      col = mix(vec3(0.62, 0.60, 0.55), mix(vec3(0.24, 0.36, 0.40), vec3(0.50, 0.36, 0.24), step(0.5, tone)), step(0.62, roomRnd(id + 1.0)));
+      if (abs(p.x - w * (0.25 + 0.5 * tone)) < 0.48 && p.y < 2.15) col = vec3(0.30, 0.20, 0.13);                                     // a door
+      if (p.y > 1.0 && p.y < 2.1 && abs(p.x - w * (0.80 - 0.5 * tone)) < 0.7) col = vec3(0.72, 0.74, 0.75) * (0.75 + 0.25 * step(0.5, roomRnd(floor(p.xy * 3.0) + id)));   // a board
+    } else { col = vec3(0.60, 0.58, 0.54); if (p.y < 1.9 && p.z > 1.6 && p.z < 3.4) col = mix(vec3(0.34, 0.24, 0.16), mix(vec3(0.26, 0.31, 0.36), vec3(0.56, 0.53, 0.46), roomRnd(floor(p.zy * vec2(14.0, 3.0)) + id)), step(0.12, fract(p.y * 3.0))); }     // shelves
+    // desks along the window with a screen on each
+    float tm = (1.35 - 0.0) / d.z; vec3 q = vec3(x, y, 0.0) + d * tm;
+    if (tm < t && abs(fract(q.x / 1.5) - 0.5) < 0.20 && q.y > 0.88 && q.y < 1.26) { col = mix(vec3(0.05), vec3(0.16, 0.26, 0.36), step(0.4, roomRnd(vec2(floor(q.x / 1.5), 0.0) + id))); t = tm; p = q; lamp = 0.0; }
+    float td = (0.76 - y) / d.y; q = vec3(x, y, 0.0) + d * td;
+    if (d.y < 0.0 && td > 0.0 && td < t && q.z > 0.7 && q.z < 1.55 && abs(fract(q.x / 1.5) - 0.5) < 0.46) { col = vec3(0.52, 0.38, 0.25); p = q; lamp = 0.0; }
+    float day = uDay * (0.15 + 0.40 * exp(-p.z * 0.36)), lit = texture2D(emissiveMap, vEmissiveMapUv).r;
+    vec3 room = col * (day + on * uDay * 0.24 + smoothstep(0.1, 0.5, lit) * uNight * 0.75 * vec3(1.0, 0.84, 0.62)) + lamp * (on * uDay * 0.8 + smoothstep(0.1, 0.5, lit) * uNight * 1.5) * vec3(1.0, 0.93, 0.80);
+    float shut = 3.3 - 2.2 * roomRnd(vec2(floor(bay), st) + 21.0) * step(0.74, roomRnd(vec2(floor(bay), st)));                          // a blind
+    if (y > shut) room = vec3(0.56, 0.55, 0.51) * (0.92 + 0.08 * step(0.5, fract(y * 9.0))) * (uDay * 0.36 + lit * uNight * 0.5);
+    float edge = pow(clamp(1.0 + dot(I, N), 0.0, 1.0), 4.0);        // never below 0: a power of that is no number, and the glow would spread it over the picture
+    diffuseColor.rgb *= 0.30;
+    totalEmissiveRadiance = room * (1.0 - 0.75 * edge) * vec3(0.86, 0.95, 0.97);
+  }`);
+  };
+  m.customProgramCacheKey = () => "office-rooms";
+}
+
 // ---------------------------------------------------------------- geometry helpers
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 /** A box in world space: centre, size and yaw. */
@@ -213,7 +259,7 @@ function personGeos() {
 }
 
 // ---------------------------------------------------------------- the office
-export function createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets }) {
+export function createOffice({ mats, tex, scene, camera, canvas, seasons, outside, height, assets, snow }) {
   const root = new THREE.Group();
   root.name = "office";
   const std = (props, preset) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0, ...props }); if (preset) applySurface(m, preset, mats.detailTex); return m; };
@@ -259,6 +305,8 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   };
   const winTex = windowsTexture();
   M.glass.emissiveMap = winTex;
+  const rooms = { uDay: { value: 1 }, uNight: { value: 0 } };
+  roomGlass(M.glass, rooms);
 
   // ======== forecourt
   const pv = [];
@@ -320,7 +368,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   const lower = new THREE.Group(), upper = new THREE.Group();
   root.add(lower, upper);
   const upperMats = new Map();
-  const forUpper = (m) => { if (!upperMats.has(m)) { const c = m.clone(); c.userData = m.userData; upperMats.set(m, c); } return upperMats.get(m); };
+  const forUpper = (m) => { if (!upperMats.has(m)) { const c = m.clone(); c.userData = m.userData; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; upperMats.set(m, c); } return upperMats.get(m); };
   const W = plate.x1 - plate.x0, D = plate.z1 - plate.z0, CX = (plate.x0 + plate.x1) / 2, CZ = (plate.z0 + plate.z1) / 2;
   const officeGlass = M.glass.clone();
   officeGlass.transparent = true; officeGlass.depthWrite = false; officeGlass.emissiveMap = null; officeGlass.emissiveIntensity = 0;
@@ -328,6 +376,15 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     [plate.x0, plate.z0, plate.x1, plate.z0], [plate.x1, plate.z0, plate.x1, plate.z1], [plate.x1, plate.z1, plate.x0, plate.z1], [plate.x0, plate.z1, plate.x0, plate.z0],
   ];
   const BAY = 1.5;
+  // the parts modelled in Blender (blender/buildings.py): windows, roof, entrance
+  for (const name of ["office_bay", "office_roof", "office_door"]) snowOn(assets.models[name], snow);
+  snowy(M.spandrel, snow);
+  const bays = [[], [], []], blades = [[], [], []];                     // below the office floor, the office floor, above it
+  const stand = (name, x, y, z, yaw, grp, up) => {
+    const g = assets.place(name, grp, x, y, z, yaw);
+    g.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (up) o.material = forUpper(o.material); });
+    return g;
+  };
   for (let s = 0; s < OFFICE.storeys; s++) {
     const isUp = s > OFFICE.floor, isOffice = s === OFFICE.floor;
     const grp = isUp ? upper : lower;
@@ -342,17 +399,23 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     for (const [x0, z0, x1, z1] of faces) {
       const len = Math.hypot(x1 - x0, z1 - z0), yaw = -Math.atan2(z1 - z0, x1 - x0);
       const nx = (z1 - z0) / len, nz = -(x1 - x0) / len;     // outward normal
-      const g = new THREE.PlaneGeometry(len, H - 0.5);
-      const uv = g.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + uv.getX(i) * len / BAY) / 128, (s + 0.5) / OFFICE.storeys);
-      u0 += len / BAY;
-      g.applyMatrix4(M4.compose(V.set((x0 + x1) / 2 + nx * 0.1, y0 + 0.05 + (H - 0.5) / 2, (z0 + z1) / 2 + nz * 0.1), Q.setFromAxisAngle(UP, yaw), SC.set(1, 1, 1)));
-      glassGeos.push(g);
-      const n = Math.round(len / BAY);
-      for (let i = 0; i <= n; i++) {
-        const t = i / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
-        mull.push(boxGeo(px + nx * 0.2, y0 + H / 2 - 0.2, pz + nz * 0.2, i % 2 ? 0.08 : 0.14, H - 0.4, i % 2 ? 0.08 : 0.22, yaw));
+      const door = s === 0 && z0 === z1 && z0 === plate.z0;                                       // the entrance is open to the lobby behind it
+      for (const [a, b] of door ? [[0, len / 2 - 4.98], [len / 2 + 4.98, len]] : [[0, len]]) {
+        const g = new THREE.PlaneGeometry(b - a, H - 0.5), t = (a + b) / 2 / len;
+        const uv = g.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + (a + uv.getX(i) * (b - a)) / BAY) / 128, (s + 0.5) / OFFICE.storeys);
+        g.applyMatrix4(M4.compose(V.set(x0 + (x1 - x0) * t + nx * 0.1, y0 + 0.05 + (H - 0.5) / 2, z0 + (z1 - z0) * t + nz * 0.1), Q.setFromAxisAngle(UP, yaw), SC.set(1, 1, 1)));
+        glassGeos.push(g);
       }
+      u0 += len / BAY;
+      const n = Math.round(len / BAY), k = isUp ? 2 : isOffice ? 1 : 0;
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
+        if (s === 0 && z0 === z1 && z0 === plate.z0 && Math.abs(px - CX) < 5.4) continue;       // the entrance
+        const at = new THREE.Matrix4().compose(new THREE.Vector3(px, y0, pz), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(nx, nz)), new THREE.Vector3(len / n / BAY, 1, 1));
+        bays[k].push(at); if (s > 0) blades[k].push(at);
+      }
+      mull.push(boxGeo(x0, y0 + H / 2 - 0.27, z0, 0.62, H, 0.62));                                 // corner post
     }
     const gm = merged(glassGeos, isOffice ? officeGlass : mat(M.glass), grp, { cast: false, receive: false });
     gm.material.side = THREE.DoubleSide;
@@ -365,42 +428,33 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
   // roof: parapet, plant, lift overrun
   const ry = Y + OFFICE.storeys * H;
   const roofG = [boxGeo(CX, ry - 0.15, CZ, W + 0.5, 0.5, D + 0.5)];
-  const par = [boxGeo(CX, ry + 0.55, plate.z0 - 0.1, W + 0.5, 0.9, 0.3), boxGeo(CX, ry + 0.55, plate.z1 + 0.1, W + 0.5, 0.9, 0.3), boxGeo(plate.x0 - 0.1, ry + 0.55, CZ, 0.3, 0.9, D + 0.5), boxGeo(plate.x1 + 0.1, ry + 0.55, CZ, 0.3, 0.9, D + 0.5)];
-  const plantG = [boxGeo(wx(1310), ry + 1.9, wz(745), 4, 3.8, 13.5), boxGeo(wx(700), ry + 1.1, wz(745), 9, 2.2, 6), boxGeo(wx(1700), ry + 1.0, wz(300), 5, 2, 3.2), boxGeo(wx(1700), ry + 1.0, wz(1100), 5, 2, 3.2)];
-  for (let i = 0; i < 4; i++) { const c = new THREE.CylinderGeometry(0.8, 0.8, 0.5, 16); c.translate(wx(620) + i * 2.2, ry + 2.45, wz(745)); plantG.push(c); }
-  merged(roofG, forUpper(M.roof), upper); merged(par, forUpper(M.spandrel), upper); merged(plantG, forUpper(M.plant), upper);
-  // entrance canopy and doors on the road side
-  merged([boxGeo(CX, Y + 3.6, plate.z0 - 2.2, 12, 0.3, 4.6)], M.spandrel, lower);
-  merged([boxGeo(CX - 5.6, Y + 1.8, plate.z0 - 4.2, 0.25, 3.6, 0.25), boxGeo(CX + 5.6, Y + 1.8, plate.z0 - 4.2, 0.25, 3.6, 0.25)], M.mullion, lower);
-  // wide glass entrance: a 10 m glazed front with a pair of sliding doors in the middle
+  merged(roofG, forUpper(M.roof), upper);
+  stand("office_roof", CX, ry, CZ, 0, upper, true);
+  bays.forEach((list, k) => assets.models.office_bay.traverse((o) => {
+    if (!o.isMesh) return;
+    const where = o.name.startsWith("office_shade") ? blades[k] : list, im = new THREE.InstancedMesh(o.geometry, k === 2 ? forUpper(o.material) : o.material, where.length);
+    where.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere();
+    (k === 2 ? upper : lower).add(im);
+  }));
+  // entrance on the road side: a glazed lobby with a revolving door, standing out under the canopy
+  stand("office_door", CX, Y, plate.z0, Math.PI, lower, false);
   {
-    const EW = 10, EH = 3.3, VD = 2.2, ez = plate.z0 - VD, frame = [], panes = [], bars = [];   // a glazed lobby standing out under the canopy
-    panes.push(boxGeo(CX, Y + EH / 2, ez, EW, EH, 0.03));
-    frame.push(boxGeo(CX, Y + EH + 0.06, ez, EW + 0.3, 0.14, 0.16), boxGeo(CX, Y + 0.03, ez, EW + 0.3, 0.06, 0.16), boxGeo(CX, Y + 2.62, ez, EW, 0.08, 0.12));
-    for (let i = 0; i <= 5; i++) { const x = CX - EW / 2 + i * (EW / 5); if (i !== 0 && i !== 5 && Math.abs(x - CX) < 0.1) continue; frame.push(boxGeo(x, Y + EH / 2, ez, 0.09, EH, 0.14)); }
-    // the doors: framed leaves meeting in the centre, long push bars, a mat in front
-    for (const sx of [-1, 1]) {
-      const dx = CX + sx * 1.0;
-      frame.push(boxGeo(CX + sx * 2.0, Y + 1.3, ez - 0.09, 0.07, 2.6, 0.06), boxGeo(dx, Y + 2.58, ez - 0.09, 2.0, 0.07, 0.06), boxGeo(dx, Y + 0.05, ez - 0.09, 2.0, 0.07, 0.06));
-      bars.push(boxGeo(CX + sx * 0.18, Y + 1.15, ez - 0.16, 0.04, 1.3, 0.04));
-    }
-    frame.push(boxGeo(CX, Y + 1.3, ez - 0.09, 0.05, 2.6, 0.06));
-    // glass sides and a roof slab, so the lobby reads as a glass box
-    for (const sx of [-1, 1]) {
-      panes.push(boxGeo(CX + sx * EW / 2, Y + EH / 2, ez + VD / 2, 0.03, EH, VD));
-      frame.push(boxGeo(CX + sx * EW / 2, Y + EH / 2, plate.z0 - 0.15, 0.12, EH, 0.12), boxGeo(CX + sx * EW / 2, Y + EH + 0.06, ez + VD / 2, 0.16, 0.14, VD));
-    }
-    frame.push(boxGeo(CX, Y + EH + 0.16, ez + VD / 2, EW + 0.3, 0.08, VD + 0.1));
+    const EW = 10, EH = 3.3, VD = 2.2, ez = plate.z0 - VD, panes = [];
+    for (const sx of [-1, 1]) panes.push(boxGeo(CX + sx * 1.77, Y + EH / 2, ez, 0.58, EH, 0.03), boxGeo(CX + sx * 4.46, Y + EH / 2, ez, 1.08, EH, 0.03), boxGeo(CX + sx * 2.99, Y + 2.96, ez, 1.86, 0.68, 0.03), boxGeo(CX + sx * EW / 2, Y + EH / 2, ez + VD / 2, 0.03, EH, VD));
+    const drum = new THREE.CylinderGeometry(1.4, 1.4, 2.55, 28, 1, true); drum.translate(CX, Y + 1.33, ez); panes.push(drum);
     merged(panes, new THREE.MeshStandardMaterial({ color: 0xc9dde6, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.5, depthWrite: false }), lower, { cast: false });
-    merged(frame, M.mullion, lower);
-    merged(bars, M.steel, lower);
-    // the lobby inside, lit, seen through the glass
-    merged([boxGeo(CX, Y + EH / 2, plate.z0 - 0.2, EW - 0.2, EH, 0.08)], std({ color: 0xeeeae2, roughness: 0.7, emissive: 0xfff3dc, emissiveIntensity: 0.3 }), lower);   // lit lobby wall
-    merged([boxGeo(CX, Y + 0.03, ez + VD / 2, EW - 0.1, 0.04, VD - 0.1)], std({ color: 0xd8d2c6, roughness: 0.35 }, "floor"), lower, { cast: false });
-    merged([boxGeo(CX + 3, Y + 0.55, plate.z0 - 0.75, 2.4, 1.1, 0.6)], M.wood, lower);    // reception desk
-    merged([boxGeo(CX - 3.2, Y + 0.25, plate.z0 - 0.9, 1.8, 0.45, 0.7)], M.sofa, lower);   // lobby sofa
-    merged([boxGeo(CX, Y + 0.035, ez - 1.0, 4.2, 0.03, 1.6)], std({ color: 0x2c3034, roughness: 1 }), lower, { cast: false });
   }
+
+  const lobby = createLobby({ assets, x: CX, z: plate.z0 });
+  lower.add(lobby.root);
+
+  // people on their way in and out, a few talking in front of the door
+  const people = createPeople([
+    { path: [[CX - 2.6, 59.2], [CX - 4.4, 54], [CX - 5.2, 49.9]], y: Y + 0.03, coat: 0x34465a }, { path: [[CX + 2.8, 59.4], [CX + 4.2, 54.5], [CX + 6.0, 50.2]], y: Y + 0.03, coat: 0x8d5a4a, long: true },
+    { path: [[CX + 7.6, 58.6], [CX - 7.8, 58.4]], y: Y + 0.03, coat: 0x5f6d5c }, { at: [CX - 5.0, 59.0], yaw: 1.1, y: Y + 0.03, coat: 0x4c4a52 }, { at: [CX - 4.2, 59.4], yaw: -2.0, y: Y + 0.03, coat: 0xb8a68c, long: true },
+    { at: [CX - 4.9, 60.0], yaw: 2.0, y: Y + 0.03, coat: 0x3f6f7a }, { at: [CX + 6.6, 57.8], yaw: 3.0, y: Y + 0.03, coat: 0x8f979d },
+  ]);
+  root.add(people.root);
 
   // ======== the office floor (inside, shown when the tower opens)
   const floor = new THREE.Group();
@@ -422,7 +476,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     for (const [k, list] of Object.entries(byKind)) merged(list, zoneMat[k], floor, { cast: false });
   }
   // walls and glass partitions, with doorways
-  const wallG = [], glassG = [], frostG = [], frameG = [];
+  const wallG = [], glassG = [], frostG = [], frameG = [], stops = [];           // stops: the same walls as boxes, for whoever walks between them (rooms.js)
   for (const [x0, y0, x1, y1, kind] of WALLS) {
     const horiz = y0 === y1, a = horiz ? Math.min(x0, x1) : Math.min(y0, y1), b = horiz ? Math.max(x0, x1) : Math.max(y0, y1), line = horiz ? y0 : x0;
     const gaps = DOORS.concat(EXTRA_DOORS).filter((d) => (horiz ? d.along === "x" && Math.abs(d.y - line) < 16 && d.x > a && d.x < b : d.along === "y" && Math.abs(d.x - line) < 16 && d.y > a && d.y < b)).map((d) => (horiz ? d.x : d.y)).sort((p, q) => p - q);
@@ -434,6 +488,7 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
       if (p1 - p0 < 1) continue;
       const len = (p1 - p0) * S, mid = (p0 + p1) / 2;
       const cx = horiz ? wx(mid) : wx(line), cz = horiz ? wz(line) : wz(mid), yaw = horiz ? 0 : Math.PI / 2;
+      { const u = len / 2, w = 0.07; stops.push({ x0: cx - (horiz ? u : w), x1: cx + (horiz ? u : w), z0: cz - (horiz ? w : u), z1: cz + (horiz ? w : u), y0: FY + (door ? 2.1 : -1), y1: FY + WALL_H }); }
       if (door) {   // header over the doorway
         (kind === "w" ? wallG : frameG).push(boxGeo(cx, 2.45, cz, len, 0.7, kind === "w" ? 0.14 : 0.06, yaw));
         continue;
@@ -767,6 +822,10 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
     stats,
     center: new THREE.Vector3(CX, FY, CZ),
     get isOpen() { return open; },
+    get lift() { return lift; },
+    lobby,
+    /** The office floor's outline, level and walls. */
+    plan: { x0: plate.x0, z0: plate.z0, x1: plate.x1, z1: plate.z1, y: FY, walls: [...stops, ...faces.map(([x0, z0, x1, z1]) => ({ x0: Math.min(x0, x1) - 0.1, x1: Math.max(x0, x1) + 0.1, z0: Math.min(z0, z1) - 0.1, z1: Math.max(z0, z1) + 0.1, y0: FY - 1, y1: FY + WALL_H }))] },
     upper, floor,
     /** Open (lift the storeys above the office away) or close the tower. */
     open(on = true, { instant = false } = {}) { open = on; if (instant) setLift(on ? 1 : 0); },
@@ -778,8 +837,11 @@ export function createOffice({ mats, tex, scene, camera, canvas, seasons, outsid
         const step = dt / (open ? 2.4 : 1.6);
         setLift(open ? Math.min(1, lift + step) : Math.max(0, lift - step));
       }
+      people.update(dt, camera);
+      lobby.update(dt, camera);
       // lit windows by night
       const night = seasons.light.night;
+      rooms.uNight.value = night; rooms.uDay.value = seasons.light.day * (seasons.weather === "sunny" ? 1 : 0.7);
       M.glass.emissiveIntensity = night * 0.9;
       for (const m of upperMats.values()) if (m.emissiveMap) m.emissiveIntensity = night * 0.9;
     },

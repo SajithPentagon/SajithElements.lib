@@ -31,6 +31,14 @@ void rockSurface(vec3 p, vec3 n, float wet, float grass, out vec3 col, out float
   col *= 1.0 - 0.22 * wet;
   rough = mix(0.72, 0.3, wet * (1.0 - lawn));
   col = mix(col, vec3(0.92, 0.94, 0.96), uRockSnow * smoothstep(0.35, 0.6, n.y) * (1.0 - wet * 0.7) * 0.96);
+}
+/** Chips and cracks: the light breaks on them, and dirt lies in them. */
+void rockDetail(inout vec3 n, inout vec3 col, float bare) {
+  vec2 uv = vec2(vRk.x + vRk.z * 0.7, vRk.y * 1.5 + (vRk.z - vRk.x) * 0.3);
+  float a = texture2D(uTurb, uv * 0.16).r, b = texture2D(uTurb, uv * 0.43 + 0.37).g, k = (1.0 - smoothstep(35.0, 120.0, length(vViewPosition))) * bare, h = (a + b * 0.45) * k;
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1);
+  n = normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * 0.34);
+  col *= mix(1.0, 0.78 + 0.34 * smoothstep(0.25, 0.7, a * 0.6 + b * 0.4), k);
 }`;
 export function rockUniforms(tex, ground) {
   return {
@@ -58,13 +66,14 @@ export function rockMaterial(uniforms) {
   float rkRough; vec3 rkCol;
   float rkWet = max(max(fallSpray(vRk), 1.0 - smoothstep(0.04, 0.32, vRk.y - vWater)), uRain * 0.8);
   rockSurface(vRk, inverseTransformDirection(normal, viewMatrix), rkWet, vLarge * (1.0 - rkWet), rkCol, rkRough);
+  rockDetail(normal, rkCol, 1.0 - smoothstep(0.55, 0.75, inverseTransformDirection(normal, viewMatrix).y) * vLarge * 0.8);
   diffuseColor.rgb = rkCol; roughnessFactor = rkRough;`);
   };
   m.customProgramCacheKey = () => "forest-rock";
   return m;
 }
 
-/** A stone broken along planes: the shape inside a set of random cuts, well rounded. */
+/** A stone broken along planes: the shape inside a set of random cuts, its edges a little worn. */
 function stoneGeo(seed, detail, blocky) {
   const r = rng(seed * 31 + 7), cuts = [], v = new THREE.Vector3();
   if (blocky) {      // bedded rock: near-parallel beds and joints, plus a few odd breaks
@@ -76,11 +85,11 @@ function stoneGeo(seed, detail, blocky) {
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
     let s = 0;
-    const sharp = blocky ? 12 : 8;            // low: the edges are broad and round
+    const sharp = blocky ? 34 : 20;           // high: the edges are crisp, only a little worn
     for (const [n, d] of cuts) { const c = v.dot(n) / d; if (c > 0) s += Math.pow(c, sharp); }
     let R = 1 / Math.pow(Math.max(s, 1e-6), 1 / sharp);
     R = Math.min(R, 1.45);
-    R *= 1 + (n3(v.x * 1.5 + 9, v.y * 1.5 + 9, v.z * 1.5 + 9) - 0.5) * 0.16;
+    R *= 1 + (n3(v.x * 1.5 + 9, v.y * 1.5 + 9, v.z * 1.5 + 9) - 0.5) * 0.20 + (n3(v.x * 5 + 3, v.y * 6 + 3, v.z * 5 + 3) - 0.5) * 0.07;
     p.setXYZ(i, v.x * R, v.y * R, v.z * R);
   }
   g.computeVertexNormals();
@@ -91,7 +100,7 @@ function stoneGeo(seed, detail, blocky) {
   return mergeVertices(g, 1e-4);
 }
 
-export function createRocks({ height, material, clear = () => false }) {
+export function createRocks({ height, material, clear = () => false, more = () => {} }) {
   const group = new THREE.Group(), near = new THREE.Group(), far = new THREE.Group();
   group.name = "rocks";
   group.add(near, far);
@@ -158,6 +167,8 @@ export function createRocks({ height, material, clear = () => false }) {
   // and the ledge under the big one, where the parted water would show the gravel of the bed
   for (const o of LIP_ROCKS) if (o.s > 1) put("block", o.x, o.f.y0 - 0.72, o.f.z - 0.72, 1.75, 0.62, 1.05, 0.05, 0.04);
 
+  more(put, r);
+
   // instancing: detailed stones close up, plain ones from afar
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   const build = (kind, variants, detail, parent, shadow) => {
@@ -177,7 +188,7 @@ export function createRocks({ height, material, clear = () => false }) {
       }
     }
   };
-  build("block", 5, 4, near, true); build("boulder", 5, 3, near, true); build("pebble", 3, 1, near, false);
+  build("block", 6, 6, near, true); build("boulder", 6, 4, near, true); build("pebble", 3, 1, near, false);
   build("block", 3, 2, far, true); build("boulder", 3, 1, far, false);
   far.visible = false;
   return {

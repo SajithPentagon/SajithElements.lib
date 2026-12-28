@@ -112,7 +112,7 @@ export function readTrees(root) {
   root.updateMatrixWorld(true);
   root.traverse((o) => {
     if (!o.isMesh) return;
-    const { position: p, normal: n, color: k } = o.geometry.attributes, N = p.count, g = new THREE.BufferGeometry();
+    const { position: p, normal: n, color: k, uv } = o.geometry.attributes, N = p.count, g = new THREE.BufferGeometry();
     const pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), shade = new Float32Array(N * 3), tone = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       pos.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3); nor.set([n.getX(i), n.getY(i), n.getZ(i)], i * 3);
@@ -121,6 +121,11 @@ export function readTrees(root) {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setIndex(o.geometry.index);
     g.applyMatrix4(o.matrixWorld);
     g.setAttribute("color", new THREE.BufferAttribute(shade, 3)); g.setAttribute("aRnd", new THREE.BufferAttribute(tone, 1));
+    if (uv && !o.name.endsWith("_stem")) {      // where on its spray: across, along; along 0: not a spray to cut
+      const q = new Float32Array(N * 2);
+      for (let i = 0; i < N; i++) { q[i * 2] = uv.getX(i) * 2 - 1; q[i * 2 + 1] = 1 - uv.getY(i); }
+      g.setAttribute("aLeaf", new THREE.BufferAttribute(q, 2));
+    }
     treeShapes[o.name] = g;
   });
 }
@@ -169,15 +174,56 @@ export const foliageSeason = { needle: seasonSet(), leaf: seasonSet(), grass: se
 export const goldenTrees = { value: [new THREE.Vector2(1e6, 0), new THREE.Vector2(1e6, 0)] };
 const KIND = { needle: 0, leaf: 1, grass: 2, flower: 3 };
 
+/** Pictures of a leafy and of a spruce bough (blender/leaves.py), laid on every spray. All times alpha; red: how light a leaf is, green: light and shade, blue: leaf 1, wood 0. */
+const boughs = { leaf: { value: null }, needle: { value: null } };
+export async function loadBoughs() {
+  await Promise.all(Object.keys(boughs).map(async (k) => {
+    const t = await new THREE.TextureLoader().loadAsync(`${import.meta.env.BASE_URL}textures/bough_${k}.webp`);
+    t.anisotropy = 4; boughs[k].value = t;
+  }));
+}
+// cuts a spray out along its bough; sets `stroke`, the light and dark on it, how light each leaf is, and where there is wood
+const BOUGH = `  float stroke = 1.0, leafTone = 0.5, wood = 0.0;
+#ifdef CUT
+  {
+    vec2 at = vec2(vLeaf.x / 1.92 + 0.5, (vLeaf.y - 0.115) / 0.8475);
+    if (fract(vRnd * 7.0) < 0.5) at.x = 1.0 - at.x;
+    vec4 bough = texture2D(uBough, at);
+    vec2 px = dFdx(at) * 1024.0, py = dFdy(at) * 1024.0;
+    float lod = max(0.0, 0.5 * log2(max(max(dot(px, px), dot(py, py)), 1e-6)));
+    if (vLeaf.y > 0.05) {
+      if (bough.a * (1.0 + lod * 0.2) < 0.5) discard;                       // from far off the gaps between the leaves would eat them up
+      bough.rgb /= max(bough.a, 0.05);
+      leafTone = bough.r; wood = 1.0 - smoothstep(0.3, 0.7, bough.b);
+      stroke = pow(clamp(bough.g / 0.70, 0.0, 1.5), 1.25) * mix(0.62, 1.22, leafTone);
+    } else { stroke = 0.75; leafTone = 0.76; }                                                  // the shade inside the crown
+  }
+#endif
+`;
+/** The shadow of a cut crown falls through its gaps too. */
+function boughShadow(kind) {
+  const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+  m.defines = { CUT: 1 };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uBough = boughs[kind];
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aRnd;\nattribute vec2 aLeaf;\nvarying float vRnd;\nvarying vec2 vLeaf;").replace("#include <begin_vertex>", "#include <begin_vertex>\n  vRnd = aRnd; vLeaf = aLeaf;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uBough;\nvarying float vRnd;\nvarying vec2 vLeaf;").replace("#include <map_fragment>", BOUGH);
+  };
+  m.customProgramCacheKey = () => "bough-shadow";
+  return m;
+}
+
 /** Solid foliage: instance colour, a felt-like surface, season colours, snow, wind. */
-export function foliageMaterial({ sway = 0.012, kind = "leaf", fuzz = 1, side = THREE.FrontSide } = {}) {
+export function foliageMaterial({ sway = 0.012, kind = "leaf", fuzz = 1, side = THREE.FrontSide, cut = false, depth = false } = {}) {
   const S = foliageSeason[kind === "flower" ? "grass" : kind];
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side, roughness: 0.9, metalness: 0, envMapIntensity: 0.7 });
-  m.userData.toon = m.userData.leafy = true;
+  const m = depth ? new THREE.MeshBasicMaterial({ vertexColors: true, side, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }) : new THREE.MeshStandardMaterial({ vertexColors: true, side, roughness: 0.9, metalness: 0, envMapIntensity: 0.7 });
+  m.userData.toon = true; m.userData.leafy = !depth;
+  if (cut) m.defines = { ...m.defines, CUT: 1 };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, S, { uWind: windUniform, uWindAmp: windAmp, uGolden: goldenTrees });
+    if (cut) sh.uniforms.uBough = boughs[kind];
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform vec2 uGolden[2];\nvarying float vGold;\nattribute float aRnd;\nvarying float vRnd;\nvarying float vShade;\nvarying float vInst;\nvarying float vUp;\nvarying vec3 vFelt;")
+      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform vec2 uGolden[2];\nvarying float vGold;\nattribute float aRnd;\n#ifdef CUT\nattribute vec2 aLeaf;\nvarying vec2 vLeaf;\n#endif\nvarying float vRnd;\nvarying float vShade;\nvarying float vInst;\nvarying float vUp;\nvarying vec3 vFelt;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
@@ -196,11 +242,18 @@ export function foliageMaterial({ sway = 0.012, kind = "leaf", fuzz = 1, side = 
   transformed.x += (sw + lean) * ${sway.toFixed(4)} * hh;
   transformed.z += (sw * 0.6 + lean * 0.35) * ${sway.toFixed(4)} * hh;
   transformed.y *= 1.0 + sin(uWind * 1.7 + ph * 2.0 + position.y * 3.0) * 0.006 * amp;
+#ifdef CUT
+  vLeaf = aLeaf;
+#endif
   vRnd = aRnd;
   vGold = step(min(distance(ip, uGolden[0]), distance(ip, uGolden[1])), 0.3);
   vInst = fract(sin(dot(floor(ip * 10.0), vec2(12.9898, 78.233))) * 43758.5453);
   vUp = normal.y;
   vShade = color.r;`);
+    if (depth) {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vRnd;\n#ifdef CUT\nuniform sampler2D uBough;\nvarying vec2 vLeaf;\n#endif").replace("#include <color_fragment>", BOUGH);
+      return;
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
 #define SOFT_LEAF
@@ -208,6 +261,10 @@ uniform vec3 uTint;
 uniform float uDry, uBare, uBloom, uSnow;
 varying float vShade, vGold, vRnd, vInst, vUp;
 varying vec3 vFelt;
+#ifdef CUT
+uniform sampler2D uBough;
+varying vec2 vLeaf;
+#endif
 float feltHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float feltNoise(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -216,6 +273,15 @@ float feltNoise(vec3 x) {
 }
 float feltH = 0.0;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
+${BOUGH}
+#ifdef CUT
+  if (vLeaf.y <= 0.05) {                       // the closed inside of the crown, where it shows: boughs hanging over it, dark between them
+    vec2 h = vec2(abs(vFelt.x) > abs(vFelt.z) ? vFelt.z : vFelt.x, -vFelt.y) * 0.42 + vRnd * 3.0; h.x += floor(h.y) * 0.37;
+    vec2 gx = dFdx(vFelt.xy + vFelt.z) * 0.42, gy = dFdy(vFelt.xy + vFelt.z) * 0.42;
+    vec4 b = textureGrad(uBough, fract(h) * 0.86 + 0.07, gx, gy); float on = smoothstep(0.3, 0.7, b.a); b.rgb /= max(b.a, 0.05);
+    stroke = mix(0.42, pow(clamp(b.g / 0.70, 0.0, 1.5), 1.25) * mix(0.55, 1.05, b.r), on); leafTone = mix(0.2, b.r, on);
+  }
+#endif
   {
     vec3 c = diffuseColor.rgb / max(vShade, 0.05) * uTint;
   #if ${KIND[kind]} == 1
@@ -235,11 +301,17 @@ float feltH = 0.0;`)
     float n2 = k2 > 0.0 ? feltNoise(vFelt * 11.0) : 0.5;
     feltH = (n1 - 0.5) * 0.16 * k1 + (n2 - 0.5) * 0.07 * k2;
     c *= 1.0 + (n1 - 0.5) * 0.34 * k1 + (n2 - 0.5) * 0.42 * k2;` : ""}
+  #ifdef CUT
+    c *= mix(vec3(0.92, 1.0, 1.05), vec3(1.12, 1.04, 0.84), leafTone);      // some leaves yellower, some bluer
+    c = mix(c, vec3(0.13, 0.085, 0.055), wood * 0.85);
+  #endif
+    c *= (0.90 + 0.20 * vRnd) * stroke;
     c *= mix(vec3(0.55, 0.62, 0.64), vec3(1.05, 1.03, 0.97), smoothstep(0.45, 1.0, vShade));                                  // shade turns cool, never black
-    float sn = uSnow * smoothstep(0.0, 0.45, vUp + (vRnd - 0.5) * 0.3 + feltH);
-    c = mix(c, vec3(0.92, 0.94, 0.96) * (0.8 + 0.2 * vShade), sn * 0.95);
+    float sn = uSnow * 0.94 * smoothstep(0.42, 0.88, vUp + (vRnd - 0.5) * 0.30 + feltH + (leafTone - 0.76) * 0.9 + (clamp(stroke, 0.75, 1.3) - 1.0) * 0.45);        // it lies leaf by leaf
+    c = mix(c, vec3(0.92, 0.94, 0.96) * (0.8 + 0.2 * vShade) * mix(1.0, clamp(stroke, 0.6, 1.08), 0.55), sn * 0.95);
     diffuseColor.rgb = c;
   }`)
+      .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0"))      // a spray is lit like the crown it lies on, from both sides
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   ${fuzz ? `{
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
@@ -247,7 +319,7 @@ float feltH = 0.0;`)
     normal = normalize(abs(det) * normal - sign(det) * (dFdx(feltH) * r1 + dFdy(feltH) * r2) * ${fuzz.toFixed(2)});
   }` : ""}`);
   };
-  m.customProgramCacheKey = () => `felt${sway}${kind}${fuzz}`;
+  m.customProgramCacheKey = () => `felt${sway}${kind}${fuzz}${cut}${depth}`;
   return m;
 }
 
@@ -259,7 +331,7 @@ export function orderTrees(eye) {
   for (const o of leafy) o.renderOrder = -0.9 + Math.min(0.8, Math.max(0, o.boundingSphere.center.distanceTo(eye) - o.boundingSphere.radius) * 1e-3);
 }
 export class Batch {
-  constructor(geo, mat, { shadow = false } = {}) { this.geo = geo; this.mat = mat; this.shadow = shadow; this.items = []; }
+  constructor(geo, mat, { shadow = false } = {}) { this.geo = geo; this.mat = mat; this.shadow = shadow; this.items = []; }      // mat.userData.first: crowns, laid down as bare depth before they are lit
   add(m, color) { this.items.push([m, color]); }
   build(parent) {
     // one mesh per tile of ground, so the woods outside the view are culled instead of drawn
@@ -273,10 +345,17 @@ export class Batch {
       const im = new THREE.InstancedMesh(this.geo, this.mat, items.length);
       items.forEach(([m, c], i) => { im.setMatrixAt(i, m); if (c) im.setColorAt(i, c); });
       im.castShadow = this.shadow;
+      if (this.mat.userData.shadow) im.customDepthMaterial = this.mat.userData.shadow;
       im.receiveShadow = this.shadow;
       im.computeBoundingSphere();
       if (this.mat.userData.leafy) leafy.push(im);
       parent.add(im);
+      if (this.mat.userData.first) {      // many sprays lie over each other: with their depth known, only the front one of each pixel is lit
+        const d = new THREE.InstancedMesh(this.geo, this.mat.userData.first, items.length);
+        d.instanceMatrix = im.instanceMatrix; d.boundingSphere = im.boundingSphere; d.renderOrder = -1;
+        d.userData.noCollide = d.userData.noAO = true;
+        parent.add(d);
+      }
     }
   }
 }
@@ -293,8 +372,9 @@ export class Batch {
 export function createVegetation({ tex, y0, outside, isGrass, height, ornamental = [], center = [0, 10], radius = 215, nearRadius = 85, tufts = 2600, tuftBox = [center[0] - 95, center[1] - 70, 190, 150], density = 1, shadowRadius = 0, clear = () => false, conifers = 0.42, focus = center }) {
   const group = new THREE.Group();
   group.name = "vegetation";
-  const matNeedle = foliageMaterial({ sway: 0.01, kind: "needle", fuzz: 0 });
-  const matLeaf = foliageMaterial({ sway: 0.014, kind: "leaf", fuzz: 0 });
+  const cutNeedle = foliageMaterial({ sway: 0.01, kind: "needle", fuzz: 0, side: THREE.DoubleSide, cut: true }), cutLeaf = foliageMaterial({ sway: 0.014, kind: "leaf", fuzz: 0, side: THREE.DoubleSide, cut: true });      // close by
+  for (const [m, o] of [[cutNeedle, { sway: 0.01, kind: "needle", cut: true }], [cutLeaf, { sway: 0.014, cut: true }]]) m.userData.first = foliageMaterial({ fuzz: 0, side: THREE.DoubleSide, depth: true, ...o });
+  cutNeedle.userData.shadow = boughShadow("needle"); cutLeaf.userData.shadow = boughShadow("leaf");
   const matTuft = foliageMaterial({ sway: 0.05, kind: "grass", fuzz: 0, side: THREE.DoubleSide });
   const matFlower = foliageMaterial({ sway: 0.014, kind: "flower", fuzz: 0 });
   const matBark = plastic(0x7d6149, 0.75, { vertexColors: true });
@@ -325,7 +405,7 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
       S.set(h * (0.9 + r() * 0.4), h, h * (0.9 + r() * 0.4));
       M4.compose(P.set(x, y, z), Q, S);
       const hue = r(), warm = r();
-      batch("bush", bush, matLeaf, shadow).add(M4.clone(), col(0.27 + hue * 0.06, 0.24, 0.35 + warm * 0.08));
+      batch("bush", bush, cutLeaf, shadow).add(M4.clone(), col(0.27 + hue * 0.06, 0.24, 0.35 + warm * 0.08));
       if (hue > 0.45) batch("flowers", flowers, matFlower, false).add(M4.clone(), warm < 0.6 ? new THREE.Color(0xf0c84a) : warm < 0.8 ? new THREE.Color(0xf2f2ee) : new THREE.Color(0xd9879b));
       return;
     }
@@ -333,8 +413,8 @@ export function createVegetation({ tex, y0, outside, isGrass, height, ornamental
     const v = (r() * 3) | 0, vv = variants[kind][v][lod];
     S.set(h * (0.9 + r() * 0.25), h, h * (0.9 + r() * 0.25));
     M4.compose(P.set(x, y, z), Q, S);
-    const tint = kind === "spruce" ? col(0.37 + r() * 0.05, 0.14 + r() * 0.05, 0.345 + r() * 0.06) : vv.birch ? col(0.28 + r() * 0.04, 0.15, 0.45 + r() * 0.05) : col(0.33 + r() * 0.05, 0.14 + r() * 0.05, 0.39 + r() * 0.07);
-    batch(`${kind}${v}f${lod}`, vv.foliage, kind === "spruce" ? matNeedle : matLeaf, shadow).add(M4.clone(), tint);
+    const tint = kind === "spruce" ? col(0.33 + r() * 0.06, 0.16 + r() * 0.06, 0.35 + r() * 0.07) : vv.birch ? col(0.28 + r() * 0.04, 0.15, 0.45 + r() * 0.05) : col(0.26 + r() * 0.07, 0.19 + r() * 0.07, 0.41 + r() * 0.08);
+    batch(`${kind}${v}f${lod}`, vv.foliage, kind === "spruce" ? cutNeedle : cutLeaf, shadow).add(M4.clone(), tint);
     batch(`${kind}${v}t${lod}`, vv.trunk, vv.birch ? matBirch : matBark, shadow).add(M4.clone(), null);
   };
 

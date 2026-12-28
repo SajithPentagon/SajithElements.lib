@@ -25,23 +25,36 @@ URL options: `?season=winter` (also `spring`, `summer`, `autumn`), `?time=18.5`,
 |---|---|
 | `src/toon.js` | The palette `P`, `plastic()` for a toy material, `paintAll()` which recolours every model, and the soft light round the edges |
 | `src/texgen.js`, `src/textures.js` | Flat painted textures: grass, sand, asphalt, floor, walls, roof |
-| `blender/trees.py` | Models the spruces, broadleaf trees, birch and bush in Blender (`blender/trees.blend` is the result, to look at) |
+| `blender/trees.py` | Models the trees and the bush in Blender, their crowns made of many small hanging sprays, for close by and far off (`blender/trees.blend` is the result, to look at) |
 | `src/forest.js` | Plants those trees: their colours in each season, snow, wind, grass and flowers |
 | `blender/cabin.py` | Models the lake cabin in Blender: lapped planks, roof tiles, window frames, shutters, door, porch (`blender/cabin.blend` is the result, to look at) |
 | `blender/airport.py` | Models the airport terminal and the control tower (`blender/airport.blend`) |
 | `blender/machines.py` | Finer parts for the furnace, the forming machine and the robots (`blender/machines.blend`); `src/assets.js` joins them to the machines from `forma/` |
-| `blender/kit.py` | Bevelled boxes, pipes, bolts and glass used by those two |
+| `blender/buildings.py` | Models the hangars, the jet bridges and the windows, roof and entrance of the office tower (`blender/buildings.blend`) |
+| `blender/interiors.py` | Models what is behind the doors: the check-in hall of the terminal, the lobby of the office tower, and their door leaves (`blender/interiors.blend`) |
+| `blender/leaves.py` | Models a leafy and a spruce bough, twig by twig, and takes their pictures; `scripts/bake-leaves.mjs` packs these into `assets/textures/bough_*.webp`, which every spray of the trees shows |
+| `blender/plants.py` | Models the palms, ferns, grass, daisies and fallen leaves of the lake (`blender/plants.blend`) |
+| `blender/coast.py` | Models the rocks of the coast and the stone landings (`blender/coast.blend`), and works out the waves of the sea with the Ocean modifier; `scripts/bake-ocean.mjs` packs these into `assets/textures/ocean.webp` |
+| `blender/life.py` | Models the people, the rowing boat and the cabin's chimney (`blender/life.blend`) |
+| `blender/kit.py` | Bevelled boxes, pipes, bolts and glass used by those |
+| `src/life.js` | People who stand and walk, the boat on the water, the smoke of the cabin's chimney and, much thicker, of the factory's |
+| `src/rooms.js` | Where the camera and the drone may go in, through doors and open sides: walls stop them, low things lift them over. A new room is added here |
+| `src/interiors.js` | Puts the hall and the lobby in place, with their people, the departures board and doors that open by themselves |
+| `scripts/bake-clouds.mjs` | Works the clouds out once, all round the horizon, and saves them as `assets/textures/clouds.webp` |
 | `src/cabin.js` | Places the cabin: wood grain, snow, lit windows, lantern, flowers, footing stones |
-| `src/beach.js` | Palms with coconuts and the straw hut |
-| `src/clouds.js` | White ball clouds |
+| `src/beach.js` | Plants the palms and builds the straw hut |
+| `src/clouds.js` | The sky: its gradient, the glow round the sun and those clouds, drifting |
 | `src/vehicles.js` | Airport vehicles. `realPaint()` in `src/materials.js` leaves aircraft and vehicles their own colours |
-| `src/factory.js` | The building, with its three chimneys and their puffs of smoke |
+| `src/coast.js` | The outline of the island (`OUTLINE`), the level of the sea, and where the roads end |
+| `src/sea.js` | The sea with its swell and surf, the rocks along the coast, the landings |
+| `src/zoom.js` | Double-click or double-tap: finds what is there and flies the camera closer |
+| `src/factory.js` | The building, with its three smoking chimneys |
 | `src/water-shaders.js` | Aqua water with a pale light net, foam and falls |
 | `src/seasons.js` | Colours of each season, day and night |
 
 To change a colour everywhere, edit `P` in `src/toon.js`.
 
-To change the shape of the trees, edit `blender/trees.py`, then run it and compress the result (the same goes for `cabin`, for `machines`, which writes `machine_details`, and for `airport`, which writes `terminal` and `control_tower`):
+To change the shape of the trees, edit `blender/trees.py`, then run it and compress the result (the same goes for `cabin`, for `machines`, which writes `machine_details`, for `airport`, which writes `terminal` and `control_tower`, for `plants`, for `life`, for `interiors`, which writes `terminal_hall` and `office_lobby`, and for `buildings`, which writes `hangar`, `jet_bridge`, `bridge_link`, `office_bay`, `office_roof` and `office_door`):
 
 ```bash
 blender -b --factory-startup --python blender/trees.py
@@ -65,6 +78,7 @@ To change a factory colour everywhere, edit `S` in `src/studio.js`.
 
 | Control | Action |
 |---|---|
+| Double-click / double-tap | The camera flies closer to that spot; on a machine of the factory seen from further off, to that machine's view |
 | Drag / right-drag / wheel | Orbit / pan / zoom. The camera (and the drone) goes up and over whatever is in its way, never through or under it. |
 | Section dock A–H (bottom) or keys `1`–`8` | Fly to a section, highlight its floor area and show its info panel |
 | On load | Opens on the lake and its waterfall, then the drone flies in to its corner. `?site=factory`, `office` or `airport` opens elsewhere. |

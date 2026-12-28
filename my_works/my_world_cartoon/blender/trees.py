@@ -4,14 +4,13 @@
     node scripts/compress-models.mjs trees
 
 Every tree is one unit high, stands on the origin and comes twice: ..._0 for close by, ..._1 for the far woods.
-  spruce0-2     tiers of drooping boughs round a straight stem
-  broadleaf0-2  a forked stem under a crown of leafy clumps, melted into one skin (0 oak, 1 maple, 2 birch)
-  bush          the same clumps, sitting on the ground
-Vertex colour, red: soft shade (rays against the full-detail shape); green: one random tone per bough or clump.
+  spruce0-2     dark, pointed crowns of drooping sprays on a short bare trunk
+  broadleaf0-2  the same, broader and fuller, lighter in colour (2 is the pale-barked one)
+  bush          the same sprays over a low dome
+Vertex colour, red: soft shade (dark between the boughs and at the root of every spray); green: one random tone per spray.
 """
 import bpy, math, os, random, sys, traceback
 from mathutils import Vector, noise
-from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "assets", "models", "trees.glb")
@@ -44,48 +43,6 @@ def tris(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
 
-# ------------------------------------------------------------------ shade
-def fib(n):
-    return [Vector((math.sqrt(1 - z * z) * math.cos(i * 2.39996), math.sqrt(1 - z * z) * math.sin(i * 2.39996), z)) for i in range(n) for z in [1 - (i + 0.5) / n]]
-
-
-HEMI = fib(48)
-
-
-def bake(ob, solid, tone, reach=0.3, low=0.42, normals=None):
-    """Shade and tone per vertex. solid: the shapes that stand in the light; normals: take them from this smoother mesh."""
-    me = ob.data
-    for p in me.polygons: p.use_smooth = True
-    bvh = BVHTree.FromPolygons(*solid)
-    if normals:
-        src, tree = normals
-        ns = []
-        for v in me.vertices:
-            loc, n, i, _ = tree.find_nearest(v.co)
-            vs = src.polygons[i].vertices; w = [1 / ((src.vertices[k].co - loc).length + 1e-5) for k in vs]
-            ns.append(sum((src.vertices[k].normal * q for k, q in zip(vs, w)), Vector()).normalized())
-    else:
-        ns = [v.normal.copy() for v in me.vertices]
-    col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    for v, n in zip(me.vertices, ns):
-        q = Vector((0, 0, 1)).rotation_difference(n); open_ = total = 0.0
-        for d in HEMI:
-            r = q @ d; w = 0.35 + 0.65 * max(0.0, r.z * 0.5 + 0.5)            # the sky counts for more than the ground
-            hit = bvh.ray_cast(v.co + n * 0.006, r, reach); total += w
-            open_ += w if hit[0] is None else w * 0.55 * (hit[3] / reach)
-        s = low + (1 - low) * min(1.0, (open_ / total) * 1.12)
-        col.data[v.index].color = (s, tone(v.co), 0, 1)
-    me.color_attributes.active_color = col
-    if normals: me.normals_split_custom_set_from_vertices([tuple(n) for n in ns])
-
-
-def polys(*obs):
-    V, F = [], []
-    for ob in obs:
-        k = len(V); V += [v.co.copy() for v in ob.data.vertices]; F += [[i + k for i in p.vertices] for p in ob.data.polygons]
-    return V, F
-
-
 # ------------------------------------------------------------------ stems
 def tube(path, sides, V, F):
     """A round limb along [(point, radius)]; its end is closed to a point."""
@@ -107,125 +64,84 @@ def limb(a, b, r0, r1, bend, steps, rnd, flare=False):
     return [(a.lerp(b, t) + side * math.sin(math.pi * t), (r0 + (r1 - r0) * t) * (1 + (0.75 * (1 - t) ** 7 if flare else 0))) for t in [i / steps for i in range(steps + 1)]]
 
 
-# ------------------------------------------------------------------ spruce
-def spruce(kind, lod):
-    rnd = random.Random(31 + kind * 17)
-    tiers = [10, 9, 11][kind]; width = [0.205, 0.235, 0.185][kind]; foot = [0.13, 0.10, 0.15][kind]
-    plan = []
-    for i in range(tiers):
-        t = i / (tiers - 1)
-        R = width * (1 - t) ** 0.82 * rnd.uniform(0.93, 1.07) + 0.020
-        n = max(5, round(9 - 4 * t))
-        plan.append(dict(t=t, z=foot + (0.925 - foot) * t ** 0.94, R=R, n=n, turn=rnd.random() * TAU, tone=rnd.random(),
-                         len=[rnd.uniform(0.82, 1.14) for _ in range(n)], sag=[rnd.uniform(0.8, 1.25) for _ in range(n)], lean=(rnd.uniform(-1, 1) * 0.006, rnd.uniform(-1, 1) * 0.006)))
-    if lod: plan = [p for i, p in enumerate(plan) if i % 2 == 0 or i == tiers - 1]
-    V, F, per = [], [], 2 if lod else 3
-    for k, p in enumerate(plan):
-        seg, base = p["n"] * per, len(V)
-        above = plan[k + 1]["z"] if k + 1 < len(plan) else 1.0
-        top = min(1.0, above + (above - p["z"]) * 0.45) if k + 1 < len(plan) else 1.0
-        R = p["R"] * (1.06 if lod else 1)
-        # from the stem out along the boughs, round their tips and back underneath: [share of the length, share of the drop, spread]
-        rows = [(0.06, 0, 0), (1.0, 1.0, 1), (0.30, 0.72, 0)] if lod else [(0.07, 0, 0), (0.56, 0.47, 0.55), (1.0, 1.0, 1), (0.42, 0.76, 0.25)]
-        for f, d, w in rows:
-            for s in range(seg):
-                b, u = divmod(s, per); c = 0.5 + 0.5 * math.cos(TAU * u / per)      # 1 on the bough, less between two of them
-                L = p["len"][b] * c + (1 - c) * 0.5 * (p["len"][b] + p["len"][(b + 1) % p["n"]])
-                S = p["sag"][b]
-                r = R * f * L * (1 - w * 0.30 * (1 - c))
-                z = top + (p["z"] - R * 0.34 * S - top) * d + w * R * 0.24 * (1 - c)      # tips hang, the skin between them stays higher
-                if f == 1.0: z += R * 0.05 * c                                        # and turn up a little at the very end
-                a = p["turn"] + TAU * s / seg
-                V.append(Vector((math.cos(a) * r + p["lean"][0] * f, math.sin(a) * r + p["lean"][1] * f, z)))
-        for j in range(len(rows) - 1):
-            for s in range(seg):
-                a, b = base + j * seg + s, base + j * seg + (s + 1) % seg
-                F.append((a, a + seg, b + seg, b))
-        V.append(Vector((0, 0, top + (0.012 if k + 1 < len(plan) else 0)))); c0 = len(V) - 1
-        for s in range(seg): F.append((base + s, base + (s + 1) % seg, c0))
-    ob = mesh_object(f"spruce{kind}_{lod}", V, F)
-    TV, TF = [], []
-    tube(limb(Vector((0, 0, -0.01)), Vector((0, 0, 0.42)), 0.0235, 0.012, 0.004, 2 if lod else 5, rnd, True), 5 if lod else 9, TV, TF)
-    stem = mesh_object(f"spruce{kind}_{lod}_stem", TV, TF)
-    zs = [p["z"] for p in plan]; tones = [p["tone"] for p in plan]
-    tone = lambda co: tones[min(range(len(zs)), key=lambda i: abs(zs[i] - co.z))]
-    solid = polys(ob, stem)
-    bake(ob, solid, tone, 0.16, 0.36); bake(stem, solid, lambda c: 0.5, 0.2, 0.4)
-    return ob, stem
+# ------------------------------------------------------------------ crowns of sprays
+def crown(name, seed, radius, foot, belly, taper, sprays, size, core, droop=0.55, lobes=0.20, top=1.0, fine=True):
+    """A pointed crown: a dark, uneven core under many small three-pointed sprays that hang outwards like shingles.
+    radius: at the widest, `belly` of the way up from `foot`; taper: 1 a straight cone above it, less = fuller; core: (sides, rows)."""
+    rnd = random.Random(seed); off = Vector((seed * 7.13, seed * 3.31, seed * 1.7)); H = top - foot
+    def profile(t):                                                                   # half width at t from the foot (0) to the tip (1)
+        if t < belly: q = t / belly; return radius * (0.52 + 0.48 * math.sin(q * math.pi / 2))
+        return radius * max(0.0, 1 - (t - belly) / (1 - belly)) ** taper
+    def lobe(a, t):                                                                   # boughs: where they reach out, and the dark between them
+        d = Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, t * 5.2)); return max(-1.0, min(1.0, noise.noise(d * 1.25 + off) * 1.7 + noise.noise(d * 2.9 + off) * 0.7))
+    def at(a, t, k=1.0): r = profile(t) * (1 + lobes * lobe(a, t) * (1 - 0.5 * t)) * k; return Vector((math.cos(a) * r, math.sin(a) * r, foot + H * t))
+    def out(a, t):
+        u = at(a + 0.12, t) - at(a - 0.12, t); v = at(a, min(0.995, t + 0.03)) - at(a, max(0.0, t - 0.03)); n = u.cross(v)
+        if n.length < 1e-9: return Vector((0, 0, 1))
+        n.normalize(); smooth = Vector((math.cos(a), math.sin(a), 0.45)).normalized(); return (n * 0.45 + smooth * 0.55).normalized()
+    V, F, N, C, U = [], [], [], [], []
+    def put(p, n, shade, tone, uv=(0.5, 0.0)): U.append(uv); V.append(p); N.append(n); C.append((max(0.30, min(1.0, shade)), tone)); return len(V) - 1
+    sides, rows = core
+    for i in range(rows + 1):
+        t = 0.02 + 0.93 * i / rows
+        for j in range(sides): a = TAU * (j + 0.5 * (i % 2)) / sides; put(at(a, t, 0.80), out(a, t), 0.40 + 0.18 * t, 0.5)
+    for i in range(rows):
+        for j in range(sides):
+            q, w = i * sides, (j + 1) % sides
+            if i % 2: F += [(q + j, q + w, q + sides + w), (q + j, q + sides + w, q + sides + j)]
+            else: F += [(q + j, q + w, q + sides + j), (q + w, q + sides + w, q + sides + j)]
+    lo, hi = put(Vector((0, 0, foot + H * 0.03)), Vector((0, 0, -1)), 0.32, 0.5), put(Vector((0, 0, foot + H * 0.99)), Vector((0, 0, 1)), 0.8, 0.5)
+    for j in range(sides): w = (j + 1) % sides; F += [(w, j, lo), (rows * sides + j, rows * sides + w, hi)]
+    # evenly spread over the surface: heights by area, turned by the golden angle
+    acc = [0.0]
+    for i in range(200): acc.append(acc[-1] + profile((i + 0.5) / 200) + radius * 0.07)
+    for i in range(sprays):
+        want = (i + 0.5) / sprays * acc[-1]; k = next(q for q in range(200) if acc[q + 1] >= want); t = min(0.985, (k + (want - acc[k]) / (acc[k + 1] - acc[k])) / 200); a = i * 2.39996 + rnd.uniform(-0.22, 0.22)
+        L = lobe(a, t); n = out(a, t); p = at(a, t, 0.90 + rnd.uniform(-0.05, 0.05)); big = size * rnd.uniform(0.66, 1.34) * (0.62 + 0.38 * min(1.0, profile(t) / radius * 1.35))
+        d = Vector((math.cos(a), math.sin(a), 0)); down = droop * rnd.uniform(0.55, 1.35) - 1.5 * max(0.0, t - 0.86) * 7 * droop
+        d = (d + Vector((-math.sin(a), math.cos(a), 0)) * rnd.uniform(-0.85, 0.85) - Vector((0, 0, down))).normalized(); side = d.cross(n).normalized(); lift = side.cross(d).normalized()
+        if lift.dot(n) < 0: lift = -lift
+        base = p - d * big * 0.55; tone = rnd.random(); light = 0.60 + 0.24 * L + 0.20 * t + 0.07 * (tone - 0.5); face = (n * 0.72 + lift * 0.28 + Vector((0, 0, 0.12))).normalized(); W = big * 0.50
+        # a flat piece on which the page lays the picture of a bough along its uv (blender/leaves.py). Four corners each: there are millions of them
+        ids = []
+        for u, w, z, f in ((0.02, -0.96, -0.09, 0.70), (0.02, 0.96, -0.09, 0.70), (1.15, 0.96, -0.09, 1.12), (1.15, -0.96, -0.09, 1.12)):
+            ids.append(put(base + d * big * u + side * W * w + lift * big * z, (face + side * w * 0.16).normalized(), light * f, tone, (0.5 + 0.5 * w, 0.1 + 0.75 * u)))
+        for tri in ((ids[0], ids[1], ids[2]), (ids[0], ids[2], ids[3])):
+            g = (V[tri[1]] - V[tri[0]]).cross(V[tri[2]] - V[tri[0]]); F.append(tri if g.dot(n) >= 0 else tri[::-1])
+    ob = mesh_object(name, V, F); me = ob.data
+    for p in me.polygons: p.use_smooth = True
+    col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for i, (sh, to) in enumerate(C): col.data[i].color = (sh, to, 0, 1)
+    uvs = me.uv_layers.new(name="UVMap")
+    for l in me.loops: uvs.data[l.index].uv = U[l.vertex_index]
+    me.color_attributes.active_color = col; me.normals_split_custom_set_from_vertices([tuple(n) for n in N])
+    return ob
 
 
-# ------------------------------------------------------------------ crowns
-def crown(name, clumps, seed, targets, voxel, rough):
-    """Melt [(centre, radius xyz)] into one skin with leafy unevenness; returns the full shape and one mesh per target count."""
-    V, F = [], []
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1); s = bpy.context.object; sv = [v.co.copy() for v in s.data.vertices]; sf = [tuple(p.vertices) for p in s.data.polygons]
-    bpy.data.objects.remove(s)
-    for c, r in clumps:
-        k = len(V); V += [Vector((c.x + v.x * r.x, c.y + v.y * r.y, c.z + v.z * r.z)) for v in sv]; F += [tuple(i + k for i in f) for f in sf]
-    full = mesh_object(name + "_full", V, F)
-    m = full.modifiers.new("melt", "REMESH"); m.mode = "VOXEL"; m.voxel_size = voxel; m.use_smooth_shade = True
-    apply_all(full)
-    m = full.modifiers.new("soft", "SMOOTH"); m.factor = 0.5; m.iterations = 9
-    apply_all(full)
-    me = full.data; me.update(); off = Vector((seed * 7.1, seed * 3.3, 0))
-    move = [v.normal * (noise.noise(v.co * 15 + off) * rough + noise.noise(v.co * 34 + off) * rough * 0.4) for v in me.vertices]      # tufts of leaves
-    for v, d in zip(me.vertices, move): v.co += d
-    m = full.modifiers.new("soft", "SMOOTH"); m.factor = 0.5; m.iterations = 2
-    apply_all(full); full.data.update()
-    tree = BVHTree.FromPolygons(*polys(full))
-    tone = lambda co: (min(range(len(clumps)), key=lambda i: (clumps[i][0] - co).length - clumps[i][1].x) * 0.381966) % 1.0
-    low = []
-    for i, want in enumerate(targets):
-        ob = full.copy(); ob.data = full.data.copy(); ob.name = f"{name}_{i}"; bpy.context.scene.collection.objects.link(ob)
-        m = ob.modifiers.new("less", "DECIMATE"); m.ratio = want / tris(full); m.use_collapse_triangulate = True
-        apply_all(ob); low.append(ob)
-    return full, tree, tone, low
+def stem(name, seed, thick, fork, reach_, lod):
+    rnd = random.Random(seed); V, F = [], []; sides = 5 if lod else 9
+    tube(limb(Vector((0, 0, -0.01)), Vector((0, 0, reach_)), thick, thick * 0.35, 0.006, 2 if lod else 6, rnd, True), sides, V, F)
+    ob = mesh_object(name, V, F); me = ob.data
+    for p in me.polygons: p.use_smooth = True
+    col = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for v in me.vertices: col.data[v.index].color = ((0.45 if v.co.z > fork else 0.95 - 0.35 * max(0.0, v.co.z / fork) ** 3), 0.5, 0, 1)      # dark where the crown begins
+    me.color_attributes.active_color = col
+    return ob
 
 
-def broadleaf(kind):
-    rnd = random.Random(5 + kind * 29)
-    # crown: middle, half sizes, how many clumps and how big; stem: height of the fork, thickness
-    mid, half, count, size, fork, thick = [
-        (0.655, (0.31, 0.31, 0.275), 44, (0.062, 0.105), 0.30, 0.034),
-        (0.610, (0.235, 0.235, 0.345), 42, (0.055, 0.092), 0.24, 0.029),
-        (0.640, (0.18, 0.18, 0.315), 34, (0.045, 0.074), 0.34, 0.019)][kind]
-    clumps = []
-    for i in range(count):
-        z = 1 - 2 * (i + 0.5) / count; a = i * 2.39996 + rnd.uniform(-0.3, 0.3); q = math.sqrt(1 - z * z); k = rnd.uniform(0.66, 0.90)
-        if z < -0.35: k *= 0.86                                                       # flatter underneath
-        egg = 1 - 0.22 * z if kind == 1 else 1 - 0.30 * max(0, z) if kind == 2 else 1
-        r = rnd.uniform(*size) * (1 - 0.18 * max(0, z))
-        clumps.append((Vector((math.cos(a) * q * half[0] * k * egg, math.sin(a) * q * half[1] * k * egg, mid + z * half[2] * k)), Vector((r * 1.12, r * 1.12, r * 0.70))))
-    for z in ([-0.1, 0.35] if kind == 0 else [-0.45, 0.0, 0.45]): clumps.append((Vector((0, 0, mid + z * half[2])), Vector((half[0] * 0.70, half[1] * 0.70, half[2] * 0.48))))
-    full, tree, tone, low = crown(f"broadleaf{kind}", clumps, kind + 1, [1250, 280], 0.0105, 0.021)
-    top = max(v.co.z for v in full.data.vertices)
-    stems = []
-    ends = sorted((c for c, r in clumps[:count] if c.z < mid + half[2] * 0.35), key=lambda c: c.z)[::max(1, count // 9)][:5]
-    for lod in (0, 1):
-        r2 = random.Random(90 + kind); TV, TF = [], []; f = Vector((r2.uniform(-1, 1) * 0.012, r2.uniform(-1, 1) * 0.012, fork)); sides = 5 if lod else 9
-        tube(limb(Vector((0, 0, -0.01)), f, thick, thick * 0.72, 0.008, 2 if lod else 5, r2, True), sides, TV, TF)
-        tube(limb(f - Vector((0, 0, 0.01)), Vector((0, 0, mid + 0.05)), thick * 0.72, thick * 0.3, 0.01, 1 if lod else 3, r2), sides, TV, TF)
-        if not lod:
-            for c in ends: tube(limb(f + Vector((0, 0, r2.uniform(-0.05, 0.06))), c, thick * 0.46, thick * 0.18, 0.016, 3, r2), 6, TV, TF)
-        stems.append(mesh_object(f"broadleaf{kind}_{lod}_stem", TV, TF))
-    solid = polys(full, stems[0])
-    for ob in low: bake(ob, solid, tone, 0.22, 0.34, (full.data, tree))
-    for ob in stems: bake(ob, solid, lambda c: 0.5, 0.25, 0.42)
-    for ob in low + stems:                                                            # exactly one unit high
-        for v in ob.data.vertices: v.co /= top
-    bpy.data.objects.remove(full)
-    return low + stems
+#               radius foot  belly taper droop stem
+KINDS = {"spruce0": (0.250, 0.115, 0.17, 0.86, 0.62, 0.0200), "spruce1": (0.285, 0.105, 0.20, 0.80, 0.55, 0.0215), "spruce2": (0.215, 0.130, 0.15, 0.92, 0.70, 0.0185),
+         "broadleaf0": (0.340, 0.170, 0.26, 0.66, 0.45, 0.0270), "broadleaf1": (0.305, 0.160, 0.24, 0.72, 0.48, 0.0250), "broadleaf2": (0.225, 0.220, 0.30, 0.66, 0.60, 0.0170)}
 
 
-def bush():
-    rnd = random.Random(77); clumps = [(Vector((0, 0, 0.34)), Vector((0.34, 0.34, 0.33)))]
-    for i in range(15):
-        z = 0.95 - 1.0 * (i + 0.5) / 15; a = i * 2.39996; q = math.sqrt(max(0, 1 - z * z)); r = rnd.uniform(0.13, 0.20)
-        clumps.append((Vector((math.cos(a) * q * 0.42, math.sin(a) * q * 0.42, 0.24 + z * 0.42)), Vector((r, r, r * 0.88))))
-    full, tree, tone, low = crown("bush", clumps, 9, [460], 0.02, 0.03)
-    bake(low[0], polys(full), tone, 0.4, 0.36, (full.data, tree))
-    bpy.data.objects.remove(full)
-    return low
+def tree(kind, i):
+    R, foot, belly, taper, droop, thick = KINDS[kind]; k = (R / 0.28) ** 0.5; obs = []
+    for lod, (sprays, size, core) in enumerate(((300, 0.149, (8, 5)), (76, 0.225, (6, 3)))):
+        obs += [crown(f"{kind}_{lod}", 11 + i * 13, R, foot, belly, taper, sprays, size * k, core, droop, fine=lod == 0), stem(f"{kind}_{lod}_stem", 40 + i, thick, foot + 0.02, 0.55, lod)]
+    return obs
+
+
+def bush(): return [crown("bush_0", 77, 0.50, 0.0, 0.30, 0.50, 96, 0.40, (9, 4), 0.30, 0.22, 0.80)]
 
 
 def material(name, rgb):
@@ -253,13 +169,13 @@ def preview(path, obs):
 try:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     leaf, bark, birch = material("leaf", (0.10, 0.20, 0.07)), material("bark", (0.21, 0.13, 0.08)), material("birch", (0.62, 0.58, 0.50))
-    obs = [o for k in range(3) for lod in (0, 1) for o in spruce(k, lod)] + [o for k in range(3) for o in broadleaf(k)] + bush()
+    obs = [o for i, k in enumerate(KINDS) for o in tree(k, i)] + bush()
     for o in obs:
         o.data.materials.clear(); o.data.materials.append(birch if o.name.startswith("broadleaf2") and "stem" in o.name else bark if "stem" in o.name else leaf)
         zs = [v.co.z for v in o.data.vertices]; log(o.name, tris(o), "tris, height", round(min(zs), 3), round(max(zs), 3))
     bpy.ops.object.select_all(action="DESELECT")
     for o in obs: o.select_set(True)
-    kw = dict(filepath=OUT, use_selection=True, export_normals=True, export_texcoords=False, export_materials="NONE")
+    kw = dict(filepath=OUT, use_selection=True, export_normals=True, export_texcoords=True, export_materials="NONE")
     props = bpy.ops.export_scene.gltf.get_rna_type().properties
     if "export_vertex_color" in props: kw["export_vertex_color"] = "ACTIVE"
     bpy.ops.export_scene.gltf(**kw)
