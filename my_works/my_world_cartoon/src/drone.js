@@ -1,6 +1,7 @@
 // A camera drone.
 //  - On load it flies in over the area and settles at the top right of the screen, where it hovers and rides along
 //    with the view. Clicking it hands you its camera.
+//  - When the view draws far back it flies off to the side; it comes back once the view has arrived at a place.
 //  - Drone camera: fly with the arrow keys (or W A S D) the way the camera looks (look up and go forward to climb),
 //    turn and tilt it by moving the mouse (the pointer is captured while flying; touch screens drag), rise and sink straight up/down with Space / E and C / Q,
 //    Shift to go faster, Esc (or the Exit button) to hand back. On touch screens a pad and up/down buttons appear.
@@ -11,7 +12,8 @@ import * as THREE from "three";
 import { YARD_Y } from "./layout.js";
 import { SEA_Y } from "./coast.js";
 
-const DOCK = { x: 0.78, y: 0.68, dist: 17 };   // where it waits: screen position (NDC) and distance from the camera
+const DOCK = { gap: 18, half: [0.57, 0.28], dist: 17 };   // where it waits: pixels from the top right corner, its half size (m) and distance from the camera
+const FAR = 300, NEAR = 260;                   // metres from the view's centre: farther back it flies off, nearer (and arrived) it returns; the places are all nearer
 const R = 0.9;                                 // collision radius (m)
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 
@@ -49,7 +51,7 @@ function buildModel() {
   // a generous invisible target, so it is easy to click
   const hit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial({ visible: false }));
   hit.userData.noCollide = true; g.add(hit);
-  g.scale.setScalar(1.7);
+  g.scale.setScalar(1.7 * 2 / 3);
   return { group: g, rotors, hit, ledF, ledB };
 }
 
@@ -143,6 +145,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
 
   // ---- state
   let phase = "idle";          // idle → intro (flying in) → docked ⇄ flying (drone camera), with a return to the dock
+  let gone = 0, leaving = false;                     // gone: 0 in its corner … 1 out of sight
   let introT = 0, introStart = 0, t = 0, returnT = 0, enterT = 0;
   const pos = new THREE.Vector3(), vel = new THREE.Vector3(), lastPos = new THREE.Vector3();
   let yaw = 0, pitch = 0, roll = 0;
@@ -157,12 +160,15 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
   };
   /** Docked pose: hovering level (parallel to the ground) at the top right, turned three-quarter on to the view. */
   const dockPose = (outPos, outQ) => {
-    screenPoint(DOCK.x, DOCK.y, DOCK.dist, outPos);
+    const px = innerHeight / (2 * DOCK.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));      // pixels per metre out there
+    const right = DOCK.gap + Math.max(DOCK.half[0] * px, tip.offsetWidth / 2), top = DOCK.gap + DOCK.half[1] * px;
+    const e = gone * gone * (3 - 2 * gone);                                     // on its way out (or in): past the right edge, a little higher and farther off
+    screenPoint(1 - (2 * (right - e * (right + 160))) / innerWidth, 1 - (2 * (top - e * top * 0.6)) / innerHeight, DOCK.dist * (1 + e * 0.6), outPos);
     V2.set(0, 1, 0).applyQuaternion(camera.quaternion);
     outPos.addScaledVector(V2, Math.sin(t * 1.7) * 0.12);
     V2.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const camYaw = Math.atan2(-V2.x, -V2.z);
-    outQ.setFromEuler(E.set(Math.sin(t * 1.3) * 0.015, camYaw + Math.PI - 0.75 + Math.sin(t * 0.7) * 0.05, Math.sin(t * 1.1) * 0.02, "YXZ"));
+    outQ.setFromEuler(E.set(Math.sin(t * 1.3) * 0.015, camYaw + Math.PI - 0.75 + Math.sin(t * 0.7) * 0.05 + Math.min(1, gone * 2.5) * (leaving ? 2.3 : -0.8), Math.sin(t * 1.1) * 0.02, "YXZ"));
     return outPos;
   };
 
@@ -291,12 +297,12 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
       }
       return;
     }
-    if (phase === "docked" && !e.buttons) canvas.classList.toggle("drone-hover", onDrone(e));
+    if (phase === "docked" && !gone && !e.buttons) canvas.classList.toggle("drone-hover", onDrone(e));
   }, true);
   canvas.addEventListener("pointerup", (e) => {
     look = null;
     if (phase === "flying") { e.stopImmediatePropagation(); return; }
-    if (phase === "docked" && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6 && onDrone(e)) { e.stopImmediatePropagation(); enter(); }
+    if (phase === "docked" && !gone && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6 && onDrone(e)) { e.stopImmediatePropagation(); enter(); }
   }, true);
 
   // ---- modes
@@ -350,8 +356,15 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
   // ---- per frame
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), want = new THREE.Vector3(), dockP = new THREE.Vector3(), dockQ = new THREE.Quaternion();
   const ptA = new THREE.Vector3(), ptB = new THREE.Vector3(), ptC = new THREE.Vector3();
+  const back = () => camera.position.distanceTo(controls.target);
   function update(dt) {
     t += dt;
+    if (phase === "docked") {
+      if (back() > FAR) leaving = true;
+      else if (leaving && back() < NEAR && director.motion !== "flight") leaving = false;
+      gone = Math.min(1, Math.max(0, gone + (leaving ? dt : -dt) / 1.5));
+      group.visible = gone < 1;
+    }
     for (const r of rotors) r.hub.rotation.y += r.dir * dt * (phase === "idle" ? 0 : 55);
     const blink = (t % 1.2) < 0.12;
     ledF.color.setHex(blink ? 0xb8ffd0 : 0x2fd06a); ledB.color.setHex((t + 0.6) % 1.2 < 0.12 ? 0xffc0c0 : 0xd02a2a);
@@ -382,9 +395,9 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
       } else { group.position.copy(dockP); group.quaternion.copy(dockQ); }
       // the tip sits under it
       V.copy(group.position).project(camera);
-      tip.hidden = returnT > 0 || V.z > 1;
+      tip.hidden = returnT > 0 || gone > 0 || V.z > 1;
       tip.style.left = `${((V.x + 1) / 2) * innerWidth}px`;
-      tip.style.top = `${((1 - V.y) / 2) * innerHeight + 46}px`;
+      tip.style.top = `${((1 - V.y) / 2) * innerHeight + 34}px`;
     } else if (phase === "flying") {
       // input → wanted velocity (level forward / right, plus up)
       const has = (k) => keys.has(k) || pad.has(k);
@@ -435,7 +448,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
     get active() { return phase === "flying"; },
     get phase() { return phase; },
     /** Fly in over the area, then wait at the top right. */
-    intro() { phase = "intro"; introT = 0; introStart = performance.now(); group.visible = true; },
+    intro() { if (back() > FAR) { phase = "docked"; gone = 1; leaving = true; return; } phase = "intro"; introT = 0; introStart = performance.now(); group.visible = true; },
     /** Straight to the corner (no fly-in). */
     dock() { phase = "docked"; group.visible = true; },
     enter, exit, update,

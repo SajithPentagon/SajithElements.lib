@@ -10,7 +10,6 @@ import { Batch, createVegetation, foliageMaterial, goldenTrees, leafGeo, noise2,
 import { createBeach, onBeach } from "./beach.js";
 import { plastic, snowy } from "./toon.js";
 import { applySurface, wearEdges } from "./surface.js";
-import { C as FIRE } from "./wildfire.js";
 import { coast } from "./coast.js";
 import { COURSE, FALLS, SOURCE, createTerrain, inForest, water } from "./terrain.js";
 import { ROCK_PARS, createRocks, rockMaterial, rockUniforms } from "./rock-formations.js";
@@ -140,7 +139,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   const GLADES = [FOREST.places.falls, FOREST.places.river, FOREST.places.source].map(({ pos: p, target: t }) => { const l = Math.hypot(t[0] - p[0], t[2] - p[2]); return { x: p[0], z: p[2], dx: (t[0] - p[0]) / l, dz: (t[2] - p[2]) / l, l: Math.min(l, 40), w: t[1] > 20 ? 11 : 6 }; });
   { const { pos: p, target: t } = FOREST.places.forest, l = Math.hypot(t[0] - p[0], t[2] - p[2]); GLADES.push({ x: p[0], z: p[2], dx: (t[0] - p[0]) / l, dz: (t[2] - p[2]) / l, l: 54, w: 20 }); }
   const glade = (x, z) => Math.min(...GLADES.map((g) => { const a = Math.min(g.l, Math.max(-3, (x - g.x) * g.dx + (z - g.z) * g.dz)); return Math.hypot(x - g.x - g.dx * a, z - g.z - g.dz * a) - g.w; }));      // < 0 inside
-  const taken = (x, z) => Math.hypot((x - FIRE.x) / 80, (z - FIRE.z) / 46) < 1 || Math.hypot(x, z - 10) < 216 || Math.hypot(x - 290, z + 80) < 250;
+  const taken = (x, z) => Math.hypot((x - 168) / 80, (z + 242) / 46) < 1 || Math.hypot(x, z - 10) < 216 || Math.hypot(x - 290, z + 80) < 250;
   /** Room for a tree: > 0 where the bank ends, never on the cliffs, in the burn scar or where trees stand already. */
   const room = (x, z) => {
     if (taken(x, z) || coast(x, z) < 7 || !inForest(x, z) || glade(x, z) < 0) return -50;

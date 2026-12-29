@@ -1,18 +1,18 @@
-// Summer wildfire on the northern outskirts, in the forest beyond the runway.
+// Wildfire on the northern outskirts, in the forest beyond the runway.
 //  - A burn scar (charcoal and ash with glowing embers) laid on the terrain grid, blackened tree crowns inside it
 //    and scorched ones just beyond the front.
 //  - A flame front along the downwind edge (with trees torching), smouldering spots in the scar, sparks, and a
 //    smoke plume that rises, spreads and leans downwind with the wind strength.
 //  - An orange glow light that lights the forest and the smoke at night.
-// It burns only in summer: it fades in when summer arrives, dies back in the rain and is gone in other seasons.
+// It burns in every season but winter: it fades in when winter ends, dies back in the rain and goes out when winter comes.
 import * as THREE from "three";
 import { YARD_Y } from "./layout.js";
 import { fbm2, rng } from "./forest.js";
 import { LAND } from "./coast.js";
 
 const Y = YARD_Y;
-export const C = { x: 168, z: -242 };       // centre of the burnt area (north-west of the runway, outside the fence)
-const RX = 62, RZ = 30;              // burnt area half-extents (it runs downwind, west → east)
+export const C = { x: 186, z: -242 };       // centre of the burnt area (north-west of the runway, outside the fence)
+const RX = 44, RZ = 21;              // burnt area half-extents (it runs downwind, west → east)
 const WIND = new THREE.Vector3(0.94, 0, -0.34).normalize();   // the fire spreads and the smoke drifts this way
 const TERRAIN = { x0: LAND.x0, z0: LAND.z0, dx: LAND.w / LAND.nx, dz: LAND.d / LAND.nz };   // the site terrain grid (site.js)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -129,27 +129,27 @@ export function createWildfire({ scene, seasons, height }) {
   // ---- flames: camera-facing (upright) quads with a procedural flickering flame
   const flames = [];   // [x, y, z, width, height, seed]
   const addFlame = (x, z, w, h) => flames.push([x, ground(x, z), z, w, h, r()]);
-  for (let i = 0; i < 300; i++) {                            // the front: thick at the head, thinner on the flanks
+  for (let i = 0; i < 210; i++) {                            // the front: thick at the head, thinner on the flanks
     const a = (r() - 0.5) * Math.PI * 1.3;
     if (r() > 0.25 + 0.75 * Math.max(0, Math.cos(a))) continue;
     const [x, z] = edge(a, 0.96 + r() * 0.08);
     const head = Math.max(0, Math.cos(a));
-    addFlame(x + (r() - 0.5) * 3, z + (r() - 0.5) * 3, 2.5 + r() * 3, 2.5 + r() * 4 + head * 5);
+    addFlame(x + (r() - 0.5) * 3, z + (r() - 0.5) * 3, 5 + r() * 5, 7 + r() * 8 + head * 13);
   }
-  for (let i = 0; i < 26; i++) {                             // trees torching just behind the front
+  for (let i = 0; i < 14; i++) {                             // trees torching just behind the front
     const a = (r() - 0.5) * Math.PI * 0.9;
     const [x, z] = edge(a, 0.88 + r() * 0.1);
-    addFlame(x, z, 6 + r() * 4, 13 + r() * 10);
+    addFlame(x, z, 13 + r() * 7, 27 + r() * 13);
   }
-  for (let i = 0; i < 140; i++) {                            // the backing fire on the upwind edge, and smouldering spots
+  for (let i = 0; i < 80; i++) {                            // the backing fire on the upwind edge, and smouldering spots
     const a = Math.PI + (r() - 0.5) * Math.PI * 0.9;
-    if (i < 40) { const [x, z] = edge(a, 0.97 + r() * 0.05); addFlame(x, z, 1.4 + r(), 0.9 + r() * 1.4); continue; }
+    if (i < 28) { const [x, z] = edge(a, 0.97 + r() * 0.05); addFlame(x, z, 2 + r() * 1.4, 2 + r() * 3); continue; }
     const x = C.x + (r() * 2 - 1) * RX, z = C.z + (r() * 2 - 1) * RZ;
     const e = burnt(x, z);
     if (e > 0.85 || r() > 0.3 + smooth(-0.6, 0.8, (x - C.x) / RX)) continue;
     addFlame(x, z, 0.8 + r() * 1.2, 0.5 + r() * 1.5);
   }
-  const quad = new THREE.PlaneGeometry(1, 1);
+  const quad = new THREE.PlaneGeometry(1, 1, 1, 8);            // rows, so that a flame can bend
   quad.translate(0, 0.5, 0);
   const fg = new THREE.InstancedBufferGeometry().copy(quad);
   fg.instanceCount = flames.length;
@@ -157,12 +157,14 @@ export function createWildfire({ scene, seasons, height }) {
   fg.setAttribute("aParam", new THREE.InstancedBufferAttribute(new Float32Array(flames.flatMap((f) => f.slice(3))), 3));
   const flameU = { uTime: { value: 0 }, uLevel: { value: 0 }, uLean: { value: 0.3 }, uDay: { value: 1 }, uDrop: { value: new THREE.Vector4(0, 0, 1, 0) }, ...fogU };
   const flameMat = new THREE.ShaderMaterial({
-    uniforms: flameU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: flameU, transparent: true, depthWrite: false,
+    // glowing, but with a body: what lies behind shows through less, and flames before flames do not add up to white
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */ `
       uniform float uTime, uLevel, uLean;
       uniform vec4 uDrop;   // x, z, radius, strength: where the helicopter's water has knocked the flames down
       attribute vec3 aBase, aParam;
-      varying vec2 vUv; varying float vSeed, vFog;
+      varying vec2 vUv; varying float vSeed, vFog, vTall;
       ${FOG}
       void main() {
         float s = aParam.z;
@@ -173,31 +175,35 @@ export function createWildfire({ scene, seasons, height }) {
         vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x) + 1e-5);
         vec3 p = aBase + right * position.x * w + vec3(0.0, position.y * h, 0.0);
         p.xz += vec2(${WIND.x.toFixed(3)}, ${WIND.z.toFixed(3)}) * position.y * position.y * h * uLean;   // the wind lays the flames over
+        p += right * sin(uTime * (1.7 + s) + s * 30.0 - position.y * 4.0) * position.y * w * 0.12;                  // and they sway
         vec4 mv = viewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        vUv = uv; vSeed = s; vFog = fogOf(-mv.z);
+        vUv = uv; vSeed = s; vFog = fogOf(-mv.z); vTall = h / max(w, 0.01);
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime, uDay;
-      varying vec2 vUv; varying float vSeed, vFog;
+      varying vec2 vUv; varying float vSeed, vFog, vTall;
       ${FOG}
       ${NOISE}
       void main() {
-        float y = vUv.y;
-        float n = fbm(vec2(vUv.x * 3.0 + vSeed * 17.0, y * 2.6 - uTime * (2.4 + vSeed)));
-        float x = abs(vUv.x - 0.5 + (n - 0.5) * 0.42 * y);
-        float width = 0.46 * pow(max(0.0, 1.0 - y), 0.55) * (0.75 + 0.5 * n);
-        float body = 1.0 - smoothstep(width * 0.45, width, x);
-        float tip = 1.0 - smoothstep(0.35, 0.95, y + (n - 0.5) * 0.55);
-        float base = smoothstep(0.0, 0.06, y);
-        float a = body * tip * base;
+        // measured in flame widths both ways, so the curls stay round however tall the flame is
+        float y = vUv.y, t = uTime * (1.5 + 0.5 * vSeed);
+        vec2 p = vec2(vUv.x - 0.5, y * vTall), o = vec2(vSeed * 37.0, vSeed * 91.0);
+        vec2 curl = vec2(fbm(p * 2.1 + o - vec2(0.0, t)), fbm(p * 2.1 + o + 19.0 - vec2(0.0, t * 1.15))) - 0.5;
+        float x = p.x + curl.x * (0.10 + 0.75 * y);
+        float n = fbm(vec2(x * 5.0, p.y * 2.3 - t * 2.1) + curl * 1.8 + o) - 0.5;                       // the tongues, licking upwards
+        float width = 0.40 * pow(max(0.0, 1.0 - y), 0.65) * (0.72 + 0.28 * smoothstep(0.0, 0.16, y));
+        float f = 1.0 - abs(x) / max(width, 0.02);
+        f = min(f, 0.9) + n * (0.9 + 2.4 * y) - y * 0.42;                                               // the higher, the more it is torn into shreds
+        f *= smoothstep(0.0, 0.05, y) * smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x) * smoothstep(1.0, 0.86, y);
+        float a = smoothstep(0.04, 0.30, f);
         if (a < 0.01) discard;
-        float heat = a * (1.15 - y * 0.8);
-        vec3 col = mix(vec3(0.55, 0.06, 0.0), vec3(1.0, 0.36, 0.03), smoothstep(0.1, 0.45, heat));
-        col = mix(col, vec3(1.0, 0.78, 0.3), smoothstep(0.55, 0.9, heat));
-        col = mix(col, vec3(1.0, 0.95, 0.8), smoothstep(0.9, 1.05, heat));
-        col *= a * (0.95 + 0.35 * uDay) * (1.0 - 0.85 * vFog);
-        gl_FragColor = vec4(col, 1.0);
+        float heat = clamp(f * (1.12 - 0.62 * y) + n * 0.35, 0.0, 1.0);
+        vec3 col = mix(vec3(0.34, 0.03, 0.0), vec3(0.95, 0.20, 0.015), smoothstep(0.05, 0.34, heat));     // dark red rims, orange, yellow at the heart
+        col = mix(col, vec3(1.0, 0.50, 0.07), smoothstep(0.30, 0.58, heat));
+        col = mix(col, vec3(1.0, 0.80, 0.32), smoothstep(0.58, 0.92, heat));
+        a *= 1.0 - 0.85 * vFog;
+        gl_FragColor = vec4(col * a * (1.0 + 0.45 * uDay), a * (0.45 + 0.35 * smoothstep(0.1, 0.6, heat)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -208,7 +214,7 @@ export function createWildfire({ scene, seasons, height }) {
   root.add(flameMesh);
 
   // ---- smoke: spherical billboards that rise from the front, swell, lean downwind and thin out
-  const PUFFS = 220;
+  const PUFFS = 150;
   const pBase = new Float32Array(PUFFS * 3), pSeed = new Float32Array(PUFFS * 4);
   for (let i = 0; i < PUFFS; i++) {
     const a = (r() - 0.5) * Math.PI * (r() < 0.75 ? 1.0 : 1.9);
@@ -276,7 +282,7 @@ export function createWildfire({ scene, seasons, height }) {
   root.add(smoke);
 
   // ---- sparks: tiny embers lifted on the heat and blown downwind
-  const SPARKS = 600;
+  const SPARKS = 350;
   const kb = new Float32Array(SPARKS * 3), ks = new Float32Array(SPARKS * 3);
   for (let i = 0; i < SPARKS; i++) {
     const a = (r() - 0.5) * Math.PI * 1.1;
@@ -298,7 +304,7 @@ export function createWildfire({ scene, seasons, height }) {
       void main() {
         float age = fract(uTime / (5.0 + 6.0 * aSeed.x) + aSeed.y);
         vec3 wind = vec3(${WIND.x.toFixed(3)}, 0.0, ${WIND.z.toFixed(3)});
-        vec3 p = position + vec3(0.0, 55.0 * age * (0.5 + aSeed.z), 0.0) + wind * uDrift * 40.0 * age * age
+        vec3 p = position + vec3(0.0, 85.0 * age * (0.5 + aSeed.z), 0.0) + wind * uDrift * 40.0 * age * age
                + vec3(sin(uTime * 2.0 + aSeed.x * 40.0), 0.0, cos(uTime * 1.7 + aSeed.y * 40.0)) * 3.0 * age;
         vec4 mv = viewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
@@ -325,7 +331,7 @@ export function createWildfire({ scene, seasons, height }) {
   // ---- glow: always in the scene (so no shader recompiles), dark when there is no fire
   const [hx, hz] = edge(0, 0.9);
   const glow = new THREE.PointLight(0xff7a2c, 0, 180, 1.6);
-  glow.position.set(hx, ground(hx, hz) + 14, hz);
+  glow.position.set(hx, ground(hx, hz) + 20, hz);
   scene.add(glow);   // outside root: hiding root must not change the light count
 
   // ---- trees: blacken the crowns inside the scar, scorch the ones just beyond the front
@@ -372,11 +378,11 @@ export function createWildfire({ scene, seasons, height }) {
     update(dt) {
       time += dt;
       drop.w *= Math.exp(-dt / 22);
-      const summer = seasons.name === "summer";
-      const target = forced ? 1 : summer ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
+      const burns = seasons.name !== "winter";
+      const target = forced ? 1 : burns ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
       level += (target - level) * (1 - Math.exp(-dt * (target > level ? (forced ? 1.6 : 0.6) : 1.2)));
       if (level < 0.002 && target === 0) level = 0;
-      // the scar and burnt trees stay for the whole summer (even while rain damps the flames)
+      // the scar and burnt trees stay until winter (even while rain damps the flames)
       const scarK = Math.min(1, level * 3);
       if (Math.abs(scarK - treeLevel) > 0.01 || (scarK === 0 && treeLevel !== 0)) paintTrees(scarK);
       root.visible = level > 0;

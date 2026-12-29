@@ -114,8 +114,6 @@ export const CHAPTERS = [
     { p: [-176, 32, -286], t: [-84, 0, -262], s: 3.8, text: "The river mouth" },
     { p: [-196, 130, -340], t: [10, 0, -250], s: 4.0, text: "The whole island" },
     { p: [-150, 420, 330], t: [150, 60, -160], s: 5.0 },
-    { p: [180, 400, 800], t: [185, 152, -118], s: 5.0 },                               // the island below, the horizon and some sky above it
-    { p: [180, 403, 803], t: [185, 155, -118], s: 5.4, min: 5.4, text: "Three fighter jets", now: true, on: (o) => o.jets.start() },
     { p: END.pos, t: END.target, s: 5.2 },
   ] },
 ];
@@ -179,10 +177,10 @@ function bake(from, shots, guard) {
 
 const IDLE = 2;                                     // seconds the view is left alone before the tour goes on
 
-export function createWorldTour({ camera, controls, director, guard, office, wildfire, firecopter, jets, canvas }) {
+export function createWorldTour({ camera, controls, director, guard, office, wildfire, firecopter, canvas }) {
   const LEVEL = controls.maxPolarAngle, ORBIT = [controls.minDistance, controls.maxDistance];
   let path = null, shots = [], t = 0, at = -1, said = -1, chapter = -1, paused = false, settling = false, speed = 1, held = false, back = false, idle = 0;
-  const env = { office, wildfire, firecopter, jets }, off = new THREE.Vector3(), fingers = new Set();                      // fingers: pressed on the view
+  const env = { office, wildfire, firecopter }, off = new THREE.Vector3(), fingers = new Set();                      // fingers: pressed on the view
 
   /** Off from wherever the camera is now, to a chapter and on through all that follow. */
   const start = (from = 0) => {

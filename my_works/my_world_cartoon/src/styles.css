@@ -313,6 +313,7 @@ body.minimal .places button span { display: inline !important; }
 .menu-btn { top: var(--gap); left: var(--gap); width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 0; color: var(--fg); cursor: pointer; padding: 0; }
 .menu-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .menu-btn[aria-expanded="true"] { background: var(--solid); color: var(--ink); }
+.menu-btn[aria-expanded="false"] .mi-close, .menu-btn[aria-expanded="true"] .mi-open { display: none; }   /* open: a cross to close it */
 body.minimal.menu-open #env { display: block !important; top: calc(var(--gap) + 62px); }
 body.minimal.menu-open .dock-ctl { display: block !important; }
 body.minimal.menu-open #env, body.minimal.menu-open .dock-ctl { animation: menu-in 0.3s ease both; }
@@ -328,7 +329,6 @@ body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 72px); }
   body.minimal .places { left: var(--gap); right: var(--gap); max-width: none; justify-content: center; bottom: calc(var(--gap) + 62px); }
   body.minimal .views { left: var(--gap); right: var(--gap); max-width: none; }
   body.minimal .views button { height: 38px; padding: 0 11px; font-size: 12px; }
-  body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 128px); }
 }
 
 /* ---------- loader: the name and a thin progress line on a plain dark ground ---------- */
@@ -503,3 +503,5 @@ body.touring .bar, body.touring .menu-btn, body.touring #env, body.touring .dock
   .tour-steps button span { font-size: 0; } .tour-steps button span::after { content: attr(data-short); font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-btn, .tour-cap.in { animation: none; } }
+/* phones: the menu is only the dropdown at the top, without the play / pause panel */
+@media (max-width: 900px), (max-height: 520px) { body.minimal.menu-open .dock-ctl, body.menu-open .drone-tip { display: none !important; } }

@@ -32,7 +32,6 @@ import { createGlobalLight } from "./global-light.js";
 import { createCameraGuard } from "./camera-guard.js";
 import { CameraDirector } from "./camera.js";
 import { createWorldTour } from "./world-tour.js";
-import { createFlypast } from "./flypast.js";
 import { createUI } from "./ui.js";
 import { createClouds, loadClouds } from "./clouds.js";
 import { installToon, paintAll, snowy } from "./toon.js";
@@ -272,7 +271,7 @@ async function boot() {
     clearTimeout(saveT);   // debounced: the time-lapse changes the hour every frame
     saveT = setTimeout(() => { try { localStorage.setItem("cartoon-env", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
   });
-  // a summer wildfire in the forest beyond the runway (only burns in summer)
+  // a wildfire in the forest beyond the runway (in every season but winter)
   const wildfire = createWildfire({ scene, seasons, height, assets });
   scene.add(wildfire.root);
   // a fire helicopter fights it with a bucket of water from the pond
@@ -364,8 +363,7 @@ async function boot() {
     })().catch((err) => console.error(err));
     return true;
   };
-  const jets = createFlypast({ assets, scene, camera, renderer, target: () => composer.readBuffer });
-  const tour = createWorldTour({ camera, controls, director, guard, office, wildfire, firecopter, jets, canvas });
+  const tour = createWorldTour({ camera, controls, director, guard, office, wildfire, firecopter, canvas });
   const ui = createUI({ tour, enter, sim, director, factory, canvas, setQuality: applyQuality, seasons, airport, office, views: AIRPORT });
   ui.setQualityValue(quality);
   // a camera drone: flies in on load, waits at the top right; click it to fly its camera
@@ -440,7 +438,7 @@ async function boot() {
     office.update(dt);
     highlight.update(realT, dt);
     if (!drone.active) { guard.before(); director.update(dt); tour.settle(dt); controls.update(dt); guard.apply(dt, director.motion, director.mode === "follow"); }
-    drone.update(dt); jets.update(dt);
+    drone.update(dt);
     ui.update(dt);
     falls.update(dt, true, tick2 % 2 === 1);       // the mirror and the shadows take turns, so that every frame costs the same
     areas.update();
@@ -464,7 +462,7 @@ async function boot() {
     loopOnce(Math.min(timer.getDelta(), 0.1));
   });
 
-  window.__factory = { THREE, tour, jets, zoom, sea, look, contact, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
+  window.__factory = { THREE, tour, zoom, sea, look, contact, bounce, get birds() { return birds; }, guard, areas, composer, falls, rays, sun, gtao, drone, site, airport, wildfire, firecopter, office, seasons, sim, director, scene, camera, controls, renderer, factory, ui, stations: Object.fromEntries(sim.stations.map((s) => [s.key, s])), applyQuality, ready: false, renderer_info: () => renderer.info.render };
   // opening: over the island; once all of it is there the camera draws back to the whole of it and the Virtual Tour counts down. The
   // locations bar goes anywhere else (?site=factory|airport|terminal|runway|hangars|helipads goes straight there; ?mode= and test
   // captures start on the plant overview as before)
@@ -481,7 +479,7 @@ async function boot() {
   // fish in the water, birds over every section
   const fish = falls.fish.load({ renderer, scene, camera, target: () => composer.readBuffer }).catch((err) => console.error(err));
   birds = createBirds({ scene, renderer, camera, target: () => composer.readBuffer, areas, guard });
-  await Promise.all([fish, jets.load().catch((err) => console.error(err)), birds.load().catch((err) => console.error(err))]);
+  await Promise.all([fish, birds.load().catch((err) => console.error(err))]);
   if (opening) {                                                                   // the tour flies over everything: all of it is loaded now
     covered = true;
     share = 1;

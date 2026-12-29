@@ -1,4 +1,4 @@
-// The fire helicopter: while the summer wildfire burns, a red-and-white helicopter fights it with a bucket
+// The fire helicopter: while the wildfire burns, a red-and-white helicopter fights it with a bucket
 // slung under it on a long line ("Bambi bucket").
 //  - It flies to the nearest water, the pond in the meadow upwind of the fire, comes to a hover and dips the
 //    bucket (splash), lifts it full and dripping, flies to the fire and makes a run along the head of the

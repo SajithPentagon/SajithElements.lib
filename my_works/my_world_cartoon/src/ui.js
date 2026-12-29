@@ -91,7 +91,7 @@ export function createUI({ tour, enter = () => false, sim, director, factory, se
     $("info-tag").style.background = "var(--ok)";
     $("info-eyebrow").textContent = "Waterfall forest";
     $("info-title").textContent = "The falls behind the runway";
-    $("info-text").textContent = "A spring fills the pond on the hilltop until it runs over. The stream drops over two cliffs into the lake and goes on west through the forest. In summer the fire helicopter fills its bucket here.";
+    $("info-text").textContent = "A spring fills the pond on the hilltop until it runs over. The stream drops over two cliffs into the lake and goes on west through the forest. Except in winter, the fire helicopter fills its bucket here.";
     $("info-specs").innerHTML = [["Upper fall", `${FOREST.falls.upper.drop} m`], ["Main fall", `${FOREST.falls.main.drop} m`], ["Pool", `${POND.rx * 2} × ${POND.rz * 2} m`]].map(([k, v]) => `<li>${k}<b>${v}</b></li>`).join("");
   };
   const showIsland = () => {
@@ -158,9 +158,18 @@ export function createUI({ tour, enter = () => false, sim, director, factory, se
 
   // ---- side menu: seasons, weather, time of day and the playback controls
   const menuBtn = $("menu-btn");
-  menuBtn.addEventListener("click", () => {
-    const open = document.body.classList.toggle("menu-open");
+  const phone = matchMedia("(max-width: 900px), (max-height: 520px)");
+  const setMenu = (open) => {
+    document.body.classList.toggle("menu-open", open);
     menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.title = open ? "Close the menu" : "Seasons, weather and controls";
+    menuBtn.setAttribute("aria-label", menuBtn.title);
+  };
+  setMenu(false);
+  menuBtn.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+  // on phones a tap anywhere outside closes it
+  document.addEventListener("pointerdown", (e) => {
+    if (phone.matches && document.body.classList.contains("menu-open") && !e.target.closest?.("#env, #menu-btn")) setMenu(false);
   });
 
   // ---- views row: under the places, the views of the place picked
