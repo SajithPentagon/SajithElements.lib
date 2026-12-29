@@ -145,7 +145,7 @@ export function createForestEnvironment({ scene, renderer, camera, sun, seasons,
   };
 
   // ---------------------------------------------------------------- water
-  const river = createRiver({ height, stones: rocks.inWater, shared }), falls = createWaterfalls({ shared });
+  const river = createRiver({ height, stones: rocks.inWater, shared }), falls = createWaterfalls({ shared, rock: rockMat });
   const fish = createFish({ height, stones: rocks.inWater, shared });
   const boat = createBoat({ ...BOAT, y: WATER_Y + 0.02, yaw: 0.05, detailTex: mats.detailTex, snowy: (m) => snowy(m, season.uSnow) });
   root.add(river.mesh, falls.group, fish.root, boat.root);

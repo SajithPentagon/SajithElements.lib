@@ -281,7 +281,7 @@ export function createDrone({ scene, camera, controls, director, canvas, height,
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     pick.setFromCamera(ndc, camera);
-    return pick.intersectObject(group, true).length > 0;
+    return group.visible && pick.intersectObject(group, true).length > 0;
   };
   canvas.addEventListener("pointerdown", (e) => {
     down = [e.clientX, e.clientY];

@@ -363,7 +363,7 @@ export function createWildfire({ scene, seasons, height }) {
   };
 
   // ---------------------------------------------------------------- frame
-  let time = 0, level = 0;
+  let time = 0, level = 0, forced = false;
   const drop = flameU.uDrop.value;
   root.visible = false;
   const fogC = new THREE.Color();
@@ -371,14 +371,16 @@ export function createWildfire({ scene, seasons, height }) {
     root,
     get level() { return level; },
     center: C,
+    /** The Virtual Tour lets it burn in any season while it passes. */
+    force(on) { forced = on; },
     /** Water dropped at (x, z) over radius r: the flames there die down, then slowly come back. */
     douse(x, z, r = 16) { drop.set(x, z, r, 1); },
     update(dt) {
       time += dt;
       drop.w *= Math.exp(-dt / 22);
       const burns = seasons.name !== "winter";
-      const target = burns ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
-      level += (target - level) * (1 - Math.exp(-dt * (target > level ? 0.6 : 1.2)));
+      const target = forced ? 1 : burns ? (seasons.weather === "rain" ? 0.25 : 1) : 0;
+      level += (target - level) * (1 - Math.exp(-dt * (target > level ? (forced ? 1.6 : 0.6) : 1.2)));
       if (level < 0.002 && target === 0) level = 0;
       // the scar and burnt trees stay until winter (even while rain damps the flames)
       const scarK = Math.min(1, level * 3);
