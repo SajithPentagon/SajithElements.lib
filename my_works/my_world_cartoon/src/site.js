@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { YARD_Y, BUILDING, AIRPORT, OFFICE, POND } from "./layout.js";
 import { createVegetation, rng, fbm2, foliageSeason, windAmp } from "./forest.js";
 import { applySurface } from "./surface.js";
+import { setRain, wetGround } from "./rain-ground.js";
 import { plastic } from "./toon.js";
 import { forestHeight } from "./terrain.js";
 import { LAND, LANDINGS, coast, shoreHeight } from "./coast.js";
@@ -166,15 +167,8 @@ export function createSite({ assets, mats, tex }) {
   for (const k of ["road", "forestRoad", "yard", "lotFront", "lotLeft"]) rect(...SITE[k], asphalt, root, Y, 7);
   const concrete = plastic(0xd3d7d9, 0.8);
   applySurface(concrete, "concrete", mats.detailTex);
-  // rain: paving darkens and turns glossy (sky reflections on wet asphalt)
-  const wetBase = [asphalt, concrete].map((m) => ({ m, color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }));
-  const setWet = (k) => {
-    for (const b of wetBase) {
-      b.m.color.copy(b.color).multiplyScalar(1 - 0.38 * k);
-      b.m.roughness = b.rough * (1 - 0.72 * k);
-      b.m.envMapIntensity = b.env * (1 + 1.6 * k);
-    }
-  };
+  // rain: only the paving, and the paint on it, gets wet and gathers puddles
+  for (const m of [asphalt, concrete, mats.markWhite, mats.markYellow]) wetGround(m);
   // raised footpaths
   for (const k of ["walkFront", "walkLeft"]) {
     const [x0, z0, x1, z1] = SITE[k];
@@ -356,5 +350,5 @@ export function createSite({ assets, mats, tex }) {
   const sky = skyDome();
   root.add(sky.mesh);
 
-  return { root, update: (t) => veg.update(t), season: { ground: groundSeason, foliage: foliageSeason, sky: sky.set, wind: windAmp, setNight, setWet } };
+  return { root, update: (t) => veg.update(t), season: { ground: groundSeason, foliage: foliageSeason, sky: sky.set, wind: windAmp, setNight, setWet: setRain } };
 }

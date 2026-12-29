@@ -9,6 +9,7 @@
 // Entering the airport opens with a scene of its own: the fighter lands while a DC-8 rolls out to the runway. After that,
 // one fixed-wing movement at a time holds the runway and taxiways, so aircraft never meet.
 import * as THREE from "three";
+import { wetGround } from "./rain-ground.js";
 import { InstancedAsset, HIDDEN } from "./assets.js";
 import { YARD_Y, AIRPORT } from "./layout.js";
 import { createVegetation, rng } from "./forest.js";
@@ -258,6 +259,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   runwayMat.color = asphalt.color.clone().multiplyScalar(0.86);
   const concrete = plastic(0x6c7378, 0.8, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   applySurface(concrete, "concrete", mats.detailTex);
+  wetGround(runwayMat); wetGround(concrete);
   const paved = [];
   const slab = (x0, z0, x1, z1, mat, y = Y, tile = 7) => {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
@@ -280,8 +282,10 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   slab(219, 22.5, 231, 38, asphalt);                              // access road to the main road
   for (const p of PADS) slab(p.x - 10, p.z - 10, p.x + 10, p.z + 10, concrete, Y + 0.004);
   slab(150, -58, 175, -52, concrete, Y + 0.004);                  // helipad link to the apron
+  const open = paved.length;
   for (const x of HANGARS) paved.push([x - 21, HANGAR_Z - 18, x + 21, HANGAR_Z + 18]);   // building footprints: no grass inside
   paved.push([200, -27, 270, -1], [316, -14, 328, -2], [282, -8, 290, 0]);
+  const roofs = paved.slice(open);
   const isPavedA = (x, z) => paved.some(([x0, z0, x1, z1]) => x >= x0 - 1 && x <= x1 + 1 && z >= z0 - 1 && z <= z1 + 1);
 
   // ======== paint
@@ -324,7 +328,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   strips(yellow, mats.markYellow, Y + 0.012);
   const decal = (map, x, z, sx, sz, rot) => {
     const g = new THREE.PlaneGeometry(sx, sz); g.rotateX(-Math.PI / 2); g.rotateY(rot); g.translate(x, Y + 0.014, z);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    const m = new THREE.Mesh(g, wetGround(new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })));
     m.receiveShadow = true;
     m.renderOrder = 1;
     root.add(m);
@@ -880,6 +884,7 @@ export function createAirport({ assets, mats, tex, outside, height, sim, sun, sc
   for (const id of ["S1", "S2", "B1", "B2"]) { const st = stands.find((s) => s.id === id); parkAt(makePlane(st.kind), st); st.since = 10 + r() * 15; }
   let clock = 0;
   return {
+    paving: paved.slice(0, open), roofs,
     root,
     status,
     opening,

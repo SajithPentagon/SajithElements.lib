@@ -5,9 +5,10 @@
 //  - Time of day moves the sun (sunrise → noon → sunset, with season-dependent day length and height),
 //    colours the sky at dawn / dusk, and at night swaps to moonlight, stars and lit street lamps.
 //  - Weather: sunny (clear sky), cloudy (overcast, soft light) or rain (dark overcast, mist, wind-slanted rain
-//    streaks, wet glossy asphalt and darker grass / leaves). In winter, rain falls as heavy snow.
+//    streaks, wet paving with puddles, see rain-ground.js). In winter, rain falls as heavy snow.
 //  - Wind strength drives the tree sway, gusts and lean, and how hard the weather particles drift.
 import * as THREE from "three";
+import { RAIN as RAIN_SETTINGS } from "./rain-ground.js";
 import { BUILDING } from "./layout.js";
 
 const C = (hex) => new THREE.Color(hex);
@@ -269,13 +270,12 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
 
   const apply = () => {
     const rain = env.rain, snowy = Math.min(1, cur.ground.snow * 1.5);
-    const wet = rain * (1 - snowy);                                   // rain wets things; in winter it falls as snow
+    const wet = rain * (1 - snowy);                                   // rain wets the paving, see rain-ground.js; in winter it falls as snow
     for (const kind of ["leaf", "needle", "grass"]) {
       const u = S.foliage[kind], c = cur[kind];
-      u.uTint.value.copy(c.tint).multiplyScalar(1 - 0.18 * wet); u.uDry.value = c.dry; u.uBare.value = c.bare; u.uBloom.value = c.bloom; u.uSnow.value = c.snow;
+      u.uTint.value.copy(c.tint); u.uDry.value = c.dry; u.uBare.value = c.bare; u.uBloom.value = c.bloom; u.uSnow.value = c.snow;
     }
     S.ground.uGrassTint.value.copy(cur.ground.grass); S.ground.uLitterTint.value.copy(cur.ground.litter); S.ground.uSnow.value = cur.ground.snow;
-    S.ground.uWet.value = wet;
     S.setWet(wet);
 
     const sinE = solar();
@@ -386,7 +386,7 @@ export function createSeasons({ scene, renderer, camera, sun, hemi, fill, site, 
       drift.set(drift.x % 1100, drift.y % 1100);   // a multiple of every particle box: wrapping is seamless
       const scale = (scene.userData.scale ?? 1) * renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
       const snowy = Math.min(1, cur.ground.snow * 1.5);
-      const amounts = { ...cur.fx, rain: env.rain * (1 - snowy), snow: Math.max(cur.fx.snow, env.rain * snowy) };
+      const amounts = { ...cur.fx, rain: env.rain * (1 - snowy) * RAIN_SETTINGS.intensity, snow: Math.max(cur.fx.snow, env.rain * snowy) };
       fx.snow.material.uniforms.uFall.value = 1.1 + env.rain * snowy * 0.9;   // a snowstorm falls faster
       fx.rain.material.uniforms.uSlant.value = -(0.08 + w * w * 0.9);
       for (const [key, pts] of Object.entries(fx)) {
