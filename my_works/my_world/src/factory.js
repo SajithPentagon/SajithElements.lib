@@ -340,8 +340,10 @@ export function createFactory(ctx) {
     discIm.setMatrixAt(i, mm.makeTranslation(x, y - 0.16, z));
   });
   root.add(lampIm, discIm);
-  const wires = lamps.map(([x, y, z]) => [x, y + 1.0, z, 0.015, 1.8, 0.015]);
-  boxes(wires, mats.cable, root, { cast: false });
+  // every lamp hangs on a pole from a rail that runs from truss to truss
+  const poles = lamps.map(([x, y, z]) => [x, (y + 0.14 + H + 0.05) / 2, z, 0.07, H + 0.05 - y - 0.14, 0.07]);
+  for (const z of new Set(lamps.map((l) => l[2]))) poles.push([(COL_X[0] + COL_X.at(-1)) / 2, H + 0.05, z, COL_X.at(-1) - COL_X[0], 0.12, 0.12]);
+  boxes(poles, mats.paintGrey, root, { cast: false });
 
   // ---------------------------------------------------------------- racking with stored stock, cabinets, control room
   const racks = [];

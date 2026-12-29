@@ -266,7 +266,7 @@ async function boot() {
     clearTimeout(saveT);   // debounced: the time-lapse changes the hour every frame
     saveT = setTimeout(() => { try { localStorage.setItem("lumen-env-2", JSON.stringify({ season: seasons.name, hour: Math.round(seasons.hour * 4) / 4, wind: seasons.wind, weather: seasons.weather })); } catch {} }, 400);
   });
-  // a summer wildfire in the forest beyond the runway (only burns in summer)
+  // a wildfire in the forest beyond the runway (in every season but winter)
   const wildfire = createWildfire({ scene, seasons, height, assets });
   scene.add(wildfire.root);
   // a fire helicopter fights it with a bucket of water from the pond

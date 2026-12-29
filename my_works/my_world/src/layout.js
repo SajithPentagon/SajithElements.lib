@@ -158,7 +158,7 @@ export const OFFICE = {
 };
 
 // ---------------------------------------------------------------- the pond the fire helicopter fills its bucket from
-// (a meadow in the forest north-west of the runway, ~100 m upwind of the summer wildfire)
+// (a meadow in the forest north-west of the runway, ~100 m upwind of the wildfire)
 export const POND = { x: 70, z: -292, rx: 21, rz: 13, clearing: [44, -303, 96, -272] };   // the falls pour into it, the river leaves it
 
 // ---------------------------------------------------------------- the waterfall forest (north of the runway)

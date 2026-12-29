@@ -312,6 +312,7 @@ body.minimal .places button span { display: inline !important; }
 .menu-btn { top: var(--gap); left: var(--gap); width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 0; color: var(--fg); cursor: pointer; padding: 0; }
 .menu-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .menu-btn[aria-expanded="true"] { background: var(--solid); color: var(--ink); }
+.menu-btn[aria-expanded="false"] .mi-close, .menu-btn[aria-expanded="true"] .mi-open { display: none; }   /* open: a cross to close it */
 body.minimal.menu-open #env { display: block !important; top: calc(var(--gap) + 62px); }
 body.minimal.menu-open .dock-ctl { display: block !important; }
 body.minimal.menu-open #env, body.minimal.menu-open .dock-ctl { animation: menu-in 0.3s ease both; }
@@ -327,9 +328,6 @@ body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 72px); }
   body.minimal .places { left: var(--gap); right: var(--gap); max-width: none; justify-content: center; bottom: calc(var(--gap) + 62px); }
   body.minimal .views { left: var(--gap); right: var(--gap); max-width: none; }
   body.minimal .views button { height: 38px; padding: 0 11px; font-size: 12px; }
-  /* above the two rows of the bar, and open from the start: there is no hover to open it, and a tap on play should only play or pause */
-  body.minimal.menu-open .dock-ctl { bottom: calc(var(--gap) + 106px); width: min(296px, calc(100vw - 2 * var(--gap))); border-radius: var(--r); }
-  body.minimal.menu-open .dock-ctl .fold { grid-template-rows: 1fr; opacity: 1; transition: none; }
 }
 
 /* ---------- loader: the name and a thin progress line on a plain dark ground ---------- */
@@ -430,3 +428,5 @@ body.drone-mode .bar { display: none !important; }
 @media (max-width: 600px) { .drone-tip { height: 30px; padding: 0 9px 0 7px; font-size: 11px; gap: 5px; } }
 /* phones: no blur laid over the canvas, it makes some of them flicker; the still picture itself is blurred while a section loads */
 @media (pointer: coarse) { .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(24, 29, 37, 0.82); } #veil { -webkit-backdrop-filter: none; backdrop-filter: none; } body:has(#veil.on) #scene { filter: blur(12px); } }
+/* phones: the menu is only the dropdown at the top, without the play / pause panel */
+@media (max-width: 900px), (max-height: 520px) { body.minimal.menu-open .dock-ctl, body.menu-open .drone-tip { display: none !important; } }
