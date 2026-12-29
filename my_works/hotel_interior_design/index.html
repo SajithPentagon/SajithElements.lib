@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>The Halden, a hotel in 3D</title>
+  <meta name="description" content="Walk through a realistic 3D hotel at dusk: the towers, the lobby, a suite and the restaurant, with an automatic tour." />
+  <meta name="theme-color" content="#14110f" />
+  <link rel="icon" href="./favicon.svg" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <canvas id="view" aria-label="3D view of the hotel. Drag to look around." tabindex="0"></canvas>
+  <div id="fade" aria-hidden="true"></div>
+  <header class="top"><a class="brand" href="./" aria-label="The Halden">The Halden</a><button id="full" class="icon" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button></header>
+  <div class="caption" id="caption" aria-live="polite"><h1 id="cap-name"></h1><p id="cap-text"></p></div>
+  <nav class="dock" id="dock" aria-label="Places">
+    <div class="views" id="views"></div>
+    <div class="row"><div class="places" id="places"></div><button id="tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg><span id="tour-label">Auto tour</span><i id="count" hidden></i></button></div>
+  </nav>
+  <div class="tourbar" id="tourbar" hidden><button id="pause" class="icon" aria-label="Pause the tour"></button><div id="steps"></div><button id="stop" class="icon" aria-label="End the tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+  <div id="loader" role="status"><strong>The Halden</strong><span><b id="bar"></b></span><em id="load-text">Opening the doors</em></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

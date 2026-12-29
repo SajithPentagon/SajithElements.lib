@@ -77,6 +77,22 @@
     "prompt": "Build a scroll-driven \"pixel text fill\" effect in vanilla JavaScript and one full-viewport fixed 2D canvas, no libraries. Lay out a list of large one-line headlines (e.g. Digital Branding, Web Experiences, SaaS Platforms, Mobile Apps) as real DOM text with transparent colour so layout and screen readers still work; fit the font size so the widest line fills the container. Once the web font has loaded, rasterise each line to an offscreen canvas and sample it on a square grid (pitch about font-size/28); every lit cell becomes a particle with a home position, a scattered start position inside a wide band around the line (mostly random, slightly pulled toward home), a random delay (plus a small left-to-right sweep), a start colour (about half white, some grey, a third red #ff4d3d or pink) and a wobble phase. Each line gets a progress value 0..1. When a line's top scrolls above about 92% of the viewport height it is switched on and its progress runs by itself to 1 over about 1.4 s, whatever the scroll does; lines already on screen at load start one after another with a short stagger. Once a line is fully below the viewport again it switches off and eases back to 0, so it replays next time it enters. Per frame, draw each particle as a small square: it travels from scatter to home with an ease-out over its own window, wobbles while loose, tints from its colour to white and grows from loose speck to a grid dot about 0.6 of the pitch, so mid-way the line reads as a dot-matrix of the word. In the last ~16% of progress cross-fade the dots out and draw the pre-rendered solid text over the same spot. The cloud fades in as the fill starts. Skip lines off screen, cap devicePixelRatio at 2, rebuild on resize, and with prefers-reduced-motion jump straight to the target with no wobble. Dark #0c0c0c page, white type, red accent."
   },
   {
+    "slug": "hotel-interior-design",
+    "href": "my_works/hotel_interior_design/live/index.html",
+    "title": "The Halden Hotel",
+    "desc": "A realistic 3D hotel at dusk: towers, gardens, lobby, suite and restaurant, with an automatic tour",
+    "category": "Three.js / Interior",
+    "tags": [
+      "3d",
+      "landing"
+    ],
+    "isNew": true,
+    "preview": false,
+    "autoscroll": false,
+    "element": "a realistic walk-through hotel with light baked in Blender, real floor reflections and an automatic tour",
+    "prompt": "Build a realistic 3D hotel at dusk with Three.js and Vite, modelled and lit in Blender. Outside: two towers (one with chamfered balcony slabs and amber soffits, one of dark glass with scattered lit windows), thin roofs with LED edges, a wood and glass podium, an arrival canopy with cars, palms lit from below, hedges, flower beds, a heated pool with loungers, a fountain and a hazy city behind. Inside, three places: a marble and travertine lobby with a glass-rod chandelier and a backlit onyx wall; a suite with a herringbone oak floor, a glass bathroom and a skyline view; a restaurant with a long bar, laid tables and a wine wall.\n\nLight: bake irradiance per place in Cycles into one light map on a second UV set, denoise it, and show it with MeshStandardMaterial and no real-time lamps. Reflections: one box-projected cube picture per room, dimmed in dark corners, and a blurred planar mirror for polished floors, wet asphalt and water. Finish with ACES, soft bloom, a light vignette, and a resolution that adapts to slow computers. Stack one baked storey thirteen times for the tower and instance all plants.\n\nUse: buttons for the four places, each with named views; drag to look round, wheel or pinch to go nearer, WASD to walk within limits. The automatic tour starts after 5 seconds without a touch, glides through five named chapters with a short fade between shots, has pause, stop and chapter buttons with progress lines, and waits while the visitor looks round. On phones the menus stack at the bottom."
+  },
+  {
     "slug": "my-world",
     "href": "my_works/my_world/live/index.html",
     "title": "My World",
