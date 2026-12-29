@@ -4,7 +4,7 @@
     node scripts/compress-models.mjs trees
 
 Every tree is one unit high, stands on the origin and comes twice: ..._0 for close by, ..._1 for the far woods.
-  spruce0-2     whorls of branches round a straight stem, hanging below and reaching up at the top
+  spruce0-2     whorls of branches round a straight stem, hanging below and reaching up at the top, round a closed dark inside
   broadleaf0-2  a stem that forks into limbs, each with a mass of leaves of its own (2 is the birch, narrow and hanging)
   bush          masses of leaves from the ground up
 Vertex colour, red: soft shade (dark inside the crown and at the root of every spray); green: one random tone per spray.
@@ -61,6 +61,20 @@ class Crown:
             a, b, c, e = ids[i * 2], ids[i * 2 + 1], ids[i * 2 + 3], ids[i * 2 + 2]
             for t in ((a, b, c), (a, c, e)):
                 g = (s.V[t[1]] - s.V[t[0]]).cross(s.V[t[2]] - s.V[t[0]]); s.F.append(t if g.dot(normal) >= 0 else t[::-1])
+    def core(s, rings, sides, wob, shade, mid=None):
+        """The closed, dark inside of a crown, so no sky shows through it: rings of (centre, radius) from the foot up. v = 0 tells the page it is no spray."""
+        base = len(s.V); a0 = s.rnd.uniform(0, TAU); mid = mid or (rings[0][0] + rings[-1][0]) / 2
+        def put(p, n, sh): s.V.append(p); s.N.append(n.normalized()); s.C.append((sh, 0.5)); s.U.append((0.5, 0.0))
+        for i, (p, r) in enumerate(rings):
+            for k in range(sides):
+                a = a0 + TAU * (k + 0.5 * (i % 2)) / sides; h = Vector((math.cos(a), math.sin(a), 0)); put(p + h * r * (1 + s.rnd.uniform(-wob, wob)), h + UP * 0.45, shade(i / (len(rings) - 1)))
+        for i in range(len(rings) - 1):
+            for k in range(sides):
+                q, w = base + i * sides, (k + 1) % sides
+                if i % 2: s.F += [(q + k, q + w, q + sides + w), (q + k, q + sides + w, q + sides + k)]
+                else: s.F += [(q + k, q + w, q + sides + k), (q + w, q + sides + w, q + sides + k)]
+        lo, hi = len(s.V), len(s.V) + 1; put(rings[0][0], -UP, shade(0)); put(rings[-1][0] + UP * rings[-1][1] * 0.5, UP, shade(1)); top = base + (len(rings) - 1) * sides
+        for k in range(sides): w = (k + 1) % sides; s.F += [(base + w, base + k, lo), (top + k, top + w, hi)]
     def build(s, name):
         ob = mesh_object(name, s.V, s.F); me = ob.data
         for p in me.polygons: p.use_smooth = True
@@ -99,26 +113,29 @@ UP = Vector((0, 0, 1))
 def conifer(kind, seed, radius, foot, taper, droop, thick):
     """A spruce: whorls of branches round a straight stem, the low ones hanging, the high ones reaching up; each branch carries its flat sprays."""
     out = []
-    for lod, (whorls, per) in enumerate(((33, 6), (13, 5))):
+    for lod, (whorls, per) in enumerate(((36, 7), (17, 7))):
+        if lod: radius *= 1.12                                                                              # far off the thin tips are lost: a little wider keeps the woods as full
         rnd = random.Random(seed); c, w = Crown(rnd), Wood(); lean = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * 0.006
         at = lambda t: lean * math.sin(t * 5.0) + UP * t
         dark = lambda p: 0.9 - 0.30 * min(1.0, max(0.0, p.z - foot * 0.6) / 0.12)
         w.limb([(at(t), max(0.0012, thick * (1 - t) ** 1.35) * (1 + 0.8 * max(0.0, 1 - t / 0.06) ** 2)) for t in ((0, 0.02, 0.06, 0.2, 0.45, 0.7, 0.97) if not lod else (0, 0.06, 0.5, 0.97))], 5 if lod else 9, dark)
         thin = [rnd.uniform(0.80, 1.14) for _ in range(9)]                                                  # one side of a tree is always a little poorer
+        n = 6 if lod else 11                                                                                # needles right up to the stem: a slim, uneven cone well inside the branches
+        c.core([(at(foot + 0.012 + (0.86 - foot) * i / n), radius * (1 - i / n * 0.90) ** taper * (0.40 if i == 0 else 0.60 if i % 2 else 0.50)) for i in range(n + 1)], 6 if lod else 9, 0.14, lambda t: 0.40 + 0.20 * t)
         for i in range(whorls):
             t = (i + 0.25) / whorls; z = foot + (0.965 - foot) * t ** 0.86; off = i * 2.39996
             for k in range(per if t < 0.85 else per - 1):
                 a = off + TAU * k / per + rnd.uniform(-0.3, 0.3); reach = radius * (1 - t) ** taper * (0.55 + 0.45 * min(1.0, t / 0.10)) * rnd.uniform(0.72, 1.16) * thin[int((a % TAU) / TAU * 9)] + 0.020
                 if not lod and rnd.random() < 0.05: continue                                               # a branch that broke off
-                pitch = -droop * (1 - t) ** 0.7 * rnd.uniform(0.7, 1.2) + 0.75 * t ** 2.2; h = Vector((math.cos(a), math.sin(a), 0)); d = h * math.cos(pitch) + UP * math.sin(pitch)
+                pitch = -droop * (1 - t) ** 0.7 * rnd.uniform(0.7, 1.2) + 0.55 * t ** 2.4; h = Vector((math.cos(a), math.sin(a), 0)); d = h * math.cos(pitch) + UP * math.sin(pitch)
                 p = at(z + rnd.uniform(-0.012, 0.012)); n = (h * 0.62 + UP * 0.78).normalized(); face = (UP + h * 0.25 + h.cross(UP) * rnd.uniform(-0.55, 0.55)).normalized(); lit = 0.62 + 0.24 * t
                 if not lod and k % 2 == 0 and t < 0.93:                                                     # short twigs close to the stem, so it hardly shows
                     q = (h * 0.9 + h.cross(UP) * rnd.uniform(-0.9, 0.9) - UP * rnd.uniform(0.0, 0.5)).normalized(); c.spray(at(z + 0.012), q, (UP + h * 0.9).normalized(), min(0.085, reach * 0.8), min(0.040, reach * 0.38), n, (0.30, 0.52), 0.15)
-                if lod: c.spray(p + d * reach * 0.10, d, face, reach * 1.02, reach * 0.52 + 0.012, n, (0.36, lit + 0.14), 0.12 * (1 - t)); continue
+                if lod: c.spray(p + d * reach * 0.10, d, face, reach * 1.02, reach * 0.52 + 0.012, n, (0.36, lit + 0.14), 0.10 + 0.20 * (1 - t)); continue
                 if reach > 0.10:
-                    c.spray(p + d * reach * 0.06, d, face, reach * 0.66, reach * 0.33, n, (0.28, lit * 0.80), 0.04)
-                    c.spray(p + d * reach * 0.40 - UP * reach * 0.02, (d + h.cross(UP) * rnd.uniform(-0.25, 0.25)).normalized(), face, reach * 0.66, reach * 0.34, n, (lit * 0.74, lit + 0.18), 0.10 + 0.14 * (1 - t), 2)
-                else: c.spray(p, d, face, reach * 1.05, reach * 0.46 + 0.006, n, (0.42, lit + 0.16), 0.05)
+                    c.spray(p + d * reach * 0.06, d, face, reach * 0.66, reach * 0.33, n, (0.28, lit * 0.80), 0.08)
+                    c.spray(p + d * reach * 0.40 - UP * reach * 0.02, (d + h.cross(UP) * rnd.uniform(-0.25, 0.25)).normalized(), face, reach * 0.66, reach * 0.34, n, (lit * 0.74, lit + 0.18), 0.24 + 0.22 * (1 - t), 2)
+                else: c.spray(p, d, face, reach * 1.05, reach * 0.46 + 0.006, n, (0.42, lit + 0.16), 0.16)
         for k in range(2): c.spray(at(0.90), UP, Vector((math.cos(k * 1.57), math.sin(k * 1.57), 0)), 0.11, 0.030, (UP + Vector((math.cos(k * 1.57), math.sin(k * 1.57), 0)) * 0.6).normalized(), (0.7, 1.0))
         out += [c.build(f"{kind}_{lod}"), w.build(f"{kind}_{lod}_stem")]
     return out
@@ -134,7 +151,7 @@ def broadleaf(kind, seed, radius, foot, masses, thick, hang, fork):
     twigs = []
     for p, size in L: twigs.append([p + Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0.25, 0.8))).normalized() * size * 0.72 for _ in range(4)])
     crook = [Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * 0.05 for _ in L]
-    for lod, per in enumerate((32, 16)):
+    for lod, per in enumerate((46, 23)):
         rr = random.Random(seed + 5); c, w = Crown(rr), Wood(); sway = Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), 0)) * 0.022
         trunk = lambda t: sway * math.sin(t * 4) + UP * t; top = fork + 0.30
         shade = lambda p: 0.95 - 0.40 * min(1.0, max(0.0, p.z - foot * 0.8) / 0.18)
@@ -145,29 +162,30 @@ def broadleaf(kind, seed, radius, foot, masses, thick, hang, fork):
             w.limb(path, 3 if lod else 5, shade, 1)
             if not lod:
                 for q in twigs[i]: b = path[2][0].lerp(p, 0.4); w.limb([(b, r0 * 0.30), (b.lerp(q, 0.55) + crook[i] * 0.3, r0 * 0.18), (q, r0 * 0.05)], 3, shade, 1)
+            c.core([(p + UP * size * 0.80 * z, size * g) for z, g in (((-0.46, 0.28), (-0.05, 0.52), (0.36, 0.32)) if lod else ((-0.48, 0.24), (-0.22, 0.48), (0.10, 0.52), (0.40, 0.28)))], 5 if lod else 7, 0.18, lambda t: 0.58 + 0.22 * t)
             for k in range(per):
                 v = 1 - 2 * (k + 0.5) / per; b = k * 2.39996 + i + rr.uniform(-0.4, 0.4); g = math.sqrt(1 - v * v); n = Vector((math.cos(b) * g, math.sin(b) * g, v)); s = p + Vector((n.x, n.y, n.z * 0.80)) * size * rr.uniform(0.55, 1.0)
                 far = min(1.15, Vector(((s.x - mid.x) / half.x, (s.y - mid.y) / half.y, (s.z - mid.z) / half.z)).length); out_ = Vector((s.x, s.y, (s.z - mid.z) * 0.7 + 0.04)).normalized()
-                d = (n * 0.60 + Vector((-n.y, n.x, 0)) * rr.uniform(-0.9, 0.9) - UP * hang * rr.uniform(0.4, 1.3) + UP * 0.35 * max(0.0, v)).normalized(); face = (n * 0.8 + UP * 0.35 + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))) * 0.42).normalized()
+                d = (n * 0.60 + Vector((-n.y, n.x, 0)) * rr.uniform(-0.9, 0.9) - UP * (hang + 0.22) * rr.uniform(0.5, 1.3) + UP * 0.12 * max(0.0, v)).normalized(); face = (n * 0.8 + UP * 0.35 + Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-1, 1))) * 0.42).normalized()
                 long = (0.104 if not lod else 0.150) * (radius / 0.30) ** 0.6 * rr.uniform(0.72, 1.28); lit = 0.16 + 0.42 * far + 0.18 * (n.z * 0.5 + 0.5) + 0.22 * (s.z - foot) / (1 - foot)
-                c.spray(s - d * long * 0.5, d, face, long, long * 0.46, (n * 0.45 + out_ * 0.45 + UP * 0.28).normalized(), (lit * 0.82, lit * 1.10), 0.10 + hang * 0.25)
+                c.spray(s - d * long * 0.5, d, face, long, long * 0.46, (n * 0.45 + out_ * 0.45 + UP * 0.28).normalized(), (lit * 0.82, lit * 1.10), 0.30 + hang * 0.25, 1 if lod else 2)
         out += [c.build(f"{kind}_{lod}"), w.build(f"{kind}_{lod}_stem")]
     return out
 
 
 #                 radius foot taper droop stem
-CONIFERS = {"spruce0": (0.190, 0.075, 0.82, 0.46, 0.0150), "spruce1": (0.225, 0.055, 0.74, 0.38, 0.0165), "spruce2": (0.150, 0.110, 0.86, 0.58, 0.0140)}
+CONIFERS = {"spruce0": (0.270, 0.075, 0.80, 0.46, 0.0150), "spruce1": (0.305, 0.055, 0.74, 0.38, 0.0165), "spruce2": (0.235, 0.100, 0.84, 0.58, 0.0140)}
 #                 radius foot masses stem hang fork
-LEAFY = {"broadleaf0": (0.370, 0.200, 15, 0.0215, 0.30, 0.20), "broadleaf1": (0.310, 0.170, 14, 0.0195, 0.36, 0.22), "broadleaf2": (0.205, 0.215, 13, 0.0125, 0.78, 0.36)}
+LEAFY = {"broadleaf0": (0.370, 0.200, 15, 0.0215, 0.30, 0.20), "broadleaf1": (0.310, 0.170, 14, 0.0195, 0.36, 0.22), "broadleaf2": (0.225, 0.215, 13, 0.0125, 0.78, 0.36)}
 
 
 def bush():
     rnd = random.Random(77); c = Crown(rnd)
     for i in range(7):
         a = i * 2.39996; k = 0 if i == 0 else 0.30; p = Vector((math.cos(a) * k, math.sin(a) * k, 0.40 - 0.13 * (i > 0) + rnd.uniform(-0.06, 0.06))); size = rnd.uniform(0.26, 0.36)
-        for j in range(17):
-            v = 1 - 1.5 * (j + 0.5) / 17; b = j * 2.39996 + i; g = math.sqrt(1 - v * v); n = Vector((math.cos(b) * g, math.sin(b) * g, v)); s = p + n * size * rnd.uniform(0.6, 1.0); d = (n * 0.7 + UP * rnd.uniform(-0.1, 0.8) + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * 0.6).normalized(); l = rnd.uniform(0.22, 0.34); lit = 0.30 + 0.55 * min(1.0, max(0.0, s.z) / 0.62) + 0.14 * Vector((s.x, s.y, 0)).length
-            c.spray(s - d * l * 0.5, d, (n + UP * 0.3 + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * 0.4).normalized(), l, l * 0.46, (n * 0.6 + UP * 0.5).normalized(), (lit * 0.8, lit * 1.1), 0.12)
+        for j in range(23):
+            v = 1 - 1.5 * (j + 0.5) / 23; b = j * 2.39996 + i; g = math.sqrt(1 - v * v); n = Vector((math.cos(b) * g, math.sin(b) * g, v)); s = p + n * size * rnd.uniform(0.6, 1.0); d = (n * 0.7 + UP * rnd.uniform(-0.1, 0.8) + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * 0.6).normalized(); l = rnd.uniform(0.22, 0.34); lit = 0.30 + 0.55 * min(1.0, max(0.0, s.z) / 0.62) + 0.14 * Vector((s.x, s.y, 0)).length
+            c.spray(s - d * l * 0.5, d, (n + UP * 0.3 + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * 0.4).normalized(), l, l * 0.46, (n * 0.6 + UP * 0.5).normalized(), (lit * 0.8, lit * 1.1), 0.34, 2)
     return [c.build("bush_0")]
 
 

@@ -4959,6 +4959,7 @@ attribute float aRnd;
 #ifdef CUT
 attribute vec2 aLeaf;
 varying vec2 vLeaf;
+varying vec3 vCore;
 #endif
 varying float vRnd;
 varying float vShade;
@@ -4980,7 +4981,10 @@ uniform float uBare;`).replace(`#include <begin_vertex>`,`#include <begin_vertex
   transformed.x += (sw + lean) * ${e.toFixed(4)} * hh;
   transformed.z += (sw * 0.6 + lean * 0.35) * ${e.toFixed(4)} * hh;
 #ifdef CUT
-  vLeaf = aLeaf;
+  vLeaf = aLeaf; vCore = position;
+#ifdef USE_INSTANCING
+  vCore *= length(instanceMatrix[1].xyz);
+#endif
   transformed += normal * sin(uWind * 5.0 + aRnd * 40.0 + ph) * 0.0022 * vLeaf.y * (0.4 + uWindAmp * 3.0);
 #endif
   vRnd = aRnd;
@@ -5001,8 +5005,17 @@ varying float vShade, vGold, vRnd, vInst, vUp;
 #ifdef CUT
 uniform sampler2D uBough;
 varying vec2 vLeaf;
+varying vec3 vCore;
 #endif`).replace(`#include <color_fragment>`,`#include <color_fragment>
 ${ov}
+#ifdef CUT
+  if (vLeaf.y <= 0.05) {                       // the closed inside of the crown, where it shows between the branches: boughs in the shade, darkness between them
+    vec2 h = vec2(abs(vCore.x) > abs(vCore.z) ? vCore.z : vCore.x, -vCore.y) * 0.55 + vRnd * 3.0; h.x += floor(h.y) * 0.37;
+    vec2 gx = dFdx(vCore.xy + vCore.z) * 0.55, gy = dFdy(vCore.xy + vCore.z) * 0.55;
+    vec4 b = textureGrad(uBough, fract(h) * 0.86 + 0.07, gx, gy); float on = smoothstep(0.3, 0.7, b.a); b.rgb /= max(b.a, 0.05);
+    stroke = mix(${t===`needle`?`0.35`:`0.55`}, pow(clamp(b.g / 0.70, 0.0, 1.5), 1.25) * mix(${t===`needle`?`0.55, 1.05`:`0.75, 1.2`}, b.r), on); leafTone = mix(0.2, b.r, on);
+  }
+#endif
   {
     vec3 c = diffuseColor.rgb / max(vShade, 0.05) * uTint;
   #if ${rv[t]} == 1

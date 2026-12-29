@@ -229,7 +229,7 @@ export function foliageMaterial({ sway = 0.012, kind = "leaf", side = THREE.Fron
     Object.assign(sh.uniforms, S, { uWind: windUniform, uWindAmp: windAmp, uGolden: goldenTrees });
     if (cut) sh.uniforms.uBough = boughs[kind];
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform vec2 uGolden[2];\nvarying float vGold;\nattribute float aRnd;\n#ifdef CUT\nattribute vec2 aLeaf;\nvarying vec2 vLeaf;\n#endif\nvarying float vRnd;\nvarying float vShade;\nvarying float vInst;\nvarying float vUp;\nuniform float uBare;")
+      .replace("#include <common>", "#include <common>\nuniform float uWind;\nuniform float uWindAmp;\nuniform vec2 uGolden[2];\nvarying float vGold;\nattribute float aRnd;\n#ifdef CUT\nattribute vec2 aLeaf;\nvarying vec2 vLeaf;\nvarying vec3 vCore;\n#endif\nvarying float vRnd;\nvarying float vShade;\nvarying float vInst;\nvarying float vUp;\nuniform float uBare;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
@@ -246,7 +246,10 @@ export function foliageMaterial({ sway = 0.012, kind = "leaf", side = THREE.Fron
   transformed.x += (sw + lean) * ${sway.toFixed(4)} * hh;
   transformed.z += (sw * 0.6 + lean * 0.35) * ${sway.toFixed(4)} * hh;
 #ifdef CUT
-  vLeaf = aLeaf;
+  vLeaf = aLeaf; vCore = position;
+#ifdef USE_INSTANCING
+  vCore *= length(instanceMatrix[1].xyz);
+#endif
   transformed += normal * sin(uWind * 5.0 + aRnd * 40.0 + ph) * 0.0022 * vLeaf.y * (0.4 + uWindAmp * 3.0);
 #endif
   vRnd = aRnd;
@@ -267,9 +270,18 @@ varying float vShade, vGold, vRnd, vInst, vUp;
 #ifdef CUT
 uniform sampler2D uBough;
 varying vec2 vLeaf;
+varying vec3 vCore;
 #endif`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 ${BOUGH}
+#ifdef CUT
+  if (vLeaf.y <= 0.05) {                       // the closed inside of the crown, where it shows between the branches: boughs in the shade, darkness between them
+    vec2 h = vec2(abs(vCore.x) > abs(vCore.z) ? vCore.z : vCore.x, -vCore.y) * 0.55 + vRnd * 3.0; h.x += floor(h.y) * 0.37;
+    vec2 gx = dFdx(vCore.xy + vCore.z) * 0.55, gy = dFdy(vCore.xy + vCore.z) * 0.55;
+    vec4 b = textureGrad(uBough, fract(h) * 0.86 + 0.07, gx, gy); float on = smoothstep(0.3, 0.7, b.a); b.rgb /= max(b.a, 0.05);
+    stroke = mix(${kind === "needle" ? "0.35" : "0.55"}, pow(clamp(b.g / 0.70, 0.0, 1.5), 1.25) * mix(${kind === "needle" ? "0.55, 1.05" : "0.75, 1.2"}, b.r), on); leafTone = mix(0.2, b.r, on);
+  }
+#endif
   {
     vec3 c = diffuseColor.rgb / max(vShade, 0.05) * uTint;
   #if ${KIND[kind]} == 1
