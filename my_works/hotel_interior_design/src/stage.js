@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"; import { RenderPass } from "three/addons/postprocessing/RenderPass.js"; import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"; import { OutputPass } from "three/addons/postprocessing/OutputPass.js"; import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { createLibrary, SURFACES } from "./materials.js"; import { createMirror } from "./mirror.js"; import { createCity } from "./city.js"; import { PLACES } from "./places.js"; import { garden, lobbyGarden, cars } from "./garden.js";
+import { createLibrary, SURFACES } from "./materials.js"; import { createMirror } from "./mirror.js"; import { createCity } from "./city.js"; import { PLACES } from "./places.js"; import { floorUniforms } from "./floors.js"; import { garden, lobbyGarden, lawnTrees, cars } from "./garden.js";
 
 const PICTURES = [...new Set([...Object.values(SURFACES).flatMap((s) => [s.map, s.nor]), "onyx", "rooms", "sky", "city", "city_e"].filter(Boolean))];
 export async function createStage(canvas, progress) {
@@ -21,7 +21,7 @@ export async function createStage(canvas, progress) {
   for (const n of names) {
     const P = PLACES[n], scene = new THREE.Scene(), root = models[n], box = P.box ?? [[-1e3, -1e3, -1e3], [1e3, 1e3, 1e3]];
     scene.background = textures.sky; scene.backgroundRotation.y = scene.environmentRotation.y = P.sun * Math.PI; scene.backgroundIntensity = P.skyLight ?? 0.9;
-    const uniforms = { uMean: { value: 1.2 }, uBoxMin: { value: new THREE.Vector3(...box[0]) }, uBoxMax: { value: new THREE.Vector3(...box[1]) }, uProbe: { value: new THREE.Vector3(...(P.probe ?? [0, 5, 0])) }, uMirror: { value: mirror.target.texture }, uMirrorM: { value: mirror.matrix }, uMirrorY: { value: P.mirrorY ?? 0 }, uMirrorBend: { value: P.bend }, uMirrorBlur: { value: P.blur } };
+    const uniforms = { uMean: { value: 1.2 }, uBoxMin: { value: new THREE.Vector3(...box[0]) }, uBoxMax: { value: new THREE.Vector3(...box[1]) }, uProbe: { value: new THREE.Vector3(...(P.probe ?? [0, 5, 0])) }, uMirror: { value: mirror.target.texture }, uMirrorM: { value: mirror.matrix }, uMirrorY: { value: P.mirrorY ?? 0 }, uMirrorBend: { value: P.bend }, uMirrorBlur: { value: P.blur }, ...(P.stack ? floorUniforms() : {}) };
     const place = { light: lights[n], lightScale: light[n], uniforms, room: !!P.box, mirrors: P.mirrors, probe: null, glow: P.glow }, made = {};
     root.traverse((o) => { if (!o.isMesh) return; const k = o.material.name; o.material = made[k] ??= library(k, place); o.frustumCulled = false; if (o.material.transparent) o.renderOrder = k === "sheer" ? 2 : 3; if (!o.geometry.attributes.uv1) o.material.lightMap = null; });
     scene.add(root);
@@ -29,8 +29,8 @@ export async function createStage(canvas, progress) {
       const { model, count, base, rise } = P.stack, g = models[model], own = { ...place, light: lights[model], lightScale: light[model] }, M = new THREE.Matrix4(), C = new THREE.Color(), mats = {}; g.updateMatrixWorld(true);
       g.traverse((o) => { if (!o.isMesh) return; const k = o.material.name, m = (mats[k] ??= library(k, own)); made[model + k] = m; if (!o.geometry.attributes.uv1) m.lightMap = null; if (m.lightMap && !m.userData.warm) { m.userData.warm = 1; m.color.multiply(C.setRGB(1, 0.8, 0.56)); } const im = new THREE.InstancedMesh(o.geometry, m, count); im.frustumCulled = false; if (m.transparent) im.renderOrder = k === "sheer" ? 2 : 3; for (let i = 0; i < count; i++) { im.setMatrixAt(i, M.makeTranslation(0, base + rise * i, 0).multiply(o.matrixWorld)); im.setColorAt(i, C.setScalar(m.transparent ? 1 : 0.86 + 0.24 * ((i * 0.618) % 1))); } scene.add(im); });
     }
-    const city = createCity({ name: n, P, textures, palm: props.palm, plants: n === "hotel" ? garden(props) : n === "lobby" ? lobbyGarden(props) : [] }); scene.add(city); if (n === "hotel") scene.add(cars(props, skyLight));
-    places[n] = { name: n, scene, root, made, uniforms, P, ready: false };
+    const city = createCity({ name: n, P, textures, palm: props.palm, plants: n === "hotel" ? garden(props) : n === "lobby" ? lobbyGarden(props) : lawnTrees(props) }); scene.add(city); city.userData.high = P.high; if (n === "hotel") scene.add(cars(props, skyLight));
+    places[n] = { name: n, city, scene, root, made, uniforms, P, ready: false };
   }
   /** What the surfaces of a room mirror: a picture all round from its middle, taken twice so that metal is there the second time. */
   function takeProbe(p) {

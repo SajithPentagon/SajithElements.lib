@@ -10,8 +10,8 @@ export function garden({ tree, shrub, reed }) {
   row(reeds, -68, 30.6, 104, 30.6, 3.1, 0.5, 0.7, 1.1); row(flowers, -68, 28.2, 104, 28.2, 2.3, 0.4, 0.5, 0.8); row(reeds, -9, 62.2, 33, 62.2, 1.6, 0.4); row(reeds, 37, 52, 37, 61, 1.3);
   // trees: rows along the boundary and the streets, loose groups on the lawns
   row(trees, -72, -58, 108, -58, 9, 2, 0.9, 1.35); row(trees, -73, -50, -73, 14, 8, 1.5, 0.9, 1.3); row(trees, 107, -50, 107, 12, 8.5, 1.5, 0.9, 1.3); row(trees, -105, 62, -62, 62, 10, 2.5); row(trees, 58, 62, 145, 62, 10, 2.5); row(trees, -104, 31, -78, 31, 9, 1); row(trees, 114, 31, 146, 31, 9, 1);
-  for (const [x, z] of [[-34, -36], [-52, -37], [-26, -46], [-60, -46], [-66, 0], [-66, 12], [-36, 14.5], [-54, 15], [82, -18], [90, -26], [80, -34], [96, -8], [66, -22], [72, -44], [88, 14], [46, -36], [58, -50]]) trees.push([x + r() * 3, z + r() * 3, 0.85 + r() * 0.5]);
-  for (let i = 0; i < 90; i++) { const x = -70 + r() * 175, z = -54 + r() * 66; if ((x > -64 && x < 58 && z > -30) || (x > 58 && x < 78 && z > -9 && z < 15)) continue; (i % 3 ? shrubs : reeds).push([x, z, 0.8 + r() * 0.8]); }
+  for (const [x, z] of [[-34, -36], [-52, -37], [-26, -46], [-60, -46], [-66, 0], [-66, 12], [-36, 14.5], [-54, 15], [82, -18], [90, -26], [80, -34], [96, -8], [66, -22], [72, -44], [88, 14], [56, -38], [58, -50]]) trees.push([x + r() * 3, z + r() * 3, 0.85 + r() * 0.5]);
+  for (let i = 0; i < 90; i++) { const x = -70 + r() * 175, z = -54 + r() * 66; if ((x > -16 && x < 52 && z > -44) || (x > -64 && x < 58 && z > -30) || (x > 58 && x < 78 && z > -9 && z < 15)) continue; (i % 3 ? shrubs : reeds).push([x, z, 0.8 + r() * 0.8]); }
   return [[tree, trees, { leaf: 0x3f5529, mid: 4.6, size: 2.9, lamp: 0.55 }], [shrub, shrubs, { leaf: 0x3a522b, mid: 0.2, size: 0.8, lamp: 0.75, flower: 0xf4e9dc }], [shrub, flowers, { leaf: 0x48602f, mid: 0.2, size: 0.81, lamp: 1.0, flower: 0xe08a5a }], [reed, reeds, { leaf: 0x7c7a52, mid: 0.2, size: 1.2, lamp: 0.85, flower: 0xe8d3b2 }]];
 }
 /** What the lobby sees through its glass: a low bed close by, grasses behind it, trees against the city. */
@@ -20,6 +20,8 @@ export function lobbyGarden({ tree, shrub, reed }) {
   for (let i = 0; i < 34; i++) { const a = -0.75 + (i / 33) * 3.0, d = 34 + r() * 24; trees.push([Math.cos(a) * d, Math.sin(a) * d, 0.8 + r() * 0.5]); }
   return [[tree, trees, { leaf: 0x3f5529, mid: 4.6, size: 2.9, lamp: 0.55 }], [shrub, near, { leaf: 0x3a522b, mid: 0.2, size: 0.8, lamp: 0.75, flower: 0xf4e9dc }], [reed, tall, { leaf: 0x7c7a52, mid: 0.2, size: 1.2, lamp: 0.85, flower: 0xe8d3b2 }]];
 }
+/** The trees below the windows of the suite and the restaurant. */
+export function lawnTrees({ tree }) { const r = seeded(29), t = []; for (let i = 0; i < 64; i++) { const a = -0.5 + r() * 4.1, d = 19 + 24 * Math.sqrt(r()); t.push([Math.cos(a) * d, Math.sin(a) * d, 0.8 + r() * 0.6]); } return [[tree, t, { leaf: 0x3f5529, mid: 4.6, size: 2.9, lamp: 0.55 }]]; }
 const PAINT = [0x15171b, 0xd9d6cf, 0x3b2a20, 0x5c6470, 0x0f1c2b, 0x8c8479];
 export function cars(props, sky) {
   const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.85, 0.62).multiplyScalar(3) }), tail = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.08, 0.04).multiplyScalar(2) });

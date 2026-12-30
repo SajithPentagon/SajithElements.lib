@@ -1,7 +1,7 @@
 // The places of the hotel: their box, where you may walk, the views, how high above the street they lie and which way the sunset is.
 // Blender (x, y, z) is (x, z, -y) here.
 const ALL = {
-  hotel: { name: "Hotel", sun: 0.17, skyLight: 1.1, high: 0, fov: 42, orbit: { target: [18, 17, -2], min: 50, max: 130 }, exposure: 1.0, mirrors: ["asphalt", "paving", "water"], blur: 2.2, bend: 0.03, stack: { model: "floor", count: 13, base: 6.9, rise: 3.5 }, cars: true,
+  hotel: { name: "Hotel", sun: 0.17, skyLight: 1.1, high: 0, fov: 42, orbit: { target: [18, 17, -2], min: 50, max: 130 }, exposure: 1.0, mirrors: ["paving", "water"], blur: 2.2, bend: 0.03, stack: { model: "floor", count: 13, base: 6.9, rise: 3.5 }, cars: true,
     palms: [[-10.5, 15], [-3, 15.6], [5, 15.4], [12, 15.4], [51.5, 10], [52, -4], [-17, 4], [-18, -9], [-30, 30], [-46, 29.6, 1.1], [64, 29.6, 1.1], [80, 30], [48, 30], [-46, 48.5, 1.15], [42, 48, 1.1], [60, 47.5, 1.1], [82, 13], [79, -3], [-34, 12], [-52, 16], [92, 14]],
     views: { Front: { p: [-22, 5.6, 78], t: [23, 23.5, 0] }, Arrival: { p: [14, 2.6, 31], t: [36, 4.2, 3] }, Skyline: { p: [-52, 46, 62], t: [18, 24, -4] }, Pool: { p: [-15, 4.2, 23], t: [-42, 1.2, -9] }, Garden: { p: [50.5, 2.4, 20], t: [76, 2.2, -2] } } },
   lobby: { name: "Lobby", sun: -0.4, high: 0, box: [[-13, 0, -9], [13, 7.6, 9]], walk: [-11.6, 11.2, -4.8, 7.6], probe: [0, 2.6, 2.6], exposure: 1.0, mirrors: ["marble", "marble_dark"], blur: 0.6, bend: 0.02,

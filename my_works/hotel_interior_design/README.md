@@ -7,11 +7,12 @@ A realistic 3D hotel in the browser: the building and its gardens, the lobby, a 
     npm run build:live   # writes live/, the copy the library links to
     npm run test:e2e     # uses the page in Chrome as a visitor would (dev server must run)
 
-`?place=lobby` (`suite`, `restaurant`, `hotel`) opens a place straight away and without the tour; `&only` loads nothing else.
+`?place=lobby` (`suite`, `restaurant`, `hotel`) opens a place straight away; `&only` loads nothing else.
 
 ## Using it
 
-- The tour starts after five seconds without a touch. Pause, stop, or jump to a chapter in the bar at the bottom.
+- "Auto tour" starts the tour; it never starts by itself. Pause, stop, or jump to a chapter in the bar at the bottom.
+- Outside, point at a storey (or tap it) to light it up and see its name; click it (or tap again) to fly there and stand in the suite at that height. The ground floor leads to the restaurant and the lobby. The parts and names are in `src/floors.js`.
 - Drag to look round, wheel or two fingers to go nearer, W A S D or the arrows to walk.
 
 ## How it is made

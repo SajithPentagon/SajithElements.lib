@@ -1,4 +1,4 @@
-import * as THREE from "three"; import { createStage } from "./stage.js"; import { PLACES } from "./places.js"; import { CHAPTERS } from "./tour.js";
+import * as THREE from "three"; import { createStage } from "./stage.js"; import { PLACES } from "./places.js"; import { CHAPTERS } from "./tour.js"; import { createFloors } from "./floors.js";
 const $ = (id) => document.getElementById(id), canvas = $("view"), names = Object.keys(PLACES), wait = (ms) => new Promise((r) => setTimeout(r, ms)), query = new URLSearchParams(location.search), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k) => k * k * (3 - 2 * k), V3 = THREE.Vector3;
 const stage = await createStage(canvas, (k) => { $("bar").style.transform = `scaleX(${k})`; }).catch((e) => { $("load-text").textContent = "The hotel could not be loaded. Please reload the page."; throw e; });
 const { camera } = stage;
@@ -31,15 +31,34 @@ const MOVES = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0]
 addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; if (MOVES[e.code]) { keys.add(e.code); touched(); if (e.code.startsWith("Arrow")) e.preventDefault(); } else if (e.code === "Escape" && tour.on) stopTour(); else if (e.code === "Space" && tour.on && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); pauseTour(); } });
 addEventListener("keyup", (e) => keys.delete(e.code)); addEventListener("blur", () => keys.clear());
 
+// ---------------------------------------------------------------- pointing at a storey: hover, or a tap on a touch screen
+const floors = stage.places.hotel && createFloors(camera, stage.places.hotel.uniforms, $("floor")); let tap = null;
+const still = (e) => tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 9;
+canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") floors?.point(e.clientX, e.clientY); else if (tap && !still(e)) { tap = null; floors?.leave(); } });
+canvas.addEventListener("pointerdown", (e) => { const f = place === "hotel" && !fade.classList.contains("on") ? floors?.current : null; tap = fingers.size > 1 ? null : [e.clientX, e.clientY, f]; });
+canvas.addEventListener("pointerup", (e) => {      // a mouse goes in at once; a finger first shows the storey, then goes in
+  if (!still(e)) { tap = null; return; } const f = tap[2]; tap = null; if (e.pointerType === "mouse") { if (f?.go) goInto(f); return; }
+  floors?.point(e.clientX, e.clientY, true); if (f?.go && floors.at(place)?.key === f.key) goInto(f);
+});
+async function goInto(f) {      // fly up to the storey, then stand in the room behind that glass
+  if (tour.on) stopTour(true); const me = ++going, from = eye.P.clone(), far = from.distanceTo(f.at); floors.leave(); eye.P.lerpVectors(from, f.at, Math.max(0, 1 - 11 / far)); eye.T.copy(f.at); moving = true; view = null;
+  await wait(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 950); if (me === going) enter(f.go, null, false, f.go === "suite" ? f : null);
+}
+/** The suite can be on any storey: the city sinks or rises outside, and the storey is named at the top. */
+const HOME = { title: "Floor 12", sub: "Balcony Tower", high: null };
+function setFloor(f) { const p = stage.places.suite; if (p) p.city.position.y = p.P.high - (f?.high ?? p.P.high); $("where").textContent = `${(f ?? HOME).title}, ${(f ?? HOME).sub}`; }
+canvas.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && floors?.leave());
+
 // ---------------------------------------------------------------- going places
 const fade = $("fade"); let going = 0;
-async function enter(n, v, quick) {
-  const P = PLACES[n], key = v ?? Object.keys(P.views)[0], me = ++going, w = P.views[key]; if (tour.on) stopTour(true); countdown(0);
-  if (n !== place || quick) { if (!quick) { fade.classList.add("on"); await wait(560); if (me !== going) return; } place = n; stage.show(n); put(w.p, w.t); fade.classList.remove("on"); }
+async function enter(n, v, quick, floor) {
+  const P = PLACES[n], key = v ?? Object.keys(P.views)[0], me = ++going, w = P.views[key]; if (tour.on) stopTour(true);
+  if (n !== place || quick) { if (!quick) { fade.classList.add("on"); await wait(560); if (me !== going) return; } place = n; if (n === "suite") setFloor(floor); stage.show(n); put(w.p, w.t); fade.classList.remove("on"); }
   else { eye.P.set(...w.p); eye.T.set(...w.t); home.copy(eye.P); moving = true; }
   view = key; menu();
 }
 function menu() {
+  $("where").classList.toggle("in", place === "suite");
   for (const b of $("places").children) b.setAttribute("aria-current", b.dataset.n === place);
   $("views").replaceChildren(...Object.keys(PLACES[place].views).map((k) => { const b = document.createElement("button"); b.textContent = k; b.setAttribute("aria-current", k === view); b.onclick = () => enter(place, k); return b; }));
 }
@@ -50,23 +69,21 @@ const tour = { on: false, held: 0, paused: false, c: 0, s: 0, k: 0, busy: false 
 const curve = (pts) => { if (!curves.has(pts)) curves.set(pts, new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), false, "centripetal")); return curves.get(pts); };
 for (const [i, c] of CHAPTERS.entries()) { const b = document.createElement("button"); b.append(c.name, Object.assign(document.createElement("i"), { innerHTML: "<b></b>" })); b.onclick = () => cut(i, 0); $("steps").append(b); }
 async function cut(c, s) {      // through a short dark moment to the next shot
-  const me = ++going; tour.busy = true; fade.classList.add("on"); await wait(560); if (me !== going || !tour.on) return; const ch = CHAPTERS[c], other = c !== tour.c || !s; tour.c = c; tour.s = s; tour.k = 0; tour.held = 0; if (place !== ch.place) { place = ch.place; view = null; stage.show(place); }
+  const me = ++going; tour.busy = true; fade.classList.add("on"); await wait(560); if (me !== going || !tour.on) return; const ch = CHAPTERS[c], other = c !== tour.c || !s; tour.c = c; tour.s = s; tour.k = 0; tour.held = 0; if (place !== ch.place) { place = ch.place; view = null; if (place === "suite") setFloor(); stage.show(place); }
   const sh = ch.shots[s]; put(sh.p[0], sh.t[0]); fade.classList.remove("on"); tour.busy = false;
   if (other) { $("caption").classList.remove("in"); $("cap-name").textContent = ch.name; $("cap-text").textContent = ch.text; [...$("steps").children].forEach((b, i) => b.classList.toggle("on", i === c)); setTimeout(() => tour.on && $("caption").classList.add("in"), 350); }
 }
-function startTour(c = 0) { countdown(0); tour.on = true; tour.paused = false; tour.c = -1; document.body.classList.add("touring"); $("tourbar").hidden = false; $("pause").innerHTML = PAUSE; cut(c, 0); }
+function startTour(c = 0) { tour.on = true; tour.paused = false; tour.c = -1; document.body.classList.add("touring"); $("tourbar").hidden = false; $("pause").innerHTML = PAUSE; cut(c, 0); }
 function stopTour(silent) { tour.on = false; tour.busy = false; document.body.classList.remove("touring"); $("caption").classList.remove("in"); $("tourbar").hidden = true; if (silent) return; going++; fade.classList.remove("on"); view = null; menu(); }
 function pauseTour() { tour.paused = !tour.paused; $("pause").innerHTML = tour.paused ? PLAY : PAUSE; $("pause").setAttribute("aria-label", tour.paused ? "Go on with the tour" : "Pause the tour"); }
 $("tour").onclick = () => startTour(); $("stop").onclick = () => stopTour(); $("pause").onclick = pauseTour;
-let left = 0; function countdown(s) { left = s; $("count").hidden = !s; if (s) $("count").textContent = Math.ceil(s); }
-function touched() { moving = false; if (left) countdown(5); if (tour.on) tour.held = 2.5; else if (view) { view = null; for (const b of $("views").children) b.setAttribute("aria-current", "false"); } }
+function touched() { moving = false; if (tour.on) tour.held = 2.5; else if (view) { view = null; for (const b of $("views").children) b.setAttribute("aria-current", "false"); } }
 $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
 
 // ---------------------------------------------------------------- every frame
 let last = performance.now(), slow = 0, frames = 0; const goalP = new V3(), goalT = new V3();
 function frame(now) {
   requestAnimationFrame(frame); const real = (now - last) / 1000, dt = Math.min(0.1, real); last = now;
-  if (left && !document.hidden) { const l = left - dt; if (l <= 0) startTour(); else countdown(l); }
   let f = 0, s = 0; for (const k of keys) if (MOVES[k]) { f += MOVES[k][0]; s += MOVES[k][1]; } if (f || s) { step(f * dt * 1.9, s * dt * 1.9); if (tour.on) tour.held = 2.5; }
   if (tour.on && !tour.busy) {
     const ch = CHAPTERS[tour.c], sh = ch.shots[tour.s]; if (tour.held > 0 && !fingers.size) tour.held -= dt;
@@ -76,10 +93,9 @@ function frame(now) {
     }
     if (tour.on) { const all = ch.shots.reduce((a, x) => a + x.s, 0), was = ch.shots.slice(0, tour.s).reduce((a, x) => a + x.s, 0) + tour.k * sh.s; [...$("steps").children].forEach((b, i) => { b.lastChild.firstChild.style.transform = `scaleX(${i < tour.c ? 1 : i > tour.c ? 0 : was / all})`; }); }
   }
-  const g = 1 - Math.exp(-dt * (moving ? 2.4 : 9)); eye.p.lerp(eye.P, g); eye.t.lerp(eye.T, g); camera.position.copy(eye.p); camera.lookAt(eye.t); stage.render(now);
+  const g = 1 - Math.exp(-dt * (moving ? 2.4 : 9)); eye.p.lerp(eye.P, g); eye.t.lerp(eye.T, g); camera.position.copy(eye.p); camera.lookAt(eye.t); floors?.update(dt, place === "hotel" && !canvas.classList.contains("held") && !fade.classList.contains("on")); canvas.classList.toggle("link", !!floors?.current?.go); stage.render(now);
   // a slow computer gets a coarser picture rather than a jerky one
   if (!document.hidden && !query.has("still") && real < 0.5) { slow += real; if (++frames === 50) { const ms = (slow / 50) * 1000; if (ms > 30 && stage.ratio > 0.8) stage.setRatio(Math.max(0.8, stage.ratio * 0.82)); else if (ms > 30) stage.mirrorOn = ms < 55; slow = frames = 0; } }
 }
 const first = names.includes(query.get("place")) ? query.get("place") : "hotel"; await enter(first, null, true); $("loader").classList.add("gone"); requestAnimationFrame(frame);
-if (!query.has("place") && !query.has("still")) countdown(5);
-window.__hotel = { stage, eye, put, enter, tour, startTour, stopTour, PLACES, CHAPTERS, THREE, get place() { return place; }, ready: true };
+window.__hotel = { stage, eye, put, enter, tour, startTour, stopTour, PLACES, CHAPTERS, THREE, floors, get place() { return place; }, ready: true };

@@ -1,6 +1,6 @@
 // Every surface, by the material name it was given in Blender. All light on them was worked out there and comes from a light map; what they
 // mirror comes from a picture taken in the middle of the same room, bent to the shape of the room, and polished floors get a true mirror.
-import * as THREE from "three";
+import * as THREE from "three"; import { litByFloor } from "./floors.js";
 
 // size: metres one picture covers (0: once over the whole piece); n: strength of the relief
 export const SURFACES = {
@@ -13,7 +13,7 @@ export const SURFACES = {
   rug_lobby: { map: "rug_lobby", nor: "boucle_n", size: 0, n: 0.6, cloth: 1 }, rug_suite: { map: "rug_suite", nor: "boucle_n", size: 0, n: 0.6, cloth: 1 }, art1: { map: "art1", size: 0, rough: 0.6 }, art2: { map: "art2", size: 0, rough: 0.8 },
   leaf: { color: 0x82985a, rough: 0.5, leaf: 1 }, soil: { color: 0x33281f, rough: 1 }, bark: { color: 0x7d6550, rough: 0.95, nor: "boucle_n", size: 0.4, n: 0.8 }, ceramic: { color: 0xf0ece4, rough: 0.14 }, clay: { color: 0x9a7457, rough: 0.8, nor: "boucle_n", size: 0.8, n: 0.25 },
   flower: { color: 0xf3e7da, rough: 0.8, leaf: 1 }, book: { color: 0xb8a68f, rough: 0.8 }, screen: { color: 0x0b0c0f, rough: 0.08 }, panel: { color: 0x8d8073, rough: 0.35, metal: 0.4 }, roomback: { color: 0xb79a78, rough: 0.9 },
-  asphalt: { map: "asphalt", nor: "asphalt_n", size: 4, rough: 0.5, n: 0.35, tone: 1.1 }, paving: { map: "travertine", size: 5, rough: 0.42, color: 0xcfc4b4, slab: 1.0 }, grass: { map: "grass", size: 5, rough: 1, tone: 2.6 }, hedge: { map: "hedge", nor: "hedge_n", size: 1.4, rough: 0.9, n: 1.2, tone: 2 }, white: { color: 0xdedcd8, rough: 0.55 }, stone_dark: { color: 0x55504a, rough: 0.35 },
+  asphalt: { map: "asphalt", nor: "asphalt_n", size: 3, rough: 1, n: 0.9, color: 0xfff0dc, tone: 2.3, dull: 0.25 }, paving: { map: "travertine", size: 5, rough: 0.42, color: 0xcfc4b4, slab: 1.0 }, grass: { map: "grass", size: 5, rough: 1, tone: 2.6 }, hedge: { map: "hedge", nor: "hedge_n", size: 1.4, rough: 0.9, n: 1.2, tone: 2 }, white: { color: 0xdedcd8, rough: 0.55 }, stone_dark: { color: 0x55504a, rough: 0.35 },
 };
 // what glows: colour and strength on the screen
 export const GLOWS = { led: [0xffc488, 5], lamp: [0xffd2a2, 2.2], onyx: [0xffb070, 1.5], downlight: [0xffd9a8, 9], candle: [0xffa850, 7], sign: [0xffcf94, 4], window_lit: [0xffffff, 1.5], window_dim: [0xffe0c0, 0.34] };
@@ -57,7 +57,7 @@ export function createLibrary({ textures, anisotropy }) {
 
   /** The material `name` for one place. place: { light, lightScale, uniforms, mirrors: [names], room } */
   return function material(name, place) {
-    if (GLOWS[name]) { const [c, k] = GLOWS[name], m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k * (place.glow ?? 1)), side: THREE.DoubleSide }); if (name === "onyx") m.map = get("onyx", true, 0); if (name.startsWith("window")) m.map = get("rooms", true, 0); m.name = name; return m; }
+    if (GLOWS[name]) { const [c, k] = GLOWS[name], m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k * (place.glow ?? 1)), side: THREE.DoubleSide }); if (name === "onyx") m.map = get("onyx", true, 0); if (name.startsWith("window")) m.map = get("rooms", true, 0); m.name = name; if (place.uniforms.uHi) { m.onBeforeCompile = (sh) => litByFloor(sh, place.uniforms, name); m.customProgramCacheKey = () => "glow-floor"; } return m; }
     if (CLEARS[name]) {
       const [o, c, e, own] = CLEARS[name], m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.02, metalness: 0, opacity: o, transparent: o < 1, depthWrite: o >= 1, envMapIntensity: e, side: name === "glass_object" ? THREE.FrontSide : THREE.DoubleSide });
       if (own) m.emissive.set(own);
@@ -67,6 +67,7 @@ export function createLibrary({ textures, anisotropy }) {
     }
     const s = SURFACES[name]; if (!s) console.warn("no surface", name);
     const m = new THREE.MeshStandardMaterial({ color: s.color ?? 0xffffff, roughness: s.rough ?? 0.95, metalness: s.metal ?? 0, side: s.leaf || s.sheer || s.cloth ? THREE.DoubleSide : THREE.FrontSide });
+    if (s.dull) m.envMapIntensity = s.dull;
     if (s.tone) m.color.multiplyScalar(s.tone);
     if (s.map) m.map = get(s.map, true, s.size); if (s.nor) { m.normalMap = get(s.nor, false, s.size || 0.12); m.normalScale.setScalar(s.n); }
     if (s.sheer) { m.transparent = true; m.opacity = s.sheer; m.depthWrite = false; }
@@ -76,7 +77,7 @@ export function createLibrary({ textures, anisotropy }) {
   function patch(m, name, place, clear, s = {}) {
     m.name = name; m.envMap = place.probe ?? null; m.defines = { ...m.defines }; if (place.room) m.defines.ROOM = 1; const mirror = place.mirrors?.includes(name); if (mirror) { m.defines.MIRROR = 1; m.defines.NEAR = name === "water" ? "0.7" : "0.03"; } if (s.slab) m.defines.SLAB = s.slab.toFixed(2); if (s.cloth) m.defines.CLOTH = 1;
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, place.uniforms);
+      Object.assign(sh.uniforms, place.uniforms); if (place.uniforms.uHi) litByFloor(sh, place.uniforms, name);
       if (clear) sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "float fr = clamp( dot( reflectedLight.indirectSpecular, vec3( 0.3 ) ) * 0.15, 0.0, 0.5 ); gl_FragColor = vec4( outgoingLight, max( diffuseColor.a, fr ) );").replace("#include <premultiplied_alpha_fragment>", "");
       if (s.slab) sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `
   float joint = 0.0;
@@ -88,7 +89,7 @@ export function createLibrary({ textures, anisotropy }) {
   }`);
       if (s.cloth) sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ); outgoingLight += reflectedLight.indirectDiffuse * rim * 0.55;\n#include <opaque_fragment>");      // the nap catches light at the edge
     };
-    m.customProgramCacheKey = () => `h${name}${clear}${mirror}${!!place.room}`;
+    m.customProgramCacheKey = () => `h${name}${clear}${mirror}${!!place.room}${!!place.uniforms.uHi}`;
     return m;
   }
 }
