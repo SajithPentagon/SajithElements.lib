@@ -1,5 +1,21 @@
 [
   {
+    "slug": "medore-tower-flyover",
+    "href": "my_works/Medore_tower/index.html",
+    "title": "ME DO RE Tower Flyover",
+    "desc": "A 3D city drive up to the ME DO RE tower, past traffic, palms and skyscrapers, with an intro you can skip",
+    "category": "Three.js / Architecture",
+    "tags": [
+      "3d",
+      "landing"
+    ],
+    "isNew": true,
+    "preview": false,
+    "autoscroll": false,
+    "element": "A cinematic drive-in intro toward a glass business tower",
+    "prompt": "Build a cinematic 3D intro with Three.js: the camera follows a sports car down a wide multi-lane boulevard toward a tall blue glass business tower carrying a logo, past moving traffic with motion blur, street lamps, palms, lawns and a skyline of towers under a cloudy blue sky. Show a circular tick-mark loader with a percentage first, keep a small logo top-left, sound and fullscreen buttons top-right and a Skip Intro pill at the bottom. When the drive ends, hand over to a view of the tower that can be dragged around."
+  },
+  {
     "slug": "falling-snow",
     "href": "my_works/falling snow/index.html",
     "title": "Falling Snow",

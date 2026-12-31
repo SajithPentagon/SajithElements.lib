@@ -1,3 +1,6 @@
 # Not part of the site: the original model (the page uses assets/statue.js) and editor settings
 3d statue.glb
 .vscode
+
+# source files of the ME DO RE flyover; the page itself is one self-contained index.html
+my_works/Medore_tower/source

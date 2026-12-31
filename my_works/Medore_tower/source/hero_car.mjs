@@ -1,0 +1,18 @@
+// Cars/2023_porsche_911_gt3_r_rennsport.glb → hero.min.glb: the car the drive-in follows.  Original materials, textures and colours are kept,
+// the four wheels stay separate parts so they can turn, everything else is joined by material, simplified a little and compressed.   node hero_car.mjs
+import path from 'path'; import fs from 'fs'; import { fileURLToPath, pathToFileURL } from 'url'; import { createRequire } from 'module';
+const d = path.dirname(fileURLToPath(import.meta.url)), mod = process.env.MODULES || path.join(d, 'node_modules'), rq = createRequire(path.join(mod, 'x.js')), im = n => import(pathToFileURL(rq.resolve(n)));
+const [{ NodeIO }, { ALL_EXTENSIONS, EXTMeshoptCompression }, F, { MeshoptSimplifier, MeshoptEncoder }, sharp] = await Promise.all(['@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions', 'meshoptimizer', 'sharp'].map(im)); await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }), doc = await io.read(path.join(d, 'Cars/2023_porsche_911_gt3_r_rennsport.glb')), R = doc.getRoot();
+const LEN = 4.62, tris = () => R.listMeshes().reduce((s, m) => s + m.listPrimitives().reduce((a, p) => a + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0), 0), before = tris();
+let w = 0; for (const n of R.listNodes()) { const m = n.getMesh(); if (!m) continue; const k = m.listPrimitives()[0].getMaterial()?.getName() || ''; if (/3DWheel/.test(k)) { n.setName('wheel' + w); m.setName('wheel' + w++); } else { n.setName(''); m.setName(''); } }
+for (const a of R.listAnimations()) a.dispose();
+await doc.transform(F.dedup({ propertyTypes: ['Material', 'Texture'] }), F.flatten(), F.join({ keepNamed: true }), F.weld());
+// triangle budget per material: bodywork, lamps and wheels stay close to the original, what sits behind glass or mesh is reduced
+const keep = k => /PaintA|Wheel|Window|glass|Badge|SpecularTint|Coloured/.test(k) ? 1 : /LightA/.test(k) ? .55 : /InteriorA/.test(k) ? .3 : /GrilleNoAlpha4/.test(k) ? .3 : /Carbon/.test(k) ? .5 : .6;
+for (const m of R.listMeshes()) for (const p of m.listPrimitives()) { const r = keep(p.getMaterial()?.getName() || ''); if (r < 1) F.simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: r, error: .002 }); }
+await doc.transform(F.prune(), F.textureCompress({ encoder: sharp.default, targetFormat: 'webp', quality: 86, resize: [1024, 1024] }));
+// metres, +X forward, standing on y = 0
+const sc = R.getDefaultScene() || R.listScenes()[0], b = F.getBounds(sc), s = LEN / (b.max[2] - b.min[2]), g = doc.createNode('hero').setScale([s, s, s]).setRotation([0, Math.SQRT1_2, 0, Math.SQRT1_2]).setTranslation([-(b.min[2] + b.max[2]) / 2 * s, -b.min[1] * s, (b.min[0] + b.max[0]) / 2 * s]); for (const c of sc.listChildren()) g.addChild(c); sc.addChild(g);
+await doc.transform(F.reorder({ encoder: MeshoptEncoder }), F.quantize({ quantizePosition: 14, quantizeNormal: 9, quantizeTexcoord: 12 })); doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
+const to = path.join(d, 'hero.min.glb'); await io.write(to, doc); console.log('hero.min.glb', (fs.statSync(to).size / 1e6).toFixed(2), 'MB', before | 0, '→', tris() | 0, 'triangles,', R.listMeshes().length, 'parts,', w, 'wheels'); for (const m of R.listMaterials()) console.log(m.getName().replace(/.*_2023/, ''), m.getAlphaMode(), m.getMetallicFactor(), m.getRoughnessFactor(), m.listExtensions().map(e => e.extensionName).join(), !!m.getNormalTexture(), !!m.getMetallicRoughnessTexture(), m.getDoubleSided());

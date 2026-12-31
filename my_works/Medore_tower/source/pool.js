@@ -1,0 +1,21 @@
+// Water of the pool: a true mirror (planar reflection) and a flow map.
+// The flow map is worked out once at the start: water comes in along the foot of the waterfall, leaves over the long edge and runs round the planters.
+import * as THREE from 'three'; import { Reflector } from 'three/addons/objects/Reflector.js'; import { CONFIG } from './config.js';
+export const AREA = [-5, 29, 41, 15.5], LEVEL = 4.85; // x, z, width, depth, height of the surface (metres)
+const FALL = [30.8, 42.2], PLANTERS = [[-1.3, 3.7], [9.9, 14.9], [22.7, 27.8]], PZ = 31.8; // foot of the waterfall (z), planters standing in the pool (x from, to; up to z)
+export function flowMap(NX = 124, NZ = 48) { const [x0, z0, w, d] = AREA, hx = w / NX, hz = d / NZ, X = i => x0 + (i + .5) * hx, Z = j => z0 + (j + .5) * hz, n = NX * NZ, solid = new Uint8Array(n), src = new Float32Array(n), f = new Float32Array(n), at = (i, j) => j * NX + i; let nin = 0, nout = 0;
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X(i), z = Z(j), k = at(i, j); if (z < PZ && PLANTERS.some(p => x > p[0] && x < p[1]) || x < -4 && z < 42.4) solid[k] = 1; else if (x < -4 + hx && z > FALL[0] && z < FALL[1]) { src[k] = 1; nin++; } else if (j === NZ - 1) { src[k] = -1; nout++; } }
+  for (let k = 0; k < n; k++) src[k] /= src[k] > 0 ? nin : nout;
+  // steady flow: potential with closed walls, solved by over-relaxation
+  for (let it = 0; it < 420; it++) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = at(i, j); if (solid[k]) continue; let s = src[k], c = 0; if (i && !solid[k - 1]) { s += f[k - 1]; c++; } if (i < NX - 1 && !solid[k + 1]) { s += f[k + 1]; c++; } if (j && !solid[k - NX]) { s += f[k - NX]; c++; } if (j < NZ - 1 && !solid[k + NX]) { s += f[k + NX]; c++; } if (c) f[k] += 1.86 * (s / c - f[k]); }
+  const V = new Float32Array(n * 2), g = (a, b, c) => { const l = !solid[a] ? f[b] - f[a] : 0, r = !solid[c] ? f[c] - f[b] : 0; return -(l + r) / 2; }; let m = 0;
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = at(i, j); if (solid[k]) continue; const u = g(i ? k - 1 : k, k, i < NX - 1 ? k + 1 : k), v = g(j ? k - NX : k, k, j < NZ - 1 ? k + NX : k); V[k * 2] = u; V[k * 2 + 1] = v; m = Math.max(m, Math.hypot(u, v)); }
+  // r, g = direction and speed (square root, so that slow water keeps its detail), b = wall
+  const D = new Uint8Array(n * 4); for (let k = 0; k < n; k++) { const u = V[k * 2] / m, v = V[k * 2 + 1] / m, q = Math.sqrt(Math.hypot(u, v)) || 1; D[k * 4] = 127.5 + 127.5 * u / q; D[k * 4 + 1] = 127.5 + 127.5 * v / q; D[k * 4 + 2] = solid[k] * 255; D[k * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(D, NX, NZ); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+// takes the surface out of the model's own water and lays the mirror in its place
+export function makePool(tower, U, S, busy) { const old = tower.children.find(o => o.name === 'POOL_water'), P = old.geometry.attributes.position, ix = old.geometry.index, keep = [], q = CONFIG.pool; for (let i = 0; i < ix.count; i += 3) { const a = [0, 1, 2].map(k => ix.getX(i + k)); if (!a.every(k => P.getY(k) > LEVEL - .1)) keep.push(...a); } old.geometry.setIndex(keep);
+  const x0 = -6.5, x1 = 35.25, z0 = 29, z1 = 44.05, g = new THREE.PlaneGeometry(x1 - x0, z1 - z0), m = new Reflector(g, { textureWidth: 512, textureHeight: 512, multisample: 0, type: THREE.HalfFloatType, clipBias: .002, shader: { name: 'pool', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: S.LAKE_VS, fragmentShader: S.POOLTOP } });
+  Object.assign(m.material.uniforms, { ...U, uRef: { value: 1 }, tFlow: { value: flowMap() }, uFlow: { value: new THREE.Vector3(q.flow, q.waves, q.mirror) } }); m.name = 'POOL_water mirror'; m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, LEVEL, (z0 + z1) / 2); m.updateMatrixWorld(true);
+  const orig = m.onBeforeRender, c0 = m.position; m.onBeforeRender = function (r, s, c) { const u = this.material.uniforms.uRef; if (busy.on) return; const d = Math.hypot(c.position.x - c0.x, c.position.z - c0.z); u.value = busy.off() ? 0 : Math.min(1, Math.max(0, (q.far - d) / 25)) * Math.min(1, Math.max(0, (90 - c.position.y) / 25)); if (u.value < .01) return; busy.on = true; orig.call(this, r, s, c); busy.on = false; };
+  return m; }
