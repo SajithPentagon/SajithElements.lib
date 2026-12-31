@@ -1,0 +1,9 @@
+html, body { height: 100%; margin: 0; }
+body { background: #111; color: #efefef; transition: background .42s, color .42s; overflow: hidden; }
+body.light { background: #efefef; color: #111; }
+button {
+  position: fixed; left: 24px; bottom: 20px; z-index: 40; padding: 8px 0;
+  border: 0; border-bottom: 1px solid; background: none; color: inherit;
+  font: 600 13px/1 system-ui, sans-serif; cursor: pointer;
+}
+button:focus-visible { outline: 2px solid; outline-offset: 6px; }

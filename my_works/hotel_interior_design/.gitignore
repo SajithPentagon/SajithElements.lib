@@ -1,7 +1,0 @@
-node_modules/
-dist/
-test-output/
-# made by the scripts in blender/; assets/ holds the results
-blender/out/
-blender/__pycache__/
-blender/*.blend1
