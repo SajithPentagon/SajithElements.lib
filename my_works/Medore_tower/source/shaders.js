@@ -89,16 +89,18 @@ if(glz>.5){c*=mix(${RG},1.,F);c+=deep*(uSky*.60+uSunC*nl*sh*.26)*(1.-${RG})*(1.-
  float fl=h21(vec2(floor(vU.y/4.2),floor(vU.x/uK.x)));c+=vec3(1.,.66,.34)*uNight*(.020*step(.70,fl)+.045*step(.94,fl))*(1.-a)*smoothstep(.1,.5,fract(vU.y/4.2));
 }else{c=c*.86+tint*(uSunC*nl*sh*.10+uSky*.05);}
 float s=pow(max(dot(R,uSunD),0.),700.);c+=uSunC*mix(s*2.,pow(s,4.)*.45,glz)*sh;
-if(uFl.x>0.||uFl.z>0.){float n=floor(vW.y/4.2+.5),y=n*4.2,w=max(.08,fwidth(vW.y));  // uFl: height of the rising section, -, pointed-at floor
+if(uNight>.01&&uCap<.5&&max(abs(vW.x),abs(vW.z))<32.){float y=max(vW.y-.5,0.),u=(abs(N0.x)>abs(N0.z)?vW.z:vW.x)/7.5,x=(fract(u)-.5)*7.5/(.9+.10*y); // uplights at the foot of the tower: one beam every 7.5 m
+ c+=vec3(1.,.70,.36)*uNight*${(CONFIG.tower.glow).toFixed(2)}*(.34*exp(-x*x)*exp(-y/15.)+.10*exp(-y/9.));}
+if(uFl.x>0.||uFl.z>0.){float n=floor(vW.y/4.2+.5),y=n*4.2,w=max(.08,fwidth(vW.y));  // uFl: height of the rising section, how far the pointed-at floor has opened (0-1), that floor (in between while it glides)
  float fl=1.-smoothstep(2.02-w,2.02+w,abs(vW.y-y)),a=0.,m=9.;                              // a = how lit, m = metres from the middle of the lit section
  if(uFl.x>0.){float passed=uFl.x-y;m=abs(vW.y-uFl.x);a=1.-smoothstep(2.1-w,2.1+w,m);
   if(passed>0.)a=max(a,fl*.55*clamp(1.-passed/13.,0.,1.));}                            // the floors it has just passed fade out
- if(uFl.z>0.){float h=abs(vW.y-uFl.z*4.2);m=min(m,h);a=max(a,1.-smoothstep(2.02-w,2.02+w,h));}
- vec3 tone=vec3(1.,.42,.05),edge=vec3(1.,.66,.26);
+ if(uFl.z>0.){float q=1.-uFl.y,h=abs(vW.y-uFl.z*4.2)+2.*q+8.*q*q*q*q;m=min(m,h);a=max(a,1.-smoothstep(2.02-w,2.02+w,h));}
+ vec3 c0=c,tone=vec3(1.,.42,.05),edge=vec3(1.,.66,.26);
  c=mix(c,tone,a*(.58+.14*smoothstep(.6,2.,m)));                                        // solid glassy fill, a little deeper towards its edges
  c=mix(c,edge,.6*step(m,2.6)*(1.-smoothstep(w*.4,w*1.2,abs(m-1.98))));                 // a soft rim above and below
  float s=fract((vW.x+vW.z)/70.-uTime*.28)-.5;c+=edge*.3*a*exp(-s*s*120.);             // a slow shine travelling round the floor
- c+=tone*.4*exp(-max(m-2.1,0.)*.9)*smoothstep(1.9,2.4,m);}
+ c+=tone*.4*exp(-max(m-2.1,0.)*.9)*smoothstep(1.9,2.4,m);if(uFl.x<=0.)c=mix(c0,c,uFl.y);}
 gl_FragColor=vec4(fogit(c,vW),1.);` + END;
 export const LOBBYGLASS = COMMON + `varying vec3 vW,vN;varying vec2 vU;void main(){vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.06+.94*pow(1.-max(dot(N,V),0.),5.);vec3 e=envP(reflect(-V,N),vW,.6);float a=clamp(F+.08,0.,.85)*(1.-.35*uNight);gl_FragColor=vec4(fogit(e*.95,vW),a);` + END;
 export const LAKE = NOISE + COMMON + WATER + /* glsl */`
@@ -181,6 +183,8 @@ vec3 c=vec3(.84,.92,.96)*l*g+vec3(.30,.62,.90)*uNight*(.55*exp(-vA.w*1.6)+.10);g
 // LED ribbons – camera-facing quads: thin bright line, restrained halo, slow colour travel
 export const LED_VS = `attribute vec3 a,b;attribute vec3 q;varying float vS,vL;varying vec3 vW;uniform float uPx;void main(){vec3 p=mix(a,b,q.x);vec3 v=normalize(cameraPosition-p);vec3 s=normalize(cross(b-a,v));float d=distance(cameraPosition,p);float w=max(.6,d*uPx*13.);p+=s*q.y*w+v*.5;vS=q.y;vL=q.z;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 export const LED = COMMON + `varying float vS,vL;varying vec3 vW;void main(){float x=abs(vS);float g=exp(-x*x*110.)*1.7+exp(-x*4.4)*.30*(1.-x);float h=vL*.0075-uTime*.07;vec3 rb=.5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));float m=smoothstep(.45,.85,sin(vL*.021-uTime*.42)*.5+.5);vec3 c=mix(vec3(1.,.74,.36),rb*1.15,m*.8);c=mix(c,vec3(1.),exp(-x*x*420.)*.35);gl_FragColor=vec4(c*g*uLed,1.);` + END;
+// after dark the plaza is lit by the glass front of the lobby: way from a place on the ground to that light (w: how much of it arrives)
+export const FRONT = `vec4 frontL(vec3 p){vec3 l=vec3(-17.,4.6,clamp(p.z,-16.,4.))-p;return vec4(l,smoothstep(-20.6,-22.6,p.x)*smoothstep(-54.,-32.,p.x)*smoothstep(-44.,-30.,p.z)*smoothstep(30.,16.,p.z));}\n`;
 export const GLOW_VS = `varying vec2 vU;varying vec3 vC;varying vec3 vW;void main(){vU=uv;vC=instanceColor;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const GLOW = COMMON + `varying vec2 vU;varying vec3 vC;varying vec3 vW;void main(){float r=length(vU-.5)*2.;float a=pow(max(1.-r,0.),2.);gl_FragColor=vec4(vC*a*uNight*.55*exp(-distance(cameraPosition,vW)*.0012),1.);` + END;
 

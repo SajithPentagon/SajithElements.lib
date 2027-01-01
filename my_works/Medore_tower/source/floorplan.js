@@ -4,6 +4,7 @@ import plan from './tex/floorplan.webp';
 // name, place on the picture (left, top, right, bottom of 1774 x 887), walk
 const ROOMS = [['Office', 105, 90, 650, 412, 'office'], ['Game room', 676, 92, 1115, 415, 'billiards'], ['Gym', 1140, 90, 1660, 415, 'gym'],
   ['Bath', 515, 512, 790, 745, 'bath'], ['Sauna', 792, 515, 1078, 745, 'sauna']];
+const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function floorUI({ visit, opened }) {
   const tip = document.createElement('div'); tip.id = 'ftip'; tip.inert = true; tip.innerHTML = '<b><small>Floor</small><i></i></b><button type="button">Floor plan <span aria-hidden="true">&rarr;</span></button>';
   const box = document.createElement('div'); box.id = 'fplan'; box.inert = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Floor plan');
@@ -15,7 +16,9 @@ export function floorUI({ visit, opened }) {
   const hide = () => { clearTimeout(timer); timer = 0; spot = null; tip.classList.remove('on'); tip.inert = true; };
   const leave = () => { if (spot && !timer && box.inert) timer = setTimeout(hide, 700); }; // time to get from the tower to the button
   const stay = () => { clearTimeout(timer); timer = 0; };
-  function show(s, x, y) { stay(); if (spot && spot.floor === s.floor) return; spot = s; tip.querySelector('i').textContent = s.floor - 4; tip.classList.add('on'); tip.inert = false;
+  function show(s, x, y) { stay(); if (spot && spot.floor === s.floor) return; const was = tip.classList.contains('on') ? spot.floor : 0, num = tip.querySelector('i'); spot = s; num.textContent = s.floor - 4; tip.classList.toggle('glide', !!was); tip.classList.add('on');
+    if (was && !CALM) num.animate([{ transform: `translateY(${s.floor > was ? -70 : 70}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); // from floor to floor the label glides along and its number rolls
+    tip.inert = false;
     const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, x + 28 + w > innerWidth ? x - 28 - w : x + 28) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - h / 2)) + 'px'; }
   const reset = () => { zoom.style.transition = 'none'; zoom.style.transform = ''; box.classList.remove('going'); note.textContent = HELP; void zoom.offsetWidth; zoom.style.transition = ''; }; // at once, before it opens again
   const close = () => { clearTimeout(going); going = 0; box.classList.remove('on'); box.inert = true; }; // the picture stays as it is while it fades
