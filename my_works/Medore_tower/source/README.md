@@ -1,6 +1,6 @@
 # ME DO RE Tower flyover: source
 
-`../index.html` is the finished single file. To rebuild it after a change:
+`../index.html` is the finished page; `../rooms.js` (office, health floors, bath) and `../car.js` (supercar) belong to it and must be uploaded beside it. To rebuild it after a change:
 
 1. `npm i three esbuild @jsquash/webp sharp @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer`
 2. Only if something in this list changed:
@@ -30,6 +30,7 @@
 | `gymfolk.js`, `gym.min.bin`, `tex/gym.webp` | People in the gym: places (`PLACES`), light, mirror picture. Their moves (run, walk, lunges) are in `gym()` of `gait.py` |
 | `studio.js`, `studio_car.mjs`, `studio.min.glb` | Car studio: the parked supercar rolls forward by itself, and the surroundings change into the studio while it rolls (`MIX` = from/to share of the way); menu, colours (`PAINT`, `RIMS`, `BRAKES`, `SEATS`, `FINISH`, `ROOMS`), views |
 | `main.js`, floor lights | Lakefront view: a lit floor section rises to the top (also once while the opening flight goes round the tower) (`tower.floors` in config.js); pointing at a floor lights it, a click flies up to it and starts the office walk there (`setFloor` in office.js) |
+| `later.js`, `part_rooms.js`, `part_car.js` | What is not needed for the first picture: fetched while the city is being built, put together once it is on screen (`addRooms`, `addCar` in `main.js`). Who enters a room earlier sees black and "Opening the room" |
 | `floorplan.js` | Every outside view that shows 30% of the tower: tooltip of the pointed-at floor and its plan (`tex/floorplan.webp`): a click on a room zooms in and starts its walk; Exit inside goes back to the view the floor was chosen from |
 | `drive.js` | Driving the supercar: keys and buttons, inside and outside view, where it may go (flat ground: `ways`, `OPEN`, `FLAT`, `AREAS`), what stops it (trees, posts, walls, raised kerbs, cars), where it is put when the drive begins (`drive.start` in config.js), pushed cars, tyre smoke and skid marks under hard braking |
 | `studio` in `config.js` | Place and direction of the parked car, length of the drive, door angles, first colour, text of its label (`tag`), `inside`: the studio opens on the driver's seat |

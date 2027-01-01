@@ -1,7 +1,7 @@
 // Office on the west side of the tower, 96 m up, and the lift cabin that leads to it (office.py → office.min.glb + tex/office.webp).
 // Light works as in the lobby: three ray-traced grey maps, mixed with the time of day.  Behind the window is the real city.
 import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import glb from './office.min.glb'; import lm from './tex/office.webp'; import RANGE from './office.range.json'; import { CONFIG } from './config.js'; import * as S from './shaders.js'; import { VS, END, light, maps, mirror, glow, plain, film, LEAVES, SEAM, CLIP } from './lobby.js';
+import RANGE from './office.range.json'; import { CONFIG } from './config.js'; import * as S from './shaders.js'; import { breath } from './later.js'; import { VS, END, light, maps, mirror, glow, plain, film, LEAVES, SEAM, CLIP } from './lobby.js';
 const C = CONFIG.office, Y = C.height, LIFT = [13.545, .12, -2.5]; // floor height, door line of the last lift on the left
 // the office can be shown on any floor: setFloor(height) moves the room, its walls, its camera and its door there (no value = back to its own floor)
 export let dy = 0; let moveRoom = null; export function setFloor(y) { dy = y == null ? 0 : y - Y; DOOR[1] = Y + dy + 1.75; moveRoom?.(); }
@@ -33,11 +33,11 @@ gl_FragColor=vec4(m*r*(1.-F*.6)+R*F*.62,1.);`;
 export const inside = p => p.x > -20.75 && p.x < -11.3 && p.z > -6.7 && p.z < 9.7 && p.y > Y + dy && p.y < Y + dy + 3.6;
 export function keepIn(p) { const c = THREE.MathUtils.clamp; p.set(c(p.x, -20.2, -12.5), c(p.y, Y + dy + .7, Y + dy + 3), c(p.z, -6, 8.5)); }
 const mix_ = (a, b, t) => a + (b - a) * t;
-export async function loadOffice(U) { const [g, tL] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), ''), maps(lm)]), room = new THREE.Group(), cab = new THREE.Group(), u = { ...U, tL: { value: tL }, uDy: { value: 0 } }, leaves = []; let floor;
+export async function loadOffice(U, glb, lm) { const [g, tL] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), ''), maps(lm)]), room = new THREE.Group(), cab = new THREE.Group(), u = { ...U, tL: { value: tL }, uDy: { value: 0 } }, leaves = []; let floor;
   const mk = f => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: S.NOISE + LIGHT + 'void main(){' + f + END, side: THREE.DoubleSide }), M = Object.fromEntries(Object.entries(FS).map(([k, f]) => [k, mk(f)])); Object.assign(M, { wall: M.matte, vc: M.matte, lamp: glow(U, 'vec3(1.,.80,.52)', '2.6,1.)'), fire: glow(U, 'vec3(1.,.45,.14)', '3.4,1.)'), glassy: new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: S.NOISE + LIGHT + 'void main(){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.05+.95*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);gl_FragColor=vec4(abs(N.x)>.98?vec3(.36,.33,.30)*mix(1.,.6,uNight)*(.6+.8*smoothstep(-.2,.9,R.y)):seen(R,.2)+vec3(.03),clamp(F*.8+.015,0.,.8));' + END, side: THREE.DoubleSide, transparent: true, depthWrite: false }) });
   // bodies of the lift doors, behind the panels that lobby.js slides; ray traced standing free, with sun on them, so they take the even lamp light of the lift lobby instead
   M.leaf = mk(CLIP + FS.metal.replace('room(vL)', 'lampC(.8)*(.60+.09*clamp(vW.y/2.4,0.,1.))*mix(1.,.78,uNight)'));
-  g.scene.updateMatrixWorld(true); const l = []; g.scene.traverse(o => o.isMesh && l.push(o)); for (const o of l) { const n = o.material.name, ge = plain(o), k = o.name.replace(/^OFF_/, ''), lift = /^(cab|leaf)/.test(k);
+  g.scene.updateMatrixWorld(true); const l = []; g.scene.traverse(o => o.isMesh && l.push(o)); const b = breath(); for (const o of l) { await b(); const n = o.material.name, ge = plain(o), k = o.name.replace(/^OFF_/, ''), lift = /^(cab|leaf)/.test(k);
     if (lift) ge.translate(LIFT[0] - 40, LIFT[1], LIFT[2]); else ge.translate(0, Y, 0);
     if (k.startsWith('leaf')) { const p = ge.attributes.position, s = k.startsWith('leafl') ? -1 : 1, end = s < 0 ? 12.95 : 14.14; for (let i = 0; i < p.count; i++) p.setX(i, mix_(SEAM, end, Math.min(1, Math.max(0, (p.getX(i) - LIFT[0]) * s / .583)))); ge.translate(0, 0, .063); }
     if (n === 'floor') { floor = mirror(ge, u, S.NOISE + LIGHT + FLOOR + END, 'OFF_floor', 4); room.add(floor); continue; }
