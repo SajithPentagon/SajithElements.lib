@@ -1,6 +1,7 @@
 // Driving the supercar yourself: arrow keys (or W A S D, or the arrows on the screen; space brakes, C changes the view), on the boulevard, the forecourt and the streets round the lake.
-// The car keeps to the paved surface (ways below), other cars and people stop it, traffic brakes for it.  Settings: CONFIG.drive
-import * as THREE from 'three'; import * as L from './layout.js'; import { offset } from './roads.js'; import { CONFIG } from './config.js';
+// The car goes anywhere on flat ground along the roads (ways and FLAT below): carriageways, middle strips, verges, the court.
+// Trees, posts, walls, raised kerbs, parked and moving cars and people stop it, traffic brakes for it.  Settings: CONFIG.drive
+import * as THREE from 'three'; import * as L from './layout.js'; import { offset, W_POSTS } from './roads.js'; import { CONFIG } from './config.js';
 const C = CONFIG.drive, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), BASE = 2.67, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // ── where the car may go: lines with the free width to each side, and the open paving in front of the tower ──
 export function ways() { const W = [], add = (p, w) => W.push({ p, w }), dir = offset(L.ROAD, 9, 14); add(dir, 4.3); add(offset(L.ROAD, -9, 14), 4.3); for (const e of [1, -1]) add(L.bend(9, e), 4.3);
@@ -11,14 +12,47 @@ let cells = null; export function wayDist(x, z) { if (!cells) { cells = new Map(
 const PLAZA = [-38.5, -28.3, -27, 44]; // x0, x1, z0, z1
 // from the paving over the flush kerb to the road, on its west and north side (only for the car: nothing is planted or moved for these)
 const OPEN = [{ p: [[-40, -24], [-40, 42]], w: 2.6 }, { p: [[-37, -27], [-42, -34]], w: 3.4 }, { p: [[-29, -25], [-29, -38]], w: 4 }, { p: [[-42, -38], [-8, -38]], w: 5 }], POT = [-33.6, -26, 2.1];
-export function makeDrive({ cam, car, fleet, movers, court, crowd, lamps, sound, night }) {
-  const W = ways().concat(OPEN), posts = lamps.map(l => [l[0], l[1], 1.2]).concat([POT]), P = { x: 0, y: 0, z: 0, h: 0, v: 0, st: 0, spin: 0 }, key = {}, D = { on: false, inside: C.view === 'inside', P, near: .3 }, me = { x: 0, y: 0, z: 0, r: 0, k: 'p1', c: new THREE.Color(), moving: true, ghost: true, hide: true, off: true, v: 0, s: 0, snd: {} }; fleet.cars.push(me); D.car = me;
+// flat ground beyond the lanes, only for the car (like OPEN): the boulevard with its middle strip and verges, both highway carriageways, the turning islands, the streets up to their kerbs
+const FLAT = () => { const F = [{ p: L.ROAD, w: 16.5 }]; for (const s of [-1, 1]) F.push({ p: offset(L.HWY, s * 17), w: 13.2 }, { p: offset(L.HWY, s * 52), w: 5 });
+  for (const c of L.TURNS) F.push({ p: [c, [c[0] + .1, c[1]]], w: 34 }); for (const s of L.SIDE) F.push({ p: s.p, w: s.w / 2 });
+  L.STREETS.forEach((s, i) => { if (i < 2 || s.soft) return; let run = []; for (const q of L.sample(s.p, 8).concat([null])) { if (q && !(q[0] > -142 && q[0] < 62 && q[1] > -72 && q[1] < 62)) run.push(q); else { if (run.length > 1) F.push({ p: run, w: s.w / 2 }); run = []; } } });
+  return F; };
+// open ground in front of and beside the tower: x0, x1, z0, z1
+const AREAS = [PLAZA, [-139, -40, -61.5, 38], [-62, -14, -66, -36]];
+export function makeDrive({ scene, cam, car, parked, fleet, movers, court, crowd, lamps, solid, sound, night }) {
+  const W = ways().concat(OPEN, FLAT()), P = { x: 0, y: 0, z: 0, h: 0, v: 0, st: 0, spin: 0 }, key = {}, D = { on: false, inside: C.view === 'inside', P, near: .3 }, me = { x: 0, y: 0, z: 0, r: 0, k: 'p1', c: new THREE.Color(), moving: true, ghost: true, hide: true, off: true, v: 0, s: 0, snd: {} }; fleet.cars.push(me); D.car = me;
   const hit = { d: 0, nx: 0, nz: 0 };
+  // everything that stands still and stops the car, sorted into squares of 8 m; made on the first drive, when all of it is planted
+  let grid = null; const NONE = [], cell = (x, z) => Math.floor(x / 8) + ',' + Math.floor(z / 8), near = (x, z) => grid.get(cell(x, z)) || NONE;
+  const sortPosts = () => { grid = new Map(); for (const q of lamps.map(l => [l[0], l[1], 1.2]).concat([POT], W_POSTS.map(p => [p[0], p[1], 1.25]), solid)) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const k = cell(q[0] + u * 8, q[1] + v * 8); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(q); } };
   // distance outside the paved surface (0: on it) and the way back to it
-  function off(x, z) { hit.d = 1e9; if (x > PLAZA[0] && x < PLAZA[1] && z > PLAZA[2] && z < PLAZA[3]) { hit.d = 0; return 0; } { const dx = clamp(x, PLAZA[0], PLAZA[1]) - x, dz = clamp(z, PLAZA[2], PLAZA[3]) - z, d = Math.hypot(dx, dz); hit.d = d; hit.nx = dx / d; hit.nz = dz / d; }
+  function off(x, z) { hit.d = 1e9; for (const [x0, x1, z0, z1] of AREAS) { const dx = clamp(x, x0, x1) - x, dz = clamp(z, z0, z1) - z, d = Math.hypot(dx, dz); if (d === 0) { hit.d = 0; return 0; } if (d < hit.d) { hit.d = d; hit.nx = dx / d; hit.nz = dz / d; } }
     for (const { p, w } of W) for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1)), dx = a[0] + ex * t - x, dz = a[1] + ez * t - z, r = Math.hypot(dx, dz), d = r - w; if (d <= 0) { hit.d = 0; return 0; } if (d < hit.d) { hit.d = d; hit.nx = dx / r; hit.nz = dz / r; } } return hit.d; }
   // pushed out of something: n points to the free side
   function bump(nx, nz, d, dt) { P.x += nx * d; P.z += nz * d; const s = Math.sign(P.v) || 1, fx = Math.sin(P.h) * s, fz = Math.cos(P.h) * s, c = -(fx * nx + fz * nz); if (c <= 0) return; if (c > .8) { P.v *= Math.exp(-dt * 26); return; } const tx = (fx + nx * c) * s, tz = (fz + nz * c) * s, w = Math.atan2(tx, tz), t = Math.atan2(Math.sin(w - P.h), Math.cos(w - P.h)); P.h += t * Math.min(1, dt * 7); P.v *= 1 - Math.min(.9, c * dt * 3.2); }
+  // a car you hit gives way: it is pushed aside, traffic eases back into its lane, a parked car stays where it ends up
+  const pushed = new Map();
+  function shove(c, nx, nz) { let q = pushed.get(c); if (!q) pushed.set(c, q = { x: 0, z: 0, vx: 0, vz: 0, t: 0, bx: c.x, bz: c.z, wx: c.x, wz: c.z, stays: parked.includes(c) });
+    const k = Math.max(1.6, Math.abs(P.v) * .35) * (c.k === 'bus' ? .3 : 1); if (q.vx * nx + q.vz * nz < k) { q.vx = nx * k; q.vz = nz * k; } q.t = 2.5; }
+  D.settle = dt => { for (const [c, q] of pushed) { if (c.x !== q.wx || c.z !== q.wz) { q.bx = c.x; q.bz = c.z; } const f = Math.exp(-dt * 4); q.x += q.vx * dt; q.z += q.vz * dt; q.vx *= f; q.vz *= f; q.t -= dt;
+      const far = Math.hypot(q.x, q.z); if (far > 3.5) { q.x *= 3.5 / far; q.z *= 3.5 / far; } if (q.t < 0 && !q.stays) { const e = Math.exp(-dt * .8); q.x *= e; q.z *= e; }
+      c.x = q.wx = q.bx + q.x; c.z = q.wz = q.bz + q.z; if (q.stays) fleet.moved(c); else if (q.t < 0 && Math.hypot(q.x, q.z) < .03) { c.x = q.bx; c.z = q.bz; pushed.delete(c); } } };
+  const unshove = () => { for (const [c, q] of pushed) { c.x = q.bx; c.z = q.bz; if (q.stays) fleet.moved(c); } pushed.clear(); };
+  // tyre smoke under hard braking
+  const puffs = [], tex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.6, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  for (let i = 0; i < 120; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; scene.add(m); puffs.push({ m, t: 9, vx: 0, vz: 0 }); }
+  let next = 0, due = 0, skid = false;
+  function smoke(dt) { let braking; /* only a brake that begins above 60 km/h smokes; it goes on until the car is slow or the brake is let go */ braking = key.b || key.d && P.v > 0; skid = braking && Math.abs(P.v) > (skid ? 8 : 60 / 3.6); const fx = Math.sin(P.h), fz = Math.cos(P.h), grey = night() > .3 ? .35 : .86;
+    due = skid ? due + dt * 21 : 0; for (; due >= 1; due--) for (const side of [-.88, .88]) { const p = puffs[next++ % puffs.length]; p.t = 0; p.vx = (Math.random() - .5) * 1.4 + fx * P.v * .12; p.vz = (Math.random() - .5) * 1.4 + fz * P.v * .12; p.m.position.set(P.x - fx * 1.35 + fz * side, P.y + .42, P.z - fz * 1.35 - fx * side); p.m.material.color.setScalar(grey); p.m.material.rotation = Math.random() * 6.3; }
+    for (const p of puffs) { if (p.t > 1.5) { p.m.visible = false; continue; } p.t += dt; const k = p.t / 1.5; p.m.visible = true; p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; p.m.position.y += .8 * dt; p.m.scale.setScalar(.35 + 1.8 * Math.sqrt(k)); p.m.material.opacity = .42 * Math.max(0, 1 - k); } }
+  // tyre marks left on the road by a brake that begins above 80 km/h; the oldest give way to new ones
+  const MARKS = 800, mpos = new Float32Array(MARKS * 18), mgeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(mpos, 3)), mmesh = new THREE.Mesh(mgeo, new THREE.MeshBasicMaterial({ color: 0x050505, transparent: true, opacity: .6, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); mmesh.frustumCulled = false; scene.add(mmesh);
+  let used = 0, marking = false, last = null;
+  function marks() { marking = (key.b || key.d && P.v > 0) && Math.abs(P.v) > (marking ? 1 : 80 / 3.6); if (!marking) { last = null; return; } const fx = Math.sin(P.h), fz = Math.cos(P.h), y = P.y + .012;
+    const now = [-.82, .82].map(side => { const x = P.x - fx * 1.35 + fz * side, z = P.z - fz * 1.35 - fx * side; return [[x + fz * .15, y, z - fx * .15], [x - fz * .15, y, z + fx * .15]]; });
+    if (last) for (const w of [0, 1]) { const [a, b] = last[w], [c, d] = now[w]; mpos.set([a, b, c, b, d, c].flat(), used++ % MARKS * 18); }
+    last = now; mgeo.attributes.position.needsUpdate = true; }
+  const noSmoke = () => { for (const p of puffs) { p.t = 9; p.m.visible = false; } };
   const spots = (c, half) => { const n = c.k === 'bus' ? 5 : 3, l = c.k === 'bus' ? 4.8 : half, a = Math.cos(c.r), b = -Math.sin(c.r); return Array.from({ length: n }, (_, i) => { const t = (i / (n - 1) * 2 - 1) * l; return [c.x + a * t, c.z + b * t]; }); };
   function step(dt) { const up = key.u ? 1 : 0, dn = key.d ? 1 : 0, top = C.top / 3.6, A = Math.abs(P.v);
     const lim = Math.min(.56, Math.atan(BASE * 9.5 / Math.max(1, P.v * P.v))), want = ((key.l ? 1 : 0) - (key.r ? 1 : 0)) * lim; P.st += clamp(want - P.st, -(want ? 1.5 : 2.6) * dt, (want ? 1.5 : 2.6) * dt); P.st = clamp(P.st, -lim - .02, lim + .02);
@@ -28,8 +62,8 @@ export function makeDrive({ cam, car, fleet, movers, court, crowd, lamps, sound,
     P.h += P.v / BASE * Math.tan(P.st) * dt; P.x += Math.sin(P.h) * P.v * dt; P.z += Math.cos(P.h) * P.v * dt; P.spin += P.v * dt;
     // nose and tail stay on the road, posts and other cars are solid
     for (const t of [1.35, -1.35]) { const x = P.x + Math.sin(P.h) * t, z = P.z + Math.cos(P.h) * t; if (off(x, z) > 0) bump(hit.nx, hit.nz, hit.d, dt); }
-    for (const t of [1.35, 0, -1.35]) { const x = P.x + Math.sin(P.h) * t, z = P.z + Math.cos(P.h) * t; for (const q of posts) { const dx = x - q[0], dz = z - q[1], r = Math.hypot(dx, dz); if (r < q[2] && r > 1e-4) bump(dx / r, dz / r, q[2] - r, dt); }
-      for (const l of [movers, court ? court.cars : []]) for (const c of l) { if (Math.abs(c.x - x) > 9 || Math.abs(c.z - z) > 9) continue; for (const q of spots(c, 1.35)) { const dx = x - q[0], dz = z - q[1], r = Math.hypot(dx, dz); if (r < 1.96 && r > 1e-4) { bump(dx / r, dz / r, 1.96 - r, dt); if (Math.abs(P.v) > 14) P.v *= Math.exp(-dt * 6); } } } }
+    for (const t of [1.35, 0, -1.35]) { const x = P.x + Math.sin(P.h) * t, z = P.z + Math.cos(P.h) * t; for (const q of near(x, z)) { const dx = x - q[0], dz = z - q[1], r = Math.hypot(dx, dz); if (r < q[2] && r > 1e-4) bump(dx / r, dz / r, q[2] - r, dt); }
+      for (const l of [movers, court ? court.cars : [], parked]) for (const c of l) { if (c === me || Math.abs(c.x - x) > 9 || Math.abs(c.z - z) > 9) continue; for (const q of spots(c, 1.35)) { const dx = x - q[0], dz = z - q[1], r = Math.hypot(dx, dz); if (r < 1.96 && r > 1e-4) { bump(dx / r, dz / r, 1.96 - r, dt); shove(c, -dx / r, -dz / r); if (Math.abs(P.v) > 14) P.v *= Math.exp(-dt * 6); } } } }
     P.y += ((P.z > -60 && P.z < 54 && P.x > -140 && P.x < 44 ? .03 : .06) - P.y) * Math.min(1, dt * 9); }
   // ── picture on the screen: speed, arrows, view, exit ──
   const el = document.createElement('div'); el.id = 'drv'; el.inert = true; const ar = 'M12 19V6M6 12l6-6 6 6'; el.innerHTML = `<div id="kmh" aria-hidden="true"><b>0</b><span>km/h</span></div><button id="drvx"><svg viewBox="0 0 24 24"><path d="M13 4H5v16h8M10 12h10M16.500 8l4 4-4 4"/></svg>Exit</button><div id="drvv" role="group" aria-label="View"><button data-v="in"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.200"/><path d="M3.300 10.500c5-1.500 12.400-1.500 17.400 0M10.800 13.900L8.500 20M13.200 13.900l2.300 6.100"/></svg>Inside</button><button data-v="out"><svg viewBox="0 0 24 24"><path d="M4 16v-3.500l2-1L7.500 7h9L18 11.500l2 1V16zM4 16v2.500h2.500V16M17.500 16v2.500H20V16M6.500 13.500h2M15.500 13.500h2M6 11.500h12"/></svg>Outside</button></div><div id="pad">${[['l', 'Steer left', -90], ['r', 'Steer right', 90], ['u', 'Drive', 0], ['d', 'Brake and reverse', 180]].map(([k, n, a]) => `<button data-k="${k}" aria-label="${n}"><svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="${ar}"/></svg></button>`).join('')}</div>`; document.querySelector('#stu').after(el);
@@ -44,9 +78,9 @@ export function makeDrive({ cam, car, fleet, movers, court, crowd, lamps, sound,
     else { const d = Math.atan2(Math.sin(P.h - ch), Math.cos(P.h - ch)); ch += d * (1 - Math.exp(-dt * (2.4 + v * .08))); const r = 5 + v * .02; /* the view of the drive-in behind the Porsche (main.js, driveIn) */ cam.position.set(P.x - Math.sin(ch) * r, P.y + 2.14, P.z - Math.cos(ch) * r); aim.set(P.x, P.y + .46, P.z); const s = innerWidth / innerHeight; f = 50 * (s < 1 ? 1 + (1 - s) * .55 : 1); D.near = .3; }
     cam.lookAt(aim); if (Math.abs(cam.fov - f) > .05) { cam.fov = f; cam.updateProjectionMatrix(); } }
   D.aim = aim;
-  D.start = (x, y, z, h) => { Object.assign(P, { x, y, z, h, v: 0, st: 0, spin: 0 }); D.inside = C.view === 'inside'; label(); D.on = true; D.fresh = true; me.off = false; clear(); document.body.classList.add('race'); el.inert = false; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); D.step(0); };
-  D.stop = () => { D.on = false; me.off = true; me.v = 0; clear(); document.body.classList.remove('race'); el.inert = true; };
-  D.step = dt => { for (let t = dt; t > 1e-5; t -= 1 / 60) step(Math.min(t, 1 / 60)); Object.assign(me, { x: P.x, y: P.y, z: P.z, r: P.h - Math.PI / 2, v: P.v, s: P.spin }); car.pose(P.x, P.y, P.z, P.h, P.st, P.spin, night() > .3 ? 1 : 0, (key.d || key.b) && P.v > .3, D.inside); camera(dt); const k = Math.round(Math.abs(P.v) * 3.6); if (k !== shown) num.textContent = shown = k; };
+  D.start = (x, y, z, h) => { if (!grid) sortPosts(); Object.assign(P, { x, y, z, h, v: 0, st: 0, spin: 0 }); D.inside = C.view === 'inside'; label(); D.on = true; D.fresh = true; last = null; marking = false; me.off = false; clear(); document.body.classList.add('race'); el.inert = false; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); D.step(0); };
+  D.stop = () => { D.on = false; unshove(); noSmoke(); me.off = true; me.v = 0; clear(); document.body.classList.remove('race'); el.inert = true; };
+  D.step = dt => { for (let t = dt; t > 1e-5; t -= 1 / 60) step(Math.min(t, 1 / 60)); smoke(dt); marks(); Object.assign(me, { x: P.x, y: P.y, z: P.z, r: P.h - Math.PI / 2, v: P.v, s: P.spin }); car.pose(P.x, P.y, P.z, P.h, P.st, P.spin, night() > .3 ? 1 : 0, (key.d || key.b) && P.v > .3, D.inside); camera(dt); const k = Math.round(Math.abs(P.v) * 3.6); if (k !== shown) num.textContent = shown = k; };
   // for the people: the car itself and the piece of road it needs next
   D.ahead = () => [-2.3, 0, 2.5, 2.7 + Math.abs(P.v) * .7].map(t => V3(P.x + Math.sin(P.h) * t * (P.v < -.1 ? -1 : 1), 1, P.z + Math.cos(P.h) * t * (P.v < -.1 ? -1 : 1)));
   D.off = off; D.key = key; D.swap = swap; D.ways = W; return D; }

@@ -728,7 +728,7 @@
   },
   {
     "slug": "medore-tower",
-    "href": "my_works/medore-tower/medore-tower.html",
+    "href": "my_works/medore-tower-old/medore-tower.html",
     "title": "Procedural Glass Tower",
     "desc": "Code-built teal glass skyscraper with carved star triangles, intro flight and day/dusk",
     "category": "three.js / Procedural",

@@ -29,7 +29,7 @@
 | `crowd.js`, `people.py` | Walking and standing people: places, paths, clothes colours |
 | `gymfolk.js`, `gym.min.bin`, `tex/gym.webp` | People in the gym: places (`PLACES`), light, mirror picture. Their moves (run, walk, lunges) are in `gym()` of `gait.py` |
 | `studio.js`, `studio_car.mjs`, `studio.min.glb` | Car studio: the parked supercar rolls forward by itself, and the surroundings change into the studio while it rolls (`MIX` = from/to share of the way); menu, colours (`PAINT`, `RIMS`, `BRAKES`, `SEATS`, `FINISH`, `ROOMS`), views |
-| `drive.js` | Driving the supercar: keys and buttons, inside and outside view, where it may go (`ways`, and `OPEN` for the flush kerb between paving and road), collisions |
+| `drive.js` | Driving the supercar: keys and buttons, inside and outside view, where it may go (flat ground: `ways`, `OPEN`, `FLAT`, `AREAS`), what stops it (trees, posts, walls, raised kerbs, cars), where it is put when the drive begins (`drive.start` in config.js), pushed cars, tyre smoke and skid marks under hard braking |
 | `studio` in `config.js` | Place and direction of the parked car, length of the drive, door angles, first colour, text of its label (`tag`), `inside`: the studio opens on the driver's seat |
 | `gait.py`, `walks/` | The walk: one recorded stride per person (motion capture) put on the bodies, feet locked to the ground; also a standing and a sitting pose. `WHO` picks the recording, step length and arm distance. Run by `people.py` |
 | `boats.js` | Motor boats on the lake: shape, people on board, route (`ROUTE`), wake |
