@@ -66,7 +66,7 @@ float el=asin(clamp(d.y,-1.,1.))*1.145916;if(el>0.&&el<1.){vec3 q=textureLod(sC,
 vec3 cl=mix(uShd,uLit,lit)+uGlo*halo*(1.-q.r)*1.6;c=mix(c,mix(cl,uHor,.45*(1.-smoothstep(.05,.35,el))),q.r*smoothstep(0.,.10,el));}return c;}
 void main(){vec3 d=normalize(vD),e=normalize(vec3(d.x,max(d.y,0.),d.z));vec3 c=vec3(0.);if(uScan<1.)c+=paint(e)*(1.-uScan);if(uScan>0.)c+=sk(sB,e,pB)*uScan;c=mix(uFogC,c,smoothstep(-.004,.03,d.y));c+=(h21(gl_FragCoord.xy)-.5)*.006;gl_FragColor=vec4(max(c,0.),1.);` + END;
 // ── tower curtain wall / polished metal. uK: x vertical module, y horizontal module, z reflection blur, w panel wobble ──
-export const GLASS = NOISE + COMMON + 'uniform float uIn;' + /* glsl */`
+export const GLASS = NOISE + COMMON + 'uniform float uIn;uniform vec3 uFl;' + /* glsl */`
 varying vec3 vW,vN;varying vec2 vU;uniform vec3 tint,deep;uniform vec4 uK;uniform float uSoft;
 void main(){if(uIn>.5)discard;vec3 V=cameraPosition-vW;float D=length(V);V/=D;vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 N0=N;
 vec2 q=vU/uK.xy;vec2 id=floor(q);float nr=smoothstep(520.,40.,D);
@@ -89,6 +89,10 @@ if(glz>.5){c*=mix(${RG},1.,F);c+=deep*(uSky*.60+uSunC*nl*sh*.26)*(1.-${RG})*(1.-
  float fl=h21(vec2(floor(vU.y/4.2),floor(vU.x/uK.x)));c+=vec3(1.,.66,.34)*uNight*(.020*step(.70,fl)+.045*step(.94,fl))*(1.-a)*smoothstep(.1,.5,fract(vU.y/4.2));
 }else{c=c*.86+tint*(uSunC*nl*sh*.10+uSky*.05);}
 float s=pow(max(dot(R,uSunD),0.),700.);c+=uSunC*mix(s*2.,pow(s,4.)*.45,glz)*sh;
+if(uFl.x>0.||uFl.z>0.){float n=floor(vW.y/4.2+.5),y=n*4.2,d=abs(vW.y-y),w=max(.2,fwidth(vW.y)),line=1.-smoothstep(w*.5,w*1.5,d);  // uFl: height of the rising bar, -, pointed-at floor
+ float a=0.;if(uFl.x>0.){float e=abs(vW.y-uFl.x),passed=uFl.x-y;a=(1.-smoothstep(w,w*3.,e))*.9+.1*exp(-e*e*.25);
+  if(passed>0.)a+=line*.7*clamp(1.-passed/11.,0.,1.);}                   // the floors it has just passed light up and fade
+ if(abs(n-uFl.z)<.5)a+=line*.9+.08*step(d,2.1);c+=vec3(1.,.74,.36)*a;}
 gl_FragColor=vec4(fogit(c,vW),1.);` + END;
 export const LOBBYGLASS = COMMON + `varying vec3 vW,vN;varying vec2 vU;void main(){vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.06+.94*pow(1.-max(dot(N,V),0.),5.);vec3 e=envP(reflect(-V,N),vW,.6);float a=clamp(F+.08,0.,.85)*(1.-.35*uNight);gl_FragColor=vec4(fogit(e*.95,vW),a);` + END;
 export const LAKE = NOISE + COMMON + WATER + /* glsl */`

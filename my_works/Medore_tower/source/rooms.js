@@ -69,7 +69,8 @@ export async function loadRooms(U) {
 // rooms: name, floor height, walls [x0, x1, z0, z1, height], where the camera may stand [x0, x1, y0, y1, z0, z1]
 const R = [['golf', YH, [-20.3, -9.1, -7.3, 4.3, 3.7], [-18.4, -9.9, .7, 2.9, -6, 3.2]], ['gym', YH + 8, [-20.8, -9.9, -14.1, 12.1, 5.3], [-16.2, -12.9, .7, 4.6, -13.2, 10.8]], ['pool', YH + 16, [-20.8, -9.1, -5.5, 5.5, 4.2], [-19.4, -9.8, 1.1, 3.4, -4.7, 4.7]],
   ['bath', YB, [-18.3, -13.7, -2.7, 3, 3.4], [-17.2, -14.8, .9, 2.6, -2.2, 1.3]], ['sauna', YB + 6, [-18.85, -13.15, -3.3, 3.1, 3.15], [-17.6, -14.4, .8, 2.5, -2.95, 1.2]]];
-const at = p => R.find(([, y, b]) => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3] && p.y > y - .1 && p.y < y + b[4]);
+let off = false; export const setOff = v => { off = v; }; // off while the office stands on another floor, which may be one of these
+const at = p => off ? undefined : R.find(([, y, b]) => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3] && p.y > y - .1 && p.y < y + b[4]);
 export const inside = p => !!at(p);
 const EXITS = { pool: [-10.6, YH + 17.6, -5.2], sauna: [-18.6, YB + 7.55, -2.45], bath: [-16, YB + 1.6, -2.5] }; // middle of the doors
 export const exitDoor = p => EXITS[at(p)?.[0]] || null;
