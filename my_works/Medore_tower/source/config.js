@@ -52,9 +52,8 @@ export const CONFIG = {
   // zen tints the upper sky, zh is the height where the tint is full (smaller = blue closer to the horizon); sat restores the blue that ACES takes out of the photographed skies
   // (dir = sun irradiance, env = sky/bounce light from the captured probe, hemi = sky level used by glass and water)
   // nearby places, opened with a button in every outdoor view.  places: group, colour, [name, kilometres, metres on the map: x to the south-west, z to the sea]; without the two metres a place is only in the list
-  // the airports are the client's own figures; the others are road distances measured on OpenStreetMap from the tower (walking distance for JLT Park and Armada)
+  // road distances measured on OpenStreetMap from the tower (walking distance for JLT Park and Armada)
   nearby: { button: 'Nearby Places', title: 'Nearby Places', fov: 40, places: [
-    ['Airports', '#5b6b80', [["Al Maktoum Int'l Airport", 32.0], ["Dubai Int'l Airport", 35.2]]],
     ['Hotels', '#8a5cf0', [["Armada BlueBay Hotel", 1.2, -497, 292], ["Mövenpick Jumeirah Lakes Towers", 1.9, 746, 213], ["Pullman Jumeirah Lakes Towers", 2.6, -1204, 296], ["Millennium Place Marina", 4.4, 412, 708], ["Sofitel Dubai Jumeirah Beach", 4.5, 330, 1340], ["JW Marriott Hotel Marina", 4.6, -367, 879]]],
     ['Schools & Day Care', '#2f86e8', [["Chubby Cheeks Nursery", 3.7, 2892, -470], ["Emirates International School, Meadows", 3.8, -338, -1247], ["Dubai International Academy", 4.8, -2869, -2072], ["Dubai British School Emirates Hills", 6.0, -425, -3027], ["Regent International School", 6.3, -3463, -952], ["Dubai College", 7.0, -5013, 929], ["American School of Dubai", 8.6, -5053, -776]]],
     ['Hospitals', '#e24a4a', [["Emirates Hospital", 5.5, -1144, 1315], ["Mediclinic Springs", 5.7, -390, -3102], ["Saudi German Hospital", 7.5, -4872, -1088], ["Al Zahra Hospital", 8.9, -5364, -237]]],

@@ -89,10 +89,16 @@ if(glz>.5){c*=mix(${RG},1.,F);c+=deep*(uSky*.60+uSunC*nl*sh*.26)*(1.-${RG})*(1.-
  float fl=h21(vec2(floor(vU.y/4.2),floor(vU.x/uK.x)));c+=vec3(1.,.66,.34)*uNight*(.020*step(.70,fl)+.045*step(.94,fl))*(1.-a)*smoothstep(.1,.5,fract(vU.y/4.2));
 }else{c=c*.86+tint*(uSunC*nl*sh*.10+uSky*.05);}
 float s=pow(max(dot(R,uSunD),0.),700.);c+=uSunC*mix(s*2.,pow(s,4.)*.45,glz)*sh;
-if(uFl.x>0.||uFl.z>0.){float n=floor(vW.y/4.2+.5),y=n*4.2,d=abs(vW.y-y),w=max(.2,fwidth(vW.y)),line=1.-smoothstep(w*.5,w*1.5,d);  // uFl: height of the rising bar, -, pointed-at floor
- float a=0.;if(uFl.x>0.){float e=abs(vW.y-uFl.x),passed=uFl.x-y;a=(1.-smoothstep(w,w*3.,e))*.9+.1*exp(-e*e*.25);
-  if(passed>0.)a+=line*.7*clamp(1.-passed/11.,0.,1.);}                   // the floors it has just passed light up and fade
- if(abs(n-uFl.z)<.5)a+=line*.9+.08*step(d,2.1);c+=vec3(1.,.74,.36)*a;}
+if(uFl.x>0.||uFl.z>0.){float n=floor(vW.y/4.2+.5),y=n*4.2,w=max(.08,fwidth(vW.y));  // uFl: height of the rising section, -, pointed-at floor
+ float fl=1.-smoothstep(2.02-w,2.02+w,abs(vW.y-y)),a=0.,m=9.;                              // a = how lit, m = metres from the middle of the lit section
+ if(uFl.x>0.){float passed=uFl.x-y;m=abs(vW.y-uFl.x);a=1.-smoothstep(2.1-w,2.1+w,m);
+  if(passed>0.)a=max(a,fl*.55*clamp(1.-passed/13.,0.,1.));}                            // the floors it has just passed fade out
+ if(uFl.z>0.){float h=abs(vW.y-uFl.z*4.2);m=min(m,h);a=max(a,1.-smoothstep(2.02-w,2.02+w,h));}
+ vec3 tone=vec3(1.,.42,.05),edge=vec3(1.,.66,.26);
+ c=mix(c,tone,a*(.58+.14*smoothstep(.6,2.,m)));                                        // solid glassy fill, a little deeper towards its edges
+ c=mix(c,edge,.6*step(m,2.6)*(1.-smoothstep(w*.4,w*1.2,abs(m-1.98))));                 // a soft rim above and below
+ float s=fract((vW.x+vW.z)/70.-uTime*.28)-.5;c+=edge*.3*a*exp(-s*s*120.);             // a slow shine travelling round the floor
+ c+=tone*.4*exp(-max(m-2.1,0.)*.9)*smoothstep(1.9,2.4,m);}
 gl_FragColor=vec4(fogit(c,vW),1.);` + END;
 export const LOBBYGLASS = COMMON + `varying vec3 vW,vN;varying vec2 vU;void main(){vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.06+.94*pow(1.-max(dot(N,V),0.),5.);vec3 e=envP(reflect(-V,N),vW,.6);float a=clamp(F+.08,0.,.85)*(1.-.35*uNight);gl_FragColor=vec4(fogit(e*.95,vW),a);` + END;
 export const LAKE = NOISE + COMMON + WATER + /* glsl */`
