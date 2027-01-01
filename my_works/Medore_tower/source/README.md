@@ -1,6 +1,6 @@
 # ME DO RE Tower flyover: source
 
-`../index.html` is the finished page; `../rooms.js` (office, health floors, bath) and `../car.js` (supercar) belong to it and must be uploaded beside it. To rebuild it after a change:
+`../index.html` is the finished page: the loading screen, which fetches the program `../app.js`. `../app.js`, `../rooms.js` (office, health floors, bath) and `../car.js` (supercar) belong to it and must be uploaded beside it. To rebuild it after a change:
 
 1. `npm i three esbuild @jsquash/webp sharp @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer`
 2. Only if something in this list changed:

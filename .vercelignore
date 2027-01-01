@@ -2,5 +2,5 @@
 3d statue.glb
 .vscode
 
-# source files of the ME DO RE flyover; the page itself is index.html with rooms.js and car.js
+# source files of the ME DO RE flyover; the page itself is index.html with app.js, rooms.js and car.js
 my_works/Medore_tower/source
